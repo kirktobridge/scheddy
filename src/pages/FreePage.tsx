@@ -31,6 +31,7 @@ import type { ShareControl } from '../components/SlotList'
 import BottomSheet from '../components/BottomSheet'
 import { ErrorBanner, Spinner } from '../components/Banner'
 import WelcomeCard from '../components/WelcomeCard'
+import CalendarSkeleton from '../components/CalendarSkeleton'
 import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
 import LayersLegend, { type LegendItem } from '../components/LayersLegend'
@@ -825,7 +826,9 @@ export default function FreePage({
         </div>
       )}
       {error && <ErrorBanner message={error} onSignIn={authRequired ? handleSignIn : undefined} />}
-      {loading && <Spinner />}
+      {/* Cold load only: useEvents sets loading just when there's no data yet
+          (warm loads paint from cache). Desktop gets a layout-true skeleton (B-11). */}
+      {loading && (isDesktop ? <CalendarSkeleton month={selectedMonth} /> : <Spinner />)}
       {/* Mobile (frozen) keeps the terse zero-free fallback; desktop always
           renders the canvas and reframes zero-free as a defense alert (B-26). */}
       {!isDesktop && !loading && !error && days.length === 0 && (
