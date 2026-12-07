@@ -38,6 +38,32 @@ npm run typecheck
 npm run build     # production build in dist/
 ```
 
+### Start / stop the dev server
+
+On WSL, put the nvm Node first on `PATH` (plain `npm` resolves to the Windows binary):
+
+```bash
+export PATH="$HOME/.nvm/versions/node/v24.16.0/bin:$PATH"
+```
+
+Start it in the foreground (stop with **Ctrl+C**):
+
+```bash
+npm run dev
+```
+
+Or start it in the background and stop it later:
+
+```bash
+nohup npm run dev > /tmp/scheddy-dev.log 2>&1 &   # start; log in /tmp/scheddy-dev.log
+kill $(lsof -ti :5173)                             # stop whatever is serving port 5173
+```
+
+Then open:
+
+- <http://localhost:5173/?mock=1> — bundled demo data, no Google sign-in needed
+- <http://localhost:5173/?mock=0> — your real calendars (mock mode is remembered until you pass `?mock=0`)
+
 ## Deploy
 
 Any static host works. For Vercel: `vercel --prod` (framework preset: Vite). Remember to add the production origin to the OAuth client's authorized JavaScript origins.
