@@ -3,74 +3,112 @@
 **Backlog items:** B-11 (loading skeleton), B-12 (first-run onboarding),
 B-14 (mock-mode badge)
 
-> **Shell update (2026-07-18):** B-26 ([Plan 14](plan-14-shell.md)) extends
-> B-11 — the skeleton covers cold load; B-26 removes every other state that
-> blanks the canvas. The CheckPage-spinner note below is moot once B-24
-> deletes CheckPage.
+> **Reworked 2026-12-06** against the shipped shell (Plan 14). Changes from the
+> original draft: CheckPage and tab nav are gone (B-24, B-27), so the Settings
+> entry point is App's `onSettings` toggle behind `CornerControls`; Plan 2
+> shipped `authRequired` but **not** a discriminated error kind, so the setup
+> state is still a bare string; the "mobile nav" the badge had to clear no
+> longer exists.
 
 ## Problem
 
 Three small friction points:
 
-- Every load shows a full-page `<Spinner />` even though the calendar layout is
-  fully known ahead of data ([src/pages/FreePage.tsx:594](../../src/pages/FreePage.tsx#L594)).
-- A brand-new user's first screen is the string "Pick your calendars in
-  Settings first." styled as an **error**
-  ([src/hooks/useEvents.ts:27](../../src/hooks/useEvents.ts#L27)) — the app's
-  worst moment is the first impression.
-- `?mock=1` demo data is visually identical to real data; easy to confuse
-  during dev or when showing the app to someone.
+- A cold load shows a `Loading…` text `<Spinner />`
+  ([src/pages/FreePage.tsx:820](../../src/pages/FreePage.tsx#L820)) where the
+  canvas will be, even though the calendar's layout is known ahead of data.
+- A brand-new user's first screen is "Pick your calendars in Settings first."
+  rendered as an `ErrorBanner`
+  ([src/hooks/useEvents.ts:20](../../src/hooks/useEvents.ts#L20),
+  [FreePage.tsx:819](../../src/pages/FreePage.tsx#L819)). The canvas is
+  suppressed because `error` is set, so the first impression is a red banner on
+  an empty page with no button — the user has to discover the ⚙ corner icon.
+- `?mock=1` demo data looks identical to real data.
 
 ## Approach
 
+### B-12: first-run onboarding (do first)
+
+**Detect the state structurally, not by string.**
+
+- In `useEvents`, add a `needsSetup: boolean` field to `EventsState`
+  (alongside `authRequired`, same pattern). `fromCache` sets it `true` in the
+  `required && !calendarKey` branch and leaves `error: null`, so the setup
+  state stops being an error. Every other branch sets it `false`.
+- Don't introduce a general error-`kind` union for this one case; if a third
+  flag appears later, fold `authRequired`/`needsSetup` into a `kind` then.
+
+**Give FreePage a way into Settings.**
+
+- New optional prop on FreePage: `onOpenSettings?: () => void`. App passes
+  `() => setTab('settings')` (not the toggle — the button only ever opens).
+- If B-03 (Plan 3) lands first, this becomes `navigate('settings')` and the
+  prop goes away; the card doesn't care which.
+
+**Render a welcome card instead of the canvas.**
+
+- New `src/components/WelcomeCard.tsx`, rendered by FreePage when
+  `needsSetup`. It replaces the canvas rather than sitting over an empty
+  calendar: with no blocking calendars every day would paint as free, which is
+  a false answer, not a neutral one.
+- Content: one-line description ("See when you're free — and when you're both
+  free — from your Google Calendars"), the two steps (1. Sign in with Google,
+  2. Pick which calendars block your time), and a primary **Open Settings**
+  button wired to `onOpenSettings`.
+- Variant by auth state, read once at render via `hasEverSignedIn()`
+  ([src/auth/google.ts:85](../../src/auth/google.ts#L85)) — the same signal
+  SettingsPage uses for its `signedIn` state: signed in → "Almost there —
+  pick the calendars that block your time", step 1 shown as done.
+- Layout-agnostic (one centered card, `max-w-lg`), so the frozen mobile path
+  gets it for free; no `isDesktop` branch.
+- `onStatus` should report `loading: false, stale: false` in this state so the
+  corner refresh icon doesn't glow (it already does — just assert it).
+
 ### B-11: calendar skeleton
 
-- New `src/components/CalendarSkeleton.tsx`: the month header, weekday row, and
-  a 5×7 grid of pulsing placeholder cells (Tailwind `animate-pulse`), matching
-  `FreeCalendar` dimensions so there is no layout shift when data lands.
-- FreePage renders it in place of `<Spinner />` on the Free view **only on cold
-  load** (`events === null`); background refreshes keep showing current data
-  (with Plan 1 landed, cold loads become rare — the skeleton is the fallback).
-- CheckPage keeps the spinner (its result area is small and variable).
-
-### B-12: first-run onboarding
-
-- Detect the state in FreePage: error is the "no calendars picked" case
-  (after Plan 2 this is a discriminated error kind — `{ kind: 'setup' }`;
-  before Plan 2, match on the required-selection case in `useEvents`).
-- Replace the error banner with a welcome card: one-line app description, the
-  2-step path ("Sign in with Google → pick which calendars block your time"),
-  and a **Open Settings** button (switches tab via the existing `setTab`
-  plumbing — or `navigate('settings')` once Plan 3 lands).
-- Show a variant when signed in but zero blocking calendars picked ("Almost
-  there — pick calendars").
+- New `src/components/CalendarSkeleton.tsx`: month header, weekday row, and a
+  5×7 grid of `animate-pulse` cells sized to match `FreeCalendar`'s desktop
+  single-month layout, so nothing shifts when data lands. Desktop only; the
+  frozen mobile path keeps `<Spinner />`.
+- FreePage renders it in place of `<Spinner />` only on cold load
+  (`loading && events === null`). With B-01's cache, warm loads never hit this.
+- Leave the rail column empty during the skeleton (no fake rail rows).
 
 ### B-14: mock badge
 
-- When `isMockMode()` ([src/api/mock.ts](../../src/api/mock.ts)), render a
-  small amber "demo data" chip pinned bottom-right (`fixed`, above the mobile
-  nav's z-index), title-attribute explaining `?mock=0` turns it off.
-- Lives in `App.tsx` so it covers every tab. One-time check at render is fine —
-  mock mode is decided before first render in `main.tsx`.
+- When `isMockMode()` ([src/api/mock.ts:43](../../src/api/mock.ts#L43)),
+  render a small amber "demo data" chip inside `CornerControls`, left of the
+  ↻ icon, with a `title` explaining `?mock=0` turns it off. The corner cluster
+  is the only chrome, so the chip belongs there rather than in a `fixed`
+  overlay. Visible on Settings too.
+- Read once at render; mock mode is decided before first render in
+  `main.tsx`.
 
 ## Files
 
-- New: `src/components/CalendarSkeleton.tsx`
-- `src/pages/FreePage.tsx`, `src/App.tsx`, `src/hooks/useEvents.ts` (setup
-  error kind), `src/components/Banner.tsx`
-- Tests: extend `tests/freeView.mock.test.tsx` (badge, skeleton on cold load),
-  new `tests/onboarding.mock.test.tsx`
+- `src/hooks/useEvents.ts` (`needsSetup`), `src/pages/FreePage.tsx`,
+  `src/App.tsx` (`onOpenSettings`), `src/components/CornerControls.tsx` (badge)
+- New: `src/components/WelcomeCard.tsx`, `src/components/CalendarSkeleton.tsx`
+- Tests: new `tests/onboarding.mock.test.tsx`; extend
+  `tests/freeView.mock.test.tsx` (badge, skeleton)
 
 ## Testing
 
-- Mock render tests: mock mode shows the badge; empty
-  `blockingCalendarIds` renders the welcome card with a working Open Settings
-  button; cold load renders skeleton before data resolves.
-- Manual screenshot pass (Playwright, per CLAUDE.md) for the skeleton's
-  layout-shift check in both themes.
+- `renderMock(<App />, { blockingCalendarIds: [] })` shows the welcome card,
+  no `ErrorBanner`, no calendar grid; clicking **Open Settings** renders
+  SettingsPage. Stub `hasEverSignedIn` (`vi.mock('../src/auth/google', …)`) to
+  cover both variants.
+- `useEvents` unit case: empty selection → `needsSetup: true, error: null`;
+  explicit `[]` → `needsSetup: false` (the joint-calendar idle path).
+- Mock render shows the "demo data" chip; it's absent when the mock flag is
+  off.
+- Cold load renders the skeleton before the fixtures resolve.
+- Screenshot pass via the **visual-check** skill for the welcome card and the
+  skeleton's layout-shift check, both themes.
 
 ## Risks / notes
 
 - All three items are independent; land in any order, individually.
-- B-12 interacts with Plan 2's error-shape change — if Plan 2 ships first, use
-  its `kind` field; if not, do the string-free detection now and simplify later.
+- `needsSetup` must not fire for the joint-calendar `useEvents` call that
+  passes `[]` when off (FreePage comment at line 148) — that's why it keys on
+  `required`, same as today's error.
