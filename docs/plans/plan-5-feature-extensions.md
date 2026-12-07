@@ -46,9 +46,23 @@ to pin the extraction. `/simplify` intentionally skipped — Stage 1 is a verbat
 move, so improving the moved logic here would violate the "land it alone"
 constraint.
 
-**Stage 2 (B-06) remains open; Stage 3 (B-07) shipped 2026-12-06.**
+**All three stages shipped: Stage 2 (B-06) and Stage 3 (B-07) on 2026-12-06.**
 
-### Stage 2 (B-06): "Both of us" on Check
+### Stage 2 (B-06): "Both of us" on Check — ✅ shipped 2026-12-06 (re-scoped)
+
+> **Re-scoped 2026-12-06.** B-24 had already delivered the engine: the query
+> layer is clamped to the canvas horizon, whose partner and joint streams are
+> fetched once, and "Both of us" runs `findFreeSlots` on the mutual busy
+> (`relationship.overlapBusy`). No range fetch was needed, and the "Already
+> booked" list was dropped as an anti-feature. What remained, and what shipped:
+> mutual slots get the solo slot notes for **both** people (`mutualSlotNotes`
+> in `lib/annotate.ts`): events intruding into a partly-booked window and the
+> next-day early-start warning on evenings, the partner's prefixed with their
+> name. Joint events count as "mine" and are dropped from the partner side, so
+> they don't show twice. Tests: `mutualSlotNotes` unit tests and a mock test
+> showing weekday afternoons vanish under "Both of us" (Ana works 9–5) and that
+> evenings carry Ana's early-start note. The original text follows.
+
 
 - When `settings.relationshipMode` is on, CheckPage shows a two-chip toggle:
   **Just me / Both of us** (default: just me).

@@ -4,7 +4,7 @@ import { blockedDates, findFreeSlots, freeHours, rankFreeDays, windowKeys, type 
 import { applyRuleOverrides, matchRule } from '../lib/metrics'
 import { datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import type { OverlayLayer } from '../components/FreeCalendar'
-import { adjustForWork, holidayNote, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
+import { adjustForWork, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { mixColors } from '../lib/colorMix'
@@ -448,6 +448,31 @@ export default function FreePage({
     [events, nonWorkEvents, settings.windows],
   )
 
+  // "Both of us" slot notes (B-06): the same bookings / next-day warning as solo
+  // slots, for both people. Joint calendars come back in the partner stream too
+  // (joint ⟹ partnerBlocking), so they count as "mine" and are dropped from the
+  // partner's side; events already in my stream (shared invites) are too.
+  const mutualStreams = useMemo(() => {
+    const mineList = [...(events ?? [])]
+    const seen = new Set(mineList.map((ev) => ev.id))
+    for (const ev of applyRuleOverrides(joint.events ?? [], settings.metricRules)) {
+      if (!seen.has(ev.id)) {
+        seen.add(ev.id)
+        mineList.push(ev)
+      }
+    }
+    const jointIds = new Set(settings.jointCalendarIds)
+    const theirs = applyRuleOverrides(partner.events ?? [], settings.metricRules).filter(
+      (ev) => !seen.has(ev.id) && !(ev.calendarId && jointIds.has(ev.calendarId)),
+    )
+    return { mine: mineList, theirs }
+  }, [events, joint.events, partner.events, settings.metricRules, settings.jointCalendarIds])
+  const mutualSlotInfo = useCallback(
+    (slot: Slot): SlotInfo =>
+      mutualSlotNotes(slot, mutualStreams.mine, mutualStreams.theirs, settings.windows, partnerName),
+    [mutualStreams, settings.windows, partnerName],
+  )
+
   // B-18 share basket: slots picked from the day card, query results, or the idle
   // picks, composed into a pasteable "times that work" message. Desktop only —
   // the frozen mobile layout doesn't get new features. Day-card and solo query
@@ -856,7 +881,7 @@ export default function FreePage({
                       windowOrder={winKeys}
                       bothOfUs={query.bothOfUs && rel}
                       dayInfo={dayInfo}
-                      slotInfo={query.bothOfUs && rel ? undefined : slotInfo}
+                      slotInfo={query.bothOfUs && rel ? mutualSlotInfo : slotInfo}
                       onClear={query.clear}
                       share={shareQuery}
                       onShareAll={() => basket.addAll(querySlots, queryMutual)}

@@ -113,3 +113,26 @@ export function holidayNote(holidays: GEvent[], dateStr: string, maxDays = 3): s
   if (diff === -1) return `day after ${name}`
   return diff > 0 ? `${diff} days before ${name}` : `${-diff} days after ${name}`
 }
+
+/**
+ * Slot notes for a mutual ("Both of us") slot: the events intruding into a
+ * partly-booked window and the next-day early-start warning, for both people.
+ * The partner's notes are prefixed with their name so it's clear whose plan it
+ * is. `mine` should already include joint events; `partner` should exclude
+ * them (joint calendars are fetched in both streams), or they'd show twice.
+ */
+export function mutualSlotNotes(
+  slot: Slot,
+  mine: GEvent[],
+  partner: GEvent[],
+  windows: Windows,
+  partnerName: string,
+): { bookings: string[]; warning?: string } {
+  const tag = (s: string) => `${partnerName}: ${s}`
+  const bookings = [...slotBookings(mine, slot, windows), ...slotBookings(partner, slot, windows).map(tag)]
+  if (slot.window !== 'evening') return { bookings }
+  const myWarn = nextDayWarning(mine, slot.date)
+  const theirWarn = nextDayWarning(partner, slot.date)
+  const warnings = [myWarn, theirWarn && tag(theirWarn)].filter((w): w is string => !!w)
+  return { bookings, warning: warnings.length ? warnings.join(' · ') : undefined }
+}

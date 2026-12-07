@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   adjustForWork,
   holidayNote,
+  mutualSlotNotes,
   nextDayWarning,
   relativeDayLabel,
   slotBookings,
@@ -198,5 +199,40 @@ describe('holidayNote', () => {
     expect(holidayNote(holidays, '2026-07-05')).toBe('day after Independence Day')
     expect(holidayNote(holidays, '2026-07-02')).toBe('2 days before Independence Day')
     expect(holidayNote(holidays, '2026-06-30')).toBeUndefined()
+  })
+})
+
+describe('mutualSlotNotes', () => {
+  const slot = (window: 'morning' | 'evening', fullyFree: boolean): Slot => ({
+    date: '2026-06-15',
+    window,
+    freeFrom: new Date('2026-06-15T18:00'),
+    freeTo: new Date('2026-06-15T22:00'),
+    fullyFree,
+    freeRatio: 0.8,
+  })
+
+  it('lists both people\'s intruding events, the partner\'s tagged by name', () => {
+    const mine = [timed('2026-06-15T17:00', '2026-06-15T18:00', 'Standup')]
+    const theirs = [timed('2026-06-15T17:00', '2026-06-15T17:30', 'Call')]
+    const { bookings } = mutualSlotNotes(slot('evening', false), mine, theirs, windows, 'Ana')
+    expect(bookings).toEqual(['Standup (5pm–6pm)', 'Ana: Call (5pm–5:30pm)'])
+  })
+
+  it('warns about either person\'s early start the next day', () => {
+    const mine = [timed('2026-06-16T08:00', '2026-06-16T09:00', 'Dentist')]
+    const theirs = [timed('2026-06-16T07:00', '2026-06-16T08:00', 'Flight')]
+    expect(mutualSlotNotes(slot('evening', true), mine, theirs, windows, 'Ana').warning).toBe(
+      'early start next day: Dentist at 8am · Ana: early start next day: Flight at 7am',
+    )
+    expect(mutualSlotNotes(slot('evening', true), [], theirs, windows, 'Ana').warning).toBe(
+      'Ana: early start next day: Flight at 7am',
+    )
+    expect(mutualSlotNotes(slot('evening', true), [], [], windows, 'Ana').warning).toBeUndefined()
+  })
+
+  it('only warns about the next day for evening slots', () => {
+    const theirs = [timed('2026-06-16T07:00', '2026-06-16T08:00', 'Flight')]
+    expect(mutualSlotNotes(slot('morning', true), [], theirs, windows, 'Ana').warning).toBeUndefined()
   })
 })

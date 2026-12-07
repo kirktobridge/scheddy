@@ -20,6 +20,18 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — "Both of us" slots get both people's notes
+Refs: B-06, plan-5
+
+A re-scope found the mutual-slot engine already live: the query layer runs on
+the canvas's loaded horizon, partner and joint streams included. What was
+missing was context. "Both of us" results now carry the same notes solo slots
+do, for both people: events around a partly-booked window, and next-day early
+starts, with the partner's tagged by name. A mock test pins that mutual slots
+never land in the partner's busy time.
+
+---
+
 ## 2026-12-06 — Quick-block: hold a free slot
 Refs: B-07, plan-5
 

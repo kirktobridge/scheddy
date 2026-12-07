@@ -52,6 +52,37 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
     expect(await screen.findByText('When are we both free?')).toBeTruthy()
   })
 
+  it('"Both of us" lists only mutual-free slots, with notes for both people (B-06)', async () => {
+    const user = userEvent.setup()
+    renderMock(<FreePage />)
+    await waitForCalendar()
+
+    // Weekday afternoons in the result list: "Mon, Dec 7" day headings whose
+    // slot rows include an "afternoon" window chip.
+    const weekdayAfternoons = (panel: HTMLElement) =>
+      within(panel)
+        .queryAllByRole('listitem')
+        .filter((li) => !/^(Sat|Sun),/.test(li.textContent ?? ''))
+        .filter((li) => within(li).queryAllByText('afternoon').length > 0).length
+    const resultsPanel = async () => {
+      const clear = await screen.findByRole('button', { name: 'Clear query' })
+      return clear.closest('div')!.parentElement!.parentElement as HTMLElement
+    }
+
+    // Solo: my work is "free after work", so weekday afternoons show up.
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(weekdayAfternoons(await resultsPanel())).toBeGreaterThan(0)
+
+    // Both of us: Ana works 9–5 on weekdays, so no weekday afternoon is mutual-free.
+    await user.click(screen.getByRole('button', { name: /Both of us/ }))
+    const panel = await resultsPanel()
+    await within(panel).findByText('When are we both free?')
+    expect(weekdayAfternoons(panel)).toBe(0)
+
+    // Mutual evenings carry the partner's next-day early start, tagged by name.
+    expect(within(panel).getAllByText(/Ana: early start next day: Ana — work at 9am/).length).toBeGreaterThan(0)
+  })
+
   it('hides the "Both of us" chip when relationship mode is off', async () => {
     renderMock(<FreePage />, { relationshipMode: false })
     await waitForCalendar()
