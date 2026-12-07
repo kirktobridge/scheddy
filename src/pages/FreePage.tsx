@@ -9,6 +9,7 @@ import { useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { mixColors } from '../lib/colorMix'
 import { createEvent } from '../api/calendar'
+import { hasEverSignedIn } from '../auth/google'
 import { useEvents } from '../hooks/useEvents'
 import { useReauth } from '../hooks/useReauth'
 import { useBusy } from '../hooks/useBusy'
@@ -29,6 +30,7 @@ import ShareBasket from '../components/ShareBasket'
 import type { ShareControl } from '../components/SlotList'
 import BottomSheet from '../components/BottomSheet'
 import { ErrorBanner, Spinner } from '../components/Banner'
+import WelcomeCard from '../components/WelcomeCard'
 import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
 import LayersLegend, { type LegendItem } from '../components/LayersLegend'
@@ -42,8 +44,11 @@ const DATE_LOOKBACK_DAYS = 365
 export default function FreePage({
   refreshTick = 0,
   onStatus,
+  onOpenSettings,
 }: {
   refreshTick?: number
+  /** Opens Settings from the first-run welcome card (B-12). */
+  onOpenSettings?: () => void
   /** Reports load/staleness up to the shell's corner refresh control (B-27). */
   onStatus?: (status: { loading: boolean; stale: boolean }) => void
 }) {
@@ -105,7 +110,7 @@ export default function FreePage({
   // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
   const query = useQueryMode(nowMs, maxDateMs, settings.windows)
 
-  const { events: rawEvents, loading, error, stale, authRequired, refresh } = useEvents(startMs, endMs)
+  const { events: rawEvents, loading, error, stale, authRequired, needsSetup, refresh } = useEvents(startMs, endMs)
   const handleSignIn = useReauth(refresh)
   useEffect(() => {
     onStatus?.({ loading, stale })
@@ -801,6 +806,9 @@ export default function FreePage({
       nudgeTitle={nudgeTitle}
     />
   )
+
+  // First run (B-12): nothing to compute until blocking calendars are picked.
+  if (needsSetup) return <WelcomeCard signedIn={hasEverSignedIn()} onOpenSettings={onOpenSettings} />
 
   return (
     <div className="space-y-4 xl:flex xl:h-[calc(100dvh-4.5rem)] xl:min-h-0 xl:flex-col xl:gap-4 xl:space-y-0">

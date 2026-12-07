@@ -44,7 +44,7 @@ export default function App() {
           {/* key={tab} remounts the boundary on tab change, so a crash on one
               tab doesn't strand the other — the corner controls are the escape. */}
           <ErrorBoundary key={tab}>
-            {tab === 'free' && <FreePage refreshTick={refreshTick} onStatus={handleStatus} />}
+            {tab === 'free' && <FreePage refreshTick={refreshTick} onStatus={handleStatus} onOpenSettings={() => setTab('settings')} />}
             {tab === 'settings' && <SettingsPage />}
           </ErrorBoundary>
         </div>

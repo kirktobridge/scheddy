@@ -11,18 +11,20 @@ interface EventsState {
   stale: boolean
   /** The error is an expired session — offer interactive sign-in, not a raw message. */
   authRequired: boolean
+  /** No blocking calendars picked yet (first run) — onboarding, not an error (B-12). */
+  needsSetup: boolean
 }
 
 /** Initial/served state from the synchronous cache (or the empty/idle states). */
 function fromCache(calendarKey: string, required: boolean, startMs: number, endMs: number): EventsState {
   if (!calendarKey) {
     return required
-      ? { events: null, loading: false, error: 'Pick your calendars in Settings first.', stale: false, authRequired: false }
-      : { events: [], loading: false, error: null, stale: false, authRequired: false }
+      ? { events: null, loading: false, error: null, stale: false, authRequired: false, needsSetup: true }
+      : { events: [], loading: false, error: null, stale: false, authRequired: false, needsSetup: false }
   }
   const cached = getCachedEventsMulti(calendarKey.split(','), new Date(startMs), new Date(endMs))
-  if (cached) return { events: cached.events, loading: false, error: null, stale: cached.stale, authRequired: false }
-  return { events: null, loading: true, error: null, stale: false, authRequired: false }
+  if (cached) return { events: cached.events, loading: false, error: null, stale: cached.stale, authRequired: false, needsSetup: false }
+  return { events: null, loading: true, error: null, stale: false, authRequired: false, needsSetup: false }
 }
 
 /**
@@ -53,18 +55,18 @@ export function useEvents(startMs: number, endMs: number, calendarIds?: string[]
       if (!bypassCache) {
         const cached = getCachedEventsMulti(ids, timeMin, timeMax)
         if (cached) {
-          setState({ events: cached.events, loading: false, error: null, stale: cached.stale, authRequired: false })
+          setState({ events: cached.events, loading: false, error: null, stale: cached.stale, authRequired: false, needsSetup: false })
           if (!cached.stale) return // fresh enough — no revalidate needed
         } else {
           // Only spin when there's nothing to show; keep any existing data visible.
-          setState((s) => ({ ...s, loading: s.events === null, error: null }))
+          setState((s) => ({ ...s, loading: s.events === null, error: null, needsSetup: false }))
         }
       } else {
-        setState((s) => ({ ...s, loading: s.events === null, error: null }))
+        setState((s) => ({ ...s, loading: s.events === null, error: null, needsSetup: false }))
       }
       try {
         const events = await listEventsMulti(ids, timeMin, timeMax)
-        setState({ events, loading: false, error: null, stale: false, authRequired: false })
+        setState({ events, loading: false, error: null, stale: false, authRequired: false, needsSetup: false })
       } catch (err) {
         setState({
           events: null,
@@ -72,6 +74,7 @@ export function useEvents(startMs: number, endMs: number, calendarIds?: string[]
           error: err instanceof Error ? err.message : String(err),
           stale: false,
           authRequired: err instanceof AuthRequiredError,
+          needsSetup: false,
         })
       }
     },
