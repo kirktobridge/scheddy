@@ -16,7 +16,7 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 | B-04 | Settings export/import (portability across devices) | P2 | M | [Plan 4](plans/plan-4-settings-portability.md) | |
 | B-05 | App-level error boundary with recovery | P1 | S | [Plan 2](plans/plan-2-resilience-auth.md) | ✅ 2026-07-18 |
 | B-06 | "Both of us" mutual availability: deepen the partner-stream engine (surface shipped in B-24) | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | |
-| B-07 | Quick-block: hold any free slot as an event from the Free view | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | |
+| B-07 | Quick-block: hold any free slot as an event from the Free view | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | ✅ 2026-12-06 |
 | B-08 | Auth expiry UX: "sign in again" banner instead of surprise Google popup | P1 | M | [Plan 2](plans/plan-2-resilience-auth.md) | ✅ 2026-07-18 |
 | B-09 | Extract relationship/busy computation out of FreePage into hooks | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | ✅ 2026-07-18 |
 | B-10 | Batch Google Calendar fetches (one HTTP round trip) | P3 | M | [Plan 1](plans/plan-1-data-layer.md) | ✂️ deferred 2026-07-18 |
@@ -75,10 +75,10 @@ Vision-track dependencies:
 _Prerequisites all shipped: Plan 2 (resilience), B-09 (FreePage extraction), and
 all of Plan 14 (the canvas/rail shell) landed 2026-07-18…07-21._
 
-_B-18 (the composer) shipped 2026-12-06._
+_B-18 (the composer) and B-07 (quick-block) shipped 2026-12-06._
 
-1. **B-07** quick-block, then **B-06** engine depth — Plan 5 Stages 2–3, both on
-   the shell.
+1. **B-06** engine depth — Plan 5 Stage 2 (its plan text still targets the
+   retired Check page; re-scope it before building).
 2. **Plan 6** polish (B-11, B-12, B-14), **Plan 3** (B-03 URL scheme, B-13
    keyboard nav), **Plan 4** (settings export/import) — any order.
 3. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the

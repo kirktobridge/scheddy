@@ -20,6 +20,18 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — Quick-block: hold a free slot
+Refs: B-07, plan-5
+
+The day card's free slots each get a **Hold** action, solo or in relationship
+mode, reusing the date planner's drag window. It starts over the slot's free
+stretch, and a title and calendar can be picked inline. It writes through the
+same POST-only `createEvent`. The hold is opaque, so the time it protects shows
+as busy straight away. Defaults live in a new Holds section under Settings →
+Calendars.
+
+---
+
 ## 2026-12-06 — "Times that work" composer
 Refs: B-18, plan-9
 

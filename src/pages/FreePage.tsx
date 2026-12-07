@@ -385,7 +385,7 @@ export default function FreePage({
   const planTargetId = settings.dateTargetCalendarId || settings.jointCalendarIds[0] || settings.blockingCalendarIds[0] || ''
   // A successful booking refreshes the calendars (which briefly unmounts the
   // card), so show the confirmation here at the page level where it survives.
-  const [bookedMsg, setBookedMsg] = useState<string | null>(null)
+  const [bookedMsg, setBookedMsg] = useState<{ icon: string; text: string } | null>(null)
   const planDate = useCallback(
     async (start: Date, end: Date) => {
       if (!planTargetId) throw new Error('Pick a target calendar in Settings → Relationship first.')
@@ -395,11 +395,41 @@ export default function FreePage({
         start: { dateTime: start.toISOString() },
         end: { dateTime: end.toISOString() },
       })
-      setBookedMsg(`Booked "${title}" — ${format(start, 'EEE M/d, h:mm a')}`)
+      setBookedMsg({ icon: '❤️', text: `Booked "${title}" — ${format(start, 'EEE M/d, h:mm a')}` })
       bumpNow()
       await Promise.all([refresh(), joint.refresh(), dateScan.refresh()])
     },
     [planTargetId, settings.dateEventTitle, refresh, joint, dateScan, bumpNow],
+  )
+
+  // Quick-block (B-07): hold any free stretch as an event on a writable calendar.
+  // Same POST-only createEvent as dates; works in solo mode. The event is opaque
+  // (default transparency), so the hold reads as busy and protects the time.
+  const holdTargets = useMemo(
+    () =>
+      (calendars ?? [])
+        .filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer')
+        .map((c) => ({ id: c.id, summary: c.summary })),
+    [calendars],
+  )
+  const holdDefaults = useMemo(() => {
+    const preferred = [settings.holdTargetCalendarId, ...settings.blockingCalendarIds].filter(Boolean)
+    const calendarId = preferred.find((id) => holdTargets.some((c) => c.id === id)) ?? holdTargets[0]?.id ?? ''
+    return { title: settings.holdEventTitle || 'Hold', calendarId }
+  }, [settings.holdTargetCalendarId, settings.blockingCalendarIds, settings.holdEventTitle, holdTargets])
+  const holdSlot = useCallback(
+    async (start: Date, end: Date, title: string, calendarId: string) => {
+      if (!calendarId) throw new Error('Pick a calendar to hold this time on.')
+      await createEvent(calendarId, {
+        summary: title,
+        start: { dateTime: start.toISOString() },
+        end: { dateTime: end.toISOString() },
+      })
+      setBookedMsg({ icon: '🛡️', text: `Held "${title}" — ${format(start, 'EEE M/d, h:mm a')}` })
+      bumpNow()
+      await Promise.all([refresh(), joint.refresh(), dateScan.refresh(), dayEventStream.refresh()])
+    },
+    [refresh, joint, dateScan, dayEventStream, bumpNow],
   )
 
   const dayInfo = useCallback(
@@ -454,6 +484,9 @@ export default function FreePage({
       onPlanDate={rel ? planDate : undefined}
       dateMinHours={settings.dateMinHours}
       share={isDesktop ? shareSolo : undefined}
+      onHold={isDesktop ? holdSlot : undefined}
+      holdTargets={holdTargets}
+      holdDefaults={holdDefaults}
     />
   ) : null
 
@@ -750,7 +783,9 @@ export default function FreePage({
       {!isDesktop && rel && relCardsMobile}
       {bookedMsg && (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-100 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-          <span>❤️ {bookedMsg}</span>
+          <span>
+            {bookedMsg.icon} {bookedMsg.text}
+          </span>
           <button onClick={() => setBookedMsg(null)} className="shrink-0 text-emerald-700/70 hover:text-emerald-700 dark:text-emerald-300/70" aria-label="Dismiss">
             ✕
           </button>

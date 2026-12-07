@@ -46,7 +46,7 @@ to pin the extraction. `/simplify` intentionally skipped — Stage 1 is a verbat
 move, so improving the moved logic here would violate the "land it alone"
 constraint.
 
-**Stages 2 (B-06) and 3 (B-07) remain open.**
+**Stage 2 (B-06) remains open; Stage 3 (B-07) shipped 2026-12-06.**
 
 ### Stage 2 (B-06): "Both of us" on Check
 
@@ -60,7 +60,15 @@ constraint.
   `partnerName`.
 - No new settings; reuses `partnerBlockingCalendarIds` / `jointCalendarIds`.
 
-### Stage 3 (B-07): quick-block from the day panel
+### Stage 3 (B-07): quick-block from the day panel — ✅ shipped 2026-12-06
+
+> **As built:** each free-slot row in the day card has a **Hold** button that
+> opens the Plan-date drag window in an emerald "hold" mode, preset to the
+> slot's free stretch snapped inward to the 15-min grid (`holdWindow` in
+> `lib/planWindow.ts`). An inline title field and writable-calendar picker sit
+> under it; conflicts count only your own busy. Times are edited by dragging,
+> not typed. Holds are opaque (they mark the time busy). Settings live in a
+> new **Holds** section under Settings → Calendars. Desktop only.
 
 - In [src/components/DayTimelineCard.tsx](../../src/components/DayTimelineCard.tsx),
   next to the existing "Plan date" flow, each free slot gets a **Hold**

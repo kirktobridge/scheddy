@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MIN_DUR_MS,
   conflicts,
+  holdWindow,
   initialWindow,
   moveWindow,
   resizeWindow,
@@ -83,5 +84,27 @@ describe('conflicts', () => {
   it('is empty when the window is clear', () => {
     const win = { start: d('2026-06-20T20:00'), end: d('2026-06-20T22:00') }
     expect(conflicts(win, [{ start: d('2026-06-20T09:00'), end: d('2026-06-20T10:00') }])).toEqual([])
+  })
+})
+
+describe('holdWindow', () => {
+  it('snaps a ragged free stretch inward to the 15-min grid', () => {
+    const w = holdWindow(d('2026-06-20T17:10'), d('2026-06-20T21:50'), span)
+    expect(w.start).toEqual(d('2026-06-20T17:15'))
+    expect(w.end).toEqual(d('2026-06-20T21:45'))
+  })
+  it('keeps an already aligned stretch as-is', () => {
+    const w = holdWindow(d('2026-06-20T18:00'), d('2026-06-20T22:00'), span)
+    expect(w.start).toEqual(d('2026-06-20T18:00'))
+    expect(w.end).toEqual(d('2026-06-20T22:00'))
+  })
+  it('clamps to the day span', () => {
+    const w = holdWindow(d('2026-06-20T07:00'), d('2026-06-20T10:00'), span)
+    expect(w.start).toEqual(span.start)
+    expect(w.end).toEqual(d('2026-06-20T10:00'))
+  })
+  it('falls back to the minimum duration for a sliver', () => {
+    const w = holdWindow(d('2026-06-20T12:05'), d('2026-06-20T12:20'), span)
+    expect(w.end.getTime() - w.start.getTime()).toBe(MIN_DUR_MS)
   })
 })

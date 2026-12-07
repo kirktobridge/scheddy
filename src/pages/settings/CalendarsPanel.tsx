@@ -164,136 +164,174 @@ export default function CalendarsPanel({
       return next
     })
 
-  return (
-    <Section title="Calendars">
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search calendars…"
-        className={`w-full px-3 py-2 text-sm ${INPUT}`}
-      />
-      {shown.length === 0 ? (
-        <p className="text-sm text-slate-500">No calendars match "{query}".</p>
-      ) : (
-        <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
-          <table className="w-full border-collapse text-sm">
-            <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900">
-              <tr>
-                <th
-                  rowSpan={2}
-                  className="sticky left-0 z-30 bg-slate-100 px-3 py-2 text-left font-medium text-slate-500 dark:bg-slate-900"
-                >
-                  Calendar
-                </th>
-                <th
-                  colSpan={youCols.length}
-                  className="px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase"
-                >
-                  You
-                </th>
-                {rel && (
-                  <th
-                    colSpan={relCols.length}
-                    className="border-l border-slate-200 px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-700"
-                  >
-                    {settings.partnerName.trim() || 'Relationship'}
-                  </th>
-                )}
-              </tr>
-              <tr>
-                {cols.map((c) => (
-                  <th
-                    key={c.key}
-                    title={`${c.label} — ${c.help}`}
-                    className={`px-2 py-1.5 text-center align-bottom text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 ${
-                      rel && c.key === relStart ? 'border-l border-slate-200 dark:border-slate-700' : ''
-                    }`}
-                  >
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map((g) => {
-                const open = !collapsed.has(g.key)
-                return (
-                  <Fragment key={g.key}>
-                    <tr className="bg-slate-50 dark:bg-slate-800/40">
-                      <th colSpan={1 + cols.length} scope="colgroup" className="sticky left-0 px-1 py-1 text-left">
-                        <button
-                          onClick={() => toggleGroup(g.key)}
-                          aria-expanded={open}
-                          className="flex w-full items-center gap-1.5 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                        >
-                          <span className="text-[10px]">{open ? '▾' : '▸'}</span>
-                          {g.label}
-                          <span className="font-normal text-slate-400">({g.cals.length})</span>
-                        </button>
-                      </th>
-                    </tr>
-                    {open &&
-                      g.cals.map((cal) => (
-                        <tr key={cal.id} className="border-t border-slate-100 dark:border-slate-800">
-                          <th
-                            scope="row"
-                            className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-normal dark:bg-slate-800"
-                          >
-                            <span className="flex items-center gap-2">
-                              <span
-                                className="h-3 w-3 shrink-0 rounded-full"
-                                style={{ backgroundColor: cal.backgroundColor ?? getColor(settings, 'calendar.fallback') }}
-                              />
-                              <span className="min-w-0 max-w-[40vw] truncate text-slate-800 dark:text-slate-200">
-                                {cal.summary}
-                              </span>
-                            </span>
-                          </th>
-                          {cols.map((c) => (
-                            <td
-                              key={c.key}
-                              className={`px-2 py-1.5 text-center ${
-                                rel && c.key === relStart ? 'border-l border-slate-100 dark:border-slate-800' : ''
-                              }`}
-                            >
-                              <CellToggle
-                                active={c.active(cal.id)}
-                                disabled={c.disabled(cal.id)}
-                                onToggle={() => c.toggle(cal.id)}
-                                label={`${cal.summary} — ${c.label}`}
-                              />
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+  // Quick-block holds (B-07) go to a calendar you can write to.
+  const writable = calendars.filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer')
+  const holdFallback = settings.blockingCalendarIds.find((id) => writable.some((c) => c.id === id)) ?? writable[0]?.id ?? ''
 
-      <div className="pt-1 text-xs text-slate-500">
-        <button
-          onClick={() => setLegendOpen((v) => !v)}
-          aria-expanded={legendOpen}
-          className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-400"
-        >
-          <span className="text-[10px]">{legendOpen ? '▾' : '▸'}</span>
-          What do these mean?
-        </button>
-        {legendOpen && (
-          <div className="space-y-1 pt-2">
-            {cols.map((c) => (
-              <p key={c.key}>
-                <strong className="text-slate-600 dark:text-slate-400">{c.label}</strong> — {c.help}
-              </p>
-            ))}
+  return (
+    <div className="space-y-5">
+      <Section title="Calendars">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search calendars…"
+          className={`w-full px-3 py-2 text-sm ${INPUT}`}
+        />
+        {shown.length === 0 ? (
+          <p className="text-sm text-slate-500">No calendars match "{query}".</p>
+        ) : (
+          <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900">
+                <tr>
+                  <th
+                    rowSpan={2}
+                    className="sticky left-0 z-30 bg-slate-100 px-3 py-2 text-left font-medium text-slate-500 dark:bg-slate-900"
+                  >
+                    Calendar
+                  </th>
+                  <th
+                    colSpan={youCols.length}
+                    className="px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase"
+                  >
+                    You
+                  </th>
+                  {rel && (
+                    <th
+                      colSpan={relCols.length}
+                      className="border-l border-slate-200 px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-700"
+                    >
+                      {settings.partnerName.trim() || 'Relationship'}
+                    </th>
+                  )}
+                </tr>
+                <tr>
+                  {cols.map((c) => (
+                    <th
+                      key={c.key}
+                      title={`${c.label} — ${c.help}`}
+                      className={`px-2 py-1.5 text-center align-bottom text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 ${
+                        rel && c.key === relStart ? 'border-l border-slate-200 dark:border-slate-700' : ''
+                      }`}
+                    >
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => {
+                  const open = !collapsed.has(g.key)
+                  return (
+                    <Fragment key={g.key}>
+                      <tr className="bg-slate-50 dark:bg-slate-800/40">
+                        <th colSpan={1 + cols.length} scope="colgroup" className="sticky left-0 px-1 py-1 text-left">
+                          <button
+                            onClick={() => toggleGroup(g.key)}
+                            aria-expanded={open}
+                            className="flex w-full items-center gap-1.5 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                          >
+                            <span className="text-[10px]">{open ? '▾' : '▸'}</span>
+                            {g.label}
+                            <span className="font-normal text-slate-400">({g.cals.length})</span>
+                          </button>
+                        </th>
+                      </tr>
+                      {open &&
+                        g.cals.map((cal) => (
+                          <tr key={cal.id} className="border-t border-slate-100 dark:border-slate-800">
+                            <th
+                              scope="row"
+                              className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-normal dark:bg-slate-800"
+                            >
+                              <span className="flex items-center gap-2">
+                                <span
+                                  className="h-3 w-3 shrink-0 rounded-full"
+                                  style={{ backgroundColor: cal.backgroundColor ?? getColor(settings, 'calendar.fallback') }}
+                                />
+                                <span className="min-w-0 max-w-[40vw] truncate text-slate-800 dark:text-slate-200">
+                                  {cal.summary}
+                                </span>
+                              </span>
+                            </th>
+                            {cols.map((c) => (
+                              <td
+                                key={c.key}
+                                className={`px-2 py-1.5 text-center ${
+                                  rel && c.key === relStart ? 'border-l border-slate-100 dark:border-slate-800' : ''
+                                }`}
+                              >
+                                <CellToggle
+                                  active={c.active(cal.id)}
+                                  disabled={c.disabled(cal.id)}
+                                  onToggle={() => c.toggle(cal.id)}
+                                  label={`${cal.summary} — ${c.label}`}
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
-    </Section>
+
+        <div className="pt-1 text-xs text-slate-500">
+          <button
+            onClick={() => setLegendOpen((v) => !v)}
+            aria-expanded={legendOpen}
+            className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-400"
+          >
+            <span className="text-[10px]">{legendOpen ? '▾' : '▸'}</span>
+            What do these mean?
+          </button>
+          {legendOpen && (
+            <div className="space-y-1 pt-2">
+              {cols.map((c) => (
+                <p key={c.key}>
+                  <strong className="text-slate-600 dark:text-slate-400">{c.label}</strong> — {c.help}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Holds">
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          Add holds to
+          <select
+            value={settings.holdTargetCalendarId || holdFallback}
+            onChange={(e) => update({ holdTargetCalendarId: e.target.value })}
+            className={`max-w-[60%] truncate px-2 py-1 ${INPUT}`}
+          >
+            {writable.length === 0 && <option value="">(no writable calendars)</option>}
+            {writable.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.summary}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          Hold title
+          <input
+            type="text"
+            value={settings.holdEventTitle}
+            onChange={(e) => update({ holdEventTitle: e.target.value })}
+            placeholder="Hold"
+            className={`w-44 px-2 py-1 text-sm ${INPUT}`}
+          />
+        </label>
+        <p className="text-xs text-slate-500">
+          "Hold" on a free slot in the day card blocks that time on your calendar. You can change the title, calendar and
+          times before saving. Holds count as busy so the time stays protected.
+        </p>
+      </Section>
+    </div>
   )
 }

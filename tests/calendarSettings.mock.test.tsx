@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import { MOCK_CALENDARS } from '../src/api/mock'
@@ -39,8 +39,10 @@ describe('CalendarsPanel — grouped settings table', () => {
 
   it('lists every calendar in exactly one row (no duplication in relationship mode)', () => {
     renderPanel({ relationshipMode: true })
+    // Scoped to the role table — the Holds section's calendar picker lists names too.
+    const table = screen.getByRole('table')
     for (const c of MOCK_CALENDARS) {
-      expect(screen.getAllByText(c.summary)).toHaveLength(1)
+      expect(within(table).getAllByText(c.summary)).toHaveLength(1)
     }
   })
 

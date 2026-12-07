@@ -96,6 +96,10 @@ export interface Settings {
   dateTargetCalendarId: string
   /** Title for a booked date — keep a date keyword in it so the week self-excludes. */
   dateEventTitle: string
+  /** Calendar a quick-block hold is written to (blank → first blocking calendar). B-07. */
+  holdTargetCalendarId: string
+  /** Default title for a quick-block hold. */
+  holdEventTitle: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -139,6 +143,8 @@ export const DEFAULT_SETTINGS: Settings = {
   relationshipPanelOpen: false,
   dateTargetCalendarId: '',
   dateEventTitle: 'Date ❤️',
+  holdTargetCalendarId: '',
+  holdEventTitle: 'Hold',
 }
 
 const STORAGE_KEY = 'scheddy.settings'

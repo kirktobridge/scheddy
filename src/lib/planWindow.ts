@@ -70,3 +70,20 @@ export function conflicts(win: Win, busy: BusyInterval[]): BusyInterval[] {
   }
   return out
 }
+
+/**
+ * Quick-block window (B-07): a free stretch, snapped inward to the grid so the
+ * hold never spills into busy time, clamped to the day span. Falls back to the
+ * min duration from the start when the stretch is shorter than one snap step.
+ */
+export function holdWindow(from: Date, to: Date, span: Span): Win {
+  const spanStart = span.start.getTime()
+  const spanEnd = span.end.getTime()
+  let start = clampMs(Math.ceil(from.getTime() / SNAP_MS) * SNAP_MS, spanStart, spanEnd)
+  let end = clampMs(Math.floor(to.getTime() / SNAP_MS) * SNAP_MS, spanStart, spanEnd)
+  if (end - start < MIN_DUR_MS) {
+    start = clampMs(from.getTime(), spanStart, spanEnd - MIN_DUR_MS)
+    end = start + MIN_DUR_MS
+  }
+  return { start: new Date(start), end: new Date(end) }
+}

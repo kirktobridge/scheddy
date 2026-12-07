@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNod
 import { dayTimeline, daySpan, freeGaps, mergeIntervals, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
 import { eventStart, fmtDay, fmtTime } from '../lib/format'
-import { conflicts, initialWindow, moveWindow, resizeWindow, type Win } from '../lib/planWindow'
+import { conflicts, holdWindow, initialWindow, moveWindow, resizeWindow, type Win } from '../lib/planWindow'
 import type { GEvent } from '../api/calendar'
 import { ShareToggle, type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
 import ActionButton from './ActionButton'
@@ -41,6 +41,11 @@ interface Props {
   dateMinHours?: number
   /** When set, each free slot gets a share-basket toggle (B-18). */
   share?: ShareControl
+  /** Quick-block (B-07): write a hold event over part of a free slot. Works in solo mode too. */
+  onHold?: (start: Date, end: Date, title: string, calendarId: string) => Promise<void> | void
+  /** Writable calendars the hold can go to, and the pre-selected defaults. */
+  holdTargets?: { id: string; summary: string }[]
+  holdDefaults?: { title: string; calendarId: string }
 }
 
 const HALF_HOUR = 30 * 60 * 1000
@@ -77,7 +82,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share }: Props) {
+export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -124,6 +129,13 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
   const barsRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ mode: 'move' | 'start' | 'end'; startX: number; orig: Win } | null>(null)
   const [win, setWin] = useState<Win | null>(null)
+  // One draggable window serves both writes: a date (mutual time, pink) or a
+  // quick-block hold over your own free time (B-07, emerald).
+  const [mode, setMode] = useState<'date' | 'hold'>('date')
+  const [holdTitle, setHoldTitle] = useState(holdDefaults?.title ?? 'Hold')
+  // '' = follow the page default, which can arrive after mount (calendar list loads async).
+  const [holdCalPick, setHoldCal] = useState('')
+  const holdCal = holdCalPick || holdDefaults?.calendarId || ''
   const [booking, setBooking] = useState(false)
   const [planError, setPlanError] = useState<string | null>(null)
 
@@ -139,7 +151,15 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
   const openPlanner = () => {
     if (!span) return
     setPlanError(null)
+    setMode('date')
     setWin(initialWindow(mutualGaps, span, (dateMinHours ?? 3) * 3_600_000))
+  }
+  const canHold = !!onHold && !!span
+  const openHold = (slot: Slot) => {
+    if (!span) return
+    setPlanError(null)
+    setMode('hold')
+    setWin(holdWindow(slot.freeFrom, slot.freeTo, span))
   }
   const startDrag = (mode: 'move' | 'start' | 'end') => (e: ReactPointerEvent) => {
     if (!win) return
@@ -159,11 +179,14 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
   }
   const book = async () => {
-    if (!onPlanDate || !win) return
+    if (!win) return
+    if (mode === 'date' && !onPlanDate) return
+    if (mode === 'hold' && (!onHold || !holdCal)) return
     setBooking(true)
     setPlanError(null)
     try {
-      await onPlanDate(win.start, win.end)
+      if (mode === 'hold') await onHold!(win.start, win.end, holdTitle.trim() || 'Hold', holdCal)
+      else await onPlanDate!(win.start, win.end)
       setWin(null)
     } catch (err) {
       setPlanError(err instanceof Error ? err.message : String(err))
@@ -171,7 +194,12 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
       setBooking(false)
     }
   }
-  const winConflicts = win ? conflicts(win, unionBusy) : []
+  // A hold only protects your own time, so only your busy counts as a conflict.
+  const winConflicts = win ? conflicts(win, mode === 'hold' ? busy : unionBusy) : []
+  const winTone =
+    mode === 'hold'
+      ? { box: 'border-emerald-400 bg-emerald-400/20', handle: 'bg-emerald-400' }
+      : { box: 'border-pink-500 bg-pink-500/20', handle: 'bg-pink-500' }
   const dragHandlers = { onPointerMove: onDragMove, onPointerUp: endDrag, onPointerCancel: endDrag }
 
   return (
@@ -284,19 +312,19 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             <div
               {...dragHandlers}
               onPointerDown={startDrag('move')}
-              className="absolute inset-y-0 z-20 cursor-grab touch-none rounded-md border-2 border-pink-500 bg-pink-500/20 active:cursor-grabbing"
+              className={`absolute inset-y-0 z-20 cursor-grab touch-none rounded-md border-2 active:cursor-grabbing ${winTone.box}`}
               style={{ left: `${frac(win.start.getTime()) * 100}%`, width: `${(frac(win.end.getTime()) - frac(win.start.getTime())) * 100}%` }}
             >
               <span
                 {...dragHandlers}
                 onPointerDown={startDrag('start')}
-                className="absolute -left-1 inset-y-0 z-30 w-2 cursor-ew-resize touch-none rounded-full bg-pink-500"
+                className={`absolute -left-1 inset-y-0 z-30 w-2 cursor-ew-resize touch-none rounded-full ${winTone.handle}`}
                 aria-label="Adjust start"
               />
               <span
                 {...dragHandlers}
                 onPointerDown={startDrag('end')}
-                className="absolute -right-1 inset-y-0 z-30 w-2 cursor-ew-resize touch-none rounded-full bg-pink-500"
+                className={`absolute -right-1 inset-y-0 z-30 w-2 cursor-ew-resize touch-none rounded-full ${winTone.handle}`}
                 aria-label="Adjust end"
               />
             </div>
@@ -335,7 +363,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             </Chip>
           ))}
         </div>
-        {share && slots.length > 0 ? (
+        {(share || canHold) && slots.length > 0 ? (
           <ul className="mt-1.5 space-y-0.5">
             {slots.map((s) => (
               <li key={s.window} className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -343,7 +371,18 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                 <span className="flex-1 tabular-nums">
                   {fmtTime(s.freeFrom)}–{fmtTime(s.freeTo)}
                 </span>
-                <ShareToggle slot={s} share={share} label={`${fmtDay(date)} ${s.window}`} />
+                {canHold && !win && (
+                  <button
+                    type="button"
+                    onClick={() => openHold(s)}
+                    aria-label={`Hold ${s.window}`}
+                    title="Block this time on your calendar"
+                    className="shrink-0 rounded px-1.5 text-[11px] font-medium text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+                  >
+                    Hold
+                  </button>
+                )}
+                {share && <ShareToggle slot={s} share={share} label={`${fmtDay(date)} ${s.window}`} />}
               </li>
             ))}
           </ul>
@@ -367,16 +406,47 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
         </div>
       )}
 
-      {win && (
+      {win && mode === 'hold' && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <input
+            type="text"
+            aria-label="Hold title"
+            value={holdTitle}
+            onChange={(e) => setHoldTitle(e.target.value)}
+            className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-slate-900"
+          />
+          <select
+            aria-label="Hold calendar"
+            value={holdCal}
+            onChange={(e) => setHoldCal(e.target.value)}
+            className="max-w-[9rem] truncate rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs dark:border-slate-600 dark:bg-slate-900"
+          >
+            {!holdCal && <option value="">Pick a calendar</option>}
+            {(holdTargets ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.summary}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {win && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-medium text-slate-700 dark:text-slate-200">
             {fmtTime(win.start)}–{fmtTime(win.end)}{' '}
             <span className="text-slate-400 dark:text-slate-500">({fmtDur(win.end.getTime() - win.start.getTime())})</span>
           </span>
           {winConflicts.length > 0 && <span className="text-rose-600 dark:text-rose-400">overlaps busy</span>}
-          <ActionButton variant="accent" onClick={book} disabled={booking}>
-            {booking ? 'Booking…' : 'Book'}
-          </ActionButton>
+          {mode === 'hold' ? (
+            <ActionButton variant="primary" onClick={book} disabled={booking || !holdCal}>
+              {booking ? 'Holding…' : 'Hold'}
+            </ActionButton>
+          ) : (
+            <ActionButton variant="accent" onClick={book} disabled={booking}>
+              {booking ? 'Booking…' : 'Book'}
+            </ActionButton>
+          )}
           <ActionButton variant="ghost" onClick={() => setWin(null)} disabled={booking}>
             Cancel
           </ActionButton>
