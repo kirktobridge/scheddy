@@ -12,10 +12,10 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 |----|-------|----------|--------|------|--------|
 | B-01 | Event data cache with stale-while-revalidate + IndexedDB persistence | P1 | L | [Plan 1](plans/plan-1-data-layer.md) | ✅ 2026-07-18 |
 | B-02 | Refresh "now" + data on visibility regain (stale `nowMs` fix) | P1 | S | [Plan 1](plans/plan-1-data-layer.md) | ✅ 2026-07-18 |
-| B-03 | URL state: hash routing for tabs + deep-linkable Check ranges | P2 | M | [Plan 3](plans/plan-3-navigation.md) | |
+| B-03 | URL state: hash routing for canvas query params + `#/settings` (deep-linkable ranges) | P2 | M | [Plan 3](plans/plan-3-navigation.md) | |
 | B-04 | Settings export/import (portability across devices) | P2 | M | [Plan 4](plans/plan-4-settings-portability.md) | |
 | B-05 | App-level error boundary with recovery | P1 | S | [Plan 2](plans/plan-2-resilience-auth.md) | ✅ 2026-07-18 |
-| B-06 | "Both of us" mutual availability in range queries ("are *we* free?") | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | |
+| B-06 | "Both of us" mutual availability: deepen the partner-stream engine (surface shipped in B-24) | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | |
 | B-07 | Quick-block: hold any free slot as an event from the Free view | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | |
 | B-08 | Auth expiry UX: "sign in again" banner instead of surprise Google popup | P1 | M | [Plan 2](plans/plan-2-resilience-auth.md) | ✅ 2026-07-18 |
 | B-09 | Extract relationship/busy computation out of FreePage into hooks | P2 | M | [Plan 5](plans/plan-5-feature-extensions.md) | ✅ 2026-07-18 |
@@ -73,10 +73,13 @@ Vision-track dependencies:
 
 ## Suggested order
 
-1. Plan 2 (small, protects everything else)
-2. Plan 5 / B-09 extraction (hard prerequisite for the shell and plan 12)
-3. Plan 14 in item order B-24 → B-25 → B-26 → B-27 (establishes the surface
-   everything after lands on)
-4. Plan 5 Stages 2–3 and B-18 (the vision track's quick win) on the new shell
-5. Plan 3 (URL scheme reshaped by B-24), Plan 4, Plan 6 in any order
-6. Remaining vision plans (7, 8, 10, 11, 12), then Plan 13 last.
+_Prerequisites all shipped: Plan 2 (resilience), B-09 (FreePage extraction), and
+all of Plan 14 (the canvas/rail shell) landed 2026-07-18…07-21._
+
+1. **B-18** composer (the only open P1; quick win; its day-card/canvas surface
+   now exists) — [Plan 9](plans/plan-9-share-times.md).
+2. **B-07** quick-block, then **B-06** engine depth — Plan 5 Stages 2–3, both on
+   the shell.
+3. **Plan 6** polish (B-11, B-12, B-14), **Plan 3** (B-03 URL scheme, B-13
+   keyboard nav), **Plan 4** (settings export/import) — any order.
+4. Remaining vision plans (7, 8, 10, 11, 12), then Plan 13 (concierge) last.
