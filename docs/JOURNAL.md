@@ -20,6 +20,17 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — First run gets a welcome card
+Refs: B-12, plan-6
+
+A new user's first screen used to be a red error banner on an empty page. It
+is now a welcome card with the two setup steps and an Open Settings button,
+reading "Almost there" once signed in. "No calendars picked" became a setup
+state rather than an error, and the card replaces the calendar because an
+empty one would show every day as free.
+
+---
+
 ## 2026-12-06 — "Both of us" slots get both people's notes
 Refs: B-06, plan-5
 

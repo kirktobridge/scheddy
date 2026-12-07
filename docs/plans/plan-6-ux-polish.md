@@ -10,6 +10,8 @@ B-14 (mock-mode badge)
 > state is still a bare string; the "mobile nav" the badge had to clear no
 > longer exists.
 
+> **Status:** B-12 ✅ 2026-12-06, built as written below. B-11 and B-14 open.
+
 ## Problem
 
 Three small friction points:
@@ -27,7 +29,7 @@ Three small friction points:
 
 ## Approach
 
-### B-12: first-run onboarding (do first)
+### B-12: first-run onboarding ✅
 
 **Detect the state structurally, not by string.**
 
