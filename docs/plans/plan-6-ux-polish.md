@@ -10,7 +10,7 @@ B-14 (mock-mode badge)
 > state is still a bare string; the "mobile nav" the badge had to clear no
 > longer exists.
 
-> **Status:** B-12 ✅ 2026-12-06, built as written below. B-11 and B-14 open.
+> **Status:** B-12 and B-14 ✅ 2026-12-06, built as written below. B-11 open.
 
 ## Problem
 
@@ -76,7 +76,7 @@ Three small friction points:
   (`loading && events === null`). With B-01's cache, warm loads never hit this.
 - Leave the rail column empty during the skeleton (no fake rail rows).
 
-### B-14: mock badge
+### B-14: mock badge ✅
 
 - When `isMockMode()` ([src/api/mock.ts:43](../../src/api/mock.ts#L43)),
   render a small amber "demo data" chip inside `CornerControls`, left of the
@@ -103,7 +103,7 @@ Three small friction points:
 - `useEvents` unit case: empty selection → `needsSetup: true, error: null`;
   explicit `[]` → `needsSetup: false` (the joint-calendar idle path).
 - Mock render shows the "demo data" chip; it's absent when the mock flag is
-  off.
+  off (`tests/mockBadge.mock.test.tsx`).
 - Cold load renders the skeleton before the fixtures resolve.
 - Screenshot pass via the **visual-check** skill for the welcome card and the
   skeleton's layout-shift check, both themes.

@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — Demo data is labelled
+Refs: B-14, plan-6
+
+In mock mode (`?mock=1`) the corner controls now carry an amber "demo data"
+chip, on the canvas and in Settings, so the bundled fixtures can't be mistaken
+for real calendars when demoing or developing.
+
+---
+
 ## 2026-12-06 — First run gets a welcome card
 Refs: B-12, plan-6
 

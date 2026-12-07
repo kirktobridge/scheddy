@@ -23,7 +23,7 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 | B-11 | Loading skeleton for the calendar instead of full-page spinner | P3 | S | [Plan 6](plans/plan-6-ux-polish.md) | |
 | B-12 | First-run onboarding state (welcome card, not an error banner) | P2 | S | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
 | B-13 | Keyboard navigation on the calendar grid (arrow keys, Enter) | P3 | M | [Plan 3](plans/plan-3-navigation.md) | |
-| B-14 | Visible "demo data" badge in mock mode | P3 | S | [Plan 6](plans/plan-6-ux-polish.md) | |
+| B-14 | Visible "demo data" badge in mock mode | P3 | S | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
 | B-24 | Unified canvas: dissolve Check into a query layer over the calendar | P1 | L | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-25 | Defense rail: status+action rows; layer toggles move to a canvas legend | P2 | L | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-26 | Canvas persistence: calendar always renders; idle rail shows next actions | P2 | M | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
@@ -76,9 +76,9 @@ _Prerequisites all shipped: Plan 2 (resilience), B-09 (FreePage extraction), and
 all of Plan 14 (the canvas/rail shell) landed 2026-07-18…07-21._
 
 _B-18 (the composer), B-07 (quick-block) and B-06 (mutual slot notes) shipped
-2026-12-06; Plan 5 is complete. B-12 (onboarding) shipped the same day._
+2026-12-06; Plan 5 is complete. B-12 (onboarding) and B-14 (demo badge) shipped the same day._
 
-1. **Plan 6** polish (B-11 skeleton, B-14 mock badge), **Plan 3** (B-03 URL
+1. **Plan 6** polish (B-11 skeleton), **Plan 3** (B-03 URL
    scheme, B-13 keyboard nav), **Plan 4** (settings export/import) — any
    order.
 2. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the
