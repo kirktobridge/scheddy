@@ -34,23 +34,22 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 Product-vision directions (2026-07-06 brainstorm) — new capabilities rather than
 fixes. Same ID space, plans 7–13. Effort here is coarser; most are L.
 
-| ID | Title | Priority | Effort | Plan |
-|----|-------|----------|--------|------|
-| B-15 | Time budgets: declare free-time floors, app defends them | P2 | L | [Plan 7](plans/plan-7-time-defense.md) |
-| B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | P2 | M | [Plan 7](plans/plan-7-time-defense.md) |
-| B-17 | Trip finder: multi-day mutual-free gap search | P2 | L | [Plan 8](plans/plan-8-trip-finder.md) |
-| B-18 | "Times that work" composer: one-tap shareable availability message | P1 | M | [Plan 9](plans/plan-9-share-times.md) |
-| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | P3 | L | [Plan 9](plans/plan-9-share-times.md) |
-| B-20 | Rituals: per-rule cadence targets with suggested next slot | P2 | L | [Plan 10](plans/plan-10-rituals.md) |
-| B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | P2 | M | [Plan 11](plans/plan-11-history-trends.md) |
-| B-22 | What-if: preview a tentative event's impact on the week/month | P2 | M | [Plan 12](plans/plan-12-what-if.md) |
-| B-23 | Concierge: natural-language queries + drafted coordination messages | P3 | L | [Plan 13](plans/plan-13-concierge.md) |
+| ID | Title | Priority | Effort | Plan | Status |
+|----|-------|----------|--------|------|--------|
+| B-15 | Time budgets: declare free-time floors, app defends them | P2 | L | [Plan 7](plans/plan-7-time-defense.md) | |
+| B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | P2 | M | [Plan 7](plans/plan-7-time-defense.md) | |
+| B-17 | Trip finder: multi-day mutual-free gap search | P2 | L | [Plan 8](plans/plan-8-trip-finder.md) | |
+| B-18 | "Times that work" composer: one-tap shareable availability message | P1 | M | [Plan 9](plans/plan-9-share-times.md) | ✅ 2026-12-06 |
+| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | P3 | L | [Plan 9](plans/plan-9-share-times.md) | |
+| B-20 | Rituals: per-rule cadence targets with suggested next slot | P2 | L | [Plan 10](plans/plan-10-rituals.md) | |
+| B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | P2 | M | [Plan 11](plans/plan-11-history-trends.md) | |
+| B-22 | What-if: preview a tentative event's impact on the week/month | P2 | M | [Plan 12](plans/plan-12-what-if.md) | |
+| B-23 | Concierge: natural-language queries + drafted coordination messages | P3 | L | [Plan 13](plans/plan-13-concierge.md) | |
 
 Vision-track dependencies:
 
 - B-16 and B-21 share one **snapshot store** (build once, in whichever lands first).
 - B-23 builds on B-17/B-18/B-22 as its callable "tools"; do it last.
-- B-18 is the standout quick win — the only P1 in the track.
 - The *surfaces* of plans 7, 8, 10, 11 and 13 assume Plan 14's canvas/rail
   shell (B-24/B-25); their engines are independent and can start any time.
 
@@ -76,10 +75,11 @@ Vision-track dependencies:
 _Prerequisites all shipped: Plan 2 (resilience), B-09 (FreePage extraction), and
 all of Plan 14 (the canvas/rail shell) landed 2026-07-18…07-21._
 
-1. **B-18** composer (the only open P1; quick win; its day-card/canvas surface
-   now exists) — [Plan 9](plans/plan-9-share-times.md).
-2. **B-07** quick-block, then **B-06** engine depth — Plan 5 Stages 2–3, both on
+_B-18 (the composer) shipped 2026-12-06._
+
+1. **B-07** quick-block, then **B-06** engine depth — Plan 5 Stages 2–3, both on
    the shell.
-3. **Plan 6** polish (B-11, B-12, B-14), **Plan 3** (B-03 URL scheme, B-13
+2. **Plan 6** polish (B-11, B-12, B-14), **Plan 3** (B-03 URL scheme, B-13
    keyboard nav), **Plan 4** (settings export/import) — any order.
-4. Remaining vision plans (7, 8, 10, 11, 12), then Plan 13 (concierge) last.
+3. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the
+   composer it feeds exists), then Plan 13 (concierge) last.

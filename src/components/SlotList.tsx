@@ -37,6 +37,33 @@ export interface SlotInfo {
   warning?: string
 }
 
+/** Per-slot add/remove for the B-18 share basket. */
+export interface ShareControl {
+  has: (slot: Slot) => boolean
+  toggle: (slot: Slot) => void
+}
+
+/** Small toggle that puts a slot in (or takes it out of) the share basket. */
+export function ShareToggle({ slot, share, label }: { slot: Slot; share: ShareControl; label: string }) {
+  const on = share.has(slot)
+  return (
+    <button
+      type="button"
+      onClick={() => share.toggle(slot)}
+      aria-pressed={on}
+      aria-label={`${on ? 'Remove' : 'Share'} ${label}`}
+      title={on ? 'Remove from share' : 'Add to share'}
+      className={`shrink-0 rounded-full px-1.5 text-xs font-medium transition ${
+        on
+          ? 'bg-emerald-500 text-emerald-950'
+          : 'text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300'
+      }`}
+    >
+      {on ? '✓' : '+'}
+    </button>
+  )
+}
+
 interface Props {
   slots: Slot[]
   emptyText: string
@@ -44,9 +71,11 @@ interface Props {
   windowOrder?: WindowKey[]
   dayInfo?: (date: string) => DayInfo
   slotInfo?: (slot: Slot) => SlotInfo
+  /** When set, each slot row gets a share-basket toggle. */
+  share?: ShareControl
 }
 
-export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, slotInfo }: Props) {
+export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, slotInfo, share }: Props) {
   if (slots.length === 0) {
     return <p className="py-8 text-center text-slate-500 dark:text-slate-400">{emptyText}</p>
   }
@@ -92,6 +121,11 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                         <span className="text-xs text-emerald-600 dark:text-emerald-400">free after work</span>
                       ) : (
                         !slot.fullyFree && <span className="text-xs text-slate-500">partly booked</span>
+                      )}
+                      {share && (
+                        <span className="ml-auto">
+                          <ShareToggle slot={slot} share={share} label={`${fmtDay(date)} ${slot.window}`} />
+                        </span>
                       )}
                     </div>
                     {extra.bookings && extra.bookings.length > 0 && (

@@ -4,7 +4,7 @@ import { summarizeDay } from '../lib/annotate'
 import { eventStart, fmtDay, fmtTime } from '../lib/format'
 import { conflicts, initialWindow, moveWindow, resizeWindow, type Win } from '../lib/planWindow'
 import type { GEvent } from '../api/calendar'
-import type { DayInfo, SlotInfo } from './SlotList'
+import { ShareToggle, type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
 import ActionButton from './ActionButton'
 
 interface Props {
@@ -39,6 +39,8 @@ interface Props {
   onPlanDate?: (start: Date, end: Date) => Promise<void> | void
   /** Minimum date length (hours) used to size the proposed booking. */
   dateMinHours?: number
+  /** When set, each free slot gets a share-basket toggle (B-18). */
+  share?: ShareControl
 }
 
 const HALF_HOUR = 30 * 60 * 1000
@@ -75,7 +77,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours }: Props) {
+export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -333,8 +335,21 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             </Chip>
           ))}
         </div>
-        {!allDay && slots.length > 0 && (
-          <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">{ranges.join('  ·  ')}</p>
+        {share && slots.length > 0 ? (
+          <ul className="mt-1.5 space-y-0.5">
+            {slots.map((s) => (
+              <li key={s.window} className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="w-16 capitalize">{s.window}</span>
+                <span className="flex-1 tabular-nums">
+                  {fmtTime(s.freeFrom)}–{fmtTime(s.freeTo)}
+                </span>
+                <ShareToggle slot={s} share={share} label={`${fmtDay(date)} ${s.window}`} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          !allDay &&
+          slots.length > 0 && <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">{ranges.join('  ·  ')}</p>
         )}
       </div>
 

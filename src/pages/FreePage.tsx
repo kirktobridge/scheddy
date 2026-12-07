@@ -15,6 +15,7 @@ import { useBusy } from '../hooks/useBusy'
 import { useRelationshipOverlays } from '../hooks/useRelationshipOverlays'
 import { useQueryMode } from '../hooks/useQueryMode'
 import { useHorizon } from '../hooks/useHorizon'
+import { useShareBasket } from '../hooks/useShareBasket'
 import { useNow } from '../hooks/useNow'
 import { useCalendars } from '../hooks/useCalendars'
 import { eventsForDay } from '../lib/format'
@@ -24,6 +25,8 @@ import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
+import ShareBasket from '../components/ShareBasket'
+import type { ShareControl } from '../components/SlotList'
 import BottomSheet from '../components/BottomSheet'
 import { ErrorBanner, Spinner } from '../components/Banner'
 import MetricsStats from '../components/MetricsStats'
@@ -415,6 +418,18 @@ export default function FreePage({
     [events, nonWorkEvents, settings.windows],
   )
 
+  // B-18 share basket: slots picked from the day card, query results, or the idle
+  // picks, composed into a pasteable "times that work" message. Desktop only —
+  // the frozen mobile layout doesn't get new features. Day-card and solo query
+  // slots are personal free time; "Both of us" query slots are mutual.
+  const basket = useShareBasket()
+  const queryMutual = query.bothOfUs && rel
+  const shareSolo = useMemo<ShareControl>(() => ({ has: basket.has, toggle: (s) => basket.toggle(s, false) }), [basket])
+  const shareQuery = useMemo<ShareControl>(
+    () => ({ has: basket.has, toggle: (s) => basket.toggle(s, queryMutual) }),
+    [basket, queryMutual],
+  )
+
   // Day-detail card for the selected day (panel on desktop, stacked on mobile).
   const selectedSlots = useMemo(() => (selected ? slotsForDate(selected) : []), [selected, slotsForDate])
   const dayCardEl = selected ? (
@@ -438,6 +453,7 @@ export default function FreePage({
       calendarColors={calColors}
       onPlanDate={rel ? planDate : undefined}
       dateMinHours={settings.dateMinHours}
+      share={isDesktop ? shareSolo : undefined}
     />
   ) : null
 
@@ -788,6 +804,15 @@ export default function FreePage({
             <div className="flex items-start gap-4 xl:min-h-0 xl:flex-1 xl:items-stretch">
               <aside className="w-96 shrink-0">
                 <div className="sticky top-0 max-h-full overflow-y-auto px-1">
+                  {basket.items.length > 0 && (
+                    <ShareBasket
+                      items={basket.items}
+                      now={new Date(nowMs)}
+                      windowOrder={winKeys}
+                      onRemove={basket.remove}
+                      onClear={basket.clear}
+                    />
+                  )}
                   {query.active && query.range ? (
                     <QueryResults
                       range={query.range}
@@ -798,6 +823,8 @@ export default function FreePage({
                       dayInfo={dayInfo}
                       slotInfo={query.bothOfUs && rel ? undefined : slotInfo}
                       onClear={query.clear}
+                      share={shareQuery}
+                      onShareAll={() => basket.addAll(querySlots, queryMutual)}
                     />
                   ) : dayInView ? (
                     dayCardEl
@@ -817,6 +844,7 @@ export default function FreePage({
                           : undefined
                       }
                       onPick={setSelected}
+                      onSharePicks={() => basket.addAll(days.slice(0, nextPicks.length).flatMap(([, slots]) => slots))}
                       onRitual={() => {
                         if (nextDateOption) setSelected(nextDateOption)
                       }}

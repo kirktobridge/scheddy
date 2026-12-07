@@ -20,6 +20,14 @@ mutual availability *without any calendar data leaving either browser*.
 
 ### B-18: message composer
 
+> **✅ Shipped 2026-12-06.** As built: `src/lib/shareText.ts` (compose + .ics),
+> `src/hooks/useShareBasket.ts`, `src/components/ShareBasket.tsx` at the top of
+> the left rail (not a chip row above the calendar). Slots are added from the day
+> card, query results ("Share all") and the idle picks ("Share these"). "We" is
+> used only when every slot came from a "Both of us" query, not merely in
+> relationship mode. Days phrase as today/tomorrow/weekday/"Thu 9/3" (never
+> "next Thu"). Desktop only, per the platform scope.
+
 1. **Selection**: lightweight "share mode" on the Free view — a share icon on
    the day card and on top-pick days adds that slot to a share basket (chip row
    above the calendar). Alternatively "share my top N" seeds the basket from

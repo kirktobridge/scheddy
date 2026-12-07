@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import type { Slot, WindowKey } from '../lib/availability'
-import SlotList, { type DayInfo, type SlotInfo } from './SlotList'
+import SlotList, { type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
+import ActionButton from './ActionButton'
 
 interface Props {
   range: [Date, Date]
@@ -13,6 +14,9 @@ interface Props {
   dayInfo?: (date: string) => DayInfo
   slotInfo?: (slot: Slot) => SlotInfo
   onClear: () => void
+  /** Per-slot share toggles + "Share all" (B-18). */
+  share?: ShareControl
+  onShareAll?: () => void
 }
 
 /**
@@ -29,6 +33,8 @@ export default function QueryResults({
   dayInfo,
   slotInfo,
   onClear,
+  share,
+  onShareAll,
 }: Props) {
   return (
     <div className="space-y-3">
@@ -51,13 +57,19 @@ export default function QueryResults({
           ✕
         </button>
       </div>
-      {summary && <p className="text-xs text-slate-500 dark:text-slate-400">{summary}</p>}
+      {(summary || (onShareAll && slots.length > 0)) && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-500 dark:text-slate-400">{summary}</p>
+          {onShareAll && slots.length > 0 && <ActionButton onClick={onShareAll}>Share all</ActionButton>}
+        </div>
+      )}
       <SlotList
         slots={slots}
         emptyText="No free slots in this range."
         windowOrder={windowOrder}
         dayInfo={dayInfo}
         slotInfo={slotInfo}
+        share={share}
       />
     </div>
   )

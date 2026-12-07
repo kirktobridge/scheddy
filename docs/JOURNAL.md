@@ -20,6 +20,19 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — "Times that work" composer
+Refs: B-18, plan-9
+
+The handoff moment now lives in the app: slots go into a share basket from the
+day card, query results ("Share all") or the idle picks ("Share these"), and a
+pure engine (`lib/shareText.ts`) phrases them as one pasteable line — merging
+back-to-back windows, saying "all day" when it is, and saying "we" only when
+every slot came from a "Both of us" query. Copy, the system share sheet and an
+.ics of tentative, non-blocking holds are the ways out; nothing is written to
+Google.
+
+---
+
 ## 2026-07-21 — Retire the tab nav: quiet corner controls
 Refs: B-27, plan-14
 
