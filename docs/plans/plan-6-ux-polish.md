@@ -10,7 +10,10 @@ B-14 (mock-mode badge)
 > state is still a bare string; the "mobile nav" the badge had to clear no
 > longer exists.
 
-> **Status:** B-12 and B-14 ✅ 2026-12-06, built as written below. B-11 open.
+> **Status:** complete — B-11, B-12 and B-14 ✅ 2026-12-06, built as written
+> below. One deviation in B-11: the skeleton draws the month's real week count
+> (5 or 6 rows) rather than a fixed 5×7, and copies QueryModeBar's two-row
+> height, so the canvas lands without shifting (checked by screenshot).
 
 ## Problem
 
@@ -66,10 +69,10 @@ Three small friction points:
 - `onStatus` should report `loading: false, stale: false` in this state so the
   corner refresh icon doesn't glow (it already does — just assert it).
 
-### B-11: calendar skeleton
+### B-11: calendar skeleton ✅
 
 - New `src/components/CalendarSkeleton.tsx`: month header, weekday row, and a
-  5×7 grid of `animate-pulse` cells sized to match `FreeCalendar`'s desktop
+  grid of `animate-pulse` cells, one row per week of the month, sized to match `FreeCalendar`'s desktop
   single-month layout, so nothing shifts when data lands. Desktop only; the
   frozen mobile path keeps `<Spinner />`.
 - FreePage renders it in place of `<Spinner />` only on cold load

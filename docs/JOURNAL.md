@@ -20,6 +20,16 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — Cold loads paint a calendar skeleton
+Refs: B-11, plan-6
+
+On desktop, a cold load (nothing cached yet) now shows a pulsing outline of
+the month instead of a "Loading…" line, so the canvas arrives in place without
+jumping. The skeleton matches the month's week count. The rails stay empty
+rather than faking picks. This finishes Plan 6.
+
+---
+
 ## 2026-12-06 — Demo data is labelled
 Refs: B-14, plan-6
 
