@@ -20,6 +20,16 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-06 — Linkable views
+Refs: B-03, plan-3
+
+The app's view now lives in the URL hash: `#/settings` opens Settings, and the
+canvas query rides along as params (`#/?preset=weekend`,
+`#/?from=2026-12-20&to=2026-12-27&both=1`). Reloads keep the view, back/forward
+step between canvas and Settings, and a range can be bookmarked or linked.
+
+---
+
 ## 2026-12-06 — Cold loads paint a calendar skeleton
 Refs: B-11, plan-6
 

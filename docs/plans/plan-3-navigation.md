@@ -8,6 +8,13 @@
 > `#/settings` stays. If this plan lands first, ship the scheme below and
 > migrate the hash in B-24.
 
+> **Shipped (B-03, 2026-12-06)** on the Plan 14 scheme: `#/` (canvas) with
+> `preset` / `month` / `from`+`to` / `windows` / `both` params, and `#/settings`.
+> Pure codec in `src/lib/hashRoute.ts`, hook in `src/hooks/useHashRoute.ts`;
+> `useQueryMode` takes an optional URL binding (init from params, replace on
+> change, adopt outside hash changes). Closing Settings returns to the last
+> canvas query. Tests: `tests/hashRoute.test.ts`, `tests/hashRoute.mock.test.tsx`.
+
 ## Problem
 
 - The active tab is plain `useState` ([src/App.tsx:17](../../src/App.tsx#L17)):

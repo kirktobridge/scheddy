@@ -12,7 +12,7 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 |----|-------|----------|--------|------|--------|
 | B-01 | Event data cache with stale-while-revalidate + IndexedDB persistence | P1 | L | [Plan 1](plans/plan-1-data-layer.md) | ✅ 2026-07-18 |
 | B-02 | Refresh "now" + data on visibility regain (stale `nowMs` fix) | P1 | S | [Plan 1](plans/plan-1-data-layer.md) | ✅ 2026-07-18 |
-| B-03 | URL state: hash routing for canvas query params + `#/settings` (deep-linkable ranges) | P2 | M | [Plan 3](plans/plan-3-navigation.md) | |
+| B-03 | URL state: hash routing for canvas query params + `#/settings` (deep-linkable ranges) | P2 | M | [Plan 3](plans/plan-3-navigation.md) | ✅ 2026-12-06 |
 | B-04 | Settings export/import (portability across devices) | P2 | M | [Plan 4](plans/plan-4-settings-portability.md) | |
 | B-05 | App-level error boundary with recovery | P1 | S | [Plan 2](plans/plan-2-resilience-auth.md) | ✅ 2026-07-18 |
 | B-06 | "Both of us" mutual availability: slot notes for both people (engine shipped in B-24) | P2 | S | [Plan 5](plans/plan-5-feature-extensions.md) | ✅ 2026-12-06 |
@@ -76,9 +76,10 @@ _Prerequisites all shipped: Plan 2 (resilience), B-09 (FreePage extraction), and
 all of Plan 14 (the canvas/rail shell) landed 2026-07-18…07-21._
 
 _B-18 (the composer), B-07 (quick-block) and B-06 (mutual slot notes) shipped
-2026-12-06; Plan 5 is complete. Plan 6 (B-11, B-12, B-14) shipped the same day and is complete._
+2026-12-06; Plan 5 is complete. Plan 6 (B-11, B-12, B-14) shipped the same day and is complete. B-03 (URL state)
+shipped 2026-12-06 too._
 
-1. **Plan 3** (B-03 URL scheme, B-13 keyboard nav) and **Plan 4** (settings
-   export/import) — either order; B-03 first is the cheaper unblock.
+1. **B-13** (keyboard nav, rest of Plan 3) and **Plan 4** (settings
+   export/import) — either order.
 2. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.
