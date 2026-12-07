@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addDays,
   addMonths,
@@ -13,16 +13,9 @@ import {
   startOfMonth,
 } from 'date-fns'
 import { windowKeys, type WindowKey, type Windows } from '../lib/availability'
+import { parseQueryParams, serializeQueryParams, type Preset, type QueryParams } from '../lib/hashRoute'
 
-export type Preset = 'today' | 'tomorrow' | 'weekend' | 'nextweek' | 'month'
-
-export const QUERY_PRESETS: { id: Preset; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'weekend', label: 'This weekend' },
-  { id: 'nextweek', label: 'Next week' },
-  { id: 'month', label: 'This month' },
-]
+export { QUERY_PRESETS, type Preset } from '../lib/hashRoute'
 
 export type QueryMode =
   | { kind: 'idle' }
@@ -50,6 +43,27 @@ function presetRange(preset: Preset, now: Date): [Date, Date] {
     case 'month':
       return [startOfDay(now), endOfMonth(now)]
   }
+}
+
+/** Two-way binding between the query layer and the URL's canvas params. */
+export interface QueryUrl {
+  /** Current params string (without '?'). */
+  params: string
+  /** Called with the new params string when the query changes here. */
+  onChange: (params: string) => void
+}
+
+function modeFromParams(p: QueryParams): QueryMode {
+  if (p.preset) return { kind: 'preset', preset: p.preset }
+  if (p.month) return { kind: 'month', iso: p.month }
+  if (p.from) return { kind: 'custom' }
+  return { kind: 'idle' }
+}
+
+/** URL windows, limited to configured ones in configured order; none valid = all. */
+function filterFromParams(p: QueryParams, winKeys: WindowKey[]): WindowKey[] {
+  const picked = winKeys.filter((k) => p.windows?.includes(k))
+  return picked.length ? picked : winKeys
 }
 
 export interface QueryState {
@@ -85,14 +99,16 @@ export interface QueryState {
  * extend past it, so the query always operates on already-loaded data — one fetch,
  * no separate range fetch as CheckPage did.
  */
-export function useQueryMode(nowMs: number, maxMs: number, windows: Windows): QueryState {
+export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url?: QueryUrl): QueryState {
   const winKeys = useMemo(() => windowKeys(windows), [windows])
   const now = useMemo(() => new Date(nowMs), [nowMs])
-  const [mode, setMode] = useState<QueryMode>({ kind: 'idle' })
-  const [customStart, setCustomStart] = useState(() => format(now, 'yyyy-MM-dd'))
-  const [customEnd, setCustomEnd] = useState(() => format(addDays(now, 7), 'yyyy-MM-dd'))
-  const [windowFilter, setWindowFilter] = useState<WindowKey[]>(() => winKeys)
-  const [bothOfUs, setBothOfUs] = useState(false)
+  // Initial state comes from the URL (B-03), so a linked range opens already active.
+  const [initial] = useState(() => parseQueryParams(url?.params ?? ''))
+  const [mode, setMode] = useState<QueryMode>(() => modeFromParams(initial))
+  const [customStart, setCustomStart] = useState(() => initial.from ?? format(now, 'yyyy-MM-dd'))
+  const [customEnd, setCustomEnd] = useState(() => initial.to ?? format(addDays(now, 7), 'yyyy-MM-dd'))
+  const [windowFilter, setWindowFilter] = useState<WindowKey[]>(() => filterFromParams(initial, winKeys))
+  const [bothOfUs, setBothOfUs] = useState(() => !!initial.both)
 
   // Keep the window filter consistent as the configured windows change.
   useEffect(() => {
@@ -132,6 +148,46 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows): Qu
     const ce = new Date(Math.min(end.getTime(), maxMs))
     return ce.getTime() < cs.getTime() ? [cs, endOfDay(cs)] : [cs, ce]
   }, [mode, customStart, customEnd, now, maxMs])
+
+  // URL sync (B-03). `synced` is the last params string the state and URL agreed
+  // on, so each side only reacts to a change that came from the other.
+  const serialized = useMemo(
+    () =>
+      serializeQueryParams({
+        preset: mode.kind === 'preset' ? mode.preset : undefined,
+        month: mode.kind === 'month' ? mode.iso : undefined,
+        from: mode.kind === 'custom' ? customStart : undefined,
+        to: mode.kind === 'custom' ? customEnd : undefined,
+        // Every window on is the default, so it stays out of the URL.
+        windows: windowFilter.length === winKeys.length ? undefined : windowFilter,
+        both: bothOfUs || undefined,
+      }),
+    [mode, customStart, customEnd, windowFilter, winKeys, bothOfUs],
+  )
+  const urlParams = url?.params
+  const onUrlChange = url?.onChange
+  const synced = useRef(urlParams ?? '')
+
+  // The URL changed from outside (a pasted link, an edited hash): adopt it.
+  useEffect(() => {
+    if (urlParams === undefined || urlParams === synced.current) return
+    synced.current = urlParams
+    const p = parseQueryParams(urlParams)
+    setMode(modeFromParams(p))
+    if (p.from) setCustomStart(p.from)
+    if (p.to) setCustomEnd(p.to)
+    setWindowFilter(filterFromParams(p, winKeys))
+    setBothOfUs(!!p.both)
+    // winKeys is read, not watched: a settings change shouldn't re-apply the URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlParams])
+
+  // The state changed here: write it back (replace, not push).
+  useEffect(() => {
+    if (!onUrlChange || serialized === synced.current) return
+    synced.current = serialized
+    onUrlChange(serialized)
+  }, [serialized, onUrlChange])
 
   const toggleWindow = useCallback(
     (key: WindowKey) =>

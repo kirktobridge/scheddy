@@ -1,0 +1,111 @@
+/**
+ * URL state (B-03): a hash scheme with no router dependency. Two routes:
+ *
+ *   #/                 the canvas (also the fallback for an empty or unknown hash)
+ *   #/settings         Settings
+ *
+ * The canvas encodes its query layer (B-24) as params on `#/`, so a range can be
+ * linked or bookmarked:
+ *
+ *   #/?preset=weekend
+ *   #/?month=2027-01
+ *   #/?from=2026-12-20&to=2026-12-27
+ *   ...&windows=morning,evening&both=1
+ *
+ * Everything here is pure so it tests without a DOM; useHashRoute wires it to
+ * `location.hash`.
+ */
+
+export type Route = 'free' | 'settings'
+
+export type Preset = 'today' | 'tomorrow' | 'weekend' | 'nextweek' | 'month'
+
+export const QUERY_PRESETS: { id: Preset; label: string }[] = [
+  { id: 'today', label: 'Today' },
+  { id: 'tomorrow', label: 'Tomorrow' },
+  { id: 'weekend', label: 'This weekend' },
+  { id: 'nextweek', label: 'Next week' },
+  { id: 'month', label: 'This month' },
+]
+
+export interface HashState {
+  route: Route
+  /** Canonical query string for the route, without the leading '?'. '' = none. */
+  params: string
+}
+
+/** Parse `location.hash`. An empty or unknown path lands on the canvas. */
+export function parseHash(hash: string): HashState {
+  const body = hash.replace(/^#/, '')
+  const q = body.indexOf('?')
+  const path = (q === -1 ? body : body.slice(0, q)).replace(/^\/+|\/+$/g, '')
+  const params = q === -1 ? '' : body.slice(q + 1)
+  if (path === 'settings') return { route: 'settings', params: '' }
+  return { route: 'free', params }
+}
+
+/** Build the hash for a route. Settings carries no params. */
+export function buildHash(route: Route, params = ''): string {
+  if (route === 'settings') return '#/settings'
+  return params ? `#/?${params}` : '#/'
+}
+
+/** The canvas query layer as it appears in the URL. Absent fields = defaults. */
+export interface QueryParams {
+  preset?: Preset
+  /** yyyy-MM */
+  month?: string
+  /** Custom range, yyyy-MM-dd. Present together (to defaults to from on parse). */
+  from?: string
+  to?: string
+  /** Window filter; absent = every configured window. */
+  windows?: string[]
+  /** "Both of us" (relationship mode). */
+  both?: boolean
+}
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+const PRESET_IDS = new Set<string>(QUERY_PRESETS.map((p) => p.id))
+
+/**
+ * Parse the canvas params. Invalid values are dropped rather than rejected, so a
+ * hand-edited or stale link degrades to the nearest valid state. At most one mode
+ * survives, in the order preset > month > from/to.
+ */
+export function parseQueryParams(qs: string): QueryParams {
+  const sp = new URLSearchParams(qs)
+  const out: QueryParams = {}
+  const preset = sp.get('preset')
+  const month = sp.get('month')
+  const from = sp.get('from')
+  const to = sp.get('to')
+  if (preset && PRESET_IDS.has(preset)) out.preset = preset as Preset
+  else if (month && MONTH.test(month)) out.month = month
+  else if (from && DAY.test(from)) {
+    out.from = from
+    out.to = to && DAY.test(to) ? to : from
+  }
+  const windows = sp.get('windows')
+  if (windows) {
+    const keys = windows.split(',').map((k) => k.trim()).filter(Boolean)
+    if (keys.length) out.windows = keys
+  }
+  if (sp.get('both') === '1') out.both = true
+  return out
+}
+
+/** Serialize in a fixed key order, so equal states give equal strings. */
+export function serializeQueryParams(p: QueryParams): string {
+  const sp = new URLSearchParams()
+  if (p.preset) sp.set('preset', p.preset)
+  else if (p.month) sp.set('month', p.month)
+  else if (p.from) {
+    sp.set('from', p.from)
+    sp.set('to', p.to ?? p.from)
+  }
+  if (p.windows?.length) sp.set('windows', p.windows.join(','))
+  if (p.both) sp.set('both', '1')
+  // Commas in window lists read better unescaped and are safe in a hash.
+  return sp.toString().replace(/%2C/g, ',')
+}

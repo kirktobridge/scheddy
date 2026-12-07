@@ -35,6 +35,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             type="button"
             onClick={() => query.setPreset(p.id)}
             className={chip(mode.kind === 'preset' && mode.preset === p.id)}
+            aria-pressed={mode.kind === 'preset' && mode.preset === p.id}
           >
             {p.label}
           </button>
@@ -53,7 +54,12 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             ))}
           </select>
         )}
-        <button type="button" onClick={query.setCustom} className={chip(mode.kind === 'custom')}>
+        <button
+          type="button"
+          onClick={query.setCustom}
+          className={chip(mode.kind === 'custom')}
+          aria-pressed={mode.kind === 'custom'}
+        >
           Custom…
         </button>
         {rel && (
@@ -105,6 +111,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
               key={key}
               type="button"
               onClick={() => query.toggleWindow(key)}
+              aria-pressed={query.windowFilter.includes(key)}
               className={`rounded-full px-2 py-0.5 text-xs capitalize transition ${
                 query.windowFilter.includes(key)
                   ? 'bg-slate-300 font-medium text-slate-900 dark:bg-slate-600 dark:text-slate-100'

@@ -46,8 +46,14 @@ export default function FreePage({
   refreshTick = 0,
   onStatus,
   onOpenSettings,
+  queryParams,
+  onQueryParamsChange,
 }: {
   refreshTick?: number
+  /** The query layer's URL params (B-03): read on mount and on outside change… */
+  queryParams?: string
+  /** …and written back when the query changes here. Omit both to keep the query out of the URL. */
+  onQueryParamsChange?: (params: string) => void
   /** Opens Settings from the first-run welcome card (B-12). */
   onOpenSettings?: () => void
   /** Reports load/staleness up to the shell's corner refresh control (B-27). */
@@ -109,7 +115,12 @@ export default function FreePage({
   // Last selectable/queryable day on the canvas (the visible horizon).
   const maxDateMs = addDays(new Date(startMs), lookahead).getTime()
   // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
-  const query = useQueryMode(nowMs, maxDateMs, settings.windows)
+  const query = useQueryMode(
+    nowMs,
+    maxDateMs,
+    settings.windows,
+    onQueryParamsChange ? { params: queryParams ?? '', onChange: onQueryParamsChange } : undefined,
+  )
 
   const { events: rawEvents, loading, error, stale, authRequired, needsSetup, refresh } = useEvents(startMs, endMs)
   const handleSignIn = useReauth(refresh)

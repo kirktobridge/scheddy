@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import FreePage from './pages/FreePage'
 import SettingsPage from './pages/SettingsPage'
 import { useSettings } from './store/settings'
 import { applyTokenVars } from './lib/designTokens'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import CornerControls from './components/CornerControls'
-
-type Tab = 'free' | 'settings'
+import { useHashRoute } from './hooks/useHashRoute'
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('free')
+  // The route lives in the URL hash (B-03): reloads keep it, back/forward step
+  // between canvas and Settings, and a canvas query can be linked.
+  const { route, params, navigate, replaceParams } = useHashRoute()
+  // Remember the canvas query while Settings is open, so closing Settings returns to it.
+  const canvasParams = useRef(params)
+  useEffect(() => {
+    if (route === 'free') canvasParams.current = params
+  }, [route, params])
   const [refreshTick, setRefreshTick] = useState(0)
   // Data status published by FreePage, so the corner refresh control can double
   // as the staleness indicator (B-27 replaced the nav that used to host it).
@@ -36,16 +42,24 @@ export default function App() {
       <main className="flex-1 overflow-y-auto px-4 pt-2 pb-8 lg:px-8 lg:pt-3">
         <div className="w-full">
           <CornerControls
-            settingsOpen={tab === 'settings'}
-            onSettings={() => setTab((t) => (t === 'settings' ? 'free' : 'settings'))}
+            settingsOpen={route === 'settings'}
+            onSettings={() => (route === 'settings' ? navigate('free', canvasParams.current) : navigate('settings'))}
             onRefresh={() => setRefreshTick((t) => t + 1)}
             busy={busy}
           />
-          {/* key={tab} remounts the boundary on tab change, so a crash on one
-              tab doesn't strand the other — the corner controls are the escape. */}
-          <ErrorBoundary key={tab}>
-            {tab === 'free' && <FreePage refreshTick={refreshTick} onStatus={handleStatus} onOpenSettings={() => setTab('settings')} />}
-            {tab === 'settings' && <SettingsPage />}
+          {/* key={route} remounts the boundary on route change, so a crash on one
+              route doesn't strand the other — the corner controls are the escape. */}
+          <ErrorBoundary key={route}>
+            {route === 'free' && (
+              <FreePage
+                refreshTick={refreshTick}
+                onStatus={handleStatus}
+                onOpenSettings={() => navigate('settings')}
+                queryParams={params}
+                onQueryParamsChange={replaceParams}
+              />
+            )}
+            {route === 'settings' && <SettingsPage />}
           </ErrorBoundary>
         </div>
       </main>

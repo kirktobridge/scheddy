@@ -31,6 +31,8 @@ export function renderMock(ui: ReactElement, overrides: Partial<typeof DEFAULT_S
 
 afterEach(() => {
   cleanup()
+  // The route lives in the hash (B-03); don't let one test's route leak into the next.
+  window.history.replaceState(null, '', '/')
   localStorage.clear()
   updateSettings(DEFAULT_SETTINGS)
 })
