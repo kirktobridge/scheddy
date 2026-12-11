@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  addDays,
   addMonths,
   eachDayOfInterval,
   endOfMonth,
@@ -234,6 +235,66 @@ export default function FreeCalendar({
     return () => el.removeEventListener('wheel', onWheel)
   }, [nextDisabled, prevDisabled, nextMonth, prevMonth, onSelectMonth])
 
+  // Keyboard navigation (single-month card): roving tabindex. One cell is in the
+  // tab order — the keyboard-focused day if it's on the visible grid, else the
+  // selected day, else today, else the 1st of the viewed month.
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [focusDate, setFocusDate] = useState<string | null>(null)
+  const pendingFocus = useRef(false)
+  const viewGridStart = startOfWeek(viewMonth)
+  const viewGridEnd = endOfWeek(endOfMonth(viewMonth))
+  const onViewGrid = (d: string | undefined | null): d is string => {
+    if (!d) return false
+    const t = new Date(`${d}T00:00:00`).getTime()
+    return t >= viewGridStart.getTime() && t <= viewGridEnd.getTime()
+  }
+  const todayStr = format(now, 'yyyy-MM-dd')
+  const rovingDate = onViewGrid(focusDate)
+    ? focusDate
+    : onViewGrid(selected)
+      ? selected
+      : onViewGrid(todayStr)
+        ? todayStr
+        : format(viewMonth, 'yyyy-MM-dd')
+
+  // Move DOM focus after a key moved the roving cell (possibly across a month
+  // change, which re-renders the grid first).
+  useEffect(() => {
+    if (!pendingFocus.current) return
+    const el = gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${rovingDate}"]`)
+    if (el) {
+      pendingFocus.current = false
+      el.focus()
+    }
+  })
+
+  const onGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const from = new Date(`${rovingDate}T00:00:00`)
+    let to: Date
+    switch (e.key) {
+      case 'ArrowLeft': to = addDays(from, -1); break
+      case 'ArrowRight': to = addDays(from, 1); break
+      case 'ArrowUp': to = addDays(from, -7); break
+      case 'ArrowDown': to = addDays(from, 7); break
+      case 'Home': to = startOfWeek(from); break
+      case 'End': to = endOfWeek(from); break
+      case 'PageUp': to = addMonths(from, -1); break
+      case 'PageDown': to = addMonths(from, 1); break
+      default: return
+    }
+    e.preventDefault()
+    const toStr = format(to, 'yyyy-MM-dd')
+    if (!onViewGrid(toStr) || e.key === 'PageUp' || e.key === 'PageDown') {
+      // Leaving the visible grid pages the month — within the same bounds as
+      // the ‹ › buttons; out-of-range moves are ignored.
+      const toMonth = startOfMonth(to)
+      if (toMonth.getTime() < nowMonth.getTime() || toMonth.getTime() > maxMonth.getTime()) return
+      if (toMonth.getTime() !== viewMonth.getTime()) onSelectMonth(toMonth)
+    }
+    pendingFocus.current = true
+    setFocusDate(toStr)
+  }
+
   /** One month's grid card. `blankSpillover` blanks adjacent-month days that have
    *  their own card (multi-month view); single view greys them instead. */
   const renderMonth = (month: Date, blankSpillover: boolean, fill = false) => {
@@ -244,6 +305,8 @@ export default function FreeCalendar({
     // auto-sized and the week rows sharing the remaining height equally.
     return (
       <div
+        ref={fill ? gridRef : undefined}
+        onKeyDown={fill ? onGridKeyDown : undefined}
         className={`grid grid-cols-7 gap-1${
           fill ? ' min-h-0 flex-1 [grid-auto-rows:1fr] [grid-template-rows:auto]' : ''
         }`}
@@ -292,7 +355,12 @@ export default function FreeCalendar({
               key={dateStr}
               type="button"
               aria-current={today ? 'date' : undefined}
-              onClick={() => onSelectDay(dateStr)}
+              data-date={fill ? dateStr : undefined}
+              tabIndex={fill ? (dateStr === rovingDate ? 0 : -1) : undefined}
+              onClick={() => {
+                if (fill) setFocusDate(dateStr)
+                onSelectDay(dateStr)
+              }}
               onPointerEnter={
                 canHover && active && slotsForDate
                   ? (e) => {
@@ -303,7 +371,7 @@ export default function FreeCalendar({
               onPointerLeave={canHover ? () => setHover(null) : undefined}
               onPointerDown={canHover ? () => setHover(null) : undefined}
               style={boxShadow ? { boxShadow } : undefined}
-              className={`relative ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition ${
+              className={`relative ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-white ${
                 dimmed ? 'opacity-30 saturate-50' : ''
               } ${
                 active ? 'bg-slate-200 dark:bg-slate-600' : ''
