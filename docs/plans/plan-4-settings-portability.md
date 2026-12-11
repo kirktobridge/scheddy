@@ -30,7 +30,12 @@ metric rules, relationship setup, and design tokens from scratch. The README's
    - **Import** — `<input type="file">` + paste-area fallback; confirm dialog
      ("replaces current settings") before applying; success/error inline note.
 
-### Stretch: Google Drive `appDataFolder` sync
+### Stretch: Google Drive `appDataFolder` sync — ✂️ deferred 2026-12-11
+
+_Deferred: it needs the extra `drive.appdata` scope, which conflicts with the
+project's no-scope-widening invariant (CLAUDE.md), and the file export already
+solves the core problem. Revisit only if moving the file gets annoying._
+
 
 - Extra scope `https://www.googleapis.com/auth/drive.appdata` (additive consent
   prompt). Store one `settings.json` in the hidden app-data folder; "Save to

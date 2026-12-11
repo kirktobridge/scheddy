@@ -20,6 +20,17 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-11 — Settings back up & restore
+Refs: B-04, plan-4
+
+Settings → Account can now download or copy every preference as one JSON
+file and import it on another device or browser, after a confirm. Settings
+carry a version number with migrations, and imports are lenient about unknown
+or missing keys. Sign-in never travels in the file. Drive sync was deferred
+to keep the OAuth scope unchanged. This finishes Plan 4.
+
+---
+
 ## 2026-12-11 — Keyboard navigation on the calendar
 Refs: B-13, plan-3
 
