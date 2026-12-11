@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react'
 import Section from '../../components/Section'
-import type { Settings } from '../../store/settings'
+import { exportSettings, importSettings, type Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
 export default function AccountPanel({
@@ -18,32 +19,147 @@ export default function AccountPanel({
   onSignOut: () => void
 }) {
   return (
-    <Section title="Google account" className="max-w-xl">
-      <label className="block text-sm text-slate-600 dark:text-slate-400">
-        OAuth Client ID
+    <>
+      <Section title="Google account" className="max-w-xl">
+        <label className="block text-sm text-slate-600 dark:text-slate-400">
+          OAuth Client ID
+          <input
+            type="text"
+            value={settings.clientId}
+            onChange={(e) => update({ clientId: e.target.value.trim() })}
+            placeholder="xxxxx.apps.googleusercontent.com"
+            className={`mt-1 w-full px-3 py-2 text-sm ${INPUT}`}
+          />
+        </label>
+        {signedIn ? (
+          <button
+            onClick={onSignOut}
+            className="w-full rounded-lg bg-slate-300 py-2 text-sm font-medium dark:bg-slate-700"
+          >
+            Sign out
+          </button>
+        ) : (
+          <button
+            onClick={onSignIn}
+            disabled={busy || !settings.clientId}
+            className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
+          >
+            {busy ? 'Signing in…' : 'Sign in with Google'}
+          </button>
+        )}
+      </Section>
+      <BackupSection />
+    </>
+  )
+}
+
+const BUTTON =
+  'rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-800 dark:bg-slate-700 dark:text-slate-200'
+
+type Note = { kind: 'ok' | 'error'; text: string } | null
+
+/**
+ * Settings export/import (B-04): move every preference to another device or
+ * browser as one JSON file. Export downloads or copies it; import takes a file
+ * or pasted text and replaces all settings after a confirm. Sign-in is per device
+ * and never travels in the file.
+ */
+function BackupSection() {
+  const [pasted, setPasted] = useState('')
+  const [note, setNote] = useState<Note>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([exportSettings()], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'scheddy-settings.json'
+    a.click()
+    URL.revokeObjectURL(url)
+    setNote({ kind: 'ok', text: 'Downloaded scheddy-settings.json.' })
+  }
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(exportSettings())
+      setNote({ kind: 'ok', text: 'Settings copied to the clipboard.' })
+    } catch {
+      setNote({ kind: 'error', text: 'Couldn’t copy. Use Download instead.' })
+    }
+  }
+
+  const apply = (json: string) => {
+    if (
+      !confirm(
+        'Replace all current settings with the imported ones? ' +
+          'Calendars from a different Google account won’t show events until you pick yours.',
+      )
+    )
+      return
+    const result = importSettings(json)
+    if (result.ok) {
+      setPasted('')
+      setNote({ kind: 'ok', text: 'Settings imported.' })
+    } else {
+      setNote({ kind: 'error', text: result.error })
+    }
+  }
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // let the same file be picked again
+    if (file) apply(await file.text())
+  }
+
+  return (
+    <Section title="Back up & restore" className="max-w-xl">
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        Move your settings to another device or browser. The file holds every preference but not your
+        sign-in, so you’ll sign in with Google again there.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={download} className={BUTTON}>
+          Download settings
+        </button>
+        <button onClick={copy} className={BUTTON}>
+          Copy to clipboard
+        </button>
+        <button onClick={() => fileRef.current?.click()} className={BUTTON}>
+          Import from file…
+        </button>
         <input
-          type="text"
-          value={settings.clientId}
-          onChange={(e) => update({ clientId: e.target.value.trim() })}
-          placeholder="xxxxx.apps.googleusercontent.com"
-          className={`mt-1 w-full px-3 py-2 text-sm ${INPUT}`}
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={onFile}
+          aria-label="Settings file"
+          className="hidden"
+        />
+      </div>
+      <label className="block text-sm text-slate-600 dark:text-slate-400">
+        Or paste exported settings
+        <textarea
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          rows={3}
+          spellCheck={false}
+          className={`mt-1 w-full px-3 py-2 font-mono text-xs ${INPUT}`}
         />
       </label>
-      {signedIn ? (
-        <button
-          onClick={onSignOut}
-          className="w-full rounded-lg bg-slate-300 py-2 text-sm font-medium dark:bg-slate-700"
+      <button
+        onClick={() => apply(pasted)}
+        disabled={!pasted.trim()}
+        className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
+      >
+        Import pasted settings
+      </button>
+      {note && (
+        <p
+          role={note.kind === 'error' ? 'alert' : 'status'}
+          className={`text-sm ${note.kind === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
         >
-          Sign out
-        </button>
-      ) : (
-        <button
-          onClick={onSignIn}
-          disabled={busy || !settings.clientId}
-          className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
-        >
-          {busy ? 'Signing in…' : 'Sign in with Google'}
-        </button>
+          {note.text}
+        </p>
       )}
     </Section>
   )

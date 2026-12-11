@@ -22,6 +22,8 @@ export type DateRankFactor = 'partnerOff' | 'isolation' | 'dayType' | 'overlap'
 export const DATE_RANK_FACTORS: DateRankFactor[] = ['partnerOff', 'isolation', 'dayType', 'overlap']
 
 export interface Settings {
+  /** Shape version of the stored/exported object; bump with a new step in MIGRATIONS (B-04). */
+  settingsVersion: number
   clientId: string
   blockingCalendarIds: string[]
   /** Subset of blocking calendars treated as "work" — see FreePage / adjustForWork. */
@@ -102,7 +104,11 @@ export interface Settings {
   holdEventTitle: string
 }
 
+/** Current settings shape version. A higher version in an import means a newer app made it. */
+export const SETTINGS_VERSION = 1
+
 export const DEFAULT_SETTINGS: Settings = {
+  settingsVersion: SETTINGS_VERSION,
   clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
   blockingCalendarIds: [],
   workCalendarIds: [],
@@ -149,25 +155,105 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const STORAGE_KEY = 'scheddy.settings'
 
+type Raw = Record<string, unknown>
+
+/**
+ * Shape migrations, indexed by the version they upgrade FROM: MIGRATIONS[0]
+ * takes an unversioned (v0) object to v1. Each step is pure. Append a step and
+ * bump SETTINGS_VERSION when a field is renamed or restructured.
+ */
+const MIGRATIONS: ((raw: Raw) => Raw)[] = [
+  // v0 → v1: design-token overrides were once stored under `colors`; fold any
+  // legacy map into `tokens` so existing customizations survive the rename.
+  ({ colors, ...rest }) => ({
+    ...rest,
+    tokens: { ...(isPlainObject(colors) ? colors : {}), ...(isPlainObject(rest.tokens) ? rest.tokens : {}) },
+  }),
+]
+
+function isPlainObject(v: unknown): v is Raw {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+/** Same JSON kind as the default value (array / object / string / number / boolean). */
+function sameKind(value: unknown, def: unknown): boolean {
+  if (Array.isArray(def)) return Array.isArray(value)
+  if (isPlainObject(def)) return isPlainObject(value)
+  return typeof value === typeof def
+}
+
+/**
+ * Run migrations, then merge over DEFAULT_SETTINGS leniently: unknown keys are
+ * dropped, keys whose value has the wrong JSON kind fall back to the default,
+ * missing keys are defaulted. Shared by load (localStorage) and import.
+ */
+function normalize(parsed: Raw): Settings {
+  const fromVersion = typeof parsed.settingsVersion === 'number' ? parsed.settingsVersion : 0
+  let raw = parsed
+  for (let v = fromVersion; v < MIGRATIONS.length; v++) raw = MIGRATIONS[v](raw)
+
+  const out: Settings = { ...DEFAULT_SETTINGS }
+  for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+    // Values are taken whole, not deep-merged: `windows` in particular is
+    // user-owned (add/remove), so merging defaults back in would resurrect a
+    // removed default window on reload.
+    if (key in raw && sameKind(raw[key], DEFAULT_SETTINGS[key])) {
+      ;(out as unknown as Raw)[key] = raw[key]
+    }
+  }
+  out.settingsVersion = SETTINGS_VERSION
+  return out
+}
+
 function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_SETTINGS
-    const parsed = JSON.parse(raw)
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      // Windows are fully user-owned (add/remove), so take the stored set
-      // as-is rather than merging defaults back in — otherwise a removed
-      // default window would reappear on reload.
-      windows: parsed.windows ?? DEFAULT_SETTINGS.windows,
-      // Design-token overrides were once stored under `colors`; fold any legacy
-      // map into `tokens` so existing customizations survive the rename.
-      tokens: { ...(parsed.colors ?? {}), ...(parsed.tokens ?? {}) },
-    }
+    const parsed: unknown = JSON.parse(raw)
+    return isPlainObject(parsed) ? normalize(parsed) : DEFAULT_SETTINGS
   } catch {
     return DEFAULT_SETTINGS
   }
+}
+
+/**
+ * Settings as pretty JSON for backup / moving to another device (B-04). The
+ * OAuth token lives under a separate key and is never included. `clientId` is
+ * left out when it is the build's baked-in env value (the other device's build
+ * has it too); a hand-entered one is kept, since a new device needs it to sign in.
+ */
+export function serializeSettings(s: Settings): string {
+  const baked = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
+  const { clientId, ...rest } = s
+  const out = clientId && clientId !== baked ? { ...rest, clientId } : rest
+  return JSON.stringify(out, null, 2)
+}
+
+export type ImportResult = { ok: true; settings: Settings } | { ok: false; error: string }
+
+/**
+ * Validate + migrate an exported settings file without applying it. Lenient
+ * per key (see normalize) but rejects input that isn't a scheddy settings
+ * object at all, or one written by a newer version of the app. A file with no
+ * clientId keeps `current`'s, so importing never signs a device out of its own
+ * client ID.
+ */
+export function parseSettingsImport(json: string, current: Settings): ImportResult {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    return { ok: false, error: 'That isn’t valid JSON.' }
+  }
+  if (!isPlainObject(parsed)) return { ok: false, error: 'That isn’t a scheddy settings file.' }
+  const known = Object.keys(parsed).filter((k) => k in DEFAULT_SETTINGS || k === 'colors')
+  if (known.length === 0) return { ok: false, error: 'That isn’t a scheddy settings file.' }
+  if (typeof parsed.settingsVersion === 'number' && parsed.settingsVersion > SETTINGS_VERSION) {
+    return { ok: false, error: 'These settings come from a newer version of scheddy. Update this one first.' }
+  }
+  const settings = normalize(parsed)
+  if (typeof parsed.clientId !== 'string' || !parsed.clientId) settings.clientId = current.clientId
+  return { ok: true, settings }
 }
 
 let current: Settings = loadSettings()
@@ -181,6 +267,19 @@ export function updateSettings(patch: Partial<Settings>): void {
   current = { ...current, ...patch }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(current))
   listeners.forEach((l) => l())
+}
+
+/** Current settings as an export file's contents. */
+export function exportSettings(): string {
+  return serializeSettings(current)
+}
+
+/** Validate and apply an exported settings file, replacing every setting. Untouched on error. */
+export function importSettings(json: string): { ok: true } | { ok: false; error: string } {
+  const result = parseSettingsImport(json, current)
+  if (!result.ok) return result
+  updateSettings(result.settings)
+  return { ok: true }
 }
 
 function subscribe(listener: () => void): () => void {
