@@ -20,6 +20,16 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-11 — Keyboard navigation on the calendar
+Refs: B-13, plan-3
+
+The desktop calendar can now be driven from the keyboard. Arrow keys move by
+day or week, Home/End jump to the edges of the week, PageUp/PageDown change
+the month, and Enter selects the day. A visible focus ring appears only for
+keyboard users. This finishes Plan 3.
+
+---
+
 ## 2026-12-06 — Linkable views
 Refs: B-03, plan-3
 

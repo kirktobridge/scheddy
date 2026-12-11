@@ -22,7 +22,7 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 | B-10 | Batch Google Calendar fetches (one HTTP round trip) | P3 | M | [Plan 1](plans/plan-1-data-layer.md) | ✂️ deferred 2026-07-18 |
 | B-11 | Loading skeleton for the calendar instead of full-page spinner | P3 | S | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
 | B-12 | First-run onboarding state (welcome card, not an error banner) | P2 | S | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
-| B-13 | Keyboard navigation on the calendar grid (arrow keys, Enter) | P3 | M | [Plan 3](plans/plan-3-navigation.md) | |
+| B-13 | Keyboard navigation on the calendar grid (arrow keys, Enter) | P3 | M | [Plan 3](plans/plan-3-navigation.md) | ✅ 2026-12-11 |
 | B-14 | Visible "demo data" badge in mock mode | P3 | S | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
 | B-24 | Unified canvas: dissolve Check into a query layer over the calendar | P1 | L | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-25 | Defense rail: status+action rows; layer toggles move to a canvas legend | P2 | L | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
@@ -79,7 +79,7 @@ _B-18 (the composer), B-07 (quick-block) and B-06 (mutual slot notes) shipped
 2026-12-06; Plan 5 is complete. Plan 6 (B-11, B-12, B-14) shipped the same day and is complete. B-03 (URL state)
 shipped 2026-12-06 too._
 
-1. **B-13** (keyboard nav, rest of Plan 3) and **Plan 4** (settings
-   export/import) — either order.
+1. **Plan 4** (settings export/import). B-13 shipped 2026-12-11, completing
+   Plan 3.
 2. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.

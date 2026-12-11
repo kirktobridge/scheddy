@@ -15,6 +15,17 @@
 > change, adopt outside hash changes). Closing Settings returns to the last
 > canvas query. Tests: `tests/hashRoute.test.ts`, `tests/hashRoute.mock.test.tsx`.
 
+> **Shipped (B-13, 2026-12-11)**: roving tabindex on the desktop single-month
+> card in `FreeCalendar.tsx`. Deviations from the plan below: (1) desktop card
+> only, because the mobile multi-month grid is frozen; (2) Enter/Space use the
+> button's native click (no extra handler); (3) no skipping of past or
+> beyond-`maxDate` cells, because clicks select those too. Moves are bounded
+> instead by the same month range as the ‹ › buttons, and leaving the visible
+> grid pages the month; (4) focus ring is a high-contrast `focus-visible`
+> outline (white in dark mode, slate-900 in light) rather than the emerald
+> selection ring, which disappears against the emerald fills. Tests:
+> `tests/calendarKeyboard.mock.test.tsx`. Plan 3 is complete.
+
 ## Problem
 
 - The active tab is plain `useState` ([src/App.tsx:17](../../src/App.tsx#L17)):
