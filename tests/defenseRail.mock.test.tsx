@@ -48,6 +48,17 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     expect(within(weekendRow).getByText(/(left )?in \w+/)).toBeTruthy()
   })
 
+  it('shows a scarcity countdown row: free Saturdays left this season/year (B-21)', async () => {
+    mockMatch(true)
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    const label = await within(defenseSection()).findByText(/^free Saturdays?$/)
+    const row = label.closest('.rounded-xl') as HTMLElement
+    expect(within(row).getByText(/^left this (winter|spring|summer|fall|year)/)).toBeTruthy()
+    // Number-led: the hero is a non-negative integer.
+    expect(row.textContent).toMatch(/^\d+/)
+  })
+
   it('a defense-row Show verb toggles its canvas layer (Show ⇄ Hide)', async () => {
     mockMatch(true)
     const user = userEvent.setup()

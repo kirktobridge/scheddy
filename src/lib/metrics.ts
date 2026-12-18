@@ -1,4 +1,5 @@
-import { isWeekend } from 'date-fns'
+import { endOfMonth, isWeekend, startOfMonth } from 'date-fns'
+import { eventDates } from './format'
 import type { GEvent } from '../api/calendar'
 import {
   eventsToBusy,
@@ -168,4 +169,47 @@ export function unbookedWeekendDays(
   opts: Omit<FindOpts, 'windowFilter'> = {},
 ): number {
   return unbookedWeekendDayDates(busy, windows, rangeStart, rangeEnd, opts).length
+}
+
+export interface MonthSummaryOpts extends BusyOpts {
+  windows: Windows
+  /** Free-window threshold (settings.freeThreshold). */
+  threshold?: number
+}
+
+export interface MonthSummary {
+  /** Count per metric key ('evenings', 'weekend', 'rule:<id>'), as in MonthlyRecord.perMetric. */
+  perMetric: Record<string, number>
+  /** Display label per metric key. */
+  labels: Record<string, string>
+}
+
+/**
+ * Whole-month metric counts for each `yyyy-MM` key: the "compute month summary"
+ * entry point behind history records (B-21). Matches the month view's numbers
+ * for a past month: unbooked evenings and fully free weekend days over the whole
+ * month, and rule matches among events that touch the month. `events` may span
+ * several months (one historical fetch); they are deduped and busy is built once.
+ */
+export function summarizeMonths(events: GEvent[], months: string[], opts: MonthSummaryOpts): Map<string, MonthSummary> {
+  const deduped = dedupeEvents(events)
+  const busy = buildBusy(deduped, opts)
+  const matched = opts.rules.map((rule) => ({ rule, dates: matchRule(deduped, rule).map(eventDates) }))
+  const out = new Map<string, MonthSummary>()
+  for (const key of months) {
+    const start = startOfMonth(new Date(key + '-01T12:00:00'))
+    const end = endOfMonth(start)
+    const findOpts = { threshold: opts.threshold, now: start }
+    const perMetric: Record<string, number> = {
+      evenings: unbookedEvenings(busy, opts.windows, start, end, findOpts),
+      weekend: unbookedWeekendDays(busy, opts.windows, start, end, findOpts),
+    }
+    const labels: Record<string, string> = { evenings: 'Unbooked evenings', weekend: 'Free weekend days' }
+    for (const { rule, dates } of matched) {
+      perMetric[`rule:${rule.id}`] = dates.filter((ds) => ds.some((d) => d.startsWith(key))).length
+      labels[`rule:${rule.id}`] = `${rule.icon} ${rule.name}`.trim()
+    }
+    out.set(key, { perMetric, labels })
+  }
+  return out
 }

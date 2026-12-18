@@ -1,4 +1,5 @@
-import { addDays, format, set, startOfDay, startOfMonth } from 'date-fns'
+import { addDays, format, set, startOfDay, startOfMonth, subMonths } from 'date-fns'
+import type { MonthlyRecord } from '../lib/snapshots'
 import type { GCalendar, GEvent } from './calendar'
 import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings } from '../store/settings'
 
@@ -172,4 +173,39 @@ export function mockEventsMulti(calendarIds: string[], timeMin: Date, timeMax: D
     const [s, e] = instants(ev)
     return s < max && e > min
   })
+}
+
+/**
+ * A seeded year of closed-month history (B-21) for mock mode: the 12 months
+ * before this one, oldest first. Hand-shaped so the trends read: unbooked
+ * evenings slide down over the year, date nights dip in the last quarter.
+ * Keys match MOCK_SETTINGS.metricRules.
+ */
+export function mockMonthlyHistory(today = new Date()): MonthlyRecord[] {
+  const evenings = [19, 21, 18, 20, 17, 18, 16, 15, 16, 13, 12, 11]
+  const weekend = [4, 3, 5, 2, 4, 3, 1, 3, 2, 2, 3, 1]
+  const trips = [0, 1, 0, 0, 2, 1, 0, 1, 0, 0, 1, 1]
+  const dates = [3, 2, 3, 4, 3, 3, 2, 3, 3, 1, 2, 1]
+  const gym = [6, 8, 7, 9, 8, 10, 9, 8, 7, 9, 8, 10]
+  const labels = {
+    evenings: 'Unbooked evenings',
+    weekend: 'Free weekend days',
+    'rule:trips': '✈️ Trips',
+    'rule:date-nights': '❤️ Date nights',
+    'rule:gym': '🏋️ Gym',
+  }
+  return evenings.map((_, i) => ({
+    v: 1 as const,
+    month: format(subMonths(startOfMonth(today), 12 - i), 'yyyy-MM'),
+    perMetric: {
+      evenings: evenings[i],
+      weekend: weekend[i],
+      'rule:trips': trips[i],
+      'rule:date-nights': dates[i],
+      'rule:gym': gym[i],
+    },
+    labels,
+    computedAt: 0,
+    source: 'backfill' as const,
+  }))
 }

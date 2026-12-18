@@ -39,6 +39,9 @@ import LayersLegend, { type LegendItem } from '../components/LayersLegend'
 import DefenseRail, { type DefenseRow } from '../components/DefenseRail'
 import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
+import { useCountdown } from '../hooks/useCountdown'
+import { useMonthlyHistory } from '../hooks/useMonthlyHistory'
+import { horizonPhrase } from '../lib/countdown'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
 /** How far back to scan for the most recent past date (cadence nudge). */
@@ -110,6 +113,10 @@ export default function FreePage({
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   // Free view horizon: clamp(minHorizonDays, last horizon-calendar event, maxHorizonDays).
   const { lookahead } = useHorizon(nowMs)
+  // Scarcity countdown (B-21): free Saturdays left this season/year.
+  const countdown = useCountdown(nowMs)
+  // Closed-month metric history (B-21): closes last month on open; feeds trends.
+  useMonthlyHistory(nowMs)
   const startMs = startOfDay(new Date(nowMs)).getTime()
   // Fetch one day past the lookahead so next-day warnings work on the last slot,
   // plus the isolation window so forward spacing is accurate at the end of the span.
@@ -809,6 +816,24 @@ export default function FreePage({
           onClick: () => metrics.toggle('weekend'),
         },
       },
+      ...(countdown
+        ? [
+            {
+              key: 'countdown',
+              value: countdown.saturdays.free,
+              label: `free ${plural(countdown.saturdays.free, 'Saturday', 'Saturdays')}`,
+              detail:
+                horizonPhrase(countdown.horizon) +
+                (countdown.sundays.free ? ` · +${countdown.sundays.free} ${plural(countdown.sundays.free, 'Sunday', 'Sundays')}` : ''),
+              accent: colorFor('weekend'),
+              meter: {
+                value: countdown.saturdays.free,
+                max: countdown.saturdays.total,
+                warn: countdown.saturdays.total > 0 && countdown.saturdays.free === 0,
+              },
+            },
+          ]
+        : []),
       {
         key: 'evenings',
         value: metrics.eveningDates.length,
@@ -878,7 +903,7 @@ export default function FreePage({
     }
     return rows
   }, [
-    days.length, lookahead, selectedMonth, metrics, monthTotals, rel, relationship.overlapSet.size, showOverlap, dateNudge,
+    days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, rel, relationship.overlapSet.size, showOverlap, dateNudge,
     settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;
