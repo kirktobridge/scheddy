@@ -85,7 +85,7 @@ describe('snapshot store (memory backend)', () => {
     const store = createMemorySnapshotStore()
     await store.put('monthly', rec('2026-03'))
     await store.put('monthly', rec('2026-01'))
-    const day: DailySnapshot = { v: 1, date: '2026-12-17', freeSlotsInHorizon: 40, freeWeekendDays: 6 }
+    const day: DailySnapshot = { v: 1, date: '2026-12-17', windows: 3, free: '3021', sig: 'x', freeSlotsInHorizon: 6, freeWeekendDays: 1 }
     await store.put('daily', day)
     expect((await store.list('monthly')).map((r) => r.month)).toEqual(['2026-01', '2026-03'])
     expect(await store.list('daily')).toEqual([day])

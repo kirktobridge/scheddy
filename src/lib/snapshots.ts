@@ -31,15 +31,28 @@ export interface MonthlyRecord {
 
 /**
  * A daily availability snapshot (B-16 booking velocity). Key: `yyyy-MM-dd`.
- * Defined here so the store is built once for both plans. B-16 owns the fields
- * and may add more under a new `v`.
+ * Written once per day on app open. `free` holds one digit per day from `date`
+ * onward: how many of the `windows` free-time windows were free that day. That
+ * per-day form is what lets velocity compare a fixed future span across two
+ * snapshots, counting only days both covered and still ahead. Counts only, no
+ * event data; ~100 bytes a day.
  */
 export interface DailySnapshot {
   v: 1
   date: string
-  /** Free window slots from that day to the horizon. */
+  /** How many windows each day has (the max digit). */
+  windows: number
+  /** Free-window count per day, starting at `date` ("3302…"). */
+  free: string
+  /**
+   * Fingerprint of the settings that shape `free` (windows, threshold,
+   * blocking calendars, rules). Snapshots with different fingerprints are not
+   * compared: a settings change is not a booking.
+   */
+  sig: string
+  /** Sum of `free`: free window slots from that day to the end of the span. */
   freeSlotsInHorizon: number
-  /** Fully free weekend days from that day to the horizon. */
+  /** Weekend days in the span with every window free. */
   freeWeekendDays: number
 }
 

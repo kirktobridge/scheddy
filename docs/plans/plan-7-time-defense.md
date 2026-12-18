@@ -40,6 +40,28 @@ POST-only write path.
 
 ### B-16: booking velocity
 
+> **Shipped 2026-12-17.** As built:
+> - **Snapshot shape** — per-day, not totals: `DailySnapshot.free` is one digit
+>   per day for the next `maxHorizonDays` days (free windows that day), plus a
+>   settings fingerprint `sig`. Totals alone can't separate "booked" from "a day
+>   passed" or "the horizon moved"; per-day digits let velocity compare only
+>   days both snapshots cover that are still ahead. ~100 bytes/day, 730 kept.
+>   Snapshots with different `sig` (windows, threshold, calendars, rules) are
+>   never compared, so a settings change doesn't read as a booking spree.
+> - **Writer** — `useDailySnapshots`: one events fetch per day on open
+>   (same blocking-busy logic as the metrics).
+> - **Math** — [src/lib/velocity.ts](../../src/lib/velocity.ts): the recent
+>   window is the latest snapshot vs. the one nearest 7 days back; the
+>   baseline is the usual rate (slots booked per future day per day) from the
+>   history before that window — "faster than usual" rather than the plan's
+>   "than June did", which would need a year of same-lead-time data. A month
+>   warns at ≥ 2× usual with ≥ 3 slots booked, after ≥ 14 days of history;
+>   free-weekend depletion is projected to a "gone by" date.
+> - **Surface** — a defense-rail row (B-15's Budgets card doesn't exist yet):
+>   "12 · January filling fast · slots booked this week · ~3× the usual pace",
+>   with a View verb that jumps the canvas to that month. Mock mode seeds four
+>   weeks of history behind today's real snapshot so the warning demos.
+
 1. **Snapshot store** (built by B-21: `DailySnapshot` type in `src/lib/snapshots.ts`,
    `getSnapshotStore().put('daily', …)` from `src/api/snapshotStore.ts`): once per
    day on app open, persist `{ date, freeSlotsInHorizon, freeWeekendDays }` to

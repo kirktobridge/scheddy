@@ -1,5 +1,5 @@
 import { addDays, format, set, startOfDay, startOfMonth, subMonths } from 'date-fns'
-import type { MonthlyRecord } from '../lib/snapshots'
+import type { DailySnapshot, MonthlyRecord } from '../lib/snapshots'
 import type { GCalendar, GEvent } from './calendar'
 import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings } from '../store/settings'
 
@@ -208,4 +208,45 @@ export function mockMonthlyHistory(today = new Date()): MonthlyRecord[] {
     computedAt: 0,
     source: 'backfill' as const,
   }))
+}
+
+/**
+ * Four weeks of daily snapshots (B-16) behind `latest`, oldest first, shaped so
+ * next month is "filling fast": eight of its days that are partly booked in
+ * `latest` were still fully free a week ago, and filled over the last week.
+ * Every other day matches `latest`, so no other month moves.
+ */
+export function mockDailyHistory(latest: DailySnapshot, days = 28): DailySnapshot[] {
+  const at = (k: string) => new Date(k + 'T12:00:00')
+  const nextMonth = format(addDays(startOfMonth(at(latest.date)), 32), 'yyyy-MM')
+  const latestOn = (k: string) => {
+    const i = Math.round((at(k).getTime() - at(latest.date).getTime()) / 86400000)
+    return i >= 0 && i < latest.free.length ? Number(latest.free[i]) : latest.windows
+  }
+  // The days that "filled" this week: next month's partly booked days.
+  const hot: string[] = []
+  for (let i = 0; i < latest.free.length && hot.length < 8; i++) {
+    const k = format(addDays(at(latest.date), i), 'yyyy-MM-dd')
+    if (k.startsWith(nextMonth) && Number(latest.free[i]) < latest.windows) hot.push(k)
+  }
+  const out: DailySnapshot[] = []
+  for (let back = days; back >= 1; back--) {
+    const date = format(addDays(at(latest.date), -back), 'yyyy-MM-dd')
+    // Bookings land gradually over the last week; before that the days were free.
+    const share = back >= 7 ? hot.length : Math.round((hot.length * back) / 7)
+    const freed = new Set(hot.slice(0, share))
+    let free = ''
+    let slots = 0
+    let weekend = 0
+    for (let i = 0; i < latest.free.length; i++) {
+      const k = format(addDays(at(date), i), 'yyyy-MM-dd')
+      const n = freed.has(k) ? latest.windows : latestOn(k)
+      free += String(n)
+      slots += n
+      const dow = at(k).getDay()
+      if (n === latest.windows && (dow === 0 || dow === 6)) weekend++
+    }
+    out.push({ ...latest, date, free, freeSlotsInHorizon: slots, freeWeekendDays: weekend })
+  }
+  return out
 }

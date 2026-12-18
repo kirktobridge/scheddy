@@ -41,6 +41,8 @@ import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
 import { useCountdown } from '../hooks/useCountdown'
 import { useMonthlyHistory } from '../hooks/useMonthlyHistory'
+import { useDailySnapshots } from '../hooks/useDailySnapshots'
+import { fillingFast, velocityPhrase } from '../lib/velocity'
 import { horizonPhrase } from '../lib/countdown'
 import { metricSeries, yearReview } from '../lib/trends'
 import { monthKey } from '../lib/snapshots'
@@ -121,6 +123,9 @@ export default function FreePage({
   const countdown = useCountdown(nowMs)
   // Closed-month metric history (B-21): closes last month on open; feeds trends.
   const history = useMonthlyHistory(nowMs)
+  // Booking velocity (B-16): daily snapshots → a warning row only when a month fills unusually fast.
+  const dailySnaps = useDailySnapshots(nowMs)
+  const velocity = useMemo(() => fillingFast(dailySnaps), [dailySnaps])
   // Year-in-review (B-21) swaps in for the month canvas while open.
   const [yearOpen, setYearOpen] = useState(false)
   const yearMetrics = useMemo(() => {
@@ -827,6 +832,23 @@ export default function FreePage({
         meter: { value: 1, max: 1, warn: true },
       })
     }
+    if (velocity) {
+      const phrase = velocityPhrase(velocity)
+      rows.push({
+        key: 'velocity',
+        value: phrase.hero,
+        label: phrase.label,
+        detail: phrase.detail,
+        accent: '#f43f5e',
+        action: {
+          label: 'View',
+          onClick: () => {
+            setYearOpen(false)
+            setSelectedMonth(startOfMonth(new Date(velocity.month + '-01T12:00:00')))
+          },
+        },
+      })
+    }
     rows.push(
       {
         key: 'weekend',
@@ -933,7 +955,7 @@ export default function FreePage({
     }
     return rows
   }, [
-    days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, rel, relationship.overlapSet.size, showOverlap, dateNudge,
+    days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, velocity, rel, relationship.overlapSet.size, showOverlap, dateNudge,
     settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;

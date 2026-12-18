@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-17 — Filling up fast
+Refs: B-16, plan-7
+
+The app now takes a small daily snapshot of how free each upcoming day is, and
+warns in the defense rail when a month is being booked clearly faster than
+usual ("January filling fast · ~3× the usual pace"), with a jump to that
+month. It stays silent until it has two weeks of snapshots to know what usual is.
+
 ## 2026-12-17 — History, trends and scarcity countdowns
 Refs: B-21, plan-11
 
