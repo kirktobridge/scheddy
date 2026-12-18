@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-17 — Time budgets
+Refs: B-15, plan-7
+
+You can now set floors for your free time ("at least 3 free evenings a week",
+"a clear weekend a month") in Settings → Budgets, and each one becomes a
+green/amber/red row in the defense rail, with the days still worth defending
+ringed on the calendar. On an amber or red row, Protect places a hold on the
+best remaining day, but only after you confirm. This completes Plan 7.
+
 ## 2026-12-17 — Filling up fast
 Refs: B-16, plan-7
 

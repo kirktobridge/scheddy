@@ -37,8 +37,8 @@ fixes. Same ID space, plans 7–13. Effort here is coarser; most are L.
 
 | ID | Title | Priority | Effort | Plan | Status |
 |----|-------|----------|--------|------|--------|
-| B-15 | Time budgets: declare free-time floors, app defends them | P2 | L | [Plan 7](plans/plan-7-time-defense.md) | |
-| B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | P2 | M | [Plan 7](plans/plan-7-time-defense.md) || ✅ 2026-12-17 |
+| B-15 | Time budgets: declare free-time floors, app defends them | P2 | L | [Plan 7](plans/plan-7-time-defense.md) | ✅ 2026-12-17 |
+| B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | P2 | M | [Plan 7](plans/plan-7-time-defense.md) | ✅ 2026-12-17 |
 | B-17 | Trip finder: multi-day mutual-free gap search | P2 | L | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-18 | "Times that work" composer: one-tap shareable availability message | P1 | M | [Plan 9](plans/plan-9-share-times.md) | ✅ 2026-12-06 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | P3 | L | [Plan 9](plans/plan-9-share-times.md) | |
@@ -92,8 +92,9 @@ the diff when Plans 7/10 land._
 _B-21 (history, trends, countdowns) shipped 2026-12-17 too, completing Plan 11.
 The shared snapshot store is in place, so B-16 only adds its daily writer._
 
-_B-16 (booking velocity) followed the same day; B-15 (budgets) is the rest of
-Plan 7. Velocity stays silent until ~2 weeks of daily snapshots exist._
+_B-16 (booking velocity) followed the same day, then B-15 (budgets), completing
+Plan 7. Velocity stays silent until ~2 weeks of daily snapshots exist. Budget
+status is JSON-friendly (`evaluateBudget`), ready for a what-if budgets section._
 
-1. Remaining vision plans (7, 8, 10) and B-19 (exchange, now that the
+1. Remaining vision plans (8, 10) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.

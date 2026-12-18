@@ -20,6 +20,37 @@ POST-only write path.
 
 ### B-15: budgets
 
+> **Shipped 2026-12-17.** As built:
+> - **Model**: `budgets: Budget[]` in settings, shape as planned (`window` is a
+>   window key, `'weekend-day'` or `'clear-weekend'`). Settings v2: the v1 → v2
+>   migration adds an empty list, and malformed entries are dropped on load and
+>   import. Exported with the rest of the settings (B-04).
+> - **Engine**: [src/lib/budgets.ts](../../src/lib/budgets.ts), pure and
+>   JSON-friendly. Per period it reports `need`, `kept` (free days already
+>   passed), `left`, `have`, `deficit`, a state (met / ok / tight / short /
+>   pending; pending means the period runs past the horizon and isn't judged yet)
+>   and `candidates`, the best remaining days to protect, ranked best first by
+>   `rankFreeDays` with the top-picks options, each with ISO hold times. A clear
+>   weekend is filed under its Saturday's week or month and protects as two holds.
+>   Weeks start on Sunday, as the week picks do.
+> - **Elapsed days**: the Free view only fetches from today, so a weekly budget
+>   would turn red late in a week whose early evenings were free.
+>   [useBudgets](../../src/hooks/useBudgets.ts) makes one extra fetch from the
+>   start of this week or month (whichever is earlier) to today, and counts those
+>   days as kept. It is idle when there are no budgets.
+> - **Surface**: one defense-rail row per budget (not a MetricsStats card), leading
+>   with its most urgent period in the viewed month ("1 · of 1 clear weekend ·
+>   Weekend off · this week · no slack"), green/amber/red accent and a have/need
+>   meter. A "🛡️ Days to protect" layer rings the at-risk candidates.
+> - **Protect**: on amber/red rows. The first click arms it and selects the day;
+>   the row then names the hold, title and calendar, and only **Confirm hold**
+>   writes (POST-only `createEvent`, B-07 hold settings). Selecting another day
+>   disarms it.
+> - **Settings → Budgets** panel (name, what it counts, per week/month, floor
+>   slider clamped to what a period can hold). A budget on a deleted window is
+>   flagged there and left out of the rail.
+> - Not done: the what-if diff doesn't include budgets yet; the engine is ready.
+
 1. **Model** (`src/store/settings.ts`): `budgets: Budget[]` where
    `Budget = { id, name, window: WindowKey | 'weekend-day' | 'clear-weekend',
    min: number, per: 'week' | 'month' }`. Ships empty; UI in a new
