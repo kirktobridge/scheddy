@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
+import type { Budget } from '../lib/budgets'
 
 export interface MetricRule {
   id: string
@@ -102,10 +103,12 @@ export interface Settings {
   holdTargetCalendarId: string
   /** Default title for a quick-block hold. */
   holdEventTitle: string
+  /** Free-time floors the Free view defends (B-15). Protect holds use the hold settings above. */
+  budgets: Budget[]
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 1
+export const SETTINGS_VERSION = 2
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -151,6 +154,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dateEventTitle: 'Date ❤️',
   holdTargetCalendarId: '',
   holdEventTitle: 'Hold',
+  budgets: [],
 }
 
 const STORAGE_KEY = 'scheddy.settings'
@@ -169,7 +173,26 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
     ...rest,
     tokens: { ...(isPlainObject(colors) ? colors : {}), ...(isPlainObject(rest.tokens) ? rest.tokens : {}) },
   }),
+  // v1 → v2: time budgets (B-15) arrive, empty.
+  (raw) => ({ ...raw, budgets: Array.isArray(raw.budgets) ? raw.budgets : [] }),
 ]
+
+/**
+ * Keep only well-formed budgets (B-15): a hand-edited or partly broken import
+ * drops the bad entries instead of crashing the rail.
+ */
+function sanitizeBudgets(list: unknown[]): Budget[] {
+  const out: Budget[] = []
+  for (const b of list) {
+    if (!isPlainObject(b)) continue
+    const { id, name, window, min, per } = b
+    if (typeof id !== 'string' || !id || typeof window !== 'string' || !window) continue
+    if (typeof min !== 'number' || !Number.isFinite(min) || min < 1) continue
+    if (per !== 'week' && per !== 'month') continue
+    out.push({ id, name: typeof name === 'string' ? name : '', window, min: Math.floor(min), per })
+  }
+  return out
+}
 
 function isPlainObject(v: unknown): v is Raw {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -201,6 +224,7 @@ function normalize(parsed: Raw): Settings {
       ;(out as unknown as Raw)[key] = raw[key]
     }
   }
+  out.budgets = sanitizeBudgets(out.budgets)
   out.settingsVersion = SETTINGS_VERSION
   return out
 }

@@ -1,7 +1,7 @@
 import { addDays, format, set, startOfDay, startOfMonth, subMonths } from 'date-fns'
 import type { DailySnapshot, MonthlyRecord } from '../lib/snapshots'
 import type { GCalendar, GEvent } from './calendar'
-import { DEFAULT_SETTINGS, getSettings, updateSettings, type Settings } from '../store/settings'
+import { DEFAULT_SETTINGS, getSettings, importSettings, updateSettings, type Settings } from '../store/settings'
 
 // Mock mode lets the app run with seeded fake calendar data instead of Google —
 // useful for developing/screenshotting without real credentials. Toggle with
@@ -39,6 +39,11 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   jointCalendarIds: ['mock-us'],
   dateRuleId: 'date-nights',
   relationshipPanelOpen: true,
+  // Time budgets (B-15) so the defense rail's budget rows have something to show.
+  budgets: [
+    { id: 'mock-evenings', name: 'Free evenings', window: 'evening', min: 2, per: 'week' },
+    { id: 'mock-weekend', name: 'Clear weekend', window: 'clear-weekend', min: 1, per: 'month' },
+  ],
 }
 
 export function isMockMode(): boolean {
@@ -71,7 +76,9 @@ export function initMockMode(): void {
       const backup = localStorage.getItem(BACKUP)
       if (backup) {
         localStorage.setItem(STORAGE_KEY, backup)
-        updateSettings(JSON.parse(backup) as Partial<Settings>)
+        // Replace every setting (migrated like a load), not a merge: a merge would
+        // keep mock-only values (e.g. budgets) the older backup doesn't mention.
+        importSettings(backup)
       }
     }
   } catch {

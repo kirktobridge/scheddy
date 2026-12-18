@@ -19,6 +19,10 @@ const custom: Settings = {
   partnerName: 'Sam',
   tokens: { accent: '#ff0000' },
   metricRules: [{ id: 'gym', name: 'Gym', keyword: 'gym', icon: '🏋️', matchDescription: true }],
+  budgets: [
+    { id: 'b1', name: 'Evenings', window: 'evening', min: 2, per: 'week' },
+    { id: 'b2', name: 'Weekend', window: 'clear-weekend', min: 1, per: 'month' },
+  ],
 }
 
 const parse = (json: string, current: Settings = DEFAULT_SETTINGS) => parseSettingsImport(json, current)
@@ -85,5 +89,38 @@ describe('settings export/import (B-04)', () => {
   it('rejects a file from a newer version of the app', () => {
     const result = parse(JSON.stringify({ ...custom, settingsVersion: SETTINGS_VERSION + 1 }))
     expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/newer version/) })
+  })
+
+  it('round-trips budgets through export/import (B-15)', () => {
+    const result = parse(serializeSettings(custom))
+    expect(result.ok && result.settings.budgets).toEqual(custom.budgets)
+  })
+
+  it('migrates a v1 payload (no budgets) to v2 with an empty list', () => {
+    const v1 = JSON.stringify({ settingsVersion: 1, theme: 'light', holdEventTitle: 'Busy' })
+    const result = parse(v1)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.settings.budgets).toEqual([])
+    expect(result.settings.holdEventTitle).toBe('Busy')
+    expect(result.settings.settingsVersion).toBe(2)
+  })
+
+  it('drops malformed budgets but keeps good ones', () => {
+    const result = parse(
+      JSON.stringify({
+        settingsVersion: 2,
+        budgets: [
+          { id: 'ok', name: 'Evenings', window: 'evening', min: 2.7, per: 'week' },
+          { id: 'bad-per', name: 'x', window: 'evening', min: 1, per: 'year' },
+          { id: 'zero', name: 'x', window: 'evening', min: 0, per: 'week' },
+          { name: 'no id', window: 'evening', min: 1, per: 'week' },
+          'junk',
+        ],
+      }),
+    )
+    expect(result.ok && result.settings.budgets).toEqual([
+      { id: 'ok', name: 'Evenings', window: 'evening', min: 2, per: 'week' },
+    ])
   })
 })
