@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-18 — What-if checks your budgets
+Refs: B-15, B-22, plan-7, plan-12
+
+Previewing a tentative event now also says when it would push a time budget to
+its floor or below it ("Weekend off falls short this week: 1 → 0 of 1"). The
+rail's budget rows also now lead with the soonest week you can still do
+something about, not a week that's already lost.
+
 ## 2026-12-17 — Time budgets
 Refs: B-15, plan-7
 

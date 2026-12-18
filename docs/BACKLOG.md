@@ -94,7 +94,7 @@ The shared snapshot store is in place, so B-16 only adds its daily writer._
 
 _B-16 (booking velocity) followed the same day, then B-15 (budgets), completing
 Plan 7. Velocity stays silent until ~2 weeks of daily snapshots exist. Budget
-status is JSON-friendly (`evaluateBudget`), ready for a what-if budgets section._
+status also feeds the what-if diff (a `budgets` section, 2026-12-18)._
 
 1. Remaining vision plans (8, 10) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.

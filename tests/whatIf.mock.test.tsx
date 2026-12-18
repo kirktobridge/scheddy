@@ -81,4 +81,25 @@ describe('B-22 what-if (mock mode, desktop)', () => {
     await waitFor(() => expect(within(card).queryByText(/Takes your free|Trims your/)).toBeNull())
     expect(within(card).getAllByText(/Fits without costing|top picks/).length).toBeGreaterThan(0)
   })
+
+  it('names a budget the event would push short (B-15)', async () => {
+    // Pin the clock (Date only) so the mock week is known: Thu 2026-12-17, and
+    // the 12/19–12/20 weekend is the week's only clear one (mock "Weekend off").
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-17T10:00:00'))
+    try {
+      const user = userEvent.setup()
+      renderMock(<FreePage />)
+      const card = await openFromRail(user)
+      fireEvent.change(within(card).getByLabelText('What if date'), { target: { value: '2026-12-20' } })
+      fireEvent.change(within(card).getByLabelText('What if start'), { target: { value: '10:00' } })
+      fireEvent.change(within(card).getByLabelText('What if end'), { target: { value: '12:00' } })
+      expect(
+        await within(card).findByText('Weekend off (1 clear weekend) falls short this week: 1 → 0 of 1'),
+      ).toBeTruthy()
+      expect(created).toHaveLength(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

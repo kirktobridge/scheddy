@@ -3,7 +3,7 @@
 **Backlog items:** B-22
 **Track:** vision
 
-> **Status:** complete — B-22 ✅ 2026-12-17. **As built:** `src/lib/whatIf.ts` (`simulateWhatIf` →
+> **Status:** complete — B-22 ✅ 2026-12-17; budgets section added 2026-12-18 (see Plan 7). **As built:** `src/lib/whatIf.ts` (`simulateWhatIf` →
 > `WhatIfDiff`, `describeWhatIf` → lines) over the existing engines; the
 > relationship math moved into a pure `computeRelationshipOverlays`
 > (`lib/relationship.ts`) so the simulation reruns it. Entry points: "What if…"

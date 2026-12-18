@@ -298,7 +298,7 @@ export default function FreePage({
 
   // Time budgets (B-15): each budget's most urgent period in the viewed month,
   // checked against the same free-slot map and ranking as the picks.
-  const budgetViews = useBudgets(byDate, blocked, rankOpts, nowMs, maxDateMs, selectedMonth)
+  const { views: budgetViews, past: budgetPast } = useBudgets(byDate, blocked, rankOpts, nowMs, maxDateMs, selectedMonth)
   // Days a tight/short budget still needs — the ones worth defending.
   const budgetDays = useMemo(() => {
     const out = new Set<string>()
@@ -446,6 +446,7 @@ export default function FreePage({
       horizonEnd: addDays(new Date(startMs), lookahead),
       dataEnd: new Date(endMs),
       rank: { count: settings.freeSlotCount, ...rankOpts },
+      budgets: settings.budgets.length ? { list: settings.budgets, past: budgetPast } : undefined,
       together: rel
         ? (combined, month) =>
             computeRelationshipOverlays(
@@ -468,7 +469,7 @@ export default function FreePage({
     return simulateWhatIf(ctx, hypo)
   }, [
     whatIfHypo, events, nonWorkBusy, workBusy, combinedBusy, jointBusy, partnerBusy, relationship.partnerWorkBusy,
-    dateMatches, settings, nowMs, startMs, lookahead, endMs, rankOpts, rel, partnerName,
+    dateMatches, settings, nowMs, startMs, lookahead, endMs, rankOpts, rel, partnerName, budgetPast,
   ])
   const whatIfLines = useMemo(() => (whatIfDiff ? describeWhatIf(whatIfDiff) : null), [whatIfDiff])
 

@@ -28,7 +28,7 @@ export function useBudgets(
   nowMs: number,
   horizonEndMs: number,
   selectedMonth: Date,
-): BudgetView[] {
+): { views: BudgetView[]; past: Map<string, Slot[]> } {
   const [settings] = useSettings()
   const budgets = settings.budgets
   const today = new Date(nowMs)
@@ -52,7 +52,7 @@ export function useBudgets(
     })
   }, [wantPast, pastEvents, nonWorkBusy, workBusy, settings.windows, settings.freeThreshold, pastStartMs, startMs])
 
-  return useMemo(() => {
+  const views = useMemo(() => {
     if (budgets.length === 0) return []
     const todayKey = format(today, 'yyyy-MM-dd')
     const all = new Map(pastByDate)
@@ -69,4 +69,6 @@ export function useBudgets(
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [budgets, pastByDate, byDate, blocked, settings.windows, rank, nowMs, horizonEndMs, selectedMonth])
+  // `past` also feeds what-if (B-22), so a simulated event sees the same kept days.
+  return { views, past: pastByDate }
 }

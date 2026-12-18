@@ -1,4 +1,4 @@
-import { endOfDay, endOfMonth, format, isSameMonth, startOfDay, startOfMonth } from 'date-fns'
+import { addDays, endOfDay, endOfMonth, format, isSameMonth, startOfDay, startOfMonth } from 'date-fns'
 import {
   blockedDates,
   mergeIntervals,
@@ -12,6 +12,7 @@ import {
 import { freeSlotsByDate } from './annotate'
 import { unbookedEveningDates, unbookedWeekendDayDates } from './metrics'
 import { datesInRange } from './relationship'
+import { budgetNoun, evaluateBudget, isBudgetTargetValid, periodLabel, type Budget, type BudgetPer, type BudgetState, type BudgetTarget } from './budgets'
 
 /**
  * What-if (B-22): preview the cost of one tentative event before saying yes.
@@ -47,6 +48,26 @@ export interface WhatIfContext {
    * swapped for `combinedBusy`. Omit in solo mode.
    */
   together?: (combinedBusy: BusyInterval[], month: Date) => { overlapSet: Set<string>; dateSet: Set<string> }
+  /**
+   * Time budgets (B-15) to check in the periods the hypothetical touches, with
+   * the free slots of days already passed in the current week/month (counted
+   * as kept, as on the rail). Omit when there are none.
+   */
+  budgets?: { list: Budget[]; past: Map<string, Slot[]> }
+}
+
+/** One budget period the hypothetical changes (B-15). */
+export interface BudgetChange {
+  budgetId: string
+  name: string
+  target: BudgetTarget
+  per: BudgetPer
+  period: string
+  /** "this week", "next week", "week of Jan 4", "December". */
+  periodLabel: string
+  need: number
+  before: { have: number; state: BudgetState }
+  after: { have: number; state: BudgetState }
 }
 
 export interface WindowChange {
@@ -90,6 +111,8 @@ export interface WhatIfDiff {
   }
   /** Relationship mode only. */
   together: { overlapLost: string[]; datesLost: string[]; datesGained: string[] } | null
+  /** Budget periods the event pushes toward or below their floor, in budget order. Empty without budgets. */
+  budgets: BudgetChange[]
   /** True when nothing above changes. */
   noImpact: boolean
 }
@@ -169,6 +192,40 @@ export function simulateWhatIf(ctx: WhatIfContext, h: Hypothetical): WhatIfDiff 
     }
   }
 
+  // Budgets: each period the hypothetical touches, before vs after, over the
+  // same horizon pool plus the elapsed days the rail counts as kept.
+  const budgets: BudgetChange[] = []
+  if (ctx.budgets?.list.length) {
+    const withPast = (pool: Map<string, Slot[]>) => new Map([...ctx.budgets!.past, ...pool])
+    const base = { windows: ctx.windows, rank: ctx.rank, today: ctx.now, horizonEnd: ctx.horizonEnd }
+    const ctxBefore = { ...base, byDate: withPast(poolBefore), blocked: blockedDates(ctx.nonWorkBusy) }
+    const ctxAfter = { ...base, byDate: withPast(poolAfter), blocked: blockedDates(nonWorkAfter) }
+    for (const b of ctx.budgets.list) {
+      if (!isBudgetTargetValid(b.window, ctx.windows)) continue
+      // A clear weekend is filed under its Saturday, so a Sunday event can touch the previous week.
+      const from = b.window === 'clear-weekend' ? addDays(dayFrom, -1) : dayFrom
+      const before = evaluateBudget(b, ctxBefore, from, dayTo)
+      const after = evaluateBudget(b, ctxAfter, from, dayTo)
+      before.forEach((s, i) => {
+        const a = after[i]
+        // Report floors, not every unit: only a period the event leaves tight or
+        // short, and only if it changed. Met (kept by past days), ok and pending stay quiet.
+        if ((a.state !== 'tight' && a.state !== 'short') || (a.state === s.state && a.have === s.have)) return
+        budgets.push({
+          budgetId: b.id,
+          name: b.name,
+          target: b.window,
+          per: b.per,
+          period: s.period,
+          periodLabel: periodLabel(s, ctx.now),
+          need: s.need,
+          before: { have: s.have, state: s.state },
+          after: { have: a.have, state: a.state },
+        })
+      })
+    }
+  }
+
   const picksLost = minus(picksBefore, picksAfter)
   const picksGained = minus(picksAfter, picksBefore)
   const noImpact =
@@ -178,6 +235,7 @@ export function simulateWhatIf(ctx: WhatIfContext, h: Hypothetical): WhatIfDiff 
     picksGained.length === 0 &&
     mBefore.evenings === mAfter.evenings &&
     mBefore.weekendDays === mAfter.weekendDays &&
+    budgets.length === 0 &&
     (!together || (together.overlapLost.length === 0 && together.datesLost.length === 0 && together.datesGained.length === 0))
 
   return {
@@ -198,6 +256,7 @@ export function simulateWhatIf(ctx: WhatIfContext, h: Hypothetical): WhatIfDiff 
       weekendDays: { before: mBefore.weekendDays, after: mAfter.weekendDays },
     },
     together,
+    budgets,
     noImpact,
   }
 }
@@ -220,7 +279,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
 /** The diff in words, most direct cost first. */
 export function describeWhatIf(diff: WhatIfDiff): WhatIfLine[] {
   if (diff.noImpact) {
-    return [{ key: 'ok', icon: '✓', text: 'Fits without costing a free window, a top pick or a month count.', tone: 'ok' }]
+    return [{ key: 'ok', icon: '✓', text: 'Fits without costing a free window, a top pick, a month count or a budget.', tone: 'ok' }]
   }
   const lines: WhatIfLine[] = []
   const byDate = new Map<string, WindowKey[]>()
@@ -271,6 +330,23 @@ export function describeWhatIf(diff: WhatIfDiff): WhatIfLine[] {
   }
   countLine('weekend', m.weekendDays, 'free weekend day', 'free weekend days')
   countLine('evenings', m.evenings, 'unbooked evening', 'unbooked evenings')
+  for (const b of diff.budgets) {
+    const noun = budgetNoun(b.target, b.need)
+    const who = b.name ? `${b.name} (${b.need} ${noun})` : `Your ${b.need} ${noun} budget`
+    const tally = `${b.before.have} → ${b.after.have} of ${b.need}`
+    const fell = b.after.state === 'short' && b.before.state !== 'short'
+    const tight = b.after.state === 'tight' && b.before.state !== 'tight' && b.before.state !== 'short'
+    lines.push({
+      key: `budget-${b.budgetId}-${b.period}`,
+      icon: '🛡',
+      text: fell
+        ? `${who} falls short ${b.periodLabel}: ${tally}`
+        : tight
+          ? `${who} loses its slack ${b.periodLabel}: ${tally}`
+          : `${who} ${b.periodLabel}: ${tally}`,
+      tone: b.after.have < b.before.have ? 'loss' : 'gain',
+    })
+  }
   if (diff.together) {
     const t = diff.together
     if (t.overlapLost.length)

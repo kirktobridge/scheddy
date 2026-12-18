@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type WhatIfContext } from '../src/lib/whatIf'
 import { computeRelationshipOverlays } from '../src/lib/relationship'
-import { mergeIntervals, type BusyInterval, type Windows } from '../src/lib/availability'
+import { mergeIntervals, type BusyInterval, type Slot, type Windows } from '../src/lib/availability'
+import type { Budget } from '../src/lib/budgets'
 import { DEFAULT_SETTINGS } from '../src/store/settings'
 
 // Tests run with TZ=America/New_York (set in vite.config.ts).
@@ -146,5 +147,79 @@ describe('isValidHypothetical', () => {
     expect(isValidHypothetical({ start: t('2027-07-03', '11:00'), end: t('2027-07-03', '10:00') })).toBe(false)
     expect(isValidHypothetical({ start: new Date(NaN), end: t('2027-07-03', '10:00') })).toBe(false)
     expect(isValidHypothetical({ start: t('2027-07-03', '10:00'), end: t('2027-07-03', '11:00') })).toBe(true)
+  })
+})
+
+describe('what-if budgets (B-15)', () => {
+  const eve = (date: string): Slot => ({
+    date,
+    window: 'evening',
+    freeFrom: t(date, '17:00'),
+    freeTo: t(date, '22:00'),
+    fullyFree: true,
+    freeRatio: 1,
+  })
+  const budget = (over: Partial<Budget> = {}): Budget => ({ id: 'b', name: '', window: 'evening', min: 2, per: 'week', ...over })
+  const withBudgets = (list: Budget[], past = new Map<string, Slot[]>()) => ctx({ budgets: { list, past } })
+  const wedEvening = { title: 'Drinks', start: t('2027-07-07', '18:00'), end: t('2027-07-07', '21:00') }
+
+  it('reports a budget the event pushes below its floor', () => {
+    // Week of 7/4: free evenings on Wed 7/7 and Sat 7/10 — exactly 2.
+    const diff = simulateWhatIf(withBudgets([budget({ name: 'Downtime' })]), wedEvening)
+    expect(diff.budgets).toEqual([
+      {
+        budgetId: 'b',
+        name: 'Downtime',
+        target: 'evening',
+        per: 'week',
+        period: '2027-07-04',
+        periodLabel: 'next week',
+        need: 2,
+        before: { have: 2, state: 'tight' },
+        after: { have: 1, state: 'short' },
+      },
+    ])
+    expect(describeWhatIf(diff).find((l) => l.key.startsWith('budget-'))).toEqual({
+      key: 'budget-b-2027-07-04',
+      icon: '🛡',
+      text: 'Downtime (2 free evenings) falls short next week: 2 → 1 of 2',
+      tone: 'loss',
+    })
+  })
+
+  it('says when a budget loses its slack', () => {
+    const diff = simulateWhatIf(withBudgets([budget({ min: 1 })]), wedEvening)
+    expect(diff.budgets[0]).toMatchObject({ before: { have: 2, state: 'ok' }, after: { have: 1, state: 'tight' } })
+    expect(describeWhatIf(diff).find((l) => l.key.startsWith('budget-'))?.text).toBe(
+      'Your 1 free evening budget loses its slack next week: 2 → 1 of 1',
+    )
+  })
+
+  it('stays quiet when the budget keeps room to spare', () => {
+    // July has 3 free evenings in the horizon; a floor of 1 a month survives losing one.
+    const diff = simulateWhatIf(withBudgets([budget({ min: 1, per: 'month' })]), wedEvening)
+    expect(diff.budgets).toEqual([])
+  })
+
+  it('counts days already passed as kept, like the rail', () => {
+    // Week of 6/27 (today is Thu 7/1): only Sat 7/3's evening is ahead.
+    const sat = { start: t('2027-07-03', '18:00'), end: t('2027-07-03', '21:00') }
+    const without = simulateWhatIf(withBudgets([budget()]), sat)
+    expect(without.budgets[0]).toMatchObject({ before: { have: 1, state: 'short' }, after: { have: 0, state: 'short' } })
+    const past = new Map([['2027-06-28', [eve('2027-06-28')]], ['2027-06-29', [eve('2027-06-29')]]])
+    expect(simulateWhatIf(withBudgets([budget()], past), sat).budgets).toEqual([])
+  })
+
+  it('a Sunday event can break the clear weekend filed under the previous Saturday', () => {
+    // Open the 7/10–7/11 weekend, then book Sunday morning.
+    const busy = mergeIntervals(baseBusy().filter((b) => b.start.getDate() !== 11 || b.start.getMonth() !== 6))
+    const c = ctx({ nonWorkBusy: busy, combinedBusy: busy, budgets: { list: [budget({ window: 'clear-weekend', min: 1 })], past: new Map() } })
+    const diff = simulateWhatIf(c, { start: t('2027-07-11', '09:00'), end: t('2027-07-11', '11:00') })
+    expect(diff.budgets).toMatchObject([{ period: '2027-07-04', before: { have: 1 }, after: { have: 0, state: 'short' } }])
+  })
+
+  it('without budgets the section is empty and the all-clear still holds', () => {
+    const diff = simulateWhatIf(ctx(), { start: t('2027-07-05', '09:00'), end: t('2027-07-05', '10:00') })
+    expect(diff.budgets).toEqual([])
   })
 })

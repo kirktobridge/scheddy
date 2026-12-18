@@ -39,7 +39,9 @@ POST-only write path.
 >   start of this week or month (whichever is earlier) to today, and counts those
 >   days as kept. It is idle when there are no budgets.
 > - **Surface**: one defense-rail row per budget (not a MetricsStats card), leading
->   with its most urgent period in the viewed month ("1 · of 1 clear weekend ·
+>   with its most urgent period in the viewed month: the soonest short or tight
+  period that still has a day to protect, else the soonest short one, else the
+  current one ("1 · of 1 clear weekend ·
 >   Weekend off · this week · no slack"), green/amber/red accent and a have/need
 >   meter. A "🛡️ Days to protect" layer rings the at-risk candidates.
 > - **Protect**: on amber/red rows. The first click arms it and selects the day;
@@ -49,7 +51,13 @@ POST-only write path.
 > - **Settings → Budgets** panel (name, what it counts, per week/month, floor
 >   slider clamped to what a period can hold). A budget on a deleted window is
 >   flagged there and left out of the rail.
-> - Not done: the what-if diff doesn't include budgets yet; the engine is ready.
+> - **What-if** (added 2026-12-18): `WhatIfContext.budgets` (the list plus the
+>   elapsed-days slots from `useBudgets`) adds a `budgets` section to the diff.
+>   It lists periods the event leaves tight or short, as before/after `have` and
+>   state with a period label, and reads e.g. "Weekend off (1 clear weekend)
+>   falls short this week: 1 → 0 of 1". Losses that leave slack stay quiet, so
+>   it reports floors, not every unit. A Sunday event also checks the clear
+>   weekend filed under the Saturday before it.
 
 1. **Model** (`src/store/settings.ts`): `budgets: Budget[]` where
    `Budget = { id, name, window: WindowKey | 'weekend-day' | 'clear-weekend',
