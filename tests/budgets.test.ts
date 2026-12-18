@@ -178,20 +178,25 @@ describe('evaluateBudget', () => {
 })
 
 describe('headlineStatus', () => {
-  it('leads with the soonest short period, skipping ended ones', () => {
+  it('leads with the soonest at-risk period that can still be protected, skipping ended ones', () => {
+    // Week 12/13: nothing left (short, lost). Week 12/20: 3 free (ok).
+    // Week 12/27: 1 left (short, protectable). Week 1/3: nothing (short, lost).
     const byDate = map({
       '2026-12-20': ['evening'], '2026-12-21': ['evening'], '2026-12-22': ['evening'],
       '2026-12-27': ['evening'],
     })
     const out = evaluateBudget(evenings, ctx(byDate), d('2026-12-06'), d('2027-01-09'))
-    const h = headlineStatus(out, d(TODAY))
-    expect(h?.period).toBe('2026-12-13')
-    // With the current week fixed, the next short week leads.
-    byDate.set('2026-12-17', [slot('2026-12-17', 'evening')])
+    expect(headlineStatus(out, d(TODAY))?.period).toBe('2026-12-27')
+    // A sooner tight week that can be protected comes first.
     byDate.set('2026-12-18', [slot('2026-12-18', 'evening')])
     byDate.set('2026-12-19', [slot('2026-12-19', 'evening')])
     const h2 = headlineStatus(evaluateBudget(evenings, ctx(byDate), d(TODAY), d('2027-01-09')), d(TODAY))
-    expect(h2?.period).toBe('2026-12-27')
+    expect(h2).toMatchObject({ period: '2026-12-13', state: 'tight' })
+  })
+
+  it('with nothing protectable, the soonest short period is still the news', () => {
+    const out = evaluateBudget(evenings, ctx(map({})), d(TODAY), d('2027-01-09'))
+    expect(headlineStatus(out, d(TODAY))).toMatchObject({ period: '2026-12-13', state: 'short', candidates: [] })
   })
 
   it('with nothing at risk, leads with the current period rather than a later one', () => {

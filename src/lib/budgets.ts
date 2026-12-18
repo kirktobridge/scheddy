@@ -216,19 +216,24 @@ export function evaluateBudgets(budgets: Budget[], ctx: BudgetContext, from: Dat
   return budgets.flatMap((b) => evaluateBudget(b, ctx, from, to))
 }
 
-const SEVERITY: Record<BudgetState, number> = { short: 0, tight: 1, pending: 2, ok: 3, met: 4 }
+const atRisk = (s: BudgetStatus) => s.state === 'short' || s.state === 'tight'
 
 /**
- * The period a rail row should lead with: the soonest short period, else the
- * soonest tight one, else the first period still running. Periods that ended
- * before `today` are skipped. Null when nothing is left.
+ * The period a rail row should lead with, among those still running on `today`:
+ * the soonest at-risk (short or tight) period that still has a day to protect,
+ * since that is where acting helps; else the soonest short one (a lost cause,
+ * but still the news); else the first. Null when nothing is left.
  */
 export function headlineStatus(statuses: BudgetStatus[], today: Date): BudgetStatus | null {
   const t = dayKey(today)
   const live = statuses.filter((s) => s.end >= t)
   if (live.length === 0) return null
-  const worst = live.reduce((best, s) => (SEVERITY[s.state] < SEVERITY[best.state] ? s : best))
-  return worst.state === 'short' || worst.state === 'tight' ? worst : live[0]
+  return (
+    live.find((s) => atRisk(s) && s.candidates.length > 0) ??
+    live.find((s) => s.state === 'short') ??
+    live.find(atRisk) ??
+    live[0]
+  )
 }
 
 /** A window target must still exist in the user's windows; the weekend targets always do. */
