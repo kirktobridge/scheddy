@@ -42,7 +42,7 @@ function MonthColumns({ metric, color }: { metric: MetricYear; color: string }) 
               )}
               {p.value === null && <span className="mb-0.5 text-[10px] text-slate-400 dark:text-slate-600">–</span>}
             </div>
-            <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{mon(p.month)[0]}</span>
+            <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{mon(p.month)}</span>
           </div>
         )
       })}

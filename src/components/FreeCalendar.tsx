@@ -380,7 +380,6 @@ export default function FreeCalendar({
               }
               onPointerLeave={canHover ? () => setHover(null) : undefined}
               onPointerDown={canHover ? () => setHover(null) : undefined}
-              style={boxShadow ? { boxShadow } : undefined}
               className={`relative ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-white ${
                 dimmed ? 'opacity-30 saturate-50' : ''
               } ${
@@ -427,6 +426,12 @@ export default function FreeCalendar({
                   }}
                 />
               ))}
+              {/* Rings sit on their own layer above the fills: an inset shadow on the
+                  button itself is painted under the availability fill and vanishes
+                  on fully free days. */}
+              {boxShadow && (
+                <div aria-hidden data-ring className="pointer-events-none absolute inset-0 rounded-lg" style={{ boxShadow }} />
+              )}
               {markers.length > 0 && (
                 <span className="pointer-events-none absolute right-0.5 top-0.5 z-30 text-[11px] leading-none">
                   {markers.map((l) => l.mark ?? '●').join('')}

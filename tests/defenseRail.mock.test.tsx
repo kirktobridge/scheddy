@@ -101,5 +101,10 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     await waitFor(() =>
       expect(container.querySelector('[style*="background-color"]')).toBeTruthy(),
     )
+    // The ring is its own layer above the availability fill (an inset shadow on
+    // the cell button was painted under the fill and hidden on fully free days).
+    const ring = container.querySelector('[data-ring]') as HTMLElement
+    expect(ring?.style.boxShadow).toMatch(/inset/)
+    expect((ring.parentElement as HTMLElement).style.boxShadow).toBe('')
   })
 })
