@@ -68,7 +68,12 @@ export interface OverlayLayer {
   key: string
   dates: Set<string>
   color: string
-  style: 'tint' | 'ring' | 'marker'
+  /**
+   * `hatch` stripes the cell (a tentative event on that day) and `strike` washes
+   * it red with a diagonal rule (something the tentative event would cost); both
+   * are what-if ghost styles (B-22).
+   */
+  style: 'tint' | 'ring' | 'marker' | 'hatch' | 'strike'
   /** Glyph for `marker` layers (e.g. ❤️). */
   mark?: string
 }
@@ -347,8 +352,10 @@ export default function FreeCalendar({
             ...cellLayers.filter((l) => l.style === 'ring').map((l) => l.color),
           ]
           const markers = cellLayers.filter((l) => l.style === 'marker')
+          const hatches = cellLayers.filter((l) => l.style === 'hatch')
+          const strikes = cellLayers.filter((l) => l.style === 'strike')
           const boxShadow = rings.map((c, i) => `inset 0 0 0 ${2 + i * 2}px ${c}`).join(', ')
-          const highlighted = tints.length > 0 || rings.length > 0 || markers.length > 0
+          const highlighted = tints.length > 0 || rings.length > 0 || markers.length > 0 || hatches.length > 0 || strikes.length > 0
 
           return (
             <button
@@ -397,6 +404,25 @@ export default function FreeCalendar({
               {/* Metric/layer tints wash over the availability fill, not under it. */}
               {tints.map((c, i) => (
                 <div key={i} className="pointer-events-none absolute inset-0" style={{ backgroundColor: `${c}4d` }} />
+              ))}
+              {hatches.map((l) => (
+                <div
+                  key={l.key}
+                  data-layer={l.key}
+                  className="pointer-events-none absolute inset-0"
+                  style={{ backgroundImage: `repeating-linear-gradient(135deg, ${l.color}99 0 3px, transparent 3px 8px)` }}
+                />
+              ))}
+              {strikes.map((l) => (
+                <div
+                  key={l.key}
+                  data-layer={l.key}
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    backgroundColor: `${l.color}33`,
+                    backgroundImage: `linear-gradient(to top right, transparent calc(50% - 1px), ${l.color} calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px))`,
+                  }}
+                />
               ))}
               {markers.length > 0 && (
                 <span className="pointer-events-none absolute right-0.5 top-0.5 z-30 text-[11px] leading-none">

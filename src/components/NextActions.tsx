@@ -27,6 +27,8 @@ interface Props {
   onRitual?: () => void
   /** Seed the share basket with these picks (B-18). */
   onSharePicks?: () => void
+  /** Open the what-if preview (B-22). */
+  onWhatIf?: () => void
 }
 
 /**
@@ -36,7 +38,7 @@ interface Props {
  * selected and no query is running. The landing surface budgets/rituals (plans
  * 7/10) extend later.
  */
-export default function NextActions({ picks, ritual, onPick, onRitual, onSharePicks }: Props) {
+export default function NextActions({ picks, ritual, onPick, onRitual, onSharePicks, onWhatIf }: Props) {
   if (picks.length === 0 && !ritual) {
     return (
       <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
@@ -48,15 +50,26 @@ export default function NextActions({ picks, ritual, onPick, onRitual, onSharePi
     <div className="space-y-3">
       <header className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Your next moves</h2>
-        {onSharePicks && picks.length > 0 && (
-          <button
-            type="button"
-            onClick={onSharePicks}
-            className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-          >
-            Share these →
-          </button>
-        )}
+        <span className="flex items-center gap-3">
+          {onWhatIf && (
+            <button
+              type="button"
+              onClick={onWhatIf}
+              className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              What if…
+            </button>
+          )}
+          {onSharePicks && picks.length > 0 && (
+            <button
+              type="button"
+              onClick={onSharePicks}
+              className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+              Share these →
+            </button>
+          )}
+        </span>
       </header>
       {ritual && (
         <button

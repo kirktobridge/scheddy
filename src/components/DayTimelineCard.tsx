@@ -46,6 +46,8 @@ interface Props {
   /** Writable calendars the hold can go to, and the pre-selected defaults. */
   holdTargets?: { id: string; summary: string }[]
   holdDefaults?: { title: string; calendarId: string }
+  /** Open the what-if preview (B-22) on this day. */
+  onWhatIf?: () => void
 }
 
 const HALF_HOUR = 30 * 60 * 1000
@@ -82,7 +84,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults }: Props) {
+export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -219,9 +221,14 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             </p>
           )}
         </div>
-        {canPlan && (
+        {(canPlan || onWhatIf) && !win && (
           <div className="flex shrink-0 gap-1.5">
-            {!win && (
+            {onWhatIf && (
+              <ActionButton variant="ghost" onClick={onWhatIf}>
+                What if…
+              </ActionButton>
+            )}
+            {canPlan && (
               <ActionButton variant="accent" onClick={openPlanner}>
                 Plan date
               </ActionButton>

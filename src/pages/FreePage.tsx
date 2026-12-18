@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
-import { blockedDates, findFreeSlots, freeHours, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
+import { blockedDates, findFreeSlots, freeHours, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, matchRule } from '../lib/metrics'
-import { datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
+import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
+import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
 import type { OverlayLayer } from '../components/FreeCalendar'
-import { adjustForWork, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
+import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { mixColors } from '../lib/colorMix'
@@ -36,6 +37,7 @@ import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
 import LayersLegend, { type LegendItem } from '../components/LayersLegend'
 import DefenseRail, { type DefenseRow } from '../components/DefenseRail'
+import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
@@ -208,20 +210,11 @@ export default function FreePage({
   // the candidate pool the rankings below draw from. Independent of the selected
   // day so picking a day doesn't re-run findFreeSlots.
   const byDate = useMemo<Map<string, Slot[]>>(() => {
-    const map = new Map<string, Slot[]>()
-    if (!events) return map
-    const found = findFreeSlots(nonWorkBusy, settings.windows, new Date(startMs), addDays(new Date(startMs), lookahead), {
+    if (!events) return new Map()
+    return freeSlotsByDate(nonWorkBusy, workBusy, settings.windows, new Date(startMs), addDays(new Date(startMs), lookahead), {
       threshold: settings.freeThreshold,
       now: new Date(nowMs),
     })
-    for (const slot of found) {
-      const a = adjustForWork(slot, workBusy)
-      if (!a) continue
-      const list = map.get(a.date) ?? []
-      list.push(a)
-      map.set(a.date, list)
-    }
-    return map
   }, [events, nonWorkBusy, workBusy, settings.windows, settings.freeThreshold, startMs, nowMs, lookahead])
 
   // Dates with any blocking event — drives the isolation scoring in rankFreeDays.
@@ -362,6 +355,104 @@ export default function FreePage({
     const dates = new Set(querySlots.map((s) => s.date))
     return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }]
   }, [layers, query.active, querySlots, settings])
+
+  // What-if (B-22): one tentative event, simulated through the same engines and
+  // diffed against the live state. Desktop only; nothing is ever written. The
+  // simulation reads a deferred copy of the draft so typing stays responsive.
+  const [whatIf, setWhatIf] = useState<WhatIfDraft | null>(null)
+  const whatIfDraft = useDeferredValue(whatIf)
+  const todayKey = format(new Date(nowMs), 'yyyy-MM-dd')
+  const maxDateKey = format(new Date(maxDateMs), 'yyyy-MM-dd')
+  const whatIfHypo = useMemo<{ hypo: Hypothetical | null; problem?: string }>(() => {
+    if (!whatIfDraft) return { hypo: null }
+    const { title, date, start, end } = whatIfDraft
+    if (!date || date < todayKey || date > maxDateKey)
+      return { hypo: null, problem: `Pick a day from today through ${format(new Date(maxDateMs), 'MMM d')}.` }
+    const hypo = { title, start: new Date(`${date}T${start}:00`), end: new Date(`${date}T${end}:00`) }
+    if (!isValidHypothetical(hypo)) return { hypo: null, problem: 'The end time has to be after the start.' }
+    return { hypo }
+  }, [whatIfDraft, todayKey, maxDateKey, maxDateMs])
+  const whatIfDiff = useMemo(() => {
+    const hypo = whatIfHypo.hypo
+    if (!hypo || !events) return null
+    const ctx: WhatIfContext = {
+      nonWorkBusy,
+      workBusy,
+      combinedBusy,
+      windows: settings.windows,
+      threshold: settings.freeThreshold,
+      now: new Date(nowMs),
+      horizonStart: new Date(startMs),
+      horizonEnd: addDays(new Date(startMs), lookahead),
+      dataEnd: new Date(endMs),
+      rank: { count: settings.freeSlotCount, ...rankOpts },
+      together: rel
+        ? (combined, month) =>
+            computeRelationshipOverlays(
+              {
+                combinedBusy: combined,
+                workBusy,
+                jointBusy,
+                partnerBusy,
+                partnerWorkBusy: relationship.partnerWorkBusy,
+                dateMatches,
+                startMs,
+                lookahead,
+                month,
+              },
+              settings,
+              partnerName,
+            )
+        : undefined,
+    }
+    return simulateWhatIf(ctx, hypo)
+  }, [
+    whatIfHypo, events, nonWorkBusy, workBusy, combinedBusy, jointBusy, partnerBusy, relationship.partnerWorkBusy,
+    dateMatches, settings, nowMs, startMs, lookahead, endMs, rankOpts, rel, partnerName,
+  ])
+  const whatIfLines = useMemo(() => (whatIfDiff ? describeWhatIf(whatIfDiff) : null), [whatIfDiff])
+
+  // Open the what-if on a day, prefilled from its longest free stretch (2h max),
+  // else a 7–9pm evening.
+  const openWhatIf = useCallback(
+    (date: string, slots: Slot[]) => {
+      const longest = [...slots].sort(
+        (a, b) => b.freeTo.getTime() - b.freeFrom.getTime() - (a.freeTo.getTime() - a.freeFrom.getTime()),
+      )[0]
+      const start = longest ? longest.freeFrom : new Date(`${date}T19:00:00`)
+      const end = longest ? new Date(Math.min(longest.freeTo.getTime(), start.getTime() + 2 * 3_600_000)) : new Date(`${date}T21:00:00`)
+      setWhatIf({ title: '', date, start: format(start, 'HH:mm'), end: format(end, 'HH:mm') })
+      setSelectedMonth(startOfMonth(new Date(date + 'T12:00:00')))
+    },
+    [],
+  )
+  const changeWhatIf = useCallback((draft: WhatIfDraft) => {
+    setWhatIf(draft)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) setSelectedMonth(startOfMonth(new Date(draft.date + 'T12:00:00')))
+  }, [])
+
+  // Ghost mode on the canvas: the tentative event's day hatched, what it costs
+  // struck in red, and knock-on promotions marked.
+  const ghostLayers = useMemo<OverlayLayer[]>(() => {
+    if (!whatIf || !whatIfDiff) return canvasLayers
+    const d = whatIfDiff
+    const lost = new Set([
+      ...d.windowsLost.map((w) => w.date),
+      ...d.picksLost,
+      ...(d.together ? [...d.together.overlapLost, ...d.together.datesLost] : []),
+    ])
+    const gained = new Set([...d.picksGained, ...(d.together?.datesGained ?? [])])
+    const out = [...canvasLayers, { key: 'whatif-event', dates: new Set(d.dates), color: '#64748b', style: 'hatch' as const }]
+    if (lost.size) out.push({ key: 'whatif-lost', dates: lost, color: '#f43f5e', style: 'strike' })
+    // A corner marker, not a ring: rings sit under the availability fill.
+    if (gained.size) out.push({ key: 'whatif-gained', dates: gained, color: '#f59e0b', style: 'marker', mark: '⬆️' })
+    return out
+  }, [whatIf, whatIfDiff, canvasLayers])
+  // The canvas bars carry the tentative event too, so its day reads as booked.
+  const canvasBusy = useMemo(
+    () => (whatIf && whatIfHypo.hypo ? mergeIntervals([...combinedBusy, { start: whatIfHypo.hypo.start, end: whatIfHypo.hypo.end }]) : combinedBusy),
+    [whatIf, whatIfHypo, combinedBusy],
+  )
 
   // Cadence nudge: how long since the last date and when the next one is, from
   // the dedicated date scan (spans a year back through the lookahead).
@@ -529,6 +620,7 @@ export default function FreePage({
       onHold={isDesktop ? holdSlot : undefined}
       holdTargets={holdTargets}
       holdDefaults={holdDefaults}
+      onWhatIf={isDesktop ? () => openWhatIf(selected, selectedSlots) : undefined}
     />
   ) : null
 
@@ -539,15 +631,16 @@ export default function FreePage({
   // Desktop: Escape clears an active query first, else the day selection (panel →
   // metrics). Mobile uses the sheet's own Escape handler, so guard on isDesktop.
   useEffect(() => {
-    if (!isDesktop || (!selected && !query.active)) return
+    if (!isDesktop || (!selected && !query.active && !whatIf)) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
-      if (query.active) query.clear()
+      if (whatIf) setWhatIf(null)
+      else if (query.active) query.clear()
       else setSelected(undefined)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [isDesktop, selected, query.active, query.clear])
+  }, [isDesktop, selected, query.active, query.clear, whatIf])
 
   const topPicks = {
     count: topPicksCount,
@@ -852,16 +945,20 @@ export default function FreePage({
           <FreeCalendar
             days={days}
             windows={settings.windows}
-            busy={combinedBusy}
+            busy={canvasBusy}
             now={new Date(nowMs)}
             maxDate={new Date(maxDateMs)}
             dayStart={settings.dayStart}
             highlightPicks={highlightPicks}
             selected={selected}
-            onSelectDay={(d) => setSelected((prev) => (!isDesktop && prev === d ? undefined : d))}
+            onSelectDay={(d) => {
+              setSelected((prev) => (!isDesktop && prev === d ? undefined : d))
+              // Ghost mode: picking a day moves the tentative event there.
+              if (whatIf && d >= todayKey && d <= maxDateKey) setWhatIf({ ...whatIf, date: d })
+            }}
             slotsForDate={slotsForDate}
             overlay={metricOverlay}
-            layers={canvasLayers}
+            layers={ghostLayers}
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
@@ -895,7 +992,17 @@ export default function FreePage({
                       onClear={basket.clear}
                     />
                   )}
-                  {query.active && query.range ? (
+                  {whatIf ? (
+                    <WhatIfCard
+                      draft={whatIf}
+                      onChange={changeWhatIf}
+                      minDate={todayKey}
+                      maxDate={maxDateKey}
+                      lines={whatIfLines}
+                      problem={whatIfHypo.problem}
+                      onClear={() => setWhatIf(null)}
+                    />
+                  ) : query.active && query.range ? (
                     <QueryResults
                       range={query.range}
                       slots={querySlots}
@@ -926,6 +1033,10 @@ export default function FreePage({
                           : undefined
                       }
                       onPick={setSelected}
+                      onWhatIf={() => {
+                        const [date, slots] = days[0] ?? [format(addDays(new Date(nowMs), 1), 'yyyy-MM-dd'), []]
+                        openWhatIf(date, slots)
+                      }}
                       onSharePicks={() => basket.addAll(days.slice(0, nextPicks.length).flatMap(([, slots]) => slots))}
                       onRitual={() => {
                         if (nextDateOption) setSelected(nextDateOption)

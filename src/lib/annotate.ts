@@ -1,6 +1,6 @@
 import { addDays, differenceInCalendarDays, format, isSameWeek } from 'date-fns'
 import type { GEvent } from '../api/calendar'
-import { atTime, freeGaps, type BusyInterval, type Slot, type WindowKey, type Windows } from './availability'
+import { atTime, findFreeSlots, freeGaps, type BusyInterval, type Slot, type WindowKey, type Windows } from './availability'
 import { fmtTime } from './format'
 
 /**
@@ -36,6 +36,30 @@ export function adjustForWork(slot: Slot, workBusy: BusyInterval[]): Slot | null
     freeAfterWork,
     fullyFree: slot.fullyFree && !freeAfterWork,
   }
+}
+
+/**
+ * Every day in [from, to] with a free slot meeting the threshold, keyed by date,
+ * each slot work-adjusted (see adjustForWork) — the Free view's candidate pool
+ * for the top-picks ranking. `nonWorkBusy`/`workBusy` must be merged.
+ */
+export function freeSlotsByDate(
+  nonWorkBusy: BusyInterval[],
+  workBusy: BusyInterval[],
+  windows: Windows,
+  from: Date,
+  to: Date,
+  opts: { threshold: number; now: Date },
+): Map<string, Slot[]> {
+  const map = new Map<string, Slot[]>()
+  for (const slot of findFreeSlots(nonWorkBusy, windows, from, to, opts)) {
+    const a = adjustForWork(slot, workBusy)
+    if (!a) continue
+    const list = map.get(a.date) ?? []
+    list.push(a)
+    map.set(a.date, list)
+  }
+  return map
 }
 
 /** "tomorrow", "day after tomorrow", "this Thursday", "next Thursday", "in 12 days" */

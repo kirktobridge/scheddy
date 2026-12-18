@@ -1,6 +1,6 @@
-import { addDays, differenceInCalendarDays, format, isWeekend, startOfDay, startOfWeek } from 'date-fns'
+import { addDays, differenceInCalendarDays, endOfMonth, format, isWeekend, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
 import type { GEvent } from '../api/calendar'
-import { DATE_RANK_FACTORS, type DateRankFactor, type MetricRule } from '../store/settings'
+import { DATE_RANK_FACTORS, type DateRankFactor, type MetricRule, type Settings } from '../store/settings'
 import {
   atTime,
   blockedDates,
@@ -226,4 +226,140 @@ export function rankDateCandidates(
     usedWeeks.add(weekKey(date))
   }
   return picked
+}
+
+/** Settings the relationship overlays read. */
+export type OverlaySettings = Pick<
+  Settings,
+  | 'windows'
+  | 'dayStart'
+  | 'overlapMinHours'
+  | 'dateMinHours'
+  | 'dateCandidateCount'
+  | 'isolationWindowDays'
+  | 'datePreference'
+  | 'dateFavorPartnerOff'
+  | 'dateRankOrder'
+>
+
+export interface OverlayInputs {
+  /** My merged busy, work included. */
+  combinedBusy: BusyInterval[]
+  /** My work busy (for "both off" days). */
+  workBusy: BusyInterval[]
+  /** Joint-calendar busy — blocks both of us. */
+  jointBusy: BusyInterval[]
+  /** Partner busy with joint already folded in. */
+  partnerBusy: BusyInterval[]
+  partnerWorkBusy: BusyInterval[]
+  /** Existing date events (booked weeks are skipped for candidates). */
+  dateMatches: GEvent[]
+  /** Horizon: [startMs, startMs + lookahead days]. */
+  startMs: number
+  lookahead: number
+  /** Month whose days are scored (clamped to the horizon). */
+  month: Date
+}
+
+export interface RelationshipOverlays {
+  notWorkingSet: Set<string>
+  overlapSet: Set<string>
+  overlapWeekendSet: Set<string>
+  overlapWeeknightSet: Set<string>
+  bothOffSet: Set<string>
+  dateSet: Set<string>
+  dateReasons: Map<string, string[]>
+  overlapBusy: BusyInterval[]
+  partnerBusy: BusyInterval[]
+}
+
+export function emptyOverlays(): RelationshipOverlays {
+  return {
+    notWorkingSet: new Set(),
+    overlapSet: new Set(),
+    overlapWeekendSet: new Set(),
+    overlapWeeknightSet: new Set(),
+    bothOffSet: new Set(),
+    dateSet: new Set(),
+    dateReasons: new Map(),
+    overlapBusy: [],
+    partnerBusy: [],
+  }
+}
+
+/**
+ * The partner's non-working days, days with enough mutual free time (and its
+ * weekend / weeknight / both-off subsets), and the top date-night candidates
+ * with human-readable reasons, for one month. Pure: the Free view's overlays
+ * and the what-if simulation (B-22) both run it.
+ */
+export function computeRelationshipOverlays(
+  input: OverlayInputs,
+  s: OverlaySettings,
+  partnerName: string,
+): RelationshipOverlays {
+  const HOUR = 60 * 60 * 1000
+  const { combinedBusy, workBusy, jointBusy, partnerBusy, partnerWorkBusy, dateMatches, startMs, lookahead, month } = input
+  const myBusy = mergeIntervals([...combinedBusy, ...jointBusy])
+  // Count only the given month, clamped to the valid horizon (today → lookahead).
+  const from = Math.max(startOfMonth(month).getTime(), startMs)
+  const to = Math.min(endOfMonth(month).getTime(), addDays(new Date(startMs), lookahead).getTime())
+  const dates = to >= from ? datesInRange(new Date(from), new Date(to)) : []
+
+  const overlap = overlapByDate(myBusy, partnerBusy, s.windows, dates, s.dayStart)
+  const notWorkingSet = notWorkingDates(partnerWorkBusy, dates)
+  const overlapSet = overlapDates(overlap, s.overlapMinHours * HOUR)
+
+  // Overlap subsets the highlight can be scoped to:
+  const minMs = s.overlapMinHours * HOUR
+  const isWknd = (d: string) => isWeekend(new Date(d + 'T12:00:00'))
+  const myOff = notWorkingDates(workBusy, dates)
+  const overlapWeekendSet = new Set(dates.filter((d) => isWknd(d) && overlapSet.has(d)))
+  const overlapWeeknightSet = new Set(
+    dates.filter((d) => !isWknd(d) && overlapInWindowMs(myBusy, partnerBusy, s.windows, 'evening', d) + 1e-9 >= minMs),
+  )
+  const bothOffSet = new Set(dates.filter((d) => myOff.has(d) && notWorkingSet.has(d)))
+
+  // Date candidates: days with enough mutual free time, in weeks that don't
+  // already have a date booked, ranked by isolation from either partner's
+  // commitments, then weekends, then most mutual free time.
+  const eligible = [...overlapDates(overlap, s.dateMinHours * HOUR)]
+  const bookedWeeks = weeksWithDateEvent(dateMatches)
+  const candidates = eligible.filter((d) => !bookedWeeks.has(weekKey(d)))
+  const overlapBusy = mergeIntervals([...myBusy, ...partnerBusy])
+  const blocked = blockedDates(overlapBusy)
+  const dateSet = new Set(
+    rankDateCandidates(candidates, overlap, blocked, {
+      count: s.dateCandidateCount,
+      isolationWindow: s.isolationWindowDays,
+      preference: s.datePreference,
+      favorPartnerOff: s.dateFavorPartnerOff,
+      partnerOff: notWorkingSet,
+      order: s.dateRankOrder,
+    }),
+  )
+
+  // Human-readable reasons a day was picked, shown as chips on the detail card.
+  const dateReasons = new Map<string, string[]>()
+  for (const dstr of dateSet) {
+    const reasons: string[] = []
+    if (s.dateFavorPartnerOff && notWorkingSet.has(dstr)) reasons.push(`${partnerName} off`)
+    if (isWknd(dstr)) reasons.push('Weekend')
+    const hrs = (overlap.get(dstr) ?? 0) / HOUR
+    if (hrs > 0) reasons.push(`${Math.round(hrs * 10) / 10}h free together`)
+    const iso = dayIsolation(dstr, blocked, s.isolationWindowDays)
+    if (iso > 0) reasons.push(`${iso}+ day${iso === 1 ? '' : 's'} clear`)
+    dateReasons.set(dstr, reasons)
+  }
+  return {
+    notWorkingSet,
+    overlapSet,
+    overlapWeekendSet,
+    overlapWeeknightSet,
+    bothOffSet,
+    dateSet,
+    dateReasons,
+    overlapBusy,
+    partnerBusy,
+  }
 }
