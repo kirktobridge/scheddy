@@ -20,6 +20,17 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-17 — What if I say yes?
+Refs: B-22, plan-12
+
+A "What if…" action (idle rail or day card) lets you sketch one tentative
+event and see its cost before accepting: free windows taken or trimmed, top
+picks lost and promoted, the month's remaining evenings and free weekend days,
+and in relationship mode lost time together and date options. The canvas goes
+into ghost mode and nothing is written. This finishes Plan 12.
+
+---
+
 ## 2026-12-11 — Settings back up & restore
 Refs: B-04, plan-4
 

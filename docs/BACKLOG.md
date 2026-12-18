@@ -43,7 +43,7 @@ fixes. Same ID space, plans 7–13. Effort here is coarser; most are L.
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | P3 | L | [Plan 9](plans/plan-9-share-times.md) | |
 | B-20 | Rituals: per-rule cadence targets with suggested next slot | P2 | L | [Plan 10](plans/plan-10-rituals.md) | |
 | B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | P2 | M | [Plan 11](plans/plan-11-history-trends.md) | |
-| B-22 | What-if: preview a tentative event's impact on the week/month | P2 | M | [Plan 12](plans/plan-12-what-if.md) | |
+| B-22 | What-if: preview a tentative event's impact on the week/month | P2 | M | [Plan 12](plans/plan-12-what-if.md) | ✅ 2026-12-17 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | P3 | L | [Plan 13](plans/plan-13-concierge.md) | |
 
 Vision-track dependencies:
@@ -83,5 +83,9 @@ _B-13 shipped 2026-12-11, completing Plan 3. B-04 (settings export/import)
 shipped the same day, completing Plan 4; its Drive-sync stretch is deferred
 (it would widen the OAuth scope)._
 
-1. Remaining vision plans (7, 8, 10, 11, 12) and B-19 (exchange, now that the
+_B-22 (what-if) shipped 2026-12-17, completing Plan 12. Its `simulateWhatIf`
+diff is JSON-friendly, ready to be a B-23 tool; budget/cadence sections join
+the diff when Plans 7/10 land._
+
+1. Remaining vision plans (7, 8, 10, 11) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.

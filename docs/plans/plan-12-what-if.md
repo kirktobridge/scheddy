@@ -3,6 +3,18 @@
 **Backlog items:** B-22
 **Track:** vision
 
+> **Status:** complete — B-22 ✅ 2026-12-17. **As built:** `src/lib/whatIf.ts` (`simulateWhatIf` →
+> `WhatIfDiff`, `describeWhatIf` → lines) over the existing engines; the
+> relationship math moved into a pure `computeRelationshipOverlays`
+> (`lib/relationship.ts`) so the simulation reruns it. Entry points: "What if…"
+> in the idle rail and the day card header (prefilled from the day's longest
+> free stretch, capped at 2 h). Clicking a canvas day moves the tentative
+> event there. Ghost mode: `hatch` on the event's day, `strike` (red) on lost
+> windows/picks/date options, an ⬆️ marker on promotions (a ring would sit
+> under the availability fill). The simulation reads a `useDeferredValue` copy
+> of the draft instead of a debounce. Budgets and cadence sections wait on
+> Plans 7/10.
+
 ## Vision
 
 Before saying yes to an invite, see the price: "this kills your last free
