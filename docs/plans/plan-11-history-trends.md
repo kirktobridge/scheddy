@@ -1,5 +1,30 @@
 # Plan 11 — History: trends & scarcity countdowns
 
+> **Status: shipped 2026-12-17 (B-21).** As built:
+> - **Countdowns** — [src/lib/countdown.ts](../../src/lib/countdown.ts) +
+>   `useCountdown`: free Saturdays (and Sundays) from today to the sooner of
+>   the meteorological season end or Dec 31, skipping a horizon under 7 days
+>   away. It fetches out to that end, so it can see past the canvas horizon.
+>   Today counts only while it is still free.
+> - **Snapshot store** — split by layer: pure record types, keys, month-close
+>   detection and retention in [src/lib/snapshots.ts](../../src/lib/snapshots.ts);
+>   the IndexedDB store (own DB `scheddy-history`, one object store per kind:
+>   `monthly`, `daily`) in [src/api/snapshotStore.ts](../../src/api/snapshotStore.ts),
+>   because lib stays IO-free. Memory fallback without IndexedDB; mock mode
+>   gets a memory store seeded with a fixture year, never the real history.
+>   B-16 adds only its daily writer (`DailySnapshot` is already typed).
+> - **Monthly records** — `perMetric` uses the metric-color keys
+>   (`evenings`, `weekend`, `rule:<id>`) for every count, instead of separate
+>   `freeEvenings`/`freeWeekendDays` fields, plus the labels at close.
+>   `summarizeMonths` in metrics.ts computes them; `useMonthlyHistory` closes
+>   last month (and any skipped months) on open and backfills the year on demand.
+> - **Trends** — [src/lib/trends.ts](../../src/lib/trends.ts): latest closed
+>   month vs. the mean of up to 3 prior recorded months; under 15% or under 1
+>   reads "steady".
+> - **Surface** — sparklines on the weekend, evenings and date-rhythm rows;
+>   the Year view opens from a "Year" button beside the month title and
+>   swaps in for the canvas (bars per metric, most/fewest month, a table view).
+
 **Backlog items:** B-21
 **Track:** vision
 

@@ -42,13 +42,14 @@ fixes. Same ID space, plans 7–13. Effort here is coarser; most are L.
 | B-18 | "Times that work" composer: one-tap shareable availability message | P1 | M | [Plan 9](plans/plan-9-share-times.md) | ✅ 2026-12-06 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | P3 | L | [Plan 9](plans/plan-9-share-times.md) | |
 | B-20 | Rituals: per-rule cadence targets with suggested next slot | P2 | L | [Plan 10](plans/plan-10-rituals.md) | |
-| B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | P2 | M | [Plan 11](plans/plan-11-history-trends.md) | |
+| B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | P2 | M | [Plan 11](plans/plan-11-history-trends.md) | ✅ 2026-12-17 |
 | B-22 | What-if: preview a tentative event's impact on the week/month | P2 | M | [Plan 12](plans/plan-12-what-if.md) | ✅ 2026-12-17 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | P3 | L | [Plan 13](plans/plan-13-concierge.md) | |
 
 Vision-track dependencies:
 
-- B-16 and B-21 share one **snapshot store** (build once, in whichever lands first).
+- B-16 and B-21 share one **snapshot store** (built in B-21: `src/api/snapshotStore.ts`,
+  record types in `src/lib/snapshots.ts`, with a `daily` kind ready for B-16).
 - B-23 builds on B-17/B-18/B-22 as its callable "tools"; do it last.
 - The *surfaces* of plans 7, 8, 10, 11 and 13 assume Plan 14's canvas/rail
   shell (B-24/B-25); their engines are independent and can start any time.
@@ -87,5 +88,8 @@ _B-22 (what-if) shipped 2026-12-17, completing Plan 12. Its `simulateWhatIf`
 diff is JSON-friendly, ready to be a B-23 tool; budget/cadence sections join
 the diff when Plans 7/10 land._
 
-1. Remaining vision plans (7, 8, 10, 11) and B-19 (exchange, now that the
+_B-21 (history, trends, countdowns) shipped 2026-12-17 too, completing Plan 11.
+The shared snapshot store is in place, so B-16 only adds its daily writer._
+
+1. Remaining vision plans (7, 8, 10) and B-19 (exchange, now that the
    composer it feeds exists), then Plan 13 (concierge) last.

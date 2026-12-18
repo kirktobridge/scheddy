@@ -62,6 +62,8 @@ interface Props {
    * queried span reads as the focus of the canvas. Omit for idle (no dimming).
    */
   queryRange?: { start: number; end: number } | null
+  /** Opens the year-in-review (B-21); shows a "Year" control beside the month title. */
+  onOpenYear?: () => void
 }
 
 export interface OverlayLayer {
@@ -169,6 +171,7 @@ export default function FreeCalendar({
   overlapShadeDates,
   selectedMonth,
   onSelectMonth,
+  onOpenYear,
   headerSlot,
   queryRange,
 }: Props) {
@@ -511,7 +514,19 @@ export default function FreeCalendar({
             <span className="text-2xl leading-none">‹</span>
             {!prevDisabled && <NavBadge month={prevMonth} />}
           </button>
-          <span className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">{format(viewMonth, 'MMMM yyyy')}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">{format(viewMonth, 'MMMM yyyy')}</span>
+            {onOpenYear && (
+              <button
+                type="button"
+                onClick={onOpenYear}
+                title="Year in review: the last 12 months of metrics"
+                className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+              >
+                Year
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => onSelectMonth(nextMonth)}

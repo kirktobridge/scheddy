@@ -40,7 +40,8 @@ POST-only write path.
 
 ### B-16: booking velocity
 
-1. **Snapshot store** (`src/lib/snapshots.ts`, shared with Plan 11): once per
+1. **Snapshot store** (built by B-21: `DailySnapshot` type in `src/lib/snapshots.ts`,
+   `getSnapshotStore().put('daily', …)` from `src/api/snapshotStore.ts`): once per
    day on app open, persist `{ date, freeSlotsInHorizon, freeWeekendDays }` to
    IndexedDB. A few bytes/day; cap at ~2 years.
 2. **Velocity math** (pure): compare free-slot counts for a fixed future month

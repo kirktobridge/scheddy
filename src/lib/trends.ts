@@ -68,12 +68,12 @@ export function trendOf(series: SeriesPoint[], window = 3): Trend | null {
   }
 }
 
-/** "down 40% vs. the 3 months before", "up from 0 in the month before", "steady". */
+/** "down 40% vs. 3-mo avg", "up 50% vs. prior month", "up from 0", "steady". Short enough for a rail row. */
 export function trendPhrase(t: Trend): string {
   if (t.direction === 'flat') return 'steady'
-  const span = t.baselineMonths === 1 ? 'the month before' : `the ${t.baselineMonths} months before`
-  if (t.pct === null) return `up from 0 in ${span}`
-  return `${t.direction} ${Math.round(Math.abs(t.pct) * 100)}% vs. ${span}`
+  if (t.pct === null) return 'up from 0'
+  const base = t.baselineMonths === 1 ? 'prior month' : `${t.baselineMonths}-mo avg`
+  return `${t.direction} ${Math.round(Math.abs(t.pct) * 100)}% vs. ${base}`
 }
 
 export interface MetricYear {

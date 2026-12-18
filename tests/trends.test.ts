@@ -36,7 +36,7 @@ describe('trendOf', () => {
     expect(t.pct).toBeCloseTo(-0.4)
     expect(t.direction).toBe('down')
     expect(t.baselineMonths).toBe(3)
-    expect(trendPhrase(t)).toBe('down 40% vs. the 3 months before')
+    expect(trendPhrase(t)).toBe('down 40% vs. 3-mo avg')
   })
 
   it('skips gaps rather than treating them as zero', () => {
@@ -44,6 +44,7 @@ describe('trendOf', () => {
     expect(t.baseline).toBe(4)
     expect(t.direction).toBe('up')
     expect(t.baselineMonths).toBe(2)
+    expect(trendPhrase(t)).toBe('up 100% vs. 2-mo avg')
   })
 
   it('reads small moves as steady', () => {
@@ -56,7 +57,7 @@ describe('trendOf', () => {
     const t = trendOf(pts(0, 3))!
     expect(t.pct).toBeNull()
     expect(t.direction).toBe('up')
-    expect(trendPhrase(t)).toBe('up from 0 in the month before')
+    expect(trendPhrase(t)).toBe('up from 0')
   })
 
   it('needs two recorded months', () => {

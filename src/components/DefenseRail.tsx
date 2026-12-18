@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /** A contextual verb attached to a defense row (Show/Hide a layer, Plan a date, …). */
 export interface DefenseAction {
   label: string
@@ -28,6 +30,8 @@ export interface DefenseRow {
   accent?: string
   meter?: DefenseMeter
   action?: DefenseAction
+  /** History under the status line, e.g. a monthly sparkline + trend phrase (B-21). */
+  trend?: ReactNode
 }
 
 function ActionButton({ action }: { action: DefenseAction }) {
@@ -89,6 +93,7 @@ export default function DefenseRail({ rows }: { rows: DefenseRow[] }) {
               </div>
               {row.action && <ActionButton action={row.action} />}
             </div>
+            {row.trend}
             {row.meter && <Meter meter={row.meter} accent={row.accent} />}
           </div>
         ))}

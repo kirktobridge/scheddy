@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
@@ -42,6 +42,10 @@ import { useMetrics } from '../hooks/useMetrics'
 import { useCountdown } from '../hooks/useCountdown'
 import { useMonthlyHistory } from '../hooks/useMonthlyHistory'
 import { horizonPhrase } from '../lib/countdown'
+import { metricSeries, yearReview } from '../lib/trends'
+import { monthKey } from '../lib/snapshots'
+import MetricSparkline from '../components/MetricSparkline'
+import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 
 /** How far back to scan for the most recent past date (cadence nudge). */
@@ -116,7 +120,18 @@ export default function FreePage({
   // Scarcity countdown (B-21): free Saturdays left this season/year.
   const countdown = useCountdown(nowMs)
   // Closed-month metric history (B-21): closes last month on open; feeds trends.
-  useMonthlyHistory(nowMs)
+  const history = useMonthlyHistory(nowMs)
+  // Year-in-review (B-21) swaps in for the month canvas while open.
+  const [yearOpen, setYearOpen] = useState(false)
+  const yearMetrics = useMemo(() => {
+    const last = monthKey(subMonths(startOfMonth(new Date(nowMs)), 1))
+    const keys = [
+      { key: 'evenings', label: 'Unbooked evenings' },
+      { key: 'weekend', label: 'Free weekend days' },
+      ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: `${r.icon} ${r.name}`.trim() })),
+    ]
+    return yearReview(history.records, last, keys)
+  }, [history.records, nowMs, settings.metricRules])
   const startMs = startOfDay(new Date(nowMs)).getTime()
   // Fetch one day past the lookahead so next-day warnings work on the last slot,
   // plus the isolation window so forward spacing is accurate at the end of the span.
@@ -785,6 +800,16 @@ export default function FreePage({
 
   // Right-rail "Defense" column — number-led status, phrased defensively, each with
   // an ambient meter and a contextual verb. The date cadence is a first-class row.
+  // Closed-month sparkline for a metric key (B-21): the 12 months before this one.
+  const sparkFor = useCallback(
+    (key: string, label: string, accent = colorFor(key)) => {
+      const last = monthKey(subMonths(startOfMonth(new Date(nowMs)), 1))
+      const series = metricSeries(history.records, key, last, 12)
+      return <MetricSparkline series={series} label={label} accent={accent} />
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [history.records, nowMs, settings.metricColors],
+  )
   const defenseRows = useMemo<DefenseRow[]>(() => {
     const month = format(selectedMonth, 'MMMM')
     const scope = metrics.isCurrent ? `left in ${month}` : `in ${month}`
@@ -810,6 +835,7 @@ export default function FreePage({
         detail: scope,
         accent: colorFor('weekend'),
         meter: { value: metrics.weekendDates.length, max: monthTotals.weekendDays },
+        trend: sparkFor('weekend', 'free weekend days'),
         action: {
           label: metrics.activeKeys.has('weekend') ? 'Hide' : 'Show',
           active: metrics.activeKeys.has('weekend'),
@@ -841,6 +867,7 @@ export default function FreePage({
         detail: scope,
         accent: colorFor('evenings'),
         meter: { value: metrics.eveningDates.length, max: monthTotals.days },
+        trend: sparkFor('evenings', 'unbooked evenings'),
         action: {
           label: metrics.activeKeys.has('evenings') ? 'Hide' : 'Show',
           active: metrics.activeKeys.has('evenings'),
@@ -866,6 +893,7 @@ export default function FreePage({
         // Hero number = days until due, or days overdue; the row leads with urgency.
         const overdueBy =
           dateNudge.overdue && dateNudge.daysSince !== null ? dateNudge.daysSince - settings.dateCadenceDays : null
+        const dateTrend = dateRule ? sparkFor(`rule:${dateRule.id}`, dateRule.name.toLowerCase(), dateColor) : undefined
         const dateAction = {
           label: 'Plan',
           disabled: !nextDateOption,
@@ -885,6 +913,7 @@ export default function FreePage({
                 accent: dateColor,
                 meter: { value: 1, max: 1, warn: true },
                 action: dateAction,
+                trend: dateTrend,
               }
             : {
                 key: 'date-rhythm',
@@ -897,6 +926,7 @@ export default function FreePage({
                     ? { value: settings.dateCadenceDays - dateNudge.dueIn, max: settings.dateCadenceDays }
                     : undefined,
                 action: dateAction,
+                trend: dateTrend,
               },
         )
       }
@@ -904,7 +934,7 @@ export default function FreePage({
     return rows
   }, [
     days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, rel, relationship.overlapSet.size, showOverlap, dateNudge,
-    settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor,
+    settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;
   // desktop reads the same state through the LayersLegend + DefenseRail instead.
@@ -991,6 +1021,7 @@ export default function FreePage({
             onSelectMonth={(m) => setSelectedMonth(startOfMonth(m))}
             headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
+            onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
           />
         )
         if (!isDesktop) {
@@ -1070,7 +1101,21 @@ export default function FreePage({
                   )}
                 </div>
               </aside>
-              <div className="min-w-0 flex-1 xl:h-full">{calendar}</div>
+              <div className="min-w-0 flex-1 xl:h-full">
+                {yearOpen ? (
+                  <YearReview
+                    metrics={yearMetrics}
+                    colorFor={colorFor}
+                    missing={history.missing}
+                    working={history.working}
+                    error={history.error}
+                    onBackfill={history.backfill}
+                    onClose={() => setYearOpen(false)}
+                  />
+                ) : (
+                  calendar
+                )}
+              </div>
               <aside className="w-72 shrink-0">
                 <div className="sticky top-0 max-h-full space-y-6 overflow-y-auto px-1">
                   <DefenseRail rows={defenseRows} />

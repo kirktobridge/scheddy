@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import FreePage from '../src/pages/FreePage'
+import MetricSparkline from '../src/components/MetricSparkline'
+import { _setSnapshotStore, createMemorySnapshotStore } from '../src/api/snapshotStore'
+import { renderMock } from './helpers/mockApp'
+
+afterEach(() => _setSnapshotStore(null))
+
+const defenseSection = () => screen.getByRole('heading', { name: 'Defense' }).parentElement as HTMLElement
+
+describe('B-21 sparklines (seeded mock history)', () => {
+  it('defense rows carry a monthly sparkline with a plain-words trend', async () => {
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    // Mock history slides evenings 16,13,12 → 11: down vs. the 3-month average.
+    const row = within(defenseSection()).getByText(/^unbooked evenings?$/).closest('.rounded-xl') as HTMLElement
+    const spark = await within(row).findByTestId('metric-sparkline')
+    expect(within(spark).getByRole('img').getAttribute('aria-label')).toMatch(/unbooked evenings, last 12 months: .*11\./)
+    expect(within(spark).getByText('down 20% vs. 3-mo avg')).toBeTruthy()
+  })
+
+  it('renders nothing until there are two recorded months', () => {
+    const { container } = render(
+      <MetricSparkline series={[{ month: '2026-10', value: null }, { month: '2026-11', value: 4 }]} label="x" accent="#000" />,
+    )
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('B-21 Year view', () => {
+  it('opens from the month header, shows per-metric totals, toggles a table, and closes', async () => {
+    const user = userEvent.setup()
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    await user.click(screen.getByRole('button', { name: 'Year' }))
+
+    expect(screen.getByRole('heading', { name: 'Year in review' })).toBeTruthy()
+    const evenings = screen.getByRole('article', { name: 'Unbooked evenings' })
+    // Fixture evenings sum to 196; high month 21, low 11.
+    expect(within(evenings).getByText('196')).toBeTruthy()
+    expect(evenings.textContent).toMatch(/Most: \w{3} \d{4} \(21\) · Fewest: \w{3} \d{4} \(11\)/)
+    expect(within(evenings).getAllByRole('listitem')).toHaveLength(12)
+    expect(screen.getByRole('article', { name: '❤️ Date nights' })).toBeTruthy()
+    // The fixture year is complete: nothing to backfill.
+    expect(screen.queryByRole('button', { name: /Load past year/ })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('rowheader', { name: 'Unbooked evenings' })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: '‹ Calendar' }))
+    expect(screen.queryByRole('heading', { name: 'Year in review' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Year' })).toBeTruthy()
+  })
+
+  it('with little history, offers "Load past year" and fills the year from events', async () => {
+    const user = userEvent.setup()
+    _setSnapshotStore(createMemorySnapshotStore())
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    await user.click(screen.getByRole('button', { name: 'Year' }))
+    // First use closes only last month → 11 missing.
+    const load = await screen.findByRole('button', { name: /Load past year \(11 months missing\)/ })
+    await user.click(load)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Load past year/ })).toBeNull())
+    const evenings = screen.getByRole('article', { name: 'Unbooked evenings' })
+    expect(within(evenings).getAllByRole('listitem').every((li) => !/no record/.test(li.getAttribute('aria-label')!))).toBe(true)
+  })
+})

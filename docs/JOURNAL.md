@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-17 — History, trends and scarcity countdowns
+Refs: B-21, plan-11
+
+Metrics now have a memory: each month's counts are recorded when it ends
+(counts only, in IndexedDB), with a "Load past year" backfill, so the defense
+rail shows a 12-month sparkline and plain trend ("down 20% vs. 3-mo avg"), and
+a Year view behind the month header gives the year-in-review. A new countdown
+row frames what's left: "2 free Saturdays left this year". This finishes Plan 11.
+
 ## 2026-12-17 — What if I say yes?
 Refs: B-22, plan-12
 
