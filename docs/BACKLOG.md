@@ -28,6 +28,7 @@ Effort: **S** < half a day, **M** = a day-ish, **L** = multi-day.
 | B-25 | Defense rail: status+action rows; layer toggles move to a canvas legend | P2 | L | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-26 | Canvas persistence: calendar always renders; idle rail shows next actions | P2 | M | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-27 | Retire tab nav: corner controls + naming/register pass | P3 | S | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-21 |
+| B-28 | Include metric history (B-21 monthly records) in settings export/import | P3 | S | [Plan 4](plans/plan-4-settings-portability.md) | |
 
 ## Vision track
 

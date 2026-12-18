@@ -66,3 +66,11 @@ solves the core problem. Revisit only if moving the file gets annoying._
   confirm text.
 - Keep validation lenient: unknown keys dropped, missing keys defaulted —
   forward-compatible with future settings.
+
+## Follow-up: B-28 — history in the export (added 2026-12-17)
+
+B-21 keeps closed-month metric records in IndexedDB (`scheddy-history`),
+which the browser may evict under storage pressure, and the backfill only
+reaches 12 months back. Add the monthly records (counts only) to the export
+file as an optional `history` section; import merges by month key, keeping
+the existing record on conflict. Settings-only exports must still import.
