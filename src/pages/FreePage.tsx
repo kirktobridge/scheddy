@@ -43,12 +43,23 @@ import { useCountdown } from '../hooks/useCountdown'
 import { useMonthlyHistory } from '../hooks/useMonthlyHistory'
 import { useDailySnapshots } from '../hooks/useDailySnapshots'
 import { fillingFast, velocityPhrase } from '../lib/velocity'
+import { budgetPhrase, type BudgetCandidate, type BudgetState } from '../lib/budgets'
+import { useBudgets } from '../hooks/useBudgets'
 import { horizonPhrase } from '../lib/countdown'
 import { metricSeries, yearReview } from '../lib/trends'
 import { monthKey } from '../lib/snapshots'
 import MetricSparkline from '../components/MetricSparkline'
 import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+
+/** Budget row accents (B-15): green / amber / red, slate while too early to judge. */
+const BUDGET_COLORS: Record<BudgetState, string> = {
+  met: '#10b981',
+  ok: '#10b981',
+  tight: '#f59e0b',
+  short: '#f43f5e',
+  pending: '#94a3b8',
+}
 
 /** How far back to scan for the most recent past date (cadence nudge). */
 const DATE_LOOKBACK_DAYS = 365
@@ -89,6 +100,10 @@ export default function FreePage({
   const [showOverlapWeeknights, setShowOverlapWeeknights] = useState(false)
   const [showOverlapOffDays, setShowOverlapOffDays] = useState(false)
   const [showDates, setShowDates] = useState(true)
+  // Budgets (B-15): ring the days a budget at risk needs; Protect arms, then confirms.
+  const [showBudgetDays, setShowBudgetDays] = useState(true)
+  const [armedProtect, setArmedProtect] = useState<string | null>(null)
+  const [protecting, setProtecting] = useState(false)
   // Metrics follow whichever month card is selected in the calendar.
   const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()))
   const metrics = useMetrics(selectedMonth)
@@ -281,6 +296,23 @@ export default function FreePage({
     return new Set(ranked.map(([d]) => d))
   }, [byDate, blocked, selected, nowMs, settings.freeSlotCountWeek, rankOpts])
 
+  // Time budgets (B-15): each budget's most urgent period in the viewed month,
+  // checked against the same free-slot map and ranking as the picks.
+  const budgetViews = useBudgets(byDate, blocked, rankOpts, nowMs, maxDateMs, selectedMonth)
+  // Days a tight/short budget still needs — the ones worth defending.
+  const budgetDays = useMemo(() => {
+    const out = new Set<string>()
+    for (const { status } of budgetViews) {
+      if (status.state !== 'tight' && status.state !== 'short') continue
+      for (const c of status.candidates) {
+        out.add(c.date)
+        // A clear weekend is keyed by its Saturday; ring the Sunday too.
+        if (status.target === 'clear-weekend') out.add(format(addDays(new Date(c.date + 'T12:00:00'), 1), 'yyyy-MM-dd'))
+      }
+    }
+    return out
+  }, [budgetViews])
+
   // How many of the top picks fall in the displayed month — the "★ Top picks" card count.
   const topPicksCount = useMemo(
     () => days.filter(([d]) => isSameMonth(new Date(d + 'T12:00:00'), selectedMonth)).length,
@@ -331,12 +363,13 @@ export default function FreePage({
     // The week-pick ring works in solo and relationship mode alike.
     if (showWeekPicks && weekPicks.size)
       out.push({ key: 'week-picks', dates: weekPicks, color: getColor(settings, 'metric.default'), style: 'ring' })
+    if (showBudgetDays && budgetDays.size) out.push({ key: 'budget-days', dates: budgetDays, color: BUDGET_COLORS.short, style: 'ring' })
     if (!rel) return out
     if (showNotWorking) out.push({ key: 'not-working', dates: relationship.notWorkingSet, color: getColor(settings, 'relationship.partnerOff'), style: 'tint' })
     if (showOverlap && overlapHighlight.size) out.push({ key: 'overlap', dates: overlapHighlight, color: overlapColor, style: 'ring' })
     if (showDates) out.push({ key: 'dates', dates: relationship.dateSet, color: getColor(settings, 'relationship.dateMarker'), style: 'marker', mark: '❤️' })
     return out
-  }, [rel, showNotWorking, showOverlap, showDates, showWeekPicks, weekPicks, overlapHighlight, relationship, settings, overlapColor])
+  }, [rel, showNotWorking, showOverlap, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, overlapHighlight, relationship, settings, overlapColor])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
   // its windows. "Both of us" runs the search against the mutual busy (partner +
@@ -567,6 +600,27 @@ export default function FreePage({
     [refresh, joint, dateScan, dayEventStream, bumpNow],
   )
 
+  // Protect (B-15): hold a budget candidate with the B-07 hold title/calendar.
+  // Only ever on an explicit confirm click; POST-only createEvent, one per hold
+  // (a clear weekend is two).
+  const protectCandidate = useCallback(
+    async (c: BudgetCandidate, what: string) => {
+      const { calendarId, title } = holdDefaults
+      if (!calendarId) throw new Error('Pick a calendar to hold this time on.')
+      setProtecting(true)
+      try {
+        for (const h of c.holds) await createEvent(calendarId, { summary: title, start: { dateTime: h.start }, end: { dateTime: h.end } })
+        setBookedMsg({ icon: '🛡️', text: `Protected ${what} — held "${title}"` })
+      } finally {
+        setProtecting(false)
+        setArmedProtect(null)
+      }
+      bumpNow()
+      await Promise.all([refresh(), joint.refresh(), dateScan.refresh(), dayEventStream.refresh()])
+    },
+    [holdDefaults, refresh, joint, dateScan, dayEventStream, bumpNow],
+  )
+
   const dayInfo = useCallback(
     (date: string): DayInfo => ({
       label: relativeDayLabel(new Date(date + 'T12:00:00'), new Date(nowMs)),
@@ -727,6 +781,18 @@ export default function FreePage({
           },
         ],
       },
+      ...(settings.budgets.length
+        ? [
+            {
+              key: 'budget-days',
+              label: '🛡️ Days to protect',
+              count: budgetDays.size,
+              color: BUDGET_COLORS.short,
+              active: showBudgetDays,
+              onToggle: () => setShowBudgetDays((v) => !v),
+            },
+          ]
+        : []),
       {
         key: 'evenings',
         label: 'unbooked evenings',
@@ -789,7 +855,7 @@ export default function FreePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     topPicksCount, highlightPicks, weekPicks.size, showWeekPicks, metrics, settings.metricColors, settings.freeSlotCountWeek,
-    rel, partnerName, relationship, partnerOffColor, overlapColor, dateColor,
+    settings.budgets.length, budgetDays.size, showBudgetDays, rel, partnerName, relationship, partnerOffColor, overlapColor, dateColor,
     showNotWorking, showOverlap, showOverlapWeekends, showOverlapWeeknights, showOverlapOffDays, showDates,
   ])
 
@@ -847,6 +913,53 @@ export default function FreePage({
             setSelectedMonth(startOfMonth(new Date(velocity.month + '-01T12:00:00')))
           },
         },
+      })
+    }
+    for (const { budget, status } of budgetViews) {
+      const phrase = budgetPhrase(status, new Date(nowMs))
+      const rowKey = `budget:${budget.id}`
+      const best = status.state === 'tight' || status.state === 'short' ? status.candidates[0] : undefined
+      const day = best ? new Date(best.date + 'T12:00:00') : null
+      const what = !best || !day
+        ? ''
+        : status.target === 'clear-weekend'
+          ? `the ${format(day, 'MMM d')} weekend`
+          : status.target === 'weekend-day'
+            ? format(day, 'EEE M/d')
+            : `${format(day, 'EEE M/d')} ${status.target}`
+      // Armed only while its day stays selected: picking another day cancels.
+      const armed = armedProtect === rowKey && !!best && selected === best.date
+      rows.push({
+        key: rowKey,
+        value: phrase.hero,
+        label: phrase.label,
+        detail: armed
+          ? `${what} · "${holdDefaults.title}" on ${holdTargets.find((c) => c.id === holdDefaults.calendarId)?.summary ?? 'no calendar'}`
+          : budget.name && !phrase.label.toLowerCase().includes(budget.name.trim().toLowerCase())
+            ? `${budget.name} · ${phrase.detail}`
+            : phrase.detail,
+        accent: BUDGET_COLORS[status.state],
+        meter: { value: status.have, max: status.need, warn: status.state === 'short' },
+        action: best
+          ? armed
+            ? {
+                label: protecting ? 'Holding…' : `Confirm hold`,
+                active: true,
+                disabled: protecting || !holdDefaults.calendarId,
+                onClick: () =>
+                  void protectCandidate(best, what).catch((e: unknown) =>
+                    setBookedMsg({ icon: '⚠️', text: e instanceof Error ? e.message : String(e) }),
+                  ),
+              }
+            : {
+                label: `Protect ${status.target === 'clear-weekend' ? format(day!, 'M/d') : format(day!, 'EEE')}`,
+                onClick: () => {
+                  setArmedProtect(rowKey)
+                  if (query.active) query.clear()
+                  setSelected(best.date)
+                },
+              }
+          : undefined,
       })
     }
     rows.push(
@@ -957,6 +1070,7 @@ export default function FreePage({
   }, [
     days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, velocity, rel, relationship.overlapSet.size, showOverlap, dateNudge,
     settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
+    budgetViews, nowMs, armedProtect, selected, protecting, holdDefaults, holdTargets, protectCandidate,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;
   // desktop reads the same state through the LayersLegend + DefenseRail instead.

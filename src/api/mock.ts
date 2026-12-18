@@ -41,8 +41,9 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   relationshipPanelOpen: true,
   // Time budgets (B-15) so the defense rail's budget rows have something to show.
   budgets: [
-    { id: 'mock-evenings', name: 'Free evenings', window: 'evening', min: 2, per: 'week' },
-    { id: 'mock-weekend', name: 'Clear weekend', window: 'clear-weekend', min: 1, per: 'month' },
+    { id: 'mock-evenings', name: 'Downtime', window: 'evening', min: 3, per: 'week' },
+    // This weekend is the only clear one in reach, so the row runs tight and demos Protect.
+    { id: 'mock-weekend', name: 'Weekend off', window: 'clear-weekend', min: 1, per: 'week' },
   ],
 }
 

@@ -193,6 +193,13 @@ describe('headlineStatus', () => {
     const h2 = headlineStatus(evaluateBudget(evenings, ctx(byDate), d(TODAY), d('2027-01-09')), d(TODAY))
     expect(h2?.period).toBe('2026-12-27')
   })
+
+  it('with nothing at risk, leads with the current period rather than a later one', () => {
+    const byDate = map({ '2026-12-14': ['evening'], '2026-12-15': ['evening'] })
+    for (let i = 3; i < 21; i++) byDate.set(k(TODAY, i), [slot(k(TODAY, i), 'evening')])
+    const h = headlineStatus(evaluateBudget(evenings, ctx(byDate), d(TODAY), d('2027-01-02')), d(TODAY))
+    expect(h).toMatchObject({ period: '2026-12-13', state: 'met' })
+  })
 })
 
 describe('budgetPhrase', () => {

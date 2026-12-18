@@ -220,14 +220,20 @@ const SEVERITY: Record<BudgetState, number> = { short: 0, tight: 1, pending: 2, 
 
 /**
  * The period a rail row should lead with: the soonest short period, else the
- * soonest tight one, else the first. Periods that ended before `today` are
- * skipped. Null when nothing is left.
+ * soonest tight one, else the first period still running. Periods that ended
+ * before `today` are skipped. Null when nothing is left.
  */
 export function headlineStatus(statuses: BudgetStatus[], today: Date): BudgetStatus | null {
   const t = dayKey(today)
   const live = statuses.filter((s) => s.end >= t)
   if (live.length === 0) return null
-  return live.reduce((best, s) => (SEVERITY[s.state] < SEVERITY[best.state] ? s : best))
+  const worst = live.reduce((best, s) => (SEVERITY[s.state] < SEVERITY[best.state] ? s : best))
+  return worst.state === 'short' || worst.state === 'tight' ? worst : live[0]
+}
+
+/** A window target must still exist in the user's windows; the weekend targets always do. */
+export function isBudgetTargetValid(target: BudgetTarget, windows: Windows): boolean {
+  return target === 'weekend-day' || target === 'clear-weekend' || target in windows
 }
 
 /** "free evenings", "free weekend days", "clear weekends" — the unit a target counts. */
@@ -253,7 +259,7 @@ export function periodLabel(s: BudgetStatus, today: Date): string {
 export function budgetPhrase(s: BudgetStatus, today: Date): { hero: string; label: string; detail: string } {
   const when = periodLabel(s, today)
   const tail: Record<BudgetState, string> = {
-    met: 'kept',
+    met: 'floor met',
     ok: `${s.have - s.need} to spare`,
     tight: 'no slack',
     short: `${s.deficit} short`,

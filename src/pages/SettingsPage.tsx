@@ -9,6 +9,7 @@ import CalendarsPanel from './settings/CalendarsPanel'
 import AvailabilityPanel from './settings/AvailabilityPanel'
 import MetricsPanel from './settings/MetricsPanel'
 import RelationshipPanel from './settings/RelationshipPanel'
+import BudgetsPanel from './settings/BudgetsPanel'
 
 type CatKey =
   | 'account'
@@ -16,6 +17,7 @@ type CatKey =
   | 'calendars'
   | 'availability'
   | 'metrics'
+  | 'budgets'
   | 'relationship'
 
 const CATEGORIES: { key: CatKey; label: string; icon: string }[] = [
@@ -24,6 +26,7 @@ const CATEGORIES: { key: CatKey; label: string; icon: string }[] = [
   { key: 'calendars', label: 'Calendars', icon: '📅' },
   { key: 'availability', label: 'Availability', icon: '🕐' },
   { key: 'metrics', label: 'Metrics', icon: '📌' },
+  { key: 'budgets', label: 'Budgets', icon: '🛡️' },
   { key: 'relationship', label: 'Relationship', icon: '💑' },
 ]
 
@@ -92,6 +95,8 @@ export default function SettingsPage() {
         return <AvailabilityPanel settings={settings} update={update} />
       case 'metrics':
         return <MetricsPanel settings={settings} update={update} blockingCalendars={blockingCalendars} />
+      case 'budgets':
+        return <BudgetsPanel settings={settings} update={update} />
       case 'relationship':
         return <RelationshipPanel settings={settings} update={update} calendars={calendars} />
     }
