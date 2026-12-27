@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest'
+import { leaveDatesFor } from '../src/lib/leave'
+import { ledger, tripBalance, type LeaveBalanceSettings } from '../src/lib/leaveBalance'
+
+const cfg = (over: Partial<LeaveBalanceSettings> = {}): LeaveBalanceSettings => ({
+  balance: 10,
+  balanceDate: '2026-12-17',
+  carriedOver: 0,
+  accrualAmount: 1.25,
+  accrualPeriod: 'month',
+  accrualStart: '',
+  carryLimit: null,
+  carryExpiry: null,
+  ...over,
+})
+
+const totalOn = (rows: ReturnType<typeof ledger>, date: string) => rows.find((r) => r.date === date)!.total
+
+describe('ledger', () => {
+  it('accrues monthly on the 1st', () => {
+    const rows = ledger(cfg(), new Set(), '2027-02-01')
+    expect(totalOn(rows, '2026-12-31')).toBe(10)
+    expect(totalOn(rows, '2027-01-01')).toBe(11.25)
+    expect(totalOn(rows, '2027-02-01')).toBe(12.5)
+  })
+
+  it('accrues every two weeks from the first date', () => {
+    const rows = ledger(cfg({ accrualPeriod: 'biweekly', accrualStart: '2026-12-04', accrualAmount: 0.5 }), new Set(), '2027-01-01')
+    expect(totalOn(rows, '2026-12-18')).toBe(10.5)
+    expect(rows.find((r) => r.date === '2026-12-17')).toBeUndefined()
+    expect(totalOn(rows, '2026-12-18')).toBe(10.5)
+    expect(totalOn(rows, '2026-12-31')).toBe(10.5)
+    expect(totalOn(rows, '2027-01-01')).toBe(11)
+  })
+
+  it('caps what carries into the new year', () => {
+    const rows = ledger(cfg({ accrualAmount: 0, carryLimit: 5 }), new Set(), '2027-01-02')
+    expect(totalOn(rows, '2026-12-31')).toBe(10)
+    expect(totalOn(rows, '2027-01-01')).toBe(5)
+  })
+
+  it('uses carried days first, still on the expiry date, then drops the rest', () => {
+    const c = cfg({ balance: 10, carriedOver: 3, accrualAmount: 0, carryExpiry: '03-31', balanceDate: '2027-03-01' })
+    // Leave on Mar 30 and on Mar 31 (the expiry date itself) both use carried days.
+    const rows = ledger(c, new Set(['2027-03-30', '2027-03-31']), '2027-04-01')
+    expect(totalOn(rows, '2027-03-30')).toBe(9)
+    // 1 carried day left after Mar 31's leave, then it expires.
+    expect(totalOn(rows, '2027-03-31')).toBe(7)
+    expect(totalOn(rows, '2027-04-01')).toBe(7)
+  })
+
+  it('without leave, carried days that expire are lost', () => {
+    const c = cfg({ balance: 10, carriedOver: 3, accrualAmount: 0, carryExpiry: '03-31', balanceDate: '2027-03-01' })
+    expect(totalOn(ledger(c, new Set(), '2027-04-01'), '2027-04-01')).toBe(7)
+  })
+
+  it('ignores leave on or before the balance date', () => {
+    const rows = ledger(cfg({ accrualAmount: 0 }), new Set(['2026-12-17', '2026-12-18']), '2026-12-18')
+    expect(totalOn(rows, '2026-12-18')).toBe(9)
+  })
+})
+
+describe('leaveDatesFor', () => {
+  it('counts overlapping days off once', () => {
+    const a = ['2027-01-04', '2027-01-05', '2027-01-06']
+    const b = ['2027-01-05', '2027-01-06', '2027-01-07']
+    expect(leaveDatesFor([...a, ...b]).size).toBe(4)
+  })
+
+  it('two days off in one week share its home days', () => {
+    // Mon Jan 4 and Thu Jan 7, 2 home days a week: both covered from home.
+    expect(leaveDatesFor(['2027-01-04', '2027-01-07'], undefined, { homeDaysPerWeek: 2 }).size).toBe(0)
+    // Mon–Wed plus Thu: 4 days, 2 home → 2 leave.
+    expect(leaveDatesFor(['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'], undefined, { homeDaysPerWeek: 2 }).size).toBe(2)
+  })
+
+  it('days off with a workday between are not back to back', () => {
+    const s = { homeDaysPerWeek: 2, homeDaysBackToBack: false }
+    expect(leaveDatesFor(['2027-01-04', '2027-01-06'], undefined, s).size).toBe(0)
+    expect(leaveDatesFor(['2027-01-04', '2027-01-05'], undefined, s).size).toBe(1)
+    // Fri → Mon is adjacent; a holiday Monday makes Fri → Tue adjacent too.
+    expect(leaveDatesFor(['2027-01-08', '2027-01-11'], undefined, s).size).toBe(1)
+    expect(leaveDatesFor(['2027-01-08', '2027-01-12'], new Set(['2027-01-11']), s).size).toBe(1)
+  })
+})
+
+describe('tripBalance', () => {
+  const c = cfg({ accrualAmount: 0, balance: 5 })
+
+  it('reports the balance before and after a trip', () => {
+    // Mon Jan 11 – Fri Jan 15, 2027: 5 workdays.
+    const r = tripBalance(c, [], '2027-01-11', '2027-01-15')
+    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0 })
+  })
+
+  it('a trip inside planned time off costs nothing more', () => {
+    const planned = ['2027-01-11', '2027-01-12', '2027-01-13']
+    const r = tripBalance(c, planned, '2027-01-12', '2027-01-13')
+    expect(r.cost).toBe(0)
+    expect(r.before).toBe(4)
+    expect(r.after).toBe(2)
+  })
+
+  it('a partial overlap costs only the extra days', () => {
+    const r = tripBalance(c, ['2027-01-11', '2027-01-12'], '2027-01-12', '2027-01-14')
+    expect(r.cost).toBe(2)
+  })
+
+  it('flags a knock-on shortfall from later planned leave', () => {
+    // Planned: Feb 1–4 (4 days). A 3-day trip in January leaves 2, then Feb takes it to -2.
+    const planned = ['2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04']
+    const r = tripBalance(c, planned, '2027-01-12', '2027-01-14')
+    expect(r.after).toBe(2)
+    expect(r.shortBy).toBe(2)
+    expect(tripBalance(c, planned, '2027-01-12', '2027-01-12').shortBy).toBe(0)
+  })
+})
