@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
+import SettingsPage from '../src/pages/SettingsPage'
 import { MOCK_SETTINGS } from '../src/api/mock'
+import { getSettings } from '../src/store/settings'
 
 // Mock data is relative to today; pin Thu 2026-12-17 (week Sun 12/13 – Sat 12/19).
 beforeEach(() => {
@@ -30,6 +32,23 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     // Planning selects the suggested day: the panel opens its day card.
     await userEvent.click(within(row).getByRole('button', { name: 'Plan' }))
     expect(await screen.findByText('Sat, Dec 19')).toBeTruthy()
+  })
+
+  it('Settings → Metrics edits a rule rhythm', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />)
+    await user.click(screen.getAllByRole('button', { name: /Metrics/ }).at(-1)!)
+    const gym = () => getSettings().metricRules.find((r) => r.id === 'gym')!
+    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1) as HTMLSelectElement
+    expect(mode().value).toBe('perWeek')
+    const num = screen.getAllByRole('spinbutton', { name: 'Gym rhythm number' }).at(-1)!
+    fireEvent.change(num, { target: { value: '4' } })
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 4 })
+    await user.selectOptions(mode(), 'everyDays')
+    expect(gym().cadence).toEqual({ every: 4, unit: 'days' })
+    await user.selectOptions(mode(), 'none')
+    expect(gym().cadence).toBeUndefined()
+    expect(screen.queryAllByRole('spinbutton', { name: 'Gym rhythm number' })).toHaveLength(0)
   })
 
   it('rules without a cadence get no rhythm row', async () => {

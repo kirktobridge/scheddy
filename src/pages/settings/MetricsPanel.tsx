@@ -3,7 +3,7 @@ import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { getColor } from '../../lib/designTokens'
 import { normalizeRankOrder, resolveDateRule } from '../../lib/relationship'
-import type { DateRankFactor, MetricRule, Settings } from '../../store/settings'
+import type { Cadence, DateRankFactor, MetricRule, Settings } from '../../store/settings'
 import { INPUT, INPUT_NESTED, type Update } from './shared'
 
 export default function MetricsPanel({
@@ -72,6 +72,7 @@ export default function MetricsPanel({
               settings={settings}
               onChange={(calendarIds) => updateRule(rule.id, { calendarIds })}
             />
+            <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
             <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               <input
                 type="checkbox"
@@ -274,6 +275,57 @@ export default function MetricsPanel({
           </label>
         </Section>
       )}
+    </div>
+  )
+}
+
+type RhythmMode = 'none' | 'perWeek' | 'everyWeeks' | 'everyDays'
+
+const rhythmMode = (c: Cadence | undefined): RhythmMode =>
+  !c ? 'none' : c.count !== undefined && c.unit === 'weeks' ? 'perWeek' : c.unit === 'weeks' ? 'everyWeeks' : 'everyDays'
+
+const toCadence = (mode: RhythmMode, n: number): Cadence | undefined =>
+  mode === 'none'
+    ? undefined
+    : mode === 'perWeek'
+      ? { every: 1, unit: 'weeks', count: n }
+      : { every: n, unit: mode === 'everyWeeks' ? 'weeks' : 'days' }
+
+/**
+ * Per-rule rhythm (B-20): "3 times a week" first, or "every N weeks/days".
+ * Shows a soft "1 of 3 this week" row on the Free view — never a streak.
+ */
+function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadence | undefined) => void }) {
+  const mode = rhythmMode(rule.cadence)
+  const n = rule.cadence ? (mode === 'perWeek' ? rule.cadence.count! : rule.cadence.every) : 3
+  return (
+    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+      <span>Rhythm:</span>
+      {mode !== 'none' && (
+        <input
+          type="number"
+          min={1}
+          max={mode === 'everyDays' ? 365 : 52}
+          value={n}
+          aria-label={`${rule.name || 'Rule'} rhythm number`}
+          onChange={(e) => {
+            const v = Math.floor(Number(e.target.value))
+            if (Number.isFinite(v) && v >= 1) onChange(toCadence(mode, v))
+          }}
+          className="w-12 rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
+        />
+      )}
+      <select
+        value={mode}
+        aria-label={`${rule.name || 'Rule'} rhythm`}
+        onChange={(e) => onChange(toCadence(e.target.value as RhythmMode, n))}
+        className="rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
+      >
+        <option value="none">none</option>
+        <option value="perWeek">times a week</option>
+        <option value="everyWeeks">every … weeks</option>
+        <option value="everyDays">every … days</option>
+      </select>
     </div>
   )
 }
