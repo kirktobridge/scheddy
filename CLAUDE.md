@@ -7,8 +7,8 @@ Tailwind v4 + date-fns; tests via Vitest.
 
 Architecture, data flow, and invariants: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Product direction (mental model, UI paradigm, anti-features): [docs/VISION.md](docs/VISION.md).
-Roadmap: [docs/BACKLOG.md](docs/BACKLOG.md) (items B-01…B-27) with per-group
-plans in [docs/plans/](docs/plans/).
+Roadmap: [docs/BACKLOG.md](docs/BACKLOG.md), in build order; bigger items have a
+plan in [docs/plans/](docs/plans/).
 
 ## Node on WSL
 Plain `npm` hits a Windows binary. Prefix PATH first:

@@ -25,16 +25,20 @@ const SHOTS = [
     })
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
-    if (theme) {
-      await page.addInitScript(
-        (t) => localStorage.setItem('scheddy.settings', JSON.stringify({ theme: t })),
-        theme,
-      )
-    }
     await page.goto(`${base}/?mock=1${hash}`)
+    if (theme) {
+      // Turning demo mode on replaces saved settings, so set the theme after that.
+      await page.evaluate((t) => {
+        const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
+        localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, theme: t }))
+      }, theme)
+      await page.reload()
+    }
     await page.waitForTimeout(2500) // mock data + first paint
     const text = await page.locator('#root').innerText()
     if (!text.trim()) errors.push(`${name}: the page is blank`)
+    const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+    if (isDark !== (theme !== 'light')) errors.push(`${name}: wrong theme`)
     await page.screenshot({ path: join(out, `${name}.png`) })
     await context.close()
   }

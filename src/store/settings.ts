@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
 import type { Budget } from '../lib/budgets'
+import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
 
 export interface MetricRule {
   id: string
@@ -246,14 +247,16 @@ function loadSettings(): Settings {
  * left out when it is the build's baked-in env value (the other device's build
  * has it too); a hand-entered one is kept, since a new device needs it to sign in.
  */
-export function serializeSettings(s: Settings): string {
+export function serializeSettings(s: Settings, history?: MonthlyRecord[]): string {
   const baked = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
   const { clientId, ...rest } = s
-  const out = clientId && clientId !== baked ? { ...rest, clientId } : rest
+  const base = clientId && clientId !== baked ? { ...rest, clientId } : rest
+  // Optional metric history (B-28); settings-only files stay valid.
+  const out = history?.length ? { ...base, history: { monthly: history } } : base
   return JSON.stringify(out, null, 2)
 }
 
-export type ImportResult = { ok: true; settings: Settings } | { ok: false; error: string }
+export type ImportResult = { ok: true; settings: Settings; history: MonthlyRecord[] } | { ok: false; error: string }
 
 /**
  * Validate + migrate an exported settings file without applying it. Lenient
@@ -277,7 +280,7 @@ export function parseSettingsImport(json: string, current: Settings): ImportResu
   }
   const settings = normalize(parsed)
   if (typeof parsed.clientId !== 'string' || !parsed.clientId) settings.clientId = current.clientId
-  return { ok: true, settings }
+  return { ok: true, settings, history: parseHistoryImport(parsed) }
 }
 
 let current: Settings = loadSettings()
@@ -294,16 +297,18 @@ export function updateSettings(patch: Partial<Settings>): void {
 }
 
 /** Current settings as an export file's contents. */
-export function exportSettings(): string {
-  return serializeSettings(current)
+export function exportSettings(history?: MonthlyRecord[]): string {
+  return serializeSettings(current, history)
 }
 
 /** Validate and apply an exported settings file, replacing every setting. Untouched on error. */
-export function importSettings(json: string): { ok: true } | { ok: false; error: string } {
+export function importSettings(
+  json: string,
+): { ok: true; history: MonthlyRecord[] } | { ok: false; error: string } {
   const result = parseSettingsImport(json, current)
   if (!result.ok) return result
   updateSettings(result.settings)
-  return { ok: true }
+  return { ok: true, history: result.history }
 }
 
 function subscribe(listener: () => void): () => void {

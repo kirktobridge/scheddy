@@ -126,3 +126,32 @@ export function isReadable<K extends SnapshotKind>(kind: K, rec: unknown): rec i
   const r = rec as { v?: unknown; month?: unknown; date?: unknown }
   return r.v === 1 && typeof (kind === 'monthly' ? r.month : r.date) === 'string'
 }
+
+const isNumRecord = (v: unknown): v is Record<string, number> =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((n) => typeof n === 'number' && Number.isFinite(n))
+const isStrRecord = (v: unknown): v is Record<string, string> =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((n) => typeof n === 'string')
+
+/**
+ * Monthly records from an export file's optional `history.monthly` section (B-28).
+ * Lenient: a missing section yields none, and malformed entries are skipped.
+ */
+export function parseHistoryImport(parsed: unknown): MonthlyRecord[] {
+  const monthly = (parsed as { history?: { monthly?: unknown } } | null)?.history?.monthly
+  if (!Array.isArray(monthly)) return []
+  const out: MonthlyRecord[] = []
+  for (const r of monthly) {
+    if (!isReadable('monthly', r)) continue
+    const m = r as MonthlyRecord
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) || !isNumRecord(m.perMetric) || !isStrRecord(m.labels)) continue
+    if (typeof m.computedAt !== 'number' || (m.source !== 'close' && m.source !== 'backfill')) continue
+    out.push({ v: 1, month: m.month, perMetric: m.perMetric, labels: m.labels, computedAt: m.computedAt, source: m.source })
+  }
+  return out
+}
+
+/** Imported records for months not already recorded; the existing record wins on conflict. */
+export function newMonthlyRecords(existing: MonthlyRecord[], incoming: MonthlyRecord[]): MonthlyRecord[] {
+  const have = new Set(existing.map((r) => r.month))
+  return incoming.filter((r) => !have.has(r.month))
+}

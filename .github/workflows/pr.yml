@@ -1,5 +1,6 @@
 # Checks every pull request, then has a second Claude review the ones the
-# "Build next backlog item" workflow opened (branches named auto/*).
+# "Build next backlog item" workflow opened (branches named auto/*), and merges
+# them if they pass.
 # How it fits together: docs/AUTOMATION.md
 name: PR
 
@@ -78,9 +79,15 @@ jobs:
             Another session built it unattended. You did not, and nobody else has
             checked it yet. Assume it is wrong and try to show how.
 
-            1. Work out which item in docs/BACKLOG.md it claims to ship. Read that
-               row and its plan doc yourself, and decide what "done" should mean
-               BEFORE reading how the change describes itself.
+            If it only changes docs/, it is sorting playtest feedback into the
+            backlog, or asking the user a question, not shipping an item. Then just
+            check that each new or changed row is clear enough to build from, isn't a
+            duplicate, and is in a sensible place in the order, and skip steps 1-4.
+
+            1. Work out which item it claims to ship (it moves a row to Done in
+               docs/BACKLOG.md, or a plan doc says which slice shipped). Read that
+               row and its plan doc, if it has one, and decide what "done" should
+               mean BEFORE reading how the change describes itself.
             2. Read the diff and the code around it. Look for behavior that doesn't
                match the plan, broken edge cases (time zones, all-day events, month
                boundaries), and old saved settings that would no longer load.
@@ -102,21 +109,32 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
+      # So that a review cut off partway shows as unfinished, not as a bad verdict.
+      - name: Check that the review finished
+        env:
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: jq -e '.verdict' <<< "${RESULT:-null}"
 
-  # Posts the review, and fails when it asked for changes.
+  # Posts the review and fails when it asked for changes. When it passed, merges.
+  # No Claude in this job, because its token can write to main.
   verdict:
     needs: review
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: write
       pull-requests: write
     env:
+      AUTO_MERGE: 'true' # change to 'false' to merge everything yourself
       GH_TOKEN: ${{ github.token }}
       RESULT: ${{ needs.review.outputs.result }}
       PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      BRANCH: ${{ github.head_ref }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - run: |
+      - name: Post the review
+        run: |
           verdict=$(jq -r '.verdict // empty' <<< "${RESULT:-null}")
           case "$verdict" in
             pass) title='Review: passed' ;;
@@ -130,3 +148,23 @@ jobs:
           } > comment.md
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           [ "$verdict" = pass ]
+      - name: Merge it, or hand it to you
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          hand_over() {
+            echo "::notice::$1"
+            # Being assigned is what sends you the notification.
+            gh api "$repo/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+            exit 0
+          }
+          if [[ "$AUTO_MERGE" != true ]]; then hand_over 'Ready for you to merge.'; fi
+          # Claude must never change its own rules or automation unseen.
+          files=$(gh api --paginate "$repo/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -qE '(^|/)(\.github|\.claude)/|(^|/)CLAUDE\.md$|^docs/AUTOMATION\.md$' <<< "$files"; then
+            hand_over "This changes Claude's instructions or automation, so you decide."
+          fi
+          # The sha makes sure what merges is exactly what was reviewed.
+          if ! gh api -X PUT "$repo/pulls/$PR/merge" -f merge_method=merge -f "sha=$SHA" --silent; then
+            hand_over 'GitHub refused the merge. If it conflicts with main, the next build run fixes it.'
+          fi
+          gh api -X DELETE "$repo/git/refs/heads/$BRANCH" --silent || true
