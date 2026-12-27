@@ -14,7 +14,7 @@ STATUS = {
     # intake
     "ideas":    "you",
     "pipeline": "planned",
-    "check":    "built",
+    "check":    "working",
     "backlog":  "working",
     # trigger
     "nas":      "working",
@@ -27,12 +27,12 @@ STATUS = {
     "save":     "working",
     "review":   "working",
     "merge":    "working",
-    "next":     "built",
+    "next":     "working",
     "stuck":    "built",
     # feedback
     "site":     "working",
     "ask":      "built",
-    "playtest": "built",
+    "playtest": "working",
     "checkin":  "planned",
     "comments": "you",
 }

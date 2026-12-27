@@ -3,9 +3,9 @@
 <rect width="1200" height="950" rx="16" fill="#ffffff"/>
 <text x="24" y="44" font-size="24" font-weight="700" fill="#1f2328" text-anchor="start">The development loop</text>
 <circle cx="470" cy="37" r="7" fill="#16803f"/><path d="M467 37l2.2 2.3 4-4.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="484" y="42" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Working, seen for real (10)</text>
+<text x="484" y="42" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Working, seen for real (13)</text>
 <circle cx="692.2" cy="37" r="6" fill="none" stroke="#a16207" stroke-width="1.8"/><path d="M692.2 31a6 6 0 0 1 0 12z" fill="#a16207"/>
-<text x="706.2" y="42" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Built, not seen for real yet (6)</text>
+<text x="706.2" y="42" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Built, not seen for real yet (3)</text>
 <circle cx="947.4000000000001" cy="37" r="6" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="2.6 2.1"/>
 <text x="961.4000000000001" y="42" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Planned (2)</text>
 <circle cx="1064.0" cy="34" r="3.2" fill="#4351c9"/><path d="M1058.0 43.5a6 6 0 0 1 12 0z" fill="#4351c9"/>
@@ -64,9 +64,9 @@
 <circle cx="482" cy="134" r="6" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="2.6 2.1"/>
 <text x="374.0" y="168.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Idea-to-backlog</text>
 <text x="374.0" y="186.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">pipeline</text>
-<rect x="534" y="132" width="220" height="80" rx="12" fill="#fef3c7" stroke="#d99a1c" stroke-width="1.6"/>
+<rect x="534" y="132" width="220" height="80" rx="12" fill="#dcfce7" stroke="#22a35a" stroke-width="1.6"/>
 <circle cx="752" cy="134" r="11" fill="#f6f8fa"/>
-<circle cx="752" cy="134" r="6" fill="none" stroke="#a16207" stroke-width="1.8"/><path d="M752 128a6 6 0 0 1 0 12z" fill="#a16207"/>
+<circle cx="752" cy="134" r="7" fill="#16803f"/><path d="M749 134l2.2 2.3 4-4.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="644.0" y="161.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Idea check</text>
 <text x="644.0" y="179.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">real example, risk,</text>
 <text x="644.0" y="195.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">your OK</text>
@@ -129,14 +129,14 @@
 <circle cx="792" cy="452" r="7" fill="#16803f"/><path d="M789 452l2.2 2.3 4-4.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="714.0" y="476.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Save unfinished</text>
 <text x="714.0" y="494.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">work</text>
-<rect x="464" y="550" width="150" height="60" rx="12" fill="#fef3c7" stroke="#d99a1c" stroke-width="1.6"/>
+<rect x="464" y="550" width="150" height="60" rx="12" fill="#dcfce7" stroke="#22a35a" stroke-width="1.6"/>
 <circle cx="612" cy="552" r="11" fill="#f6f8fa"/>
-<circle cx="612" cy="552" r="6" fill="none" stroke="#a16207" stroke-width="1.8"/><path d="M612 546a6 6 0 0 1 0 12z" fill="#a16207"/>
+<circle cx="612" cy="552" r="7" fill="#16803f"/><path d="M609 552l2.2 2.3 4-4.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="539.0" y="577.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Start next run</text>
 <text x="539.0" y="595.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">right away</text>
-<rect x="294" y="734" width="180" height="66" rx="12" fill="#fef3c7" stroke="#d99a1c" stroke-width="1.6"/>
+<rect x="294" y="734" width="180" height="66" rx="12" fill="#dcfce7" stroke="#22a35a" stroke-width="1.6"/>
 <circle cx="472" cy="736" r="11" fill="#f6f8fa"/>
-<circle cx="472" cy="736" r="6" fill="none" stroke="#a16207" stroke-width="1.8"/><path d="M472 730a6 6 0 0 1 0 12z" fill="#a16207"/>
+<circle cx="472" cy="736" r="7" fill="#16803f"/><path d="M469 736l2.2 2.3 4-4.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="384.0" y="764.0" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">&#x27;Playtest time&#x27; issue</text>
 <text x="384.0" y="782.0" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">when nothing is left</text>
 <rect x="294" y="814" width="180" height="66" rx="12" fill="#ffffff" stroke="#8c96a1" stroke-width="1.6" stroke-dasharray="6 4"/>

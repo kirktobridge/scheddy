@@ -248,7 +248,8 @@ export default function FreeCalendar({
   // selected day, else today, else the 1st of the viewed month.
   const gridRef = useRef<HTMLDivElement>(null)
   const [focusDate, setFocusDate] = useState<string | null>(null)
-  const pendingFocus = useRef(false)
+  /** The day a key press is moving focus to, until it gets there. */
+  const pendingFocus = useRef<string | null>(null)
   const viewGridStart = startOfWeek(viewMonth)
   const viewGridEnd = endOfWeek(endOfMonth(viewMonth))
   const onViewGrid = (d: string | undefined | null): d is string => {
@@ -266,12 +267,13 @@ export default function FreeCalendar({
         : format(viewMonth, 'yyyy-MM-dd')
 
   // Move DOM focus after a key moved the roving cell (possibly across a month
-  // change, which re-renders the grid first).
+  // change, which re-renders the grid first). An earlier render's effect can still
+  // run after the key press; it has the old rovingDate, so it must not count.
   useEffect(() => {
-    if (!pendingFocus.current) return
+    if (!pendingFocus.current || pendingFocus.current !== rovingDate) return
     const el = gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${rovingDate}"]`)
     if (el) {
-      pendingFocus.current = false
+      pendingFocus.current = null
       el.focus()
     }
   })
@@ -299,7 +301,7 @@ export default function FreeCalendar({
       if (toMonth.getTime() < nowMonth.getTime() || toMonth.getTime() > maxMonth.getTime()) return
       if (toMonth.getTime() !== viewMonth.getTime()) onSelectMonth(toMonth)
     }
-    pendingFocus.current = true
+    pendingFocus.current = toStr
     setFocusDate(toStr)
   }
 
