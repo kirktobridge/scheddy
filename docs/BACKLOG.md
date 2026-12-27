@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-35 | Realistic demo data: work 9–5 weekdays, partner works three 12-hour shifts a week | S |  |  |  |
 | B-36 | Demo partner gets a made-up first name in mock data, tests and docs | S |  |  |  |
 | B-37 | Getaway lists ignored repeating all-day events even when trips are found | S | [Plan 15](plans/plan-15-trip-blockers.md) |  |  |
 | B-38 | Getaway blockers name the event and each time span, e.g. "Work shift, Sat 9–12 and 2–5" | M | [Plan 15](plans/plan-15-trip-blockers.md) |  |  |
@@ -27,9 +26,6 @@ B-42 builds on B-41's leave count, so it comes after it.
 
 Notes from the 2026-12-27 playtest (#21):
 
-- **B-35**: the demo work calendar blocks 9–5 Monday to Friday. The demo
-  partner works like a nurse: three 12-hour shifts a week on varying days, the
-  same on every load (deterministic, no `Math.random`) so tests stay stable.
 - **B-36**: replace the partner's real first name everywhere in the repo,
   including `partnerName` and the partner calendar in `src/api/mock.ts`.
 
@@ -68,5 +64,6 @@ Notes from the 2026-12-27 playtest (#21):
 | B-32 | "Block all-day events" setting also blocks all-day events marked Free | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-33 | Getaway: picking a trip highlights all its visible days, including other months |  | ✅ 2026-12-27 |
 | B-34 | Dark theme uses neutral grays instead of blue-tinted slate |  | ✅ 2026-12-27 |
+| B-35 | Realistic demo data: work 9–5 weekdays, partner works three 12-hour shifts a week |  | ✅ 2026-12-27 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

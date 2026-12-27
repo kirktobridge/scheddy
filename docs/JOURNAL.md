@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Demo data works like real jobs
+Refs: B-35
+
+The demo now has a 9–5 office job on weekdays (off on the public holiday, apart from a short on-call check-in) and a partner who works three 7am–7pm shifts a week on days that change week to week. The shifts are tied to the calendar week, so a given date looks the same on every load and the tests stay stable.
+
 ## 2026-12-27 — Dark theme goes neutral gray
 Refs: B-34
 
