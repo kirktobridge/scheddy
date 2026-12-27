@@ -1,6 +1,5 @@
-# Checks every pull request, then has a second Claude review the ones the
-# "Build next backlog item" workflow opened (branches named auto/*), and merges
-# them if they pass.
+# Checks every pull request. Biryani then has a second Claude review the ones the loop
+# opened (branches named auto/*), and merges them if they pass.
 # How it fits together: docs/AUTOMATION.md
 name: PR
 
@@ -15,6 +14,7 @@ permissions:
   contents: read
 
 jobs:
+  # Keep the name "checks": Biryani looks for it.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -46,235 +46,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Read-only: this job's token can't push, comment or merge.
-  review:
+  # The review and the merge: https://github.com/kirktobridge/biryani
+  loop:
     needs: checks
-    if: >-
-      startsWith(github.head_ref, 'auto/') &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      result: ${{ steps.claude.outputs.structured_output }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-      - uses: actions/download-artifact@v7
-        with:
-          name: screenshots
-          path: screenshots
-      - id: claude
-        uses: anthropics/claude-code-action@v1
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          allowed_bots: claude
-          prompt: |
-            Review the change on this branch: `git diff origin/main...HEAD`.
-            Another session built it unattended. You did not, and nobody else has
-            checked it yet. Assume it is wrong and try to show how.
-
-            If it only changes docs/, it is sorting playtest feedback into the
-            backlog, or asking the user a question, not shipping an item. Then just
-            check that each new or changed row is clear enough to build from, isn't a
-            duplicate, and is in a sensible place in the order, and skip steps 1-4.
-            Read each new or changed plan as if you had to build it. If you would have
-            to guess what the user wants, and a wrong guess would show, that is blocking:
-            the question belongs under "Needs you", so the user is asked before it's built.
-
-            1. Work out which item it claims to ship (it moves a row to Done in
-               docs/BACKLOG.md, or a plan doc says which slice shipped). Read that
-               row and its plan doc, if it has one, and decide what "done" should
-               mean BEFORE reading how the change describes itself.
-            2. Read the diff and the code around it. Look for behavior that doesn't
-               match the plan, broken edge cases (time zones, all-day events, month
-               boundaries), and old saved settings that would no longer load.
-            3. Check the tests would really fail if the feature were broken. Tests
-               that were deleted, skipped or loosened to pass are blocking.
-            4. Look at every image in screenshots/ with the Read tool: overlaps,
-               clipping, blank areas, unreadable contrast.
-            5. These are always blocking: any calendar write other than
-               `createEvent`, a wider OAuth scope, or a change under .github/ or
-               .claude/.
-
-            Typecheck, tests and build already passed, so don't rerun them.
-            Set verdict to "changes" only for problems that should stop a merge;
-            put anything smaller, but still worth doing, in follow_ups: at most five, one
-            plain sentence each, saying what the user would notice. Leave out nitpicks.
-            The summary is posted on the pull
-            request in Markdown: start with one plain sentence saying what the
-            change does for the user, then the problems, with file and line.
-          claude_args: |
-            --model opus
-            --max-turns 80
-            --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"},"follow_ups":{"type":"array","maxItems":5,"items":{"type":"string"}}},"required":["verdict","summary","follow_ups"]}'
-      # So that a review cut off partway shows as unfinished, not as a bad verdict.
-      - name: Check that the review finished
-        env:
-          RESULT: ${{ steps.claude.outputs.structured_output }}
-        run: jq -e '.verdict' <<< "${RESULT:-null}"
-
-  # Posts the review and fails when it asked for changes. When it passed, merges.
-  # No Claude in this job, because its token can write to main.
-  verdict:
-    needs: review
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    if: ${{ !cancelled() }}
+    uses: kirktobridge/biryani/.github/workflows/review.yml@b6dae923ea12155656b86219cda605c47fbcbb5d # v0
     permissions:
       contents: write
       pull-requests: write
-      issues: write # to ask you to try what shipped
-    env:
-      AUTO_MERGE: 'true' # change to 'false' to merge everything yourself
-      GH_TOKEN: ${{ github.token }}
-      RESULT: ${{ needs.review.outputs.result }}
-      PR: ${{ github.event.pull_request.number }}
-      SHA: ${{ github.event.pull_request.head.sha }}
-      BRANCH: ${{ github.head_ref }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-    steps:
-      - name: Post the review
-        run: |
-          verdict=$(jq -r '.verdict // empty' <<< "${RESULT:-null}")
-          case "$verdict" in
-            pass) title='Review: passed' ;;
-            changes) title='Review: changes needed' ;;
-            *) echo '::error::The review gave no verdict. Re-run this workflow.'; exit 1 ;;
-          esac
-          {
-            printf '### %s\n\n' "$title"
-            jq -r '.summary' <<< "$RESULT"
-            printf '\n[Screenshots and full run](%s)\n' "$RUN_URL"
-            # build-next.yml copies what follows the marker into the next playtest issue.
-            if jq -e '.follow_ups | length > 0' <<< "$RESULT" > /dev/null; then
-              printf '\n**For your next playtest:**\n<!-- follow-ups -->\n'
-              jq -r --arg pr "$PR" '.follow_ups[] | "- \(gsub("\\s+"; " ")) (#\($pr))"' <<< "$RESULT"
-            fi
-          } > comment.md
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
-          [ "$verdict" = pass ]
-      - name: Merge it, or hand it to you
-        id: merge
-        run: |
-          repo="repos/$GITHUB_REPOSITORY"
-          hand_over() {
-            echo "::notice::$1"
-            # Being assigned is what sends you the notification.
-            gh api "$repo/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
-            exit 0
-          }
-          if [[ "$AUTO_MERGE" != true ]]; then hand_over 'Ready for you to merge.'; fi
-          # Claude must never change its own rules or automation unseen.
-          files=$(gh api --paginate "$repo/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          if grep -qE '(^|/)(\.github|\.claude)/|(^|/)CLAUDE\.md$|^docs/AUTOMATION\.md$' <<< "$files"; then
-            hand_over "This changes Claude's instructions or automation, so you decide."
-          fi
-          # The sha makes sure what merges is exactly what was reviewed.
-          if ! merged=$(gh api -X PUT "$repo/pulls/$PR/merge" -f merge_method=merge -f "sha=$SHA" --jq .sha); then
-            hand_over 'GitHub refused the merge. If it conflicts with main, the next build run fixes it.'
-          fi
-          echo "sha=$merged" >> "$GITHUB_OUTPUT"
-          gh api -X DELETE "$repo/git/refs/heads/$BRANCH" --silent || true
-      # Items marked "ask" in the backlog. Nothing waits for the answer: closing the
-      # issue is what sends your comments back into the backlog.
-      - name: Ask you to try it, and what only you can answer
-        if: steps.merge.outputs.sha != ''
-        continue-on-error: true
-        env:
-          MERGED: ${{ steps.merge.outputs.sha }}
-        run: |
-          repo="repos/$GITHUB_REPOSITORY"
-          before=$(gh api "$repo/commits/$MERGED" --jq '.parents[0].sha')
-          gh api "$repo/contents/docs/BACKLOG.md?ref=$before" -H 'Accept: application/vnd.github.raw+json' > before.md
-          gh api "$repo/contents/docs/BACKLOG.md?ref=$MERGED" -H 'Accept: application/vnd.github.raw+json' > after.md
-          # "ID <tab> title" for each open row marked "ask".
-          awk -F'|' '
-            /^## / { open = ($0 == "## Open") }
-            open && /^\| B-/ {
-              for (i = 1; i <= NF; i++) gsub(/^ +| +$/, "", $i)
-              if ($(NF - 2) == "ask") print $2 "\t" $3
-            }' before.md > asked.tsv
-          while IFS=$'\t' read -r id title; do
-            if ! sed -n '/^## Done$/,$p' after.md | grep "^| $id |" | grep -q '✅'; then continue; fi
-            {
-              echo "@$GITHUB_REPOSITORY_OWNER, this just shipped: **$title** ($id, #$PR)."
-              printf '\nTry it on [the live site](https://%s.github.io/%s/) in a few minutes, and refresh once if it looks unchanged. What changed and how it works is in #%s.\n' \
-                "$GITHUB_REPOSITORY_OWNER" "${GITHUB_REPOSITORY#*/}" "$PR"
-              printf '\nComment here: what felt good, what was confusing or annoying, what you wished it did. This page is public, so use the demo data (`?mock=1`) for screenshots.\n'
-              printf '\n**Close this issue when you are done.** Claude then turns your comments into backlog items. Take your time: other work carries on meanwhile.\n'
-            } > ask.md
-            gh label create playtest --repo "$GITHUB_REPOSITORY" --force --color 1d76db --description "Your feedback on the app"
-            gh label create one-item --repo "$GITHUB_REPOSITORY" --force --color c5def5 --description "Feedback on one shipped item"
-            number=$(gh api "$repo/issues" -f title="Try it: $title" -F body=@ask.md -f 'labels[]=playtest' -f 'labels[]=one-item' \
-              -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .number)
-            # Locked issues still take comments from you, but not from strangers.
-            gh api -X PUT "$repo/issues/$number/lock" --silent
-          done < asked.tsv
-
-          # Questions that this change put under "Needs you".
-          questions() {
-            awk -F'|' '
-              /^## / { open = ($0 == "## Open") }
-              open && /^\| B-/ {
-                for (i = 1; i <= NF; i++) gsub(/^ +| +$/, "", $i)
-                if ($(NF - 1) ~ /\?/) print $2 "\t" $3 "\t" $(NF - 1)
-              }' "$1"
-          }
-          questions before.md > before.tsv
-          questions after.md | { grep -vxFf before.tsv || true; } > new.tsv
-          if [[ -s new.tsv ]]; then
-            {
-              echo "@$GITHUB_REPOSITORY_OWNER, these need your answer before they can be built. Tick an option, or comment. Other work carries on meanwhile."
-              # A question can end with "Options: one; two (recommended); three".
-              while IFS=$'\t' read -r id title question; do
-                printf '\n**%s: %s**\n\n%s\n\n' "$id" "$title" "${question%%Options:*}"
-                if [[ "$question" == *Options:* ]]; then
-                  tr ';' '\n' <<< "${question#*Options:}" | sed -E 's/^ +| +$//g; /^$/d; s/^/- [ ] /'
-                fi
-              done < new.tsv
-              printf '\n**Close this issue when you are done.** This page is public, so leave out private details.\n'
-            } > questions.md
-            gh label create playtest --repo "$GITHUB_REPOSITORY" --force --color 1d76db --description "Your feedback on the app"
-            gh label create one-item --repo "$GITHUB_REPOSITORY" --force --color c5def5 --description "Feedback on one shipped item"
-            gh label create question --repo "$GITHUB_REPOSITORY" --force --color d876e3 --description "Needs your answer before it is built"
-            number=$(gh api "$repo/issues" -f title='Questions before I build' -F body=@questions.md -f 'labels[]=playtest' \
-              -f 'labels[]=one-item' -f 'labels[]=question' -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .number)
-            gh api -X PUT "$repo/issues/$number/lock" --silent
-          fi
-
-  # Back to back: once one of Claude's pull requests is merged or needs fixing,
-  # start the next run instead of waiting for the timer. It counts as a timed run,
-  # so every limit in build-next.yml applies. A review that was cut off (usage ran
-  # out, say) waits for the timer.
-  next:
-    needs: [checks, review, verdict]
-    if: >-
-      !cancelled() &&
-      startsWith(github.head_ref, 'auto/') &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (needs.checks.result == 'failure' || needs.verdict.result == 'success' || needs.verdict.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
+      issues: write
       actions: write
-    steps:
-      - name: Update the live site
-        if: needs.verdict.result == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/live-site.yml/dispatches" -f ref=main --silent ||
-            echo '::warning::Could not update the live site.'
-      - name: Start the next run
-        if: vars.BACK_TO_BACK != 'off'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-next.yml/dispatches" -f ref=main -F 'inputs[timer]=true' --silent ||
-            echo '::warning::Could not start the next run. The timer will.'
+    with:
+      checks: ${{ needs.checks.result }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

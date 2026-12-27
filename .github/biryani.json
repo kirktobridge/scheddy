@@ -1,0 +1,16 @@
+{
+  "node": 24,
+  "setup": [
+    "npm ci",
+    "npm install --prefix /tmp playwright",
+    "/tmp/node_modules/.bin/playwright install --with-deps chromium"
+  ],
+  "commands": ["npm test", "npm run typecheck", "npm run build"],
+  "always_block": [
+    "any calendar write other than `createEvent`",
+    "a wider Google OAuth scope"
+  ],
+  "site": "https://kirktobridge.github.io/scheddy/",
+  "live_workflow": "live-site.yml",
+  "feedback_note": "This page is public, so leave out real calendar details and use the demo data (`?mock=1`) for screenshots."
+}

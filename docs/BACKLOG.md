@@ -1,6 +1,6 @@
 # Backlog
 
-What's next for Scheddy. The **backlog** skill adds to this file, the **ship**
+What's next for Scheddy. Biryani's **backlog** skill adds to this file, its **ship**
 skill builds from it, and [AUTOMATION.md](AUTOMATION.md) explains how Claude
 works through it unattended.
 
