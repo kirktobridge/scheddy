@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Rituals: "3 times a week" rules
+Refs: B-20, plan-10
+
+Each keyword rule can now have a rhythm in Settings → Metrics, such as 3 times
+a week or every 3 weeks. Rules with a rhythm get a gentle row on the defense
+rail ("1 of 3 · gym this week", "next free: Sat 12/19"), and its Plan button
+selects the suggested day. There are no streaks and no red. Folding the date
+cadence into this model is still to do.
+
 ## 2026-12-27 — Getaway shows the leave balance
 Refs: B-42, plan-17
 

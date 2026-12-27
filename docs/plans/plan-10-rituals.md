@@ -11,6 +11,34 @@
 > The nudge stays soft: no streaks, no red, no notifications. "1 of 3 this
 > week" plus a suggested slot is enough. Still marked `ask`.
 
+> **Stage 1 shipped (2026-12-27, unattended run):** "3 times a week" works end
+> to end, plus the interval form.
+> - Model: `MetricRule.cadence?: { every, unit, count? }` in
+>   `src/store/settings.ts` (optional, so old settings load unchanged).
+> - Engine: `src/lib/rituals.ts` (pure). Quota counts done and booked-ahead
+>   matches in the current Sunday-start week (multi-week periods are anchored
+>   to a fixed epoch). Interval reports last/next/due-in and a soft overdue.
+>   Both suggest the best-ranked free day that has no session yet: within the
+>   week for quotas, on or before the due date for intervals.
+> - Scan: `src/hooks/useRituals.ts` runs one shared year-back stream over
+>   blocking calendars plus the cadenced rules' scoped calendars. Suggestions
+>   use the picks' ranking via a new uncapped `orderFreeDays` (split out of
+>   `rankFreeDays`).
+> - Surface: a defense-rail row per cadenced rule ("1 of 3 · 🏋️ gym this
+>   week", "1 booked ahead · next free: Sat 12/19") with a **Plan** verb that
+>   selects the suggested day. Settings → Metrics has a per-rule **Rhythm**
+>   control. The mock Gym rule is 3× a week.
+> - **Deviation:** the rhythm row uses neutral rule colors, with no amber or
+>   red even for an overdue interval, to follow the "gentle, not nagging"
+>   decision.
+> - **Deviation:** Plan selects the day instead of opening quick-block
+>   directly. The day card's existing Hold covers booking.
+>
+> **Remaining (stage 2):** fold `dateCadenceDays` into the date rule's
+> `cadence` with a settings migration (bump `SETTINGS_VERSION`), then drive the
+> relationship date-rhythm row from `rituals.ts` (using `rankDateCandidates`
+> for the suggestion) and retire the Settings → Relationship cadence slider.
+
 > **Shell update (2026-07-18):** the rhythm-line surface lands in
 > [Plan 14](plan-14-shell.md)'s defense rail (B-25) as first-class status
 > rows — not tooltips/badges on StatCards. `rituals.ts` is unaffected.
