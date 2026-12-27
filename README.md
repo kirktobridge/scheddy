@@ -18,7 +18,7 @@ Everything runs in your browser — no backend, no database. Your OAuth token an
 3. **APIs & Services → OAuth consent screen** → External → fill in the app name and your email. Leave it in **Testing** mode and add your own Gmail address as a test user. No verification needed.
 4. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**. Add authorized JavaScript origins:
    - `http://localhost:5173` (development)
-   - your deployed origin, e.g. `https://scheddy.vercel.app`
+   - `https://kirktobridge.github.io` (the live site)
 5. Copy the client ID (`xxxxx.apps.googleusercontent.com`). Either paste it into the app's Settings page, or bake it in at build time via `.env`:
 
    ```
@@ -66,7 +66,9 @@ Then open:
 
 ## Deploy
 
-Any static host works. For Vercel: `vercel --prod` (framework preset: Vite). Remember to add the production origin to the OAuth client's authorized JavaScript origins.
+Every merge to `main` is published to <https://kirktobridge.github.io/scheddy/> by [live-site.yml](.github/workflows/live-site.yml). Google sign-in there needs `https://kirktobridge.github.io` in the OAuth client's authorized JavaScript origins.
+
+Any other static host works too, as long as it uses HTTPS and its address is added the same way.
 
 On your phone, open the deployed URL and **Add to Home Screen** — it installs as a standalone app.
 

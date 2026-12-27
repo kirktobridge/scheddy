@@ -40,6 +40,13 @@ things up again after a skipped turn, a failure or a cancelled run.
   request after four rounds, or if it can't make progress, and labels it
   `needs-you`. Remove the label to have it try again.
 
+## The live site
+
+<https://kirktobridge.github.io/scheddy/> always has the latest merged version
+([live-site.yml](../.github/workflows/live-site.yml)). Refresh once after an
+update, because the first load can still show the previous version. Add `?mock=1`
+for the demo data and `?mock=0` to go back to your real calendars.
+
 ## Switches
 
 - **Timer:** on, every 2 hours. To turn it off, put `# ` in front of the two
@@ -84,3 +91,15 @@ things up again after a skipped turn, a failure or a cancelled run.
   only contain demo data, but **don't paste your real calendar into feedback**.
 - Only comments from you and people with access to the repo are used. Playtest
   issues are locked, so strangers can't comment on them.
+
+## Ideas for later
+
+Not planned, and not in the backlog, so nothing builds these until you say so.
+
+- **Daily check-in that books playtest time** (parked 2026-12-27). Once a day,
+  Claude looks for anything waiting on you: a playtest issue, a pull request that
+  needs you, or a loop that has gone quiet. It then finds a free 30 minutes on
+  your calendar, on a weekday evening or a work-from-home day, adds an event that
+  links to what's waiting, and moves the event if you miss it. It would be a
+  scheduled task in Claude rather than on GitHub, so your calendar stays out of
+  this public repo.

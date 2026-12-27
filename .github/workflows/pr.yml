@@ -186,14 +186,21 @@ jobs:
       !cancelled() &&
       startsWith(github.head_ref, 'auto/') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      vars.BACK_TO_BACK != 'off' &&
       (needs.checks.result == 'failure' || needs.verdict.result == 'success' || needs.verdict.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
     steps:
+      - name: Update the live site
+        if: needs.verdict.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/live-site.yml/dispatches" -f ref=main --silent ||
+            echo '::warning::Could not update the live site.'
       - name: Start the next run
+        if: vars.BACK_TO_BACK != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
