@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Sign-in says it needs a client ID
+Refs: B-39
+
+The greyed-out "Sign in with Google" button in Settings now has a note under
+it saying to paste an OAuth Client ID first, and where in Google Cloud to make
+one, so a new setup isn't stuck guessing why it can't sign in.
+
 ## 2026-12-27 — Getaway names what blocked a trip
 Refs: B-38, plan-15
 
