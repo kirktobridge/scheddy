@@ -62,6 +62,9 @@ When a change merges or needs fixing, the next build starts right away instead o
 ## 2026-12-27 — Ideas get an OK, big changes get feedback
 Whether an item is worth building, and whether it needs feedback, is now decided when it enters the backlog instead of at build time. Rituals, availability exchange and the concierge wait for an OK, and items marked `ask` prompt for a try-out as soon as they ship.
 
+## 2026-12-27 — Playtests become a short Q&A
+Claude now checks the reviewer's notes itself and only asks what needs a decision, as tick boxes with a recommendation. Questions about a plan arrive before it is built, and a form takes ideas at any time. An arrow key press on the calendar no longer gets lost when the page refreshes at the same moment.
+
 ## 2026-12-27 — Getaway: weekend shifts block trips
 Refs: B-31, plan-8
 

@@ -19,9 +19,10 @@ on:
         required: false
         type: boolean
         default: false
-  # Closing a playtest issue means "I'm done giving feedback".
+  # Closing a playtest issue means "I'm done giving feedback". The feedback form
+  # counts as soon as it's submitted.
   issues:
-    types: [closed]
+    types: [opened, closed]
   # The timer. To turn it off, put "# " in front of the next two lines.
   # Times are UTC; this is every 2 hours. Each run checks your Claude usage first.
   schedule:
@@ -33,7 +34,12 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'playtest')
+    if: >-
+      github.event_name != 'issues' ||
+      (contains(github.event.issue.labels.*.name, 'playtest') &&
+      (github.event.action == 'closed' ||
+      (contains(github.event.issue.labels.*.name, 'feedback') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association))))
     runs-on: ubuntu-latest
     timeout-minutes: 85
     permissions:
@@ -140,14 +146,17 @@ jobs:
           #    the repo is public, so strangers' comments are ignored.
           playtests=$(gh api --paginate "$repo/issues?labels=playtest&state=all&per_page=100" --jq '.[] | select(.pull_request == null)' | jq -s .)
           trusted='select(.user.type == "User" and (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))'
-          for issue in $(jq -r '.[] | select(.state == "closed" and all(.labels[]; .name != "triaged")) | .number' <<< "$playtests"); do
+          # Closed playtest issues, and feedback forms whether closed or not.
+          for issue in $(jq -r ".[] | select(all(.labels[]; .name != \"triaged\")) |
+            select(.state == \"closed\" or (any(.labels[]; .name == \"feedback\") and ([$trusted] | length > 0))) | .number" <<< "$playtests"); do
             {
               gh api "$repo/issues/$issue" --jq "$trusted | .body // empty"
               gh api --paginate "$repo/issues/$issue/comments?per_page=100" --jq ".[] | $trusted | .body, \"\""
             } > "$RUNNER_TEMP/feedback.md"
             # What the issue asked, so that "do the second one" makes sense.
             gh api "$repo/issues/$issue" --jq 'select(.user.login == "github-actions[bot]") | .body' > "$RUNNER_TEMP/question.md"
-            if grep -q '[^[:space:]]' "$RUNNER_TEMP/feedback.md"; then
+            # Ticked boxes are an answer too, even without a comment.
+            if grep -q '[^[:space:]]' "$RUNNER_TEMP/feedback.md" || grep -qi '^- \[x\]' "$RUNNER_TEMP/question.md"; then
               out mode=triage; out "issue=$issue"; out "branch=auto/triage-$issue-$GITHUB_RUN_ID"
               exit 0
             fi
@@ -172,8 +181,9 @@ jobs:
           fi
 
           # 5. Nothing left to build: ask for a playtest, once. Requests to try one
-          #    item (opened by pr.yml) are separate and don't count.
-          playtests=$(jq 'map(select(all(.labels[]; .name != "one-item")))' <<< "$playtests")
+          #    item and questions about one (opened by pr.yml) don't count.
+          asked=$(jq -r '.[] | select(.state == "open" and any(.labels[]; .name == "question")) | .body // ""' <<< "$playtests")
+          playtests=$(jq 'map(select(.user.login == "github-actions[bot]" and all(.labels[]; .name != "one-item")))' <<< "$playtests")
           if jq -e 'any(.[]; .state == "open")' <<< "$playtests" > /dev/null; then
             stop "The backlog is empty and a playtest issue is already open. Waiting for your feedback."
           fi
@@ -184,33 +194,16 @@ jobs:
           if [[ ! -s "$RUNNER_TEMP/shipped.md" && "$(jq length <<< "$playtests")" != 0 ]]; then
             stop "The backlog is empty and nothing has shipped since the last playtest."
           fi
-          {
-            echo "@$owner, the backlog is done. Time to play with Scheddy and say what you think."
-            if [[ -s "$RUNNER_TEMP/shipped.md" ]]; then
-              printf '\n### New since last time\n\n'; cat "$RUNNER_TEMP/shipped.md"
-              printf '\nEach one links to its review and screenshots.\n'
-            fi
-            notes=$(grep -oE '\(#[0-9]+\)$' "$RUNNER_TEMP/shipped.md" | tr -dc '0-9\n' | while read -r n; do
-              gh api --paginate "$repo/issues/$n/comments?per_page=100" --jq \
-                '[.[] | select(.user.login == "github-actions[bot]") | .body | split("<!-- follow-ups -->")[1] // empty] | last // empty'
-            done)
-            if [[ -n "${notes//[[:space:]]/}" ]]; then
-              printf '\n### Small things the reviewer noticed\n\nSay which of these you want done. The rest are dropped.\n\n%s\n' "$notes"
-            fi
-            if [[ -s "$RUNNER_TEMP/open.tsv" ]]; then
-              printf '\n### Waiting on your answer\n\n'
-              awk -F'\t' '{ print "- **" $1 "** " $2 ": " $3 }' "$RUNNER_TEMP/open.tsv"
-            fi
-            printf '\n### Giving feedback\n\n'
-            echo 'Use the app for a few minutes, then comment here: what felt good, what was confusing or annoying, what you wished it did. Rough notes and screenshots are fine. This page is public, so use the demo data (`?mock=1`) for screenshots.'
-            printf '\n**Close this issue when you are done.** Claude then turns your comments into backlog items and carries on.\n'
-          } > "$RUNNER_TEMP/issue.md"
-          gh label create playtest --repo "$GITHUB_REPOSITORY" --force --color 1d76db --description "Your feedback on the app"
-          number=$(gh api "$repo/issues" -f title='Playtest time' -F body=@"$RUNNER_TEMP/issue.md" \
-            -f 'labels[]=playtest' -f "assignees[]=$owner" --jq .number)
-          # Locked issues still take comments from you, but not from strangers.
-          gh api -X PUT "$repo/issues/$number/lock" --silent
-          stop "The backlog is empty, so I opened playtest issue #$number."
+          grep -oE '\(#[0-9]+\)$' "$RUNNER_TEMP/shipped.md" | tr -dc '0-9\n' | while read -r n; do
+            gh api --paginate "$repo/issues/$n/comments?per_page=100" --jq \
+              '[.[] | select(.user.login == "github-actions[bot]") | .body | split("<!-- follow-ups -->")[1] // empty] | last // empty'
+          done | { grep '[^[:space:]]' || true; } > "$RUNNER_TEMP/notes.md"
+          # Leave out what a question issue is already asking.
+          while IFS=$'\t' read -r id rest; do
+            if ! grep -qw -- "$id" <<< "$asked"; then printf '%s\t%s\n' "$id" "$rest"; fi
+          done < "$RUNNER_TEMP/open.tsv" > "$RUNNER_TEMP/waiting.tsv"
+          mv "$RUNNER_TEMP/waiting.tsv" "$RUNNER_TEMP/open.tsv"
+          out mode=ask
 
       - uses: actions/checkout@v6
         if: steps.pick.outputs.mode != 'stop'
@@ -271,6 +264,12 @@ jobs:
         run: |
           if [[ "$MODE" == new || "$MODE" == triage ]]; then git switch -c "$BRANCH"; fi
           echo "start=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ "$MODE" == ask ]]; then
+            mkdir -p .feedback
+            echo '.feedback/' >> .git/info/exclude
+            cp "$RUNNER_TEMP"/{shipped.md,notes.md,open.tsv} .feedback/
+            exit 0
+          fi
           npm ci
           if [[ "$MODE" == triage ]]; then
             mkdir -p .feedback
@@ -354,11 +353,20 @@ jobs:
           prompt: |
             The user played with the app and left feedback in .feedback/feedback.md,
             with any screenshots beside it as images. If .feedback/question.md isn't
-            empty, it's the message they were answering. Read all of it, then sort it into
-            docs/BACKLOG.md with the backlog skill. Nobody is watching, so don't ask
-            questions: put what only the user can decide under "Needs you". If they
+            empty, it's the message they were answering, and its boxes are answers too:
+            a ticked one ("- [x]") is a yes, including those under "I would build these",
+            and an unticked one there is a no. A question with nothing ticked and no
+            comment is still open. Feedback.md can be empty if they only ticked boxes.
+
+            Read all of it, then sort it into docs/BACKLOG.md with the backlog skill.
+            Nobody is watching, so don't ask here: put what only the user can decide
+            under "Needs you", and they are asked as soon as your change merges. If they
             answered a question that was there, record the answer in the item's plan or
             title and clear the cell.
+
+            Then reread every plan you wrote or changed as if you had to build it. Where
+            you would have to guess what the user wants, and a wrong guess would show,
+            ask under "Needs you" now. Decide small things yourself.
 
             Look at the code when you need it to understand a comment, but change only
             docs/. Don't invent items the feedback doesn't support. Praise needs no item.
@@ -371,6 +379,57 @@ jobs:
             `gh issue comment`: a short list of what became of each piece of feedback,
             including anything you left out and why.
           claude_args: *claude_args
+
+      # Read-only: it only writes the questions. The next step posts them.
+      - name: Prepare the playtest questions
+        id: ask
+        if: steps.go.outputs.mode == 'ask'
+        continue-on-error: true # without it, the notes are listed as they are
+        timeout-minutes: 15
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions # back-to-back runs
+          prompt: |
+            The backlog is done and the user is about to try the app. Prepare the few
+            decisions they need to make, so they only answer what matters. They are not
+            a software engineer: write plainly, about what they would see or do.
+
+            Read .feedback/notes.md (what reviewers noticed), .feedback/open.tsv (items
+            waiting on an answer: ID, title, question) and .feedback/shipped.md (what
+            shipped). Check every note against the code and docs/BACKLOG.md first. Some
+            are wrong, already fixed, or not worth doing.
+
+            Put each note in exactly one place, and merge ones that belong together:
+            - build: clearly worth doing and cheap, with no real choice to make. Give a
+              title that says the outcome, and why in one short sentence.
+            - questions: the right answer depends on the user's life or taste. Explain
+              the choice in one or two sentences with a real example, give two to four
+              short options, and copy the one you recommend into "recommended".
+            - dropped: not worth it. Say why in a few words.
+            Every row of open.tsv becomes a question with its ID in "id". Use an empty
+            "id" for the others. Ask at most seven questions, the most important first.
+          claude_args: |
+            --model opus
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --json-schema '{"type":"object","properties":{"build":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"why":{"type":"string"}},"required":["title","why"]}},"questions":{"type":"array","maxItems":12,"items":{"type":"object","properties":{"id":{"type":"string"},"question":{"type":"string"},"detail":{"type":"string"},"options":{"type":"array","minItems":2,"maxItems":4,"items":{"type":"string"}},"recommended":{"type":"string"}},"required":["id","question","detail","options","recommended"]}},"dropped":{"type":"array","items":{"type":"object","properties":{"note":{"type":"string"},"why":{"type":"string"}},"required":["note","why"]}}},"required":["build","questions","dropped"]}'
+      - name: Open the playtest issue
+        if: steps.go.outputs.mode == 'ask'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.ask.outputs.structured_output }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          export OWNER="$GITHUB_REPOSITORY_OWNER" SITE="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/"
+          scripts/playtest-issue.sh "$RUNNER_TEMP" > "$RUNNER_TEMP/issue.md"
+          gh label create playtest --repo "$GITHUB_REPOSITORY" --force --color 1d76db --description "Your feedback on the app"
+          number=$(gh api "$repo/issues" -f title='Playtest time' -F body=@"$RUNNER_TEMP/issue.md" \
+            -f 'labels[]=playtest' -f "assignees[]=$OWNER" --jq .number)
+          # Locked issues still take comments from you, but not from strangers.
+          gh api -X PUT "$repo/issues/$number/lock" --silent
+          echo "The backlog is empty, so I opened playtest issue #$number." | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Runs however Claude's step ended: finished, timed out, out of usage, crashed
       # or cancelled. Uses the job's own token, which outlasts Claude's.
@@ -414,6 +473,7 @@ jobs:
           echo saved=yes >> "$GITHUB_OUTPUT"
 
       - name: Confirm it worked
+        id: confirm
         if: steps.go.outputs.mode != 'stop'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -453,7 +513,9 @@ jobs:
                 echo "::error::Claude didn't report back on #$ISSUE, so its feedback will be sorted again next run."; exit 1
               fi
               gh label create triaged --repo "$GITHUB_REPOSITORY" --force --color 0e8a16 --description "Feedback is in the backlog"
-              gh api "$repo/issues/$ISSUE/labels" -f 'labels[]=triaged' --silent ;;
+              gh api "$repo/issues/$ISSUE/labels" -f 'labels[]=triaged' --silent
+              gh api -X PATCH "$repo/issues/$ISSUE" -f state=closed --silent # a feedback form is still open
+              if [[ -z "$url" ]]; then echo carry_on=yes >> "$GITHUB_OUTPUT"; fi ;;
           esac
 
       # The first failure leaves an open issue and the next turn tries again. A
@@ -494,11 +556,12 @@ jobs:
             gh api -X PATCH "$repo/issues/$issue" -f state=closed --silent
           done
 
-      # Back to back: carry straight on with work that was cut short. Finished work
-      # opens a pull request instead, and pr.yml starts the next run after that.
+      # Back to back: carry straight on with work that was cut short, or when feedback
+      # changed nothing. Finished work opens a pull request instead, and pr.yml starts
+      # the next run after that.
       # A failed or cancelled run never gets here, so those wait for the timer.
       - name: Start the next run
-        if: success() && steps.save.outputs.saved == 'yes' && vars.BACK_TO_BACK != 'off'
+        if: success() && (steps.save.outputs.saved == 'yes' || steps.confirm.outputs.carry_on == 'yes') && vars.BACK_TO_BACK != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

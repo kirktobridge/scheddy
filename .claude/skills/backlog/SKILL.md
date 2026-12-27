@@ -37,7 +37,9 @@ workflow in the same commit if you change the format.
    it right away while other work carries on. If a new item builds on one that is
    waiting for feedback, say so under **Needs you**.
 8. If something can't be built until the user decides, put the question in
-   **Needs you**. Clear the cell once it's answered,
+   **Needs you**, in plain words with a real example. When the likely answers are
+   short, end it with them: `Options: first; second (recommended); third`. They
+   become tick boxes for the user, who is asked as soon as it merges. Clear the cell once it's answered,
    or drop the item if the answer is no.
 
 ## Finishing or dropping an item
