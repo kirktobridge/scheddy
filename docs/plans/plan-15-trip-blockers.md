@@ -58,3 +58,9 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
 
 - Partner work-calendar all-day events (B-30) and weekend work shifts (B-31).
 - The slot-level `blockAllDayEvents` setting (B-32).
+
+## Progress
+
+- 2026-12-27 (unattended run 52062161982): started with ~4 minutes before the
+  run deadline. Only scoped the work; no code yet. Next run: start at step 1
+  (`recurringEventId` on `GEvent` + mock data, skip in `allDayDates`).
