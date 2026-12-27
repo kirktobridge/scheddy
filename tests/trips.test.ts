@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
+import { allDayDates, findFreeRuns, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
+import type { GEvent } from '../src/api/calendar'
+
+// TZ=America/New_York. 2026-06-15 is a Monday; 06-19 Fri, 06-20 Sat, 06-21 Sun.
+const d = (iso: string) => new Date(iso)
+const busy = (s: string, e: string): BusyInterval => ({ start: d(s), end: d(e) })
+const from = d('2026-06-15T00:00')
+const to = d('2026-06-28T00:00') // two full weeks, Mon 15 – Sun 28
+
+describe('leaveDaysNeeded', () => {
+  it('counts weekdays only', () => {
+    expect(leaveDaysNeeded('2026-06-19', '2026-06-21')).toBe(1) // Fri–Sun
+    expect(leaveDaysNeeded('2026-06-20', '2026-06-21')).toBe(0)
+    expect(leaveDaysNeeded('2026-06-15', '2026-06-21')).toBe(5)
+  })
+  it('skips holidays', () => {
+    expect(leaveDaysNeeded('2026-06-19', '2026-06-21', new Set(['2026-06-19']))).toBe(0)
+  })
+})
+
+describe('isTripDay', () => {
+  const day = d('2026-06-16T00:00')
+  it('strict: any waking-hours event blocks', () => {
+    expect(isTripDay([busy('2026-06-16T10:00', '2026-06-16T10:30')], day)).toBe(false)
+  })
+  it('ignores busy outside waking hours', () => {
+    expect(isTripDay([busy('2026-06-16T06:00', '2026-06-16T07:30')], day)).toBe(true)
+    expect(isTripDay([busy('2026-06-16T22:00', '2026-06-16T23:30')], day)).toBe(true)
+  })
+  it('lenient: short events are forgiven, long ones still block', () => {
+    const opts = { ignoreUnderMs: LENIENT_MS }
+    expect(isTripDay([busy('2026-06-16T10:00', '2026-06-16T10:45')], day, opts)).toBe(true)
+    expect(isTripDay([busy('2026-06-16T10:00', '2026-06-16T11:00')], day, opts)).toBe(false)
+  })
+  it('blocked dates always block', () => {
+    expect(isTripDay([], day, { blocked: new Set(['2026-06-16']) })).toBe(false)
+  })
+})
+
+describe('allDayDates', () => {
+  const ev = (start: string, end: string, extra: Partial<GEvent> = {}): GEvent => ({
+    id: start,
+    start: { date: start },
+    end: { date: end },
+    ...extra,
+  })
+  it('expands exclusive end dates and skips free/cancelled', () => {
+    const dates = allDayDates([
+      ev('2026-06-16', '2026-06-18'),
+      ev('2026-06-20', '2026-06-21', { transparency: 'transparent' }),
+      ev('2026-06-22', '2026-06-23', { status: 'cancelled' }),
+      { id: 't', start: { dateTime: '2026-06-24T10:00' }, end: { dateTime: '2026-06-24T11:00' } },
+    ])
+    expect([...dates]).toEqual(['2026-06-16', '2026-06-17'])
+  })
+})
+
+describe('findFreeRuns', () => {
+  it('empty calendar is one run, best window lands on a weekend', () => {
+    const runs = findFreeRuns([], from, to, { days: 2 })
+    expect(runs).toHaveLength(1)
+    expect(runs[0]).toMatchObject({ start: '2026-06-15', end: '2026-06-28', length: 14 })
+    expect(runs[0].best.leaveDays).toBe(0)
+    // Both weekends cost zero; the middle one (20–21) has more slack.
+    expect(runs[0].best).toMatchObject({ start: '2026-06-20', end: '2026-06-21' })
+    expect(runs[0].slack).toBe(5)
+  })
+
+  it('one midday event splits a run in strict mode but not lenient', () => {
+    const b = [busy('2026-06-17T12:00', '2026-06-17T12:45'), busy('2026-06-24T09:00', '2026-06-24T17:00')]
+    const strict = findFreeRuns(b, from, to, { days: 3 })
+    expect(strict.map((r) => [r.start, r.end])).toEqual([
+      ['2026-06-18', '2026-06-23'],
+      ['2026-06-25', '2026-06-28'],
+      // 15–16 is too short for 3 days
+    ])
+    const lenient = findFreeRuns(b, from, to, { days: 3, ignoreUnderMs: LENIENT_MS })
+    expect(lenient.map((r) => [r.start, r.end])).toEqual([
+      ['2026-06-15', '2026-06-23'],
+      ['2026-06-25', '2026-06-28'],
+    ])
+  })
+
+  it('ranks by leave days, then slack, then earliest', () => {
+    // Block Mon–Thu of week 1 and Mon–Wed of week 2.
+    const b: BusyInterval[] = []
+    for (const day of ['15', '16', '17', '18', '22', '23', '24']) {
+      b.push(busy(`2026-06-${day}T09:00`, `2026-06-${day}T17:00`))
+    }
+    const runs = findFreeRuns(b, from, to, { days: 3 })
+    // Thu 25–Sun 28 offers 25–27 (2 leave) or 26–28 (1 leave); 19–21 also costs
+    // one and neither has slack, so the earlier one wins.
+    expect(runs.map((r) => r.best.start)).toEqual(['2026-06-19', '2026-06-26'])
+    expect(runs.map((r) => r.best.leaveDays)).toEqual([1, 1])
+  })
+
+  it('holiday Friday makes a 3-day weekend free of leave', () => {
+    const b = [busy('2026-06-18T09:00', '2026-06-18T17:00'), busy('2026-06-22T09:00', '2026-06-22T17:00')]
+    const runs = findFreeRuns(b, from, to, { days: 3, holidays: new Set(['2026-06-19']) })
+    expect(runs[0].best).toEqual({ start: '2026-06-19', end: '2026-06-21', leaveDays: 0 })
+  })
+
+  it('partner merge shrinks mutual runs', () => {
+    const mine = [busy('2026-06-18T09:00', '2026-06-18T17:00')]
+    const partner = [busy('2026-06-26T18:00', '2026-06-26T21:00')]
+    const solo = findFreeRuns(mine, from, to, { days: 4 })
+    const both = findFreeRuns(mergeIntervals([...mine, ...partner]), from, to, { days: 4 })
+    expect(solo.map((r) => r.end)).toEqual(['2026-06-28'])
+    expect(both.map((r) => [r.start, r.end])).toEqual([['2026-06-19', '2026-06-25']])
+  })
+
+  it('all-day blocked dates split runs', () => {
+    const runs = findFreeRuns([], from, to, { days: 5, blocked: new Set(['2026-06-21']) })
+    expect(runs.map((r) => [r.start, r.end])).toEqual([
+      ['2026-06-22', '2026-06-28'],
+      ['2026-06-15', '2026-06-20'],
+    ])
+  })
+})
