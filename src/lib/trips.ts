@@ -78,7 +78,10 @@ export function allDayDates(events: GEvent[], rules: MetricRule[] = []): Set<str
   for (const ev of events) {
     if (ev.status === 'cancelled') continue
     const k = eventKey(ev)
-    if (freed.has(k) && !forced.has(k)) continue
+    if (forced.has(k)) { coveredDates(ev, out); continue }
+    if (freed.has(k)) continue
+    // Recurring all-day instances are reminders ("Trash day"), not trips.
+    if (ev.recurringEventId) continue
     coveredDates(ev, out)
   }
   return out

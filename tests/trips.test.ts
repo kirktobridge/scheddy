@@ -160,3 +160,11 @@ describe('findFreeRuns', () => {
     ])
   })
 })
+
+describe('allDayDates — recurring reminders (B-29)', () => {
+  const rec: GEvent = { id: 'r1', summary: 'Trash day', recurringEventId: 'r', start: { date: '2026-06-17' }, end: { date: '2026-06-18' } }
+  const one: GEvent = { id: 'o1', summary: 'Conference', start: { date: '2026-06-18' }, end: { date: '2026-06-19' } }
+  it('skips recurring all-day instances but keeps one-offs', () => {
+    expect([...allDayDates([rec, one])]).toEqual(['2026-06-18'])
+  })
+})

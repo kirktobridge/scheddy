@@ -14,6 +14,8 @@ export interface GEvent {
   start?: { dateTime?: string; date?: string }
   end?: { dateTime?: string; date?: string }
   calendarId?: string
+  /** Set by Google on expanded instances of a recurring event (read-only). */
+  recurringEventId?: string
 }
 
 export interface GCalendar {

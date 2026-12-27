@@ -62,5 +62,8 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
 ## Progress
 
 - 2026-12-27 (unattended run 52062161982): started with ~4 minutes before the
-  run deadline. Only scoped the work; no code yet. Next run: start at step 1
-  (`recurringEventId` on `GEvent` + mock data, skip in `allDayDates`).
+  run deadline. Then shipped step 1 core: `recurringEventId` on `GEvent`, recurring
+  instances skipped in `allDayDates`, all-day 'block' rules re-block them
+  (unit test added). Still open: recurring reminder in mock data, a test
+  for the 'block' rule restoring one, steps 3–4 (blocker reasons, near-miss
+  empty state, UI copy).
