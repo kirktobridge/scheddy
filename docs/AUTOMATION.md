@@ -28,91 +28,14 @@ things up again after a skipped turn, a failure or a cancelled run.
 
 ## The whole loop
 
-Colors show how far along each part is. When one changes, move its name to another
-`class` line near the end of the diagram's code.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="loop/loop-dark.svg">
+  <img alt="The development loop: ideas go through a check into a backlog, an automatic loop builds and merges them, and feedback becomes new items." src="loop/loop-light.svg">
+</picture>
 
-```mermaid
-flowchart TB
-  subgraph intake["Intake: you decide what's worth building"]
-    ideas["Your ideas"]
-    pipeline["Idea-to-backlog pipeline"]
-    check["Idea check<br/>real example, risk, your OK"]
-    backlog[("Backlog<br/>in build order")]
-    ideas --> pipeline --> check
-    check -->|"OK: 'just ship' or 'ask me'"| backlog
-  end
-
-  subgraph trigger["Trigger"]
-    nas(["NAS timer<br/>every 2 hours"])
-    gh(["GitHub timer<br/>backup"])
-  end
-
-  subgraph loop["The loop: runs by itself"]
-    pick{"What needs<br/>doing?"}
-    usage{"Usage<br/>under 70%?"}
-    wait["Wait for<br/>the timer"]
-    build["Claude does one step<br/>fix, finish, sort feedback or build"]
-    save["Save unfinished work"]
-    review["Tests, screenshots,<br/>separate Claude review"]
-    merge["Merge"]
-    next["Start the next run<br/>right away"]
-    pick -->|work| usage
-    usage -->|yes| build
-    usage -->|no| wait
-    build -->|done| review
-    build -->|cut off| save
-    review -->|passed| merge
-    review -->|problems| next
-    save --> next
-    merge --> next
-    next --> pick
-  end
-
-  subgraph feedback["Feedback: you try it"]
-    site["Live site"]
-    ask["'Try it' issue<br/>for 'ask me' items"]
-    playtest["'Playtest time' issue<br/>when nothing is left"]
-    checkin["Daily check-in<br/>books time on your calendar"]
-    comments["You comment and<br/>close the issue"]
-    site --> ask --> comments
-    playtest --> comments
-    checkin -.-> comments
-  end
-
-  stuck["Stuck: it stops and<br/>assigns it to you"]
-
-  subgraph key["Key"]
-    k1["Working, seen for real"]
-    k2["Built, not seen for real yet"]
-    k3["Planned"]
-    k4["You"]
-  end
-
-  nas --> pick
-  gh --> pick
-  backlog --> pick
-  merge --> site
-  pick -->|nothing left| playtest
-  pick -->|too many tries| stuck
-  comments -->|sorted into items| check
-
-  classDef proven fill:#bbf7d0,stroke:#15803d,color:#111827
-  classDef built fill:#fef08a,stroke:#a16207,color:#111827
-  classDef planned fill:#e5e7eb,stroke:#6b7280,color:#111827,stroke-dasharray:6 4
-  classDef you fill:#ffffff,stroke:#374151,color:#111827
-
-  class backlog,nas,gh,pick,usage,build,save,review,merge,site proven
-  class check,wait,next,ask,playtest,stuck built
-  class pipeline,checkin planned
-  class ideas,comments you
-  class k1 proven
-  class k2 built
-  class k3 planned
-  class k4 you
-
-  classDef group fill:#f8fafc,stroke:#94a3b8,color:#111827
-  class intake,trigger,loop,feedback,key group
-```
+To update it, change a part's word under `STATUS` in
+[loop_diagram.py](loop/loop_diagram.py), then run
+`python3 docs/loop/loop_diagram.py` and commit the two pictures it writes.
 
 ## Your part
 
