@@ -1,7 +1,7 @@
 import { addDays, format, isWeekend, startOfDay } from 'date-fns'
 import type { GEvent } from '../api/calendar'
 import { atTime, mergeIntervals, type BusyInterval } from './availability'
-import { buildBusy, matchRule } from './metrics'
+import { applyRuleOverrides, matchRule, type BusyOpts } from './metrics'
 import type { MetricRule } from '../store/settings'
 
 /**
@@ -182,18 +182,60 @@ export function holidayDates(events: GEvent[]): Set<string> {
  * midnight only blocks the Saturday part.
  */
 export function workOnDaysOff(workEvents: GEvent[], rules: MetricRule[], holidays: Set<string> = new Set()): BusyInterval[] {
+  return mergeIntervals(workOnDaysOffTitled(workEvents, rules, holidays))
+}
+
+/**
+ * workOnDaysOff before merging: one clipped piece per shift per day off, each
+ * keeping its event title, so a near miss can say "Work shift 9:00–12:00"
+ * (B-38). Feed these to nearMisses as `labels`.
+ */
+export function workOnDaysOffTitled(workEvents: GEvent[], rules: MetricRule[], holidays: Set<string> = new Set()): TitledInterval[] {
   const timed = workEvents.filter((ev) => ev.start?.dateTime && ev.end?.dateTime)
-  const out: BusyInterval[] = []
-  for (const b of buildBusy(timed, { rules, allDay: false })) {
+  const out: TitledInterval[] = []
+  for (const b of titledBusy(timed, { rules, allDay: false })) {
     for (let day = startOfDay(b.start); day < b.end; day = addDays(day, 1)) {
       if (!isWeekend(day) && !holidays.has(ymd(day))) continue
       const next = addDays(day, 1)
       const start = b.start > day ? b.start : day
       const end = b.end < next ? b.end : next
-      if (start < end) out.push({ start, end })
+      if (start < end) out.push({ start, end, title: b.title })
     }
   }
-  return mergeIntervals(out)
+  return out
+}
+
+/** A busy interval that remembers which event it came from ('' = untitled). */
+export interface TitledInterval extends BusyInterval {
+  title: string
+}
+
+/**
+ * The intervals buildBusy/eventsToBusy produce, but one per event and
+ * unmerged, each with its title — the labels nearMisses uses to name what
+ * blocked a day (B-38). Pass `rules: []` for events that already carry rule
+ * overrides.
+ */
+export function titledBusy(events: GEvent[], opts: Partial<BusyOpts> = {}): TitledInterval[] {
+  const out: TitledInterval[] = []
+  const allDayBlocks = (ev: GEvent) =>
+    opts.allDay || (ev.calendarId != null && (opts.allDayCalendarIds?.has(ev.calendarId) ?? false))
+  for (const ev of applyRuleOverrides(events, opts.rules ?? [])) {
+    if (ev.status === 'cancelled') continue
+    const title = ev.summary?.trim() ?? ''
+    let start: Date
+    let end: Date
+    if (ev.start?.dateTime && ev.end?.dateTime) {
+      if (ev.transparency === 'transparent') continue
+      start = new Date(ev.start.dateTime)
+      end = new Date(ev.end.dateTime)
+    } else if (!ev.ruleFreed && allDayBlocks(ev) && ev.start?.date && ev.end?.date) {
+      start = new Date(ev.start.date + 'T00:00:00')
+      end = new Date(ev.end.date + 'T00:00:00')
+    } else continue
+    if (end > start) out.push({ start, end, title })
+  }
+  return out.sort((a, b) => a.start.getTime() - b.start.getTime())
 }
 
 /** Whether `day`'s waking hours are clear enough for a trip. `busy` must be merged. */
@@ -225,7 +267,14 @@ export function leaveDaysNeeded(start: string, end: string, holidays?: Set<strin
 /** Why a day isn't a trip day. */
 export type BlockReason =
   | { date: string; kind: 'allDay'; titles: string[] }
-  | { date: string; kind: 'busy'; start: Date; end: Date }
+  /** Timed busy, grouped by event title in time order, each span kept separate (B-38). */
+  | { date: string; kind: 'busy'; groups: BusyGroup[] }
+
+/** One event title and its separate spans on a blocked day ('' = untitled). */
+export interface BusyGroup {
+  title: string
+  spans: BusyInterval[]
+}
 
 /** A clear run shorter than asked, with the blocked days that end it. */
 export interface NearMiss {
@@ -237,12 +286,18 @@ export interface NearMiss {
   skipped: { date: string; titles: string[] }[]
 }
 
-/** Why `day` fails isTripDay, or null when it's a trip day. `busy` must be sorted+merged. */
+/**
+ * Why `day` fails isTripDay, or null when it's a trip day. `busy` must be
+ * sorted+merged. `labels` (titledBusy / workOnDaysOffTitled) name the timed
+ * events behind the blocking spans, clipped to them; a blocking span no label
+ * overlaps is reported untitled.
+ */
 export function blockReason(
   busy: BusyInterval[],
   day: Date,
   opts: Omit<TripOpts, 'days'>,
   allDay?: Map<string, string[]>,
+  labels: TitledInterval[] = [],
 ): BlockReason | null {
   const date = ymd(day)
   if (opts.blocked?.has(date)) return { date, kind: 'allDay', titles: allDay?.get(date) ?? [] }
@@ -250,22 +305,40 @@ export function blockReason(
   const from = atTime(day, waking.start).getTime()
   const to = atTime(day, waking.end).getTime()
   const ignore = opts.ignoreUnderMs ?? 0
-  let lo = Infinity
-  let hi = -Infinity
+  // The merged blocks that actually block the day, clipped to waking hours.
+  const blocking: { start: number; end: number }[] = []
   for (const b of busy) {
     if (b.end.getTime() <= from) continue
     if (b.start.getTime() >= to) break
     if (b.end.getTime() - b.start.getTime() < ignore) continue
-    lo = Math.min(lo, Math.max(b.start.getTime(), from))
-    hi = Math.max(hi, Math.min(b.end.getTime(), to))
+    blocking.push({ start: Math.max(b.start.getTime(), from), end: Math.min(b.end.getTime(), to) })
   }
-  return lo < hi ? { date, kind: 'busy', start: new Date(lo), end: new Date(hi) } : null
+  if (!blocking.length) return null
+  const byTitle = new Map<string, BusyInterval[]>()
+  const add = (title: string, start: number, end: number) => {
+    const list = byTitle.get(title) ?? []
+    list.push({ start: new Date(start), end: new Date(end) })
+    byTitle.set(title, list)
+  }
+  for (const blk of blocking) {
+    let named = false
+    for (const l of labels) {
+      const start = Math.max(l.start.getTime(), blk.start)
+      const end = Math.min(l.end.getTime(), blk.end)
+      if (start < end) { add(l.title, start, end); named = true }
+    }
+    if (!named) add('', blk.start, blk.end)
+  }
+  const groups = [...byTitle].map(([title, spans]) => ({ title, spans: mergeIntervals(spans) }))
+  groups.sort((a, b) => a.spans[0].start.getTime() - b.spans[0].start.getTime())
+  return { date, kind: 'busy', groups }
 }
 
 /**
  * The longest clear runs in [from, to] (any length), for when findFreeRuns
  * finds none: up to `limit`, longest first then earliest, each with the
  * blocked day before and after it and the skipped recurring events inside it.
+ * `labels` name the timed events behind busy blockers (see blockReason).
  */
 export function nearMisses(
   busy: BusyInterval[],
@@ -274,13 +347,14 @@ export function nearMisses(
   opts: Omit<TripOpts, 'days'>,
   allDay?: AllDayBlockers,
   limit = 3,
+  labels: TitledInterval[] = [],
 ): NearMiss[] {
   const sorted = [...busy].sort((a, b) => a.start.getTime() - b.start.getTime())
   const first = startOfDay(from)
   const last = startOfDay(to)
   const days: Date[] = []
   for (let day = first; day <= last; day = addDays(day, 1)) days.push(day)
-  const reasons = days.map((day) => blockReason(sorted, day, opts, allDay?.blocking))
+  const reasons = days.map((day) => blockReason(sorted, day, opts, allDay?.blocking, labels))
   const runs: { i: number; length: number }[] = []
   for (let i = 0; i < days.length; ) {
     if (reasons[i]) { i++; continue }
