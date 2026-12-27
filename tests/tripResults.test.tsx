@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import TripResults, { reasonText } from '../src/components/TripResults'
 import type { NearMiss, TripRun } from '../src/lib/trips'
 
@@ -64,9 +64,27 @@ describe('TripResults ignored repeats (B-37)', () => {
   afterEach(cleanup)
   const run: TripRun = {
     start: '2027-01-04', end: '2027-01-10', length: 7,
-    best: { start: '2027-01-04', end: '2027-01-06', leaveDays: 3 },
+    best: {
+      start: '2027-01-04', end: '2027-01-06', leaveDays: 2,
+      days: [
+        { date: '2027-01-04', kind: 'leave' },
+        { date: '2027-01-05', kind: 'home' },
+        { date: '2027-01-06', kind: 'leave' },
+      ],
+    },
     slack: 4,
   }
+
+  it('opens a card to each day marked leave or home (B-41)', async () => {
+    render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    expect(screen.getByText('2 leave days')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show days' }))
+    const items = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+    expect(items.map((li) => li.textContent)).toEqual(['Mon, Jan 4Leave', 'Tue, Jan 5Home day', 'Wed, Jan 6Leave'])
+    fireEvent.click(screen.getByRole('button', { name: 'Hide days' }))
+    expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
+  })
 
   it('lists ignored repeating events under found trips, with the rule hint', () => {
     render(

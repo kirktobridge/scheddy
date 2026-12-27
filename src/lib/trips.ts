@@ -3,7 +3,7 @@ import type { GEvent } from '../api/calendar'
 import { atTime, mergeIntervals, type BusyInterval } from './availability'
 import { applyRuleOverrides, matchRule, type BusyOpts } from './metrics'
 import type { MetricRule } from '../store/settings'
-import { leaveBreakdown, type LeaveSettings } from './leave'
+import { leaveBreakdown, type LeaveBreakdown, type LeaveSettings } from './leave'
 
 /**
  * Trip finder (B-17 / Plan 8): runs of consecutive days that are clear enough
@@ -39,7 +39,7 @@ export interface TripRun {
   end: string
   length: number
   /** Best `days`-long window inside the run (fewest leave days, most slack). */
-  best: { start: string; end: string; leaveDays: number }
+  best: { start: string; end: string; leaveDays: number; days: LeaveBreakdown['days'] }
   /**
    * Clear days on the tighter side of the best window, within the run —
    * breathing room before leaving / after getting back.
@@ -423,11 +423,13 @@ export function findFreeRuns(busy: BusyInterval[], from: Date, to: Date, opts: T
       }
     }
     const b = best!
+    const bs = ymd(addDays(start, b.offset))
+    const be = ymd(addDays(start, b.offset + n - 1))
     return {
       start: ymd(start),
       end: ymd(addDays(start, length - 1)),
       length,
-      best: { start: ymd(addDays(start, b.offset)), end: ymd(addDays(start, b.offset + n - 1)), leaveDays: b.leaveDays },
+      best: { start: bs, end: be, leaveDays: b.leaveDays, days: leaveBreakdown(bs, be, opts.holidays, opts.leave).days },
       slack: b.slack,
     }
   })

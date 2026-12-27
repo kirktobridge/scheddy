@@ -1,5 +1,29 @@
 import { format } from 'date-fns'
+import { useState } from 'react'
+import type { DayKind } from '../lib/leave'
 import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
+
+const KIND_LABEL: Record<DayKind, string> = { leave: 'Leave', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
+const KIND_CLASS: Record<DayKind, string> = {
+  leave: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
+  home: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200',
+  weekend: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+  holiday: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+}
+
+/** Each day of a trip window with what it costs (B-41). */
+function DayBreakdown({ days }: { days: { date: string; kind: DayKind }[] }) {
+  return (
+    <ul aria-label="Trip days" className="mt-1 space-y-0.5 px-1 text-xs">
+      {days.map((d) => (
+        <li key={d.date} className="flex items-center justify-between gap-2">
+          <span className="text-slate-600 dark:text-slate-300">{format(new Date(d.date + 'T12:00:00'), 'EEE, MMM d')}</span>
+          <span className={`rounded px-1.5 py-0.5 ${KIND_CLASS[d.kind]}`}>{KIND_LABEL[d.kind]}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 interface Props {
   runs: TripRun[]
@@ -61,6 +85,8 @@ function leaveText(n: number): string {
  */
 export default function TripResults({ runs, misses = [], ignored = [], days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
   const shown = runs.slice(0, MAX_CARDS)
+  /** Run (by start) whose per-day leave breakdown is open (B-41). */
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -120,6 +146,15 @@ export default function TripResults({ runs, misses = [], ignored = [], days, unt
                     </p>
                   )}
                 </button>
+                <button
+                  type="button"
+                  aria-expanded={open === run.start}
+                  onClick={() => setOpen(open === run.start ? null : run.start)}
+                  className="mt-0.5 px-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                  {open === run.start ? 'Hide days' : 'Show days'}
+                </button>
+                {open === run.start && <DayBreakdown days={run.best.days} />}
               </li>
             )
           })}
