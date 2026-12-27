@@ -22,13 +22,24 @@ describe('Getaway query (B-17, mock mode)', () => {
     const cards = within(list).getAllByRole('button')
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(8)
-    // The mock books "Trip to Tokyo" as a 5-day all-day event from today+10.
-    // All-day events always block trip search, so no option starts inside it.
+    // The mock books "Trip to Tokyo" as a 5-day all-day event from today+10,
+    // marked Free like Google's default. All-day events always block trip
+    // search, so no card's clear span (or best window) overlaps it.
     const today = startOfDay(new Date())
-    const tokyo = [10, 11, 12, 13, 14].map((n) => format(addDays(today, n), 'EEE, MMM d'))
+    const byLabel = new Map<string, number>()
+    for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
+    const offset = (label: string) => {
+      const n = byLabel.get(label.replace(/^\w{3}, /, '').trim())
+      expect(n, label).toBeDefined()
+      return n!
+    }
     for (const card of cards) {
-      const start = card.textContent!.split(' – ')[0]
-      expect(tokyo).not.toContain(start)
+      const text = card.textContent!
+      const clear = text.match(/Clear (\w{3} \d+) – (\w{3} \d+)/)
+      // First span is the best window ("Tue, Jan 6 – Thu, Jan 8").
+      const best = card.querySelector('span')!.textContent!.match(/^(\w{3}, \w{3} \d+) – (\w{3}, \w{3} \d+)$/)!
+      const [lo, hi] = clear ? [offset(clear[1]), offset(clear[2])] : [offset(best[1]), offset(best[2])]
+      expect(hi < 10 || lo > 14, text).toBe(true)
     }
     // Every card says what it costs in leave.
     for (const card of cards) expect(card.textContent).toMatch(/leave day/i)

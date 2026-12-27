@@ -26,7 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
-import { allDayDates, findFreeRuns, LENIENT_MS, type TripRun } from '../lib/trips'
+import { allDayDates, findFreeRuns, holidayDates, LENIENT_MS, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -404,7 +404,7 @@ export default function FreePage({
   // conference is usually all-day — except holiday calendars, whose dates count
   // as days off that cost no leave.
   const tripRuns = useMemo<TripRun[]>(() => {
-    if (query.mode.kind !== 'getaway' || !query.range || !events) return []
+    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return []
     const mutual = query.bothOfUs && rel
     const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
     const partnerOffWork = mutual
@@ -412,20 +412,22 @@ export default function FreePage({
       : []
     const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork])
     const holidayIds = new Set(settings.holidayCalendarIds)
+    // Raw (pre-override) events from every stream, so keyword rules apply
+    // uniformly — allDayDates matches them itself.
     const allDay = [
-      ...events,
+      ...rawEvents,
       ...(joint.events ?? []),
       ...(mutual ? (partner.events ?? []) : []),
     ].filter((ev) => !ev.calendarId || !holidayIds.has(ev.calendarId))
     return findFreeRuns(busy, query.range[0], query.range[1], {
       days: query.tripDays,
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
-      blocked: allDayDates(allDay),
-      holidays: allDayDates(holidays.events ?? []),
+      blocked: allDayDates(allDay, settings.metricRules),
+      holidays: holidayDates(holidays.events ?? []),
     })
   }, [
-    query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, events, nonWorkBusy, jointBusy,
-    busyOpts, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
+    query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, jointBusy,
+    busyOpts, settings.metricRules, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

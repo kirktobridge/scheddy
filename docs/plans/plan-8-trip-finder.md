@@ -82,9 +82,15 @@ calendar. A consecutive-day mode turns that into one query.
   window of each listed run is ringed on the canvas with the existing `ring`
   layer style. URL: `#/?trip=N&lenient=1`.
 - **Decisions on the open risks**: all-day events always block trip search,
-  whatever `blockAllDayEvents` says and whichever calendar they're on.
-  Holiday calendars are the exception: their dates count as days off. The UI
-  copy says so.
+  whatever `blockAllDayEvents` says and whichever calendar they're on. They
+  block even when marked Free, because Google marks new all-day events Free by
+  default. The only way to unblock one is a keyword rule with all-day set to
+  "free". Holiday calendars are the exception: their dates count as days off,
+  whatever their transparency (`holidayDates`). Observances such as Valentine's
+  Day don't count. The UI copy says so.
+- **Slack at the search edges (known gap).** A run that touches tomorrow or the
+  horizon end gets low slack, as if a busy day sat just past the edge. The
+  ranking leans a little away from the soonest and furthest windows.
 
 ### Deviations
 

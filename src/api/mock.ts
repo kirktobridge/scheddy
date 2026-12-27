@@ -103,8 +103,15 @@ function buildEvents(): GEvent[] {
   }
   const timed = (cal: string, summary: string, day: Date, sh: number, eh: number) =>
     add({ summary, calendarId: cal, start: { dateTime: iso(day, sh) }, end: { dateTime: iso(day, eh) } })
+  // Google marks new all-day events "Free" by default, so the mock does too.
   const allDay = (cal: string, summary: string, start: Date, days: number) =>
-    add({ summary, calendarId: cal, start: { date: ymd(start) }, end: { date: ymd(addDays(start, days)) } })
+    add({
+      summary,
+      calendarId: cal,
+      transparency: 'transparent',
+      start: { date: ymd(start) },
+      end: { date: ymd(addDays(start, days)) },
+    })
 
   // Two trips: one early this month (likely in the trimmed past weeks — exercises
   // the "counted but not highlighted" edge case) and one upcoming and multi-day.

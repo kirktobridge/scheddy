@@ -1,6 +1,8 @@
 import { addDays, format, isWeekend, startOfDay } from 'date-fns'
 import type { GEvent } from '../api/calendar'
 import { atTime, type BusyInterval } from './availability'
+import { matchRule } from './metrics'
+import type { MetricRule } from '../store/settings'
 
 /**
  * Trip finder (B-17 / Plan 8): runs of consecutive days that are clear enough
@@ -48,18 +50,52 @@ const DEFAULT_WAKING = { start: '08:00', end: '22:00' }
 const ymd = (day: Date) => format(day, 'yyyy-MM-dd')
 const parse = (date: string) => new Date(date + 'T12:00:00')
 
+/** Each yyyy-MM-dd an all-day event covers (Google's end.date is exclusive). */
+function coveredDates(ev: GEvent, out: Set<string>) {
+  if (!ev.start?.date || !ev.end?.date) return
+  const end = parse(ev.end.date)
+  for (let day = parse(ev.start.date); day < end; day = addDays(day, 1)) out.add(ymd(day))
+}
+
+const eventKey = (ev: GEvent): string => ev.iCalUID ?? `${ev.calendarId}/${ev.id}`
+
 /**
- * Dates covered by opaque, non-cancelled all-day events (Google's end.date is
- * exclusive). A booked trip or "out of office" is usually all-day, so these
- * always block trip search.
+ * Dates covered by non-cancelled all-day events. A booked trip or "out of
+ * office" is usually all-day, so these always block trip search. Transparency
+ * is deliberately ignored: Google marks new all-day events "Free" by default,
+ * so a real "Trip to Tokyo" is usually transparent. The only way out is an
+ * explicit keyword rule with `allDay: 'free'` (and no matching 'block' rule),
+ * matched against the raw events — pass them *before* applyRuleOverrides.
  */
-export function allDayDates(events: GEvent[]): Set<string> {
+export function allDayDates(events: GEvent[], rules: MetricRule[] = []): Set<string> {
+  const freed = new Set<string>()
+  const forced = new Set<string>()
+  for (const rule of rules) {
+    if (!rule.allDay) continue
+    for (const ev of matchRule(events, rule)) (rule.allDay === 'free' ? freed : forced).add(eventKey(ev))
+  }
   const out = new Set<string>()
   for (const ev of events) {
-    if (ev.status === 'cancelled' || ev.transparency === 'transparent') continue
-    if (!ev.start?.date || !ev.end?.date) continue
-    const end = parse(ev.end.date)
-    for (let day = parse(ev.start.date); day < end; day = addDays(day, 1)) out.add(ymd(day))
+    if (ev.status === 'cancelled') continue
+    const k = eventKey(ev)
+    if (freed.has(k) && !forced.has(k)) continue
+    coveredDates(ev, out)
+  }
+  return out
+}
+
+/**
+ * Days off from public-holiday calendars. Ignores transparency (Google's
+ * holiday calendars return every event as Free) but skips observances
+ * (Valentine's Day, Halloween), which Google tags "Observance" in the
+ * description — they aren't days off.
+ */
+export function holidayDates(events: GEvent[]): Set<string> {
+  const out = new Set<string>()
+  for (const ev of events) {
+    if (ev.status === 'cancelled') continue
+    if (/^\s*observance\b/i.test(ev.description ?? '')) continue
+    coveredDates(ev, out)
   }
   return out
 }

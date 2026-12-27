@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
-import { allDayDates, findFreeRuns, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
+import { addDays, format } from 'date-fns'
+import { allDayDates, findFreeRuns, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
+import type { MetricRule } from '../src/store/settings'
 
 // TZ=America/New_York. 2026-06-15 is a Monday; 06-19 Fri, 06-20 Sat, 06-21 Sun.
 const d = (iso: string) => new Date(iso)
@@ -46,14 +48,53 @@ describe('allDayDates', () => {
     end: { date: end },
     ...extra,
   })
-  it('expands exclusive end dates and skips free/cancelled', () => {
+  it('expands exclusive end dates, skips cancelled, ignores timed', () => {
     const dates = allDayDates([
       ev('2026-06-16', '2026-06-18'),
-      ev('2026-06-20', '2026-06-21', { transparency: 'transparent' }),
       ev('2026-06-22', '2026-06-23', { status: 'cancelled' }),
       { id: 't', start: { dateTime: '2026-06-24T10:00' }, end: { dateTime: '2026-06-24T11:00' } },
     ])
     expect([...dates]).toEqual(['2026-06-16', '2026-06-17'])
+  })
+  it('transparent ("Free") all-day events still block — Google\'s default for all-day', () => {
+    const dates = allDayDates([ev('2026-06-20', '2026-06-22', { summary: 'Trip to Tokyo', transparency: 'transparent' })])
+    expect([...dates]).toEqual(['2026-06-20', '2026-06-21'])
+  })
+  it("only an explicit allDay: 'free' rule unblocks, and 'block' wins", () => {
+    const rule = (keyword: string, allDay: 'free' | 'block'): MetricRule => ({
+      id: keyword + allDay,
+      name: keyword,
+      keyword,
+      icon: '',
+      matchDescription: false,
+      allDay,
+    })
+    const events = [
+      ev('2026-06-16', '2026-06-17', { summary: 'Mum birthday' }),
+      ev('2026-06-18', '2026-06-19', { summary: 'Birthday party offsite' }),
+      ev('2026-06-20', '2026-06-21', { summary: 'Trip', transparency: 'transparent' }),
+    ]
+    const dates = allDayDates(events, [rule('birthday', 'free'), rule('offsite', 'block')])
+    expect([...dates]).toEqual(['2026-06-18', '2026-06-20'])
+  })
+})
+
+describe('holidayDates', () => {
+  const ev = (start: string, extra: Partial<GEvent> = {}): GEvent => ({
+    id: start,
+    start: { date: start },
+    end: { date: format(addDays(new Date(start + 'T12:00'), 1), 'yyyy-MM-dd') },
+    transparency: 'transparent',
+    ...extra,
+  })
+  it('counts transparent public holidays but not observances', () => {
+    const dates = holidayDates([
+      ev('2026-07-03', { summary: 'Independence Day (substitute)', description: 'Public holiday' }),
+      ev('2026-02-14', { summary: "Valentine's Day", description: 'Observance\nTo hide observances, go to Google Calendar Settings' }),
+      ev('2026-09-07', { summary: 'Labor Day' }),
+      ev('2026-11-26', { summary: 'Thanksgiving', status: 'cancelled' }),
+    ])
+    expect([...dates]).toEqual(['2026-07-03', '2026-09-07'])
   })
 })
 
