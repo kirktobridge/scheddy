@@ -26,7 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
-import { allDayDates, findFreeRuns, holidayDates, LENIENT_MS, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -402,9 +402,10 @@ export default function FreePage({
   // work calendars are dropped the same way). All-day events always block,
   // whatever the slot-level setting and whichever calendar — a booked trip or a
   // conference is usually all-day — except holiday calendars, whose dates count
-  // as days off that cost no leave.
-  const tripRuns = useMemo<TripRun[]>(() => {
-    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return []
+  // as days off that cost no leave, and recurring reminders (B-29). With no
+  // runs, the longest near misses explain what got in the way.
+  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[] }>(() => {
+    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [] }
     const mutual = query.bothOfUs && rel
     const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
     const partnerOffWork = mutual
@@ -419,12 +420,15 @@ export default function FreePage({
       ...(joint.events ?? []),
       ...(mutual ? (partner.events ?? []) : []),
     ].filter((ev) => !ev.calendarId || !holidayIds.has(ev.calendarId))
-    return findFreeRuns(busy, query.range[0], query.range[1], {
-      days: query.tripDays,
+    const ad = allDayBlockers(allDay, settings.metricRules)
+    const opts = {
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
-      blocked: allDayDates(allDay, settings.metricRules),
+      blocked: new Set(ad.blocking.keys()),
       holidays: holidayDates(holidays.events ?? []),
-    })
+    }
+    const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
+    const misses = runs.length ? [] : nearMisses(busy, query.range[0], query.range[1], opts, ad)
+    return { runs, misses }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
@@ -450,7 +454,7 @@ export default function FreePage({
     if (query.mode.kind === 'getaway') {
       // Ring the best window of each listed run (the rail shows the top 8).
       const dates = new Set<string>()
-      for (const run of tripRuns.slice(0, 8)) {
+      for (const run of trip.runs.slice(0, 8)) {
         for (const d of datesInRange(new Date(run.best.start + 'T12:00:00'), new Date(run.best.end + 'T12:00:00'))) dates.add(d)
       }
       return dates.size ? [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }] : layers
@@ -458,7 +462,7 @@ export default function FreePage({
     if (!query.active || querySlots.length === 0) return layers
     const dates = new Set(querySlots.map((s) => s.date))
     return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }]
-  }, [layers, query.active, query.mode.kind, querySlots, tripRuns, settings])
+  }, [layers, query.active, query.mode.kind, querySlots, trip.runs, settings])
 
   // What-if (B-22): one tentative event, simulated through the same engines and
   // diffed against the live state. Desktop only; nothing is ever written. The
@@ -1241,7 +1245,8 @@ export default function FreePage({
                     />
                   ) : query.mode.kind === 'getaway' && query.range ? (
                     <TripResults
-                      runs={tripRuns}
+                      runs={trip.runs}
+                      misses={trip.misses}
                       days={query.tripDays}
                       until={query.range[1]}
                       bothOfUs={query.bothOfUs && rel}
