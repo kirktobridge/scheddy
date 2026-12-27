@@ -101,14 +101,16 @@ jobs:
 
             Typecheck, tests and build already passed, so don't rerun them.
             Set verdict to "changes" only for problems that should stop a merge;
-            put anything smaller in the summary. The summary is posted on the pull
+            put anything smaller, but still worth doing, in follow_ups: at most five, one
+            plain sentence each, saying what the user would notice. Leave out nitpicks.
+            The summary is posted on the pull
             request in Markdown: start with one plain sentence saying what the
             change does for the user, then the problems, with file and line.
           claude_args: |
             --model opus
             --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
-            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"},"follow_ups":{"type":"array","maxItems":5,"items":{"type":"string"}}},"required":["verdict","summary","follow_ups"]}'
       # So that a review cut off partway shows as unfinished, not as a bad verdict.
       - name: Check that the review finished
         env:
@@ -145,6 +147,11 @@ jobs:
             printf '### %s\n\n' "$title"
             jq -r '.summary' <<< "$RESULT"
             printf '\n[Screenshots and full run](%s)\n' "$RUN_URL"
+            # build-next.yml copies what follows the marker into the next playtest issue.
+            if jq -e '.follow_ups | length > 0' <<< "$RESULT" > /dev/null; then
+              printf '\n**For your next playtest:**\n<!-- follow-ups -->\n'
+              jq -r --arg pr "$PR" '.follow_ups[] | "- \(gsub("\\s+"; " ")) (#\($pr))"' <<< "$RESULT"
+            fi
           } > comment.md
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           [ "$verdict" = pass ]
