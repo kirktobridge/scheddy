@@ -97,14 +97,59 @@ describe('settings export/import (B-04)', () => {
     expect(result.ok && result.settings.budgets).toEqual(custom.budgets)
   })
 
-  it('migrates a v1 payload (no budgets) to v2 with an empty list', () => {
+  it('migrates a v1 payload (no budgets) to the current version with an empty list', () => {
     const v1 = JSON.stringify({ settingsVersion: 1, theme: 'light', holdEventTitle: 'Busy' })
     const result = parse(v1)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.settings.budgets).toEqual([])
     expect(result.settings.holdEventTitle).toBe('Busy')
-    expect(result.settings.settingsVersion).toBe(2)
+    expect(result.settings.settingsVersion).toBe(SETTINGS_VERSION)
+  })
+
+  describe('v2 → v3: dateCadenceDays folds into the date rule (B-20 stage 2)', () => {
+    const rules = [
+      { id: 'trips', name: 'Trips', keyword: 'trip', icon: '✈️', matchDescription: false },
+      { id: 'dn', name: 'Date nights', keyword: 'date', icon: '❤️', matchDescription: false },
+    ]
+    const migrate = (extra: Record<string, unknown>) => {
+      const result = parse(JSON.stringify({ settingsVersion: 2, metricRules: rules, dateRuleId: 'dn', ...extra }))
+      if (!result.ok) throw new Error(result.error)
+      return result.settings
+    }
+
+    it('gives the date rule an every-N-days cadence and drops the old key', () => {
+      const s = migrate({ dateCadenceDays: 21 })
+      expect(s.metricRules.find((r) => r.id === 'dn')?.cadence).toEqual({ every: 21, unit: 'days' })
+      expect(s.metricRules.find((r) => r.id === 'trips')?.cadence).toBeUndefined()
+      expect('dateCadenceDays' in s).toBe(false)
+      expect(s.settingsVersion).toBe(3)
+    })
+
+    it('treats a missing key as the old default of 14 days', () => {
+      expect(migrate({}).metricRules.find((r) => r.id === 'dn')?.cadence).toEqual({ every: 14, unit: 'days' })
+    })
+
+    it('leaves the rule without a rhythm when the nudge was off (0)', () => {
+      expect(migrate({ dateCadenceDays: 0 }).metricRules.find((r) => r.id === 'dn')?.cadence).toBeUndefined()
+    })
+
+    it('keeps a rhythm the date rule already has', () => {
+      const s = parse(
+        JSON.stringify({
+          settingsVersion: 2,
+          dateRuleId: 'dn',
+          dateCadenceDays: 21,
+          metricRules: [{ ...rules[1], cadence: { every: 1, unit: 'weeks', count: 2 } }],
+        }),
+      )
+      expect(s.ok && s.settings.metricRules[0].cadence).toEqual({ every: 1, unit: 'weeks', count: 2 })
+    })
+
+    it('falls back to a date-looking rule when dateRuleId is stale', () => {
+      const s = migrate({ dateRuleId: 'gone', dateCadenceDays: 10 })
+      expect(s.metricRules.find((r) => r.id === 'dn')?.cadence).toEqual({ every: 10, unit: 'days' })
+    })
   })
 
   it('drops malformed budgets but keeps good ones', () => {

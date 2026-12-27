@@ -257,22 +257,9 @@ export default function MetricsPanel({
             Candidates are ranked by the priority above (drag-free reorder with the arrows), one per week, never
             back-to-back. A week that already has a matching event is skipped (edit keyword rules above).
           </p>
-        </Section>
-      )}
-
-      {rel && (
-        <Section title="Cadence">
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
-            Nudge when overdue (days, 0 = off)
-            <input
-              type="number"
-              min={0}
-              max={365}
-              value={settings.dateCadenceDays}
-              onChange={(e) => update({ dateCadenceDays: Math.min(365, Math.max(0, Number(e.target.value) || 0)) })}
-              className={`w-20 px-2 py-1 text-right ${INPUT}`}
-            />
-          </label>
+          <p className="text-xs text-slate-500">
+            How often you'd like a date is that rule's <strong>Rhythm</strong> above (e.g. every 14 days).
+          </p>
         </Section>
       )}
     </div>

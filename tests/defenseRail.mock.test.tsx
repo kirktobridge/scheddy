@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
+import { mockSettings } from '../src/api/mock'
 
 /** Force every media query to `matches` (desktop). */
 function mockMatch(matches: boolean) {
@@ -82,6 +83,18 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     // The cadence, no longer a tooltip: a due/overdue hero row with a "last …" line.
     expect(within(defenseSection()).getByText(/overdue for a date|to next date|date cadence/)).toBeTruthy()
     expect(within(defenseSection()).getByText(/^last /)).toBeTruthy()
+  })
+
+  it("drives the date rhythm from the date rule's own cadence (B-20 stage 2)", async () => {
+    mockMatch(true)
+    const rules = mockSettings().metricRules!.map((r) => (r.id === 'date-nights' ? { ...r, cadence: undefined } : r))
+    renderMock(<FreePage />, { metricRules: rules })
+    await screen.findByText(/Top picks/)
+    // No rhythm on the date rule → no due/overdue nudge, just the neutral row.
+    expect(within(defenseSection()).getByText('date cadence')).toBeTruthy()
+    expect(within(defenseSection()).queryByText(/overdue for a date|to next date/)).toBeNull()
+    // And the date rule never doubles up as a plain ritual row.
+    expect(within(defenseSection()).queryByText(/date nights/i)).toBeNull()
   })
 
   it('a legend toggle drives a canvas overlay ring', async () => {

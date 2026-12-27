@@ -50,7 +50,7 @@ import { fillingFast, velocityPhrase } from '../lib/velocity'
 import { budgetPhrase, type BudgetCandidate, type BudgetState } from '../lib/budgets'
 import { useBudgets } from '../hooks/useBudgets'
 import { useRituals } from '../hooks/useRituals'
-import { cadenceLabel } from '../lib/rituals'
+import { cadenceLabel, computeRhythm, isQuota, validCadence } from '../lib/rituals'
 import { horizonPhrase } from '../lib/countdown'
 import { metricSeries, yearReview } from '../lib/trends'
 import { monthKey } from '../lib/snapshots'
@@ -224,6 +224,10 @@ export default function FreePage({
     () => resolveDateRule(settings.metricRules, settings.dateRuleId),
     [settings.metricRules, settings.dateRuleId],
   )
+  // The date rhythm (B-20 stage 2): the date rule's own interval cadence, e.g.
+  // "every 14 days". A quota cadence ("2× a week") shows as a plain ritual row instead.
+  const dateCadence = dateRule?.cadence && validCadence(dateRule.cadence) && !isQuota(dateRule.cadence) ? dateRule.cadence : undefined
+  const dateRitualSkip = dateRule && !(dateRule.cadence && validCadence(dateRule.cadence) && isQuota(dateRule.cadence)) ? dateRule.id : undefined
   const dateScanCalendarIds = useMemo(
     () =>
       rel
@@ -329,7 +333,7 @@ export default function FreePage({
   // checked against the same free-slot map and ranking as the picks.
   const { views: budgetViews, past: budgetPast } = useBudgets(byDate, blocked, rankOpts, nowMs, maxDateMs, selectedMonth)
   // Rituals (B-20): rules with a cadence ("gym 3× a week") and their suggested next day.
-  const rituals = useRituals(byDate, blocked, rankOpts, nowMs, maxDateMs)
+  const rituals = useRituals(byDate, blocked, rankOpts, nowMs, maxDateMs, dateRitualSkip)
   // Days a tight/short budget still needs — the ones worth defending.
   const budgetDays = useMemo(() => {
     const out = new Set<string>()
@@ -656,12 +660,17 @@ export default function FreePage({
     const last = lastDateEvent(dateMatches, now)
     const next = nextDateEvent(dateMatches, now)
     const daysSince = last ? differenceInCalendarDays(now, new Date(last + 'T12:00:00')) : null
-    const overdue = settings.dateCadenceDays > 0 && (daysSince === null || daysSince > settings.dateCadenceDays)
-    // Days until the cadence target is due (null when no cadence set or already overdue).
-    const dueIn =
-      settings.dateCadenceDays > 0 && daysSince !== null && !overdue ? settings.dateCadenceDays - daysSince : null
-    return { last, next, overdue, daysSince, dueIn }
-  }, [rel, nowMs, dateMatches, settings.dateCadenceDays])
+    if (!dateCadence) return { last, next, overdue: false, daysSince, dueIn: null, everyDays: 0 }
+    // Same interval math as every other ritual (rituals.ts).
+    const rhythm = computeRhythm(dateCadence, dateMatches, now)
+    const everyDays = rhythm?.kind === 'interval' ? rhythm.everyDays : 0
+    const pastDue = daysSince !== null && daysSince > everyDays
+    // Past due, or no date logged at all, is a soft nudge.
+    const overdue = everyDays > 0 && (daysSince === null || pastDue)
+    // Days until the next date is due (null when already overdue).
+    const dueIn = everyDays > 0 && daysSince !== null && !overdue ? everyDays - daysSince : null
+    return { last, next, overdue, daysSince, dueIn, everyDays }
+  }, [rel, nowMs, dateMatches, dateCadence])
 
   // relativeDayLabel only phrases future dates; add past phrasing for "last date".
   const relDayLabel = useCallback(
@@ -1208,7 +1217,7 @@ export default function FreePage({
         const lastLabel = dateNudge.last ? relDayLabel(dateNudge.last) : 'no date logged yet'
         // Hero number = days until due, or days overdue; the row leads with urgency.
         const overdueBy =
-          dateNudge.overdue && dateNudge.daysSince !== null ? dateNudge.daysSince - settings.dateCadenceDays : null
+          dateNudge.overdue && dateNudge.daysSince !== null ? dateNudge.daysSince - dateNudge.everyDays : null
         const dateTrend = dateRule ? sparkFor(`rule:${dateRule.id}`, dateRule.name.toLowerCase(), dateColor) : undefined
         const dateAction = {
           label: 'Plan',
@@ -1238,8 +1247,8 @@ export default function FreePage({
                 detail: `last ${lastLabel}`,
                 accent: dateColor,
                 meter:
-                  dateNudge.dueIn !== null && settings.dateCadenceDays > 0
-                    ? { value: settings.dateCadenceDays - dateNudge.dueIn, max: settings.dateCadenceDays }
+                  dateNudge.dueIn !== null && dateNudge.everyDays > 0
+                    ? { value: dateNudge.everyDays - dateNudge.dueIn, max: dateNudge.everyDays }
                     : undefined,
                 action: dateAction,
                 trend: dateTrend,
@@ -1250,7 +1259,7 @@ export default function FreePage({
     return rows
   }, [
     days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, velocity, rel, relationship.overlapSet.size, showOverlap, dateNudge,
-    settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
+    relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
     budgetViews, nowMs, armedProtect, rituals, setSelected, selected, protecting, holdDefaults, holdTargets, protectCandidate,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;
@@ -1414,8 +1423,8 @@ export default function FreePage({
                         dateNudge?.overdue
                           ? {
                               text:
-                                dateNudge.daysSince !== null && dateNudge.daysSince - settings.dateCadenceDays > 0
-                                  ? `${dateNudge.daysSince - settings.dateCadenceDays} days overdue for a date`
+                                dateNudge.daysSince !== null && dateNudge.daysSince - dateNudge.everyDays > 0
+                                  ? `${dateNudge.daysSince - dateNudge.everyDays} days overdue for a date`
                                   : 'Time to plan a date',
                               detail: dateNudge.last ? `last date ${relDayLabel(dateNudge.last)}` : 'no date logged yet',
                               disabled: !nextDateOption,

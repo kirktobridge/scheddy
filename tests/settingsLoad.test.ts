@@ -32,6 +32,17 @@ describe('settings load from an old localStorage blob', () => {
     expect(getSettings().tokens).toEqual({ accent: '#00ff00' })
     expect(getSettings().budgets).toEqual([])
   })
+
+  it('a v2 blob moves dateCadenceDays onto the date rule (B-20 stage 2)', async () => {
+    const { getSettings } = await loadWith({
+      settingsVersion: 2,
+      dateRuleId: 'dn',
+      dateCadenceDays: 10,
+      metricRules: [{ id: 'dn', name: 'Dates', keyword: 'date', icon: '❤️', matchDescription: false }],
+    })
+    expect(getSettings().metricRules[0].cadence).toEqual({ every: 10, unit: 'days' })
+    expect('dateCadenceDays' in getSettings()).toBe(false)
+  })
 })
 
 describe('leaving mock mode', () => {
