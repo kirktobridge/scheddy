@@ -12,7 +12,6 @@ is skipped until it's answered.
 
 | ID | Title | Size | Plan | Needs you |
 |----|-------|------|------|-----------|
-| B-31 | Getaway: timed work shifts on weekends/holidays block the day | S | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-32 | "Block all-day events" setting should also block all-day events marked Free (today it skips them) | S | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | |
@@ -51,3 +50,4 @@ B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
 | B-28 | Include metric history (B-21 monthly records) in settings export/import | [Plan 4](plans/plan-4-settings-portability.md) | ✅ 2026-12-27 |
 | B-29 | Getaway: recurring all-day reminders stop blocking trips; empty result names the blockers | [Plan 15](plans/plan-15-trip-blockers.md) | ✅ 2026-12-27 |
 | B-30 | Getaway "Both of us": partner's work-calendar all-day events block trips | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
+| B-31 | Getaway: timed work shifts on weekends/holidays block the day | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |

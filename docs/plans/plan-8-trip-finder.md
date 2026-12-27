@@ -135,6 +135,15 @@ calendar. A consecutive-day mode turns that into one query.
   means only dates from the configured holiday calendars (`holidayDates`); a
   shift on a holiday that isn't configured is a normal workday and keeps not
   blocking.
+  **Shipped 2026-12-27:** a pure `workOnDaysOff` helper in
+  `src/lib/trips.ts` takes timed events from work calendars (mine, plus the
+  partner's in "Both of us"), applies keyword rules, and keeps only the parts
+  that fall on a weekend or a `holidayDates` date. A Friday night shift that
+  runs past midnight only blocks the Saturday part. FreePage folds the result
+  into trip busy. All-day work events stay with `allDayDates`. Lenient mode
+  forgives short ones as usual. In the mock, the weekday standup on the
+  "Public holiday" now blocks that day. Covered in `tests/trips.test.ts` and
+  `tests/tripFinder.mock.test.tsx`. No deviations.
 - **B-32** (a change of behaviour, not a bug that already exists): `eventsToBusy` in
   [src/lib/availability.ts](../../src/lib/availability.ts) skips Free
   (`transparent`) events before it checks the all-day setting. Google marks

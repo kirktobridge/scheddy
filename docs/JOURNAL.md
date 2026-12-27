@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway: weekend shifts block trips
+Refs: B-31, plan-8
+
+Timed work on a weekend or a configured holiday now blocks a trip day, for both people in "Both of us"; weekday work still doesn't, since taking leave clears it and the card already counts those leave days.
+
 ## 2026-12-27 — Another machine can keep the timer
 GitHub's own timer starts runs hours late or skips them, so a home server can now start builds instead. Those runs keep the 70% usage cutoff and the stop after repeated failures, which runs started by hand skip.
 
