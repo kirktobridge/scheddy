@@ -27,6 +27,10 @@ How often you want a date is now the date rule's own Rhythm in Settings →
 Metrics, the same control every other ritual uses, and the old separate
 "nudge when overdue" number is gone. Saved settings move over on load (v3), so
 an existing 21-day nudge becomes "every 21 days" on the date rule.
+Review fixes: with relationship mode off the date rule is just an ordinary
+ritual, so its rhythm still gets a row. The migration only adds a rhythm when
+the old nudge was actually showing (relationship mode on, nudge not 0), and
+only to a rule that is really about dates, never the first-rule fallback.
 
 ## 2026-12-27 — Rituals: "3 times a week" rules
 Refs: B-20, plan-10

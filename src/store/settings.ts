@@ -234,21 +234,36 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
 const LEGACY_DATE_CADENCE_DAYS = 14
 
 function foldDateCadence({ dateCadenceDays, ...rest }: Raw): Raw {
-  // No stored rules → the defaults apply, and they already carry the cadence.
-  if (!Array.isArray(rest.metricRules)) return rest
   const days =
     typeof dateCadenceDays === 'number' && Number.isFinite(dateCadenceDays)
       ? Math.min(365, Math.max(0, Math.floor(dateCadenceDays)))
       : LEGACY_DATE_CADENCE_DAYS
+  // Before v3 the date rhythm only ever showed in relationship mode. Solo, or
+  // with the nudge off (0), nobody saw it, so no rule gains a rhythm here.
+  const nudged = rest.relationshipMode === true && days > 0
+  if (!Array.isArray(rest.metricRules)) {
+    // No stored rules → the defaults apply. They carry a 14-day date rhythm,
+    // so strip it when the old nudge wasn't showing, and match a custom number.
+    const defaults = DEFAULT_SETTINGS.metricRules.map((r): MetricRule => {
+      if (r.id !== DEFAULT_SETTINGS.dateRuleId) return r
+      if (nudged) return { ...r, cadence: { every: days, unit: 'days' } }
+      const bare = { ...r }
+      delete bare.cadence
+      return bare
+    })
+    return days === LEGACY_DATE_CADENCE_DAYS && nudged ? rest : { ...rest, metricRules: defaults }
+  }
+  if (!nudged) return rest
   const rules = rest.metricRules as unknown[]
   const isRule = (r: unknown): r is Raw => isPlainObject(r)
   const text = (v: unknown) => (typeof v === 'string' ? v : '')
-  // Same lookup as resolveDateRule: the named rule, else a date-looking one, else the first.
+  // The named rule, else a date-looking one. Unlike resolveDateRule there's no
+  // first-rule fallback: that rule ("Trips", "Gym") isn't about dates, and a
+  // rhythm on it would show up in Settings uninvited.
   const target =
     rules.find((r) => isRule(r) && r.id === rest.dateRuleId) ??
-    rules.find((r) => isRule(r) && (/date/i.test(text(r.name)) || /date/i.test(text(r.keyword)))) ??
-    rules.find(isRule)
-  if (!isRule(target) || days === 0 || isPlainObject(target.cadence)) return rest
+    rules.find((r) => isRule(r) && (/date/i.test(text(r.name)) || /date/i.test(text(r.keyword))))
+  if (!isRule(target) || isPlainObject(target.cadence)) return rest
   return {
     ...rest,
     metricRules: rules.map((r) => (r === target ? { ...target, cadence: { every: days, unit: 'days' } } : r)),

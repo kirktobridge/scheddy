@@ -36,6 +36,7 @@ describe('settings load from an old localStorage blob', () => {
   it('a v2 blob moves dateCadenceDays onto the date rule (B-20 stage 2)', async () => {
     const { getSettings } = await loadWith({
       settingsVersion: 2,
+      relationshipMode: true,
       dateRuleId: 'dn',
       dateCadenceDays: 10,
       metricRules: [{ id: 'dn', name: 'Dates', keyword: 'date', icon: '❤️', matchDescription: false }],

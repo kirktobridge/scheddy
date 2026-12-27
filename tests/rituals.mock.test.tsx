@@ -51,6 +51,27 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     expect(screen.queryAllByRole('spinbutton', { name: 'Gym rhythm number' })).toHaveLength(0)
   })
 
+  it('relationship mode: the date rule (14-day rhythm) has only its date row, no ritual row', async () => {
+    renderMock(<FreePage />)
+    const r = await rail()
+    expect(within(r).getByText(/overdue for a date|to next date/)).toBeTruthy()
+    expect(within(r).queryByText(/date nights/i)).toBeNull()
+  })
+
+  it('solo: the date rule’s interval rhythm shows as a plain ritual row', async () => {
+    renderMock(<FreePage />, { relationshipMode: false })
+    const r = await rail()
+    expect(within(r).getByText(/date nights/i)).toBeTruthy()
+    expect(within(r).queryByText(/overdue for a date|to next date|date cadence/)).toBeNull()
+  })
+
+  it('solo: a first rule that only stands in as the date rule keeps its ritual row', async () => {
+    const callMom = { id: 'mom', name: 'Call mom', keyword: 'mom', icon: '', matchDescription: false, cadence: { every: 3, unit: 'weeks' as const } }
+    renderMock(<FreePage />, { relationshipMode: false, dateRuleId: 'gone', metricRules: [callMom] })
+    const r = await rail()
+    expect(within(r).getByText('call mom is due')).toBeTruthy()
+  })
+
   it('rules without a cadence get no rhythm row', async () => {
     renderMock(<FreePage />, { metricRules: MOCK_SETTINGS.metricRules!.map((r) => ({ ...r, cadence: undefined })) })
     const r = await rail()

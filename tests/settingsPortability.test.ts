@@ -113,7 +113,9 @@ describe('settings export/import (B-04)', () => {
       { id: 'dn', name: 'Date nights', keyword: 'date', icon: '❤️', matchDescription: false },
     ]
     const migrate = (extra: Record<string, unknown>) => {
-      const result = parse(JSON.stringify({ settingsVersion: 2, metricRules: rules, dateRuleId: 'dn', ...extra }))
+      const result = parse(
+        JSON.stringify({ settingsVersion: 2, relationshipMode: true, metricRules: rules, dateRuleId: 'dn', ...extra }),
+      )
       if (!result.ok) throw new Error(result.error)
       return result.settings
     }
@@ -149,6 +151,33 @@ describe('settings export/import (B-04)', () => {
     it('falls back to a date-looking rule when dateRuleId is stale', () => {
       const s = migrate({ dateRuleId: 'gone', dateCadenceDays: 10 })
       expect(s.metricRules.find((r) => r.id === 'dn')?.cadence).toEqual({ every: 10, unit: 'days' })
+    })
+
+    it('never gives a non-date first rule a rhythm when nothing looks like a date', () => {
+      const s = migrate({ dateRuleId: 'gone', metricRules: [rules[0], { ...rules[0], id: 'gym', name: 'Gym', keyword: 'gym' }] })
+      expect(s.metricRules.every((r) => r.cadence === undefined)).toBe(true)
+    })
+
+    it('adds no rhythm when relationship mode was off (the nudge never showed)', () => {
+      const s = migrate({ relationshipMode: false })
+      expect(s.metricRules.every((r) => r.cadence === undefined)).toBe(true)
+    })
+
+    const migrateDefaults = (extra: Record<string, unknown>) => {
+      const result = parse(JSON.stringify({ settingsVersion: 2, ...extra }))
+      if (!result.ok) throw new Error(result.error)
+      return result.settings.metricRules.find((r) => r.id === 'date-nights')?.cadence
+    }
+
+    it('default rules: keep the 14-day rhythm only when the nudge was showing', () => {
+      expect(migrateDefaults({ relationshipMode: true })).toEqual({ every: 14, unit: 'days' })
+      expect(migrateDefaults({ relationshipMode: true, dateCadenceDays: 0 })).toBeUndefined()
+      expect(migrateDefaults({ relationshipMode: false })).toBeUndefined()
+      expect(migrateDefaults({})).toBeUndefined()
+    })
+
+    it('default rules: a custom number carries over', () => {
+      expect(migrateDefaults({ relationshipMode: true, dateCadenceDays: 21 })).toEqual({ every: 21, unit: 'days' })
     })
   })
 

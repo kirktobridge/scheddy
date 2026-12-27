@@ -226,8 +226,10 @@ export default function FreePage({
   )
   // The date rhythm (B-20 stage 2): the date rule's own interval cadence, e.g.
   // "every 14 days". A quota cadence ("2× a week") shows as a plain ritual row instead.
+  // Only relationship mode has a date row, so only then is the rule kept out of
+  // the plain rituals; solo, it's an ordinary ritual like any other.
   const dateCadence = dateRule?.cadence && validCadence(dateRule.cadence) && !isQuota(dateRule.cadence) ? dateRule.cadence : undefined
-  const dateRitualSkip = dateRule && !(dateRule.cadence && validCadence(dateRule.cadence) && isQuota(dateRule.cadence)) ? dateRule.id : undefined
+  const dateRitualSkip = rel && dateRule && !(dateRule.cadence && validCadence(dateRule.cadence) && isQuota(dateRule.cadence)) ? dateRule.id : undefined
   const dateScanCalendarIds = useMemo(
     () =>
       rel
