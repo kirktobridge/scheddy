@@ -27,5 +27,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     env: { TZ: 'America/New_York' },
+    setupFiles: ['./tests/setup.ts'],
   },
 })
