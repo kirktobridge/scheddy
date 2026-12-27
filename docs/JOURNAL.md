@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Demo partner gets a made-up name
+Refs: B-36
+
+The demo partner is now "Robin" everywhere, in the mock calendars, the tests and the plan docs, so the repo no longer uses a real person's first name.
+
 ## 2026-12-27 — Demo data works like real jobs
 Refs: B-35
 

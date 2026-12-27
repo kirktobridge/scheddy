@@ -15,7 +15,7 @@ export const MOCK_CALENDARS: GCalendar[] = [
   { id: 'mock-work', summary: 'Work (mock)', backgroundColor: '#6366f1', accessRole: 'owner' },
   { id: 'mock-holidays', summary: 'Holidays (mock)', backgroundColor: '#f59e0b', accessRole: 'reader' },
   { id: 'mock-us', summary: 'Us (mock)', backgroundColor: '#ec4899', accessRole: 'owner' },
-  { id: 'mock-partner', summary: 'Ana (mock)', backgroundColor: '#a855f7', accessRole: 'reader' },
+  { id: 'mock-partner', summary: 'Robin (mock)', backgroundColor: '#a855f7', accessRole: 'reader' },
 ]
 
 export const MOCK_SETTINGS: Partial<Settings> = {
@@ -31,9 +31,9 @@ export const MOCK_SETTINGS: Partial<Settings> = {
     { id: 'date-nights', name: 'Date nights', keyword: 'Date,date', icon: '❤️', matchDescription: false, calendarIds: ['mock-us'] },
     { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: '🏋️', matchDescription: false },
   ],
-  // Relationship mode wired up so the Free page's "Me & Ana" card is demoable.
+  // Relationship mode wired up so the Free page's "Me & Robin" card is demoable.
   relationshipMode: true,
-  partnerName: 'Ana',
+  partnerName: 'Robin',
   partnerBlockingCalendarIds: ['mock-partner'],
   partnerWorkCalendarIds: ['mock-partner'],
   jointCalendarIds: ['mock-us'],
@@ -152,13 +152,13 @@ function buildEvents(): GEvent[] {
   // A personal "date" that must NOT count — it's off the scoped calendar.
   timed('mock-personal', 'Coffee date', addDays(today, 12), 15, 16)
 
-  // Ana works like a nurse: three 12-hour shifts a week (7am–7pm) on days that
+  // Robin works like a nurse: three 12-hour shifts a week (7am–7pm) on days that
   // change week to week, weekends included — plus a weekend away.
   for (let d = -21; d < 56; d++) {
     const day = addDays(today, d)
-    if (partnerShiftDays(day).includes(day.getDay())) timed('mock-partner', 'Ana — work', day, 7, 19)
+    if (partnerShiftDays(day).includes(day.getDay())) timed('mock-partner', 'Robin — work', day, 7, 19)
   }
-  allDay('mock-partner', 'Ana — visiting family', addDays(today, 24), 2)
+  allDay('mock-partner', 'Robin — visiting family', addDays(today, 24), 2)
 
   // Gym rule matches (comma keyword: gym OR workout).
   timed('mock-personal', 'Morning gym', addDays(today, 1), 7, 8)
