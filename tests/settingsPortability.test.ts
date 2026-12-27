@@ -150,3 +150,13 @@ describe('history in the export (B-28)', () => {
     expect(newMonthlyRecords([rec('2026-01', 9)], [rec('2026-01'), rec('2026-02')]).map((r) => r.month)).toEqual(['2026-02'])
   })
 })
+
+describe('leave settings (B-41)', () => {
+  it('round-trip through export/import and clamp home days to 0–5', () => {
+    const s = { ...DEFAULT_SETTINGS, homeDaysPerWeek: 2, homeDaysBackToBack: false, bankHolidaysOff: true }
+    const back = parse(serializeSettings(s))
+    expect(back.ok && [back.settings.homeDaysPerWeek, back.settings.homeDaysBackToBack, back.settings.bankHolidaysOff]).toEqual([2, false, true])
+    const wild = parse(JSON.stringify({ homeDaysPerWeek: 9.5 }))
+    expect(wild.ok && wild.settings.homeDaysPerWeek).toBe(5)
+  })
+})

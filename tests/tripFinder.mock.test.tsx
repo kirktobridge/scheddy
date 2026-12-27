@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup as cleanupDom, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, format, startOfDay } from 'date-fns'
 import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
 
-async function openGetaway() {
+/** The trip cards in the results list (not their "Show days" toggles). */
+const cardsIn = (list: HTMLElement) =>
+  within(list).getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'))
+
+async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
   const user = userEvent.setup()
-  renderMock(<FreePage />)
+  renderMock(<FreePage />, overrides)
   await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
   await user.click(screen.getByRole('button', { name: /Getaway/ }))
   return user
@@ -20,7 +24,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await openGetaway()
     expect(await screen.findByText('When can I get away for 3 days?')).toBeTruthy()
     const list = screen.getByRole('list', { name: 'Getaway options' })
-    const cards = within(list).getAllByRole('button')
+    const cards = cardsIn(list)
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(8)
     // The mock books "Trip to Tokyo" as a 5-day all-day event from today+10,
@@ -75,7 +79,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(await screen.findByText('When can I get away for 14 days?')).toBeTruthy()
     // The mock has a weekly all-day "Trash day"; before B-29 it capped every run at 6 days.
     const list = screen.getByRole('list', { name: 'Getaway options' })
-    expect(within(list).getAllByRole('button').length).toBeGreaterThan(0)
+    expect(cardsIn(list).length).toBeGreaterThan(0)
     // ...and the results say it was ignored, once, not once per week (B-37).
     const ignored = screen.getByLabelText('Ignored repeating events')
     expect(ignored.textContent).toContain('Ignored: Trash day.')
@@ -107,8 +111,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
     const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
     const list = screen.getByRole('list', { name: 'Getaway options' })
-    const spans = within(list)
-      .getAllByRole('button')
+    const spans = cardsIn(list)
       .map((card) => card.textContent!.match(/Clear (\w{3} \d+) – (\w{3} \d+)/))
       .filter((m): m is RegExpMatchArray => !!m)
       .map((m) => [offset(m[1]), offset(m[2])])
@@ -128,6 +131,25 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(screen.getAllByText(/"Robin — work"/).length).toBeGreaterThan(0)
   })
 
+  it('home days cut the leave count and a card opens to its days (B-41)', async () => {
+    const leaveOf = (list: HTMLElement) =>
+      cardsIn(list).map((c) => {
+        const m = c.textContent!.match(/(\d+) leave days?|No leave days/)!
+        return m[1] ? Number(m[1]) : 0
+      })
+    await openGetaway()
+    const before = leaveOf(await screen.findByRole('list', { name: 'Getaway options' }))
+    cleanupDom()
+    const user = await openGetaway({ homeDaysPerWeek: 2 })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const after = leaveOf(list)
+    expect(after.reduce((a, b) => a + b, 0)).toBeLessThan(before.reduce((a, b) => a + b, 0))
+    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
+    const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+    expect(days).toHaveLength(3)
+    for (const d of days) expect(d.textContent).toMatch(/Leave|Home day|Weekend|Holiday$/)
+  })
+
   it('a work meeting on a holiday blocks the day (B-31)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
@@ -138,7 +160,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const byLabel = new Map<string, number>()
     for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
     const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
-    for (const card of within(list).getAllByRole('button')) {
+    for (const card of cardsIn(list)) {
       const text = card.textContent!
       const clear = text.match(/Clear (\w{3} \d+) – (\w{3} \d+)/)
       const best = card.querySelector('span')!.textContent!.match(/^(\w{3}, \w{3} \d+) – (\w{3}, \w{3} \d+)$/)!

@@ -26,6 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
+import { bankHolidaysBetween } from '../lib/leave'
 import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
@@ -437,7 +438,10 @@ export default function FreePage({
     const opts = {
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
       blocked: new Set(ad.blocking.keys()),
-      holidays: holidaySet,
+      // Leave counting (B-41): bank holidays replace the holiday calendars
+      // for leave only; shifts above still use the calendars.
+      holidays: settings.bankHolidaysOff ? bankHolidaysBetween(query.range[0], query.range[1]) : holidaySet,
+      leave: { homeDaysPerWeek: settings.homeDaysPerWeek, homeDaysBackToBack: settings.homeDaysBackToBack },
     }
     const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
     // Near misses name each timed blocker by title and span (B-38): the same
@@ -458,7 +462,7 @@ export default function FreePage({
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, nonWorkEvents, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
-    settings.workCalendarIds,
+    settings.workCalendarIds, settings.bankHolidaysOff, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

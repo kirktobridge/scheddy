@@ -140,7 +140,17 @@ describe('findFreeRuns', () => {
   it('holiday Friday makes a 3-day weekend free of leave', () => {
     const b = [busy('2026-06-18T09:00', '2026-06-18T17:00'), busy('2026-06-22T09:00', '2026-06-22T17:00')]
     const runs = findFreeRuns(b, from, to, { days: 3, holidays: new Set(['2026-06-19']) })
-    expect(runs[0].best).toEqual({ start: '2026-06-19', end: '2026-06-21', leaveDays: 0 })
+    expect(runs[0].best).toMatchObject({ start: '2026-06-19', end: '2026-06-21', leaveDays: 0 })
+    expect(runs[0].best.days.map((d) => d.kind)).toEqual(['holiday', 'weekend', 'weekend'])
+  })
+
+  it('home days lower the leave count used for ranking (B-41)', () => {
+    const b = [busy('2026-06-18T09:00', '2026-06-18T17:00'), busy('2026-06-22T09:00', '2026-06-22T17:00')]
+    // Fri Jun 19 – Sun Jun 21 with no holiday: 1 leave day, 0 with a home day.
+    expect(findFreeRuns(b, from, to, { days: 3 })[0].best.leaveDays).toBe(1)
+    const runs = findFreeRuns(b, from, to, { days: 3, leave: { homeDaysPerWeek: 1 } })
+    expect(runs[0].best.leaveDays).toBe(0)
+    expect(runs[0].best.days[0]).toEqual({ date: '2026-06-19', kind: 'home' })
   })
 
   it('partner merge shrinks mutual runs', () => {

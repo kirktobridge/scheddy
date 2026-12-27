@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway counts leave with home days
+Refs: B-41, plan-16
+
+Settings → Availability → Leave now takes hybrid home days per week, whether
+they can be back to back, and an option to use US bank holidays as days off.
+Getaway picks the cheapest home-day pattern for each trip, so the leave count
+drops, and each trip card opens to show every day as leave, home day, weekend
+or holiday.
+
 ## 2026-12-27 — Getaway checks for partner conferences and empty results
 Refs: B-40, plan-15
 

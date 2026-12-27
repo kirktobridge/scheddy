@@ -106,6 +106,12 @@ export interface Settings {
   holdEventTitle: string
   /** Free-time floors the Free view defends (B-15). Protect holds use the hold settings above. */
   budgets: Budget[]
+  /** Hybrid home days per Mon–Sun week; they cost no leave on a trip (B-41). 0 = none. */
+  homeDaysPerWeek: number
+  /** Whether home days may fall on consecutive workdays (Fri→Mon counts; holidays skipped). */
+  homeDaysBackToBack: boolean
+  /** Use US bank holidays (worked out by date) as days off for leave, instead of the holiday calendars. */
+  bankHolidaysOff: boolean
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
@@ -156,6 +162,9 @@ export const DEFAULT_SETTINGS: Settings = {
   holdTargetCalendarId: '',
   holdEventTitle: 'Hold',
   budgets: [],
+  homeDaysPerWeek: 0,
+  homeDaysBackToBack: true,
+  bankHolidaysOff: false,
 }
 
 const STORAGE_KEY = 'scheddy.settings'
@@ -226,6 +235,7 @@ function normalize(parsed: Raw): Settings {
     }
   }
   out.budgets = sanitizeBudgets(out.budgets)
+  out.homeDaysPerWeek = Number.isFinite(out.homeDaysPerWeek) ? Math.min(5, Math.max(0, Math.floor(out.homeDaysPerWeek))) : 0
   out.settingsVersion = SETTINGS_VERSION
   return out
 }

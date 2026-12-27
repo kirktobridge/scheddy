@@ -140,6 +140,41 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           the Calendars page, or override individual events with keyword rules on the Metrics page.
         </p>
       </Section>
+
+      <Section title="Leave">
+        <SliderField
+          label="Home days per week"
+          value={settings.homeDaysPerWeek}
+          min={0}
+          max={5}
+          format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
+          onChange={(v) => update({ homeDaysPerWeek: Math.min(5, Math.max(0, Math.round(v))) })}
+        />
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          Home days can be back to back
+          <input
+            type="checkbox"
+            checked={settings.homeDaysBackToBack}
+            onChange={(e) => update({ homeDaysBackToBack: e.target.checked })}
+            className="h-4 w-4 accent-emerald-500"
+          />
+        </label>
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          US bank holidays are days off
+          <input
+            type="checkbox"
+            checked={settings.bankHolidaysOff}
+            onChange={(e) => update({ bankHolidaysOff: e.target.checked })}
+            className="h-4 w-4 accent-emerald-500"
+          />
+        </label>
+        <p className="text-xs text-slate-500">
+          Getaway counts each weekday of a trip as a leave day unless it's a holiday or a home day. Home days are
+          picked to cost the least leave, at most the number above in each Mon–Sun week. Back to back counts Friday to
+          Monday and skips over holidays. Bank holidays are worked out by date (a Sunday holiday moves to Monday; a
+          Saturday one gives no day off) and replace your holiday calendars for the leave count.
+        </p>
+      </Section>
     </div>
   )
 }

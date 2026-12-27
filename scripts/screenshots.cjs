@@ -16,13 +16,18 @@ const SHOTS = [
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
+  // B-41: 2 home days a week, first trip card opened to its per-day breakdown.
+  {
+    name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
+    patch: { homeDaysPerWeek: 2, homeDaysBackToBack: false }, button: 'Show days',
+  },
 ]
 
 ;(async () => {
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -30,18 +35,23 @@ const SHOTS = [
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
     await page.goto(`${base}/?mock=1${hash}`)
-    if (theme) {
-      // Turning demo mode on replaces saved settings, so set the theme after that.
-      await page.evaluate((t) => {
+    if (theme || patch) {
+      // Turning demo mode on replaces saved settings, so set these after that.
+      await page.evaluate((p) => {
         const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
-        localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, theme: t }))
-      }, theme)
+        localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
+      }, { ...patch, ...(theme ? { theme } : {}) })
       await page.reload()
     }
     await page.waitForTimeout(2500) // mock data + first paint
     // Settings sections aren't in the URL; open one from the desktop side nav.
     if (click) {
       await page.locator('nav button', { hasText: click }).click()
+      await page.waitForTimeout(300)
+    }
+    // Open something inside the view (first matching button).
+    if (button) {
+      await page.getByRole('button', { name: button }).first().click()
       await page.waitForTimeout(300)
     }
     const text = await page.locator('#root').innerText()

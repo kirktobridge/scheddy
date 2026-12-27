@@ -61,6 +61,25 @@ adjacent, so the cheapest valid pattern is Thu home, Fri leave, Tue home:
 - Mock test: with home days set, a trip card shows fewer leave days and opens
   to a per-day breakdown.
 
+## Shipped (2026-12-27)
+
+All three parts shipped. `src/lib/leave.ts` has `leaveBreakdown` (a DP over
+the workdays; state = home days used this week × previous workday home) and
+`bankHolidays` / `bankHolidaysBetween` (Federal Reserve list: New Year's,
+MLK, Presidents, Memorial, Juneteenth, July 4, Labor, Columbus, Veterans,
+Thanksgiving, Christmas). The settings sit in a new **Leave** section of
+Settings → Availability.
+
+Deviations:
+- The breakdown rides on `TripRun.best.days`, computed once for the chosen
+  window, instead of being worked out in the UI.
+- Trip cards stay one button (picking jumps the calendar); the breakdown
+  opens from a separate "Show days" toggle under each card, as a list of
+  days with labelled chips.
+- `bankHolidaysOff` swaps the holiday set used for the leave count only.
+  Weekend/holiday shift blocking (B-31) and holiday notes keep using the
+  holiday calendars.
+
 ## Out of scope
 
 - Fixed home days (e.g. "always Wednesday") and part days. If the user wants

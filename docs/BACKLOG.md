@@ -13,11 +13,10 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-41 | Leave count: hybrid home days cost no leave; per-day breakdown for each trip | L | [Plan 16](plans/plan-16-leave-count.md) | ask |  |
 | B-42 | Leave balance: accrual, planned PTO, balance before/after each trip, shortfall flag | L | [Plan 17](plans/plan-17-leave-balance.md) | ask |  |
 | B-20 | Rituals: "3 times a week" rules first, gentle overdue nudge and suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | ask |  |
 
-B-42 builds on B-41's leave count, so it comes after it.
+B-42 builds on B-41's leave count (shipped).
 
 ## Done
 
@@ -60,5 +59,6 @@ B-42 builds on B-41's leave count, so it comes after it.
 | B-38 | Getaway blockers name the event and each time span, e.g. "Work shift, Sat 9–12 and 2–5" | [Plan 15](plans/plan-15-trip-blockers.md) | ✅ 2026-12-27 |
 | B-39 | Greyed-out "Sign in with Google" explains it needs a client ID first |  | ✅ 2026-12-27 |
 | B-40 | Tests: "Both of us" conference blocks a trip; screenshot Availability settings and no-trips view | [Plan 15](plans/plan-15-trip-blockers.md) | ✅ 2026-12-27 |
+| B-41 | Leave count: hybrid home days cost no leave; per-day breakdown for each trip | [Plan 16](plans/plan-16-leave-count.md) | ✅ 2026-12-27 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |
