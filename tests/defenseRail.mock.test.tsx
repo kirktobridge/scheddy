@@ -44,7 +44,7 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
     // Number-led: a "free weekend days" label with a "left in <Month>" scope line.
-    const weekendRow = within(defenseSection()).getByText('free weekend days').closest('.rounded-xl') as HTMLElement
+    const weekendRow = within(defenseSection()).getByText(/^free weekend days?$/).closest('.rounded-xl') as HTMLElement
     expect(within(weekendRow).getByText(/(left )?in \w+/)).toBeTruthy()
   })
 
@@ -65,7 +65,7 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
 
-    const weekendRow = within(defenseSection()).getByText('free weekend days').closest('.rounded-xl') as HTMLElement
+    const weekendRow = within(defenseSection()).getByText(/^free weekend days?$/).closest('.rounded-xl') as HTMLElement
     const verb = within(weekendRow).getByRole('button')
     expect(verb.textContent).toBe('Show')
     expect(verb.getAttribute('aria-pressed')).toBe('false')

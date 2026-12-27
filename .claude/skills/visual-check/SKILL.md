@@ -11,7 +11,8 @@ with the Read tool and actually inspect it before declaring a change good.
 
 ## Steps
 
-1. **Node PATH first** (WSL — see CLAUDE.md):
+1. **Node PATH first** (WSL — see CLAUDE.md; skip in GitHub Actions, where step 3
+   is already done too):
    ```bash
    export PATH="$HOME/.nvm/versions/node/v24.16.0/bin:$PATH"
    ```

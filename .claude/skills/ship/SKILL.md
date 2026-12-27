@@ -52,6 +52,26 @@ Straight to `main`, conventional-commit subject ≤ 50 chars, one commit per
 coherent change (implementation and doc close-out may be separate commits).
 Rerun tests + typecheck if anything changed since verify. Then `git push`.
 
+## Unattended runs
+
+When running in GitHub Actions (`$GITHUB_ACTIONS` is `true`), these replace the
+steps above where they differ. See [docs/AUTOMATION.md](../../../docs/AUTOMATION.md).
+
+- **Never push to `main` and never merge.** Stay on the branch you were given,
+  commit there, `git push -u origin HEAD`, then open a pull request against
+  `main` with `gh pr create`. This replaces "straight to `main`" in step 5, in
+  the **verify** skill and in CLAUDE.md.
+- **One item per run**, no batch mode. If it's too big to finish well in one
+  sitting, ship the first slice of its plan that is useful by itself, leave the
+  backlog row open, and say in the plan doc what remains.
+- **Skip the WSL `PATH` step.** Node is already set up, and Playwright and its
+  browser are already in `/tmp/node_modules`.
+- **Don't touch `.github/` or `.claude/`.**
+- If the item is blocked or its plan needs a decision, don't guess: open the
+  pull request with only a note in the plan doc saying what must be decided.
+- **Pull request body:** what changes for the user, how you verified it, any
+  deviations from the plan, and what you're least sure of.
+
 ## Batch mode
 
 Asked for multiple items ("do plan 6")? Ship them one at a time — full loop

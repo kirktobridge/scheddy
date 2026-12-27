@@ -1,0 +1,46 @@
+// Screenshots the main views against the demo data, for pull request checks.
+// Usage: NODE_PATH=<dir with playwright> node scripts/screenshots.cjs <base url> <out dir>
+// Playwright is deliberately not a project dependency (see the visual-check skill).
+const { mkdirSync } = require('node:fs')
+const { join } = require('node:path')
+const { chromium } = require('playwright')
+
+const [base, out] = process.argv.slice(2)
+
+const SHOTS = [
+  { name: 'home-1600-dark', width: 1600, height: 1000 },
+  { name: 'home-1280-dark', width: 1280, height: 800 },
+  { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
+  { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
+]
+
+;(async () => {
+  mkdirSync(out, { recursive: true })
+  const browser = await chromium.launch()
+  const errors = []
+  for (const { name, width, height, theme, hash = '' } of SHOTS) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      timezoneId: 'America/New_York',
+    })
+    const page = await context.newPage()
+    page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
+    if (theme) {
+      await page.addInitScript(
+        (t) => localStorage.setItem('scheddy.settings', JSON.stringify({ theme: t })),
+        theme,
+      )
+    }
+    await page.goto(`${base}/?mock=1${hash}`)
+    await page.waitForTimeout(2500) // mock data + first paint
+    const text = await page.locator('#root').innerText()
+    if (!text.trim()) errors.push(`${name}: the page is blank`)
+    await page.screenshot({ path: join(out, `${name}.png`) })
+    await context.close()
+  }
+  await browser.close()
+  if (errors.length) {
+    console.error(errors.join('\n'))
+    process.exit(1)
+  }
+})()

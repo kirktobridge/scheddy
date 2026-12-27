@@ -6,7 +6,8 @@ description: Verify a scheddy change end-to-end before committing — tests, typ
 # Verifying a change in scheddy
 
 Ordered checklist; stop and fix at the first failure. Always with the WSL
-node PATH (`export PATH="$HOME/.nvm/versions/node/v24.16.0/bin:$PATH"`).
+node PATH (`export PATH="$HOME/.nvm/versions/node/v24.16.0/bin:$PATH"`)
+— except in GitHub Actions, where Node is already set up.
 
 ## 1. Full test suite (always)
 
@@ -52,5 +53,6 @@ Anything wider is a design regression — flag it, don't ship it.
 
 ## 5. Commit
 
-Straight to `main`, conventional-commit subject ≤ 50 chars. Rerun steps 1–2 if
+Straight to `main` (in GitHub Actions: to the branch you were given),
+conventional-commit subject ≤ 50 chars. Rerun steps 1–2 if
 anything changed since they last ran.

@@ -69,7 +69,8 @@ to `false`.
 ## Workflow
 - Run `npm test` after every change; `npm run typecheck` before committing.
 - Commit straight to `main` (no feature branches); commit after each major
-  change. Conventional-commit subjects (`feat:`, `fix:`, `docs:`, `style:`,
+  change. Exception: unattended runs in GitHub Actions open a pull request
+  instead ([docs/AUTOMATION.md](docs/AUTOMATION.md)). Conventional-commit subjects (`feat:`, `fix:`, `docs:`, `style:`,
   `refactor:`, scope optional), ≤ 50 chars.
 - After any major change lands, append an entry to
   [docs/JOURNAL.md](docs/JOURNAL.md) (format documented there). The **ship**
