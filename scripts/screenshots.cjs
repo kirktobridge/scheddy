@@ -21,13 +21,20 @@ const SHOTS = [
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
     patch: { homeDaysPerWeek: 2, homeDaysBackToBack: false }, button: 'Show days',
   },
+  // B-42: a 1-day balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by".
+  {
+    name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
+    patch: { leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 },
+  },
+  // B-42: the whole Availability page, so the Leave balance section below the fold shows.
+  { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
 ]
 
 ;(async () => {
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, full = false } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -58,7 +65,7 @@ const SHOTS = [
     if (!text.trim()) errors.push(`${name}: the page is blank`)
     const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
     if (isDark !== (theme !== 'light')) errors.push(`${name}: wrong theme`)
-    await page.screenshot({ path: join(out, `${name}.png`) })
+    await page.screenshot({ path: join(out, `${name}.png`), fullPage: full })
     await context.close()
   }
   await browser.close()

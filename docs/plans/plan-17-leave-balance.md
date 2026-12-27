@@ -70,6 +70,34 @@ In the user's words: "Track my balance and plan with it."
 - Mock test: cards show before/after balances; a trip that overdraws sorts
   last with "Short by N days".
 
+## Shipped (2026-12-27)
+
+All five parts shipped. `src/lib/leave.ts` gained `leaveDatesFor`, which costs
+any set of days off together (the home-day DP now lives in `pickHome`, shared
+with `leaveBreakdown`). `src/lib/leaveBalance.ts` has the two-pot `ledger`,
+`tripBalance` (before, after, extra cost, shortfall through the last planned
+day off), `plannedLeaveDates`, the word matcher and `balanceConfig`. Settings
+sit in a new **Leave balance** section of Settings → Availability.
+
+Deviations:
+- Settings are flat fields (`leaveBalance`, `leaveBalanceDate`, …) rather
+  than one object, so the lenient settings loader and export/import handle
+  them with no new sanitizer. The carry limit is stored as typed text (blank
+  = no limit) and the expiry as `MM-DD` text.
+- The balance date is set to today whenever the balance is edited; clearing
+  the balance turns tracking off. No separate date field.
+- Accrual "per month" lands on the 1st of each month.
+- The mock adds no new "PTO" event: the existing "Trip to Tokyo" matches the
+  default "trip" word and is the planned time off. A new one-off all-day
+  event would have moved the existing Getaway fixtures.
+- The "Uses 2 days that expire Mar 31" line was optional and is not shown.
+- Visual check: the dev server couldn't be started in the unattended run, so
+  the PR's screenshot check is the visual review. It now also takes
+  `getaway-short` (cards marked short) and a full-page Availability shot.
+
+Remaining: nothing planned. Possible follow-ups from feedback: the
+expiring-days line, half days.
+
 ## Out of scope
 
 - Half-day time off: a matching event covers its days in full. Revisit if
