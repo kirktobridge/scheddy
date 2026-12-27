@@ -13,11 +13,32 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | ask | OK to build? You'd give a rule a rhythm, like "friends every 3 weeks", and see when it's overdue plus a suggested day. Which 2 or 3 things would you really use it for? Risk: it turns into nagging. |
-| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | ask | OK to build? A friend sends you a file or link of their free time and Scheddy finds the overlap. It only helps if they use Scheddy too. Who would, or should this be dropped? |
-| B-23 | Concierge: natural-language queries + drafted coordination messages | L | [Plan 13](plans/plan-13-concierge.md) | ask | OK to build? You'd type "when can we do dinner with my parents?" and get slots plus a drafted message. It needs a local AI model (Ollama) running on the computer you use. Is that worth it to you? |
+| B-33 | Getaway: picking a trip highlights all its visible days, including other months | S |  |  |  |
+| B-34 | Dark theme uses neutral grays instead of blue-tinted slate | S |  | ask |  |
+| B-35 | Realistic demo data: work 9–5 weekdays, partner works three 12-hour shifts a week | S |  |  |  |
+| B-36 | Demo partner gets a made-up first name in mock data, tests and docs | S |  |  |  |
+| B-37 | Getaway lists ignored repeating all-day events even when trips are found | S | [Plan 15](plans/plan-15-trip-blockers.md) |  |  |
+| B-38 | Getaway blockers name the event and each time span, e.g. "Work shift, Sat 9–12 and 2–5" | M | [Plan 15](plans/plan-15-trip-blockers.md) |  |  |
+| B-39 | Greyed-out "Sign in with Google" explains it needs a client ID first | S |  |  |  |
+| B-40 | Tests: "Both of us" conference blocks a trip; screenshot Availability settings and no-trips view | S | [Plan 15](plans/plan-15-trip-blockers.md) |  |  |
+| B-41 | Leave count: hybrid home days cost no leave; per-day breakdown for each trip | L | [Plan 16](plans/plan-16-leave-count.md) | ask |  |
+| B-42 | Leave balance: accrual, planned PTO, balance before/after each trip, shortfall flag | L | [Plan 17](plans/plan-17-leave-balance.md) | ask |  |
+| B-20 | Rituals: "3 times a week" rules first, gentle overdue nudge and suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | ask |  |
 
-B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
+B-42 builds on B-41's leave count, so it comes after it.
+
+Notes from the 2026-12-27 playtest (#21):
+
+- **B-33**: for a Jan 30 – Feb 3 trip with January selected, the February days
+  are on screen but not highlighted. Likely cause: `FreeCalendar` drops
+  overlays and layers on days outside the month (`inMonth ? … : undefined`).
+- **B-34**: near-black background, gray panels. Keep colors that carry
+  meaning: green for free time, calendar colors.
+- **B-35**: the demo work calendar blocks 9–5 Monday to Friday. The demo
+  partner works like a nurse: three 12-hour shifts a week on varying days, the
+  same on every load (deterministic, no `Math.random`) so tests stay stable.
+- **B-36**: replace the partner's real first name everywhere in the repo,
+  including `partnerName` and the partner calendar in `src/api/mock.ts`.
 
 ## Done
 
@@ -52,3 +73,5 @@ B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
 | B-30 | Getaway "Both of us": partner's work-calendar all-day events block trips | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-31 | Getaway: timed work shifts on weekends/holidays block the day | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-32 | "Block all-day events" setting also blocks all-day events marked Free | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
+| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
+| B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

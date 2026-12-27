@@ -3,6 +3,14 @@
 **Backlog items:** B-20
 **Track:** vision
 
+> **Decision (2026-12-27, issue #21):** OK to build. In the user's words: "I'd
+> use it for exercise or a hobby, so make '3 times a week' work well first.
+> Gentle, not nagging." So the order in Risks flips: **build the period quota
+> (`count` per week) first**, with an exercise/hobby rule (like the mock "Gym"
+> rule) as the main example; the interval form ("every 3 weeks") comes second.
+> The nudge stays soft: no streaks, no red, no notifications. "1 of 3 this
+> week" plus a suggested slot is enough. Still marked `ask`.
+
 > **Shell update (2026-07-18):** the rhythm-line surface lands in
 > [Plan 14](plan-14-shell.md)'s defense rail (B-25) as first-class status
 > rows — not tooltips/badges on StatCards. `rituals.ts` is unaffected.
