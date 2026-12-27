@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-43 | Getaway: long "Ignored" note becomes a short "Ignore…" link to Settings → Metrics | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
 | B-44 | Getaway card: cost and balance change in one RPG-style stat block, math on hover | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
 | B-45 | Getaway windows on the calendar: translucent shading, one continuous outline per window | M | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
 | B-46 | Hovering a Getaway window on the calendar shows its card stats instead of free slots | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
@@ -66,5 +65,6 @@ under "Needs you" is skipped until it's answered.
 | B-40 | Tests: "Both of us" conference blocks a trip; screenshot Availability settings and no-trips view | [Plan 15](plans/plan-15-trip-blockers.md) | ✅ 2026-12-27 |
 | B-41 | Leave count: hybrid home days cost no leave; per-day breakdown for each trip | [Plan 16](plans/plan-16-leave-count.md) | ✅ 2026-12-27 |
 | B-42 | Leave balance: accrual, planned PTO, balance before/after each trip, shortfall flag | [Plan 17](plans/plan-17-leave-balance.md) | ✅ 2026-12-27 |
+| B-43 | Getaway: long "Ignored" note becomes a short "Ignore…" link to Settings → Metrics | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-27 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

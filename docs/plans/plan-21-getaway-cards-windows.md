@@ -20,6 +20,16 @@ relevant settings panel."
   replaced by the same link. The list of repeating events itself stays there,
   since it explains why no trip was found.
 
+**Shipped 2026-12-27.** As planned, plus:
+- The link's hover `title` names the ignored events ("Repeating, so not
+  blocking: Trash day. …"), so dropping the note loses no information.
+- Routing: `parseHash` reads `#/settings/<tab>` (unknown tab = plain Settings);
+  `SETTINGS_TABS` in `hashRoute.ts` is the single tab list that SettingsPage
+  uses. Clicking a tab rewrites the hash in place (`replaceTab`, no history
+  entry), so the open tab survives a reload.
+- The screenshot script's `settings-metrics` shot now opens by the deep link.
+- Nothing remains for B-43.
+
 ## B-44: cost and balance change together on the card
 
 User: "The cost is currently shown in the top-right corner. The balance change is
