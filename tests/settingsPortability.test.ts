@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { newMonthlyRecords, parseHistoryImport, type MonthlyRecord } from '../src/lib/snapshots'
 import {
   DEFAULT_SETTINGS,
   SETTINGS_VERSION,
@@ -30,7 +31,7 @@ const parse = (json: string, current: Settings = DEFAULT_SETTINGS) => parseSetti
 describe('settings export/import (B-04)', () => {
   it('round-trips: export → import gives back the same settings', () => {
     const result = parse(serializeSettings(custom))
-    expect(result).toEqual({ ok: true, settings: custom })
+    expect(result).toEqual({ ok: true, settings: custom, history: [] })
   })
 
   it('stamps the export with the current version', () => {
@@ -122,5 +123,30 @@ describe('settings export/import (B-04)', () => {
     expect(result.ok && result.settings.budgets).toEqual([
       { id: 'ok', name: 'Evenings', window: 'evening', min: 2, per: 'week' },
     ])
+  })
+})
+
+const rec = (month: string, evenings = 3): MonthlyRecord => ({
+  v: 1, month, perMetric: { evenings }, labels: { evenings: 'Evenings' }, computedAt: 1, source: 'close',
+})
+
+describe('history in the export (B-28)', () => {
+  it('round-trips monthly records and omits the section when empty', () => {
+    const s = custom
+    const withH = JSON.parse(serializeSettings(s, [rec('2026-01')]))
+    expect(parseHistoryImport(withH)).toEqual([rec('2026-01')])
+    expect(JSON.parse(serializeSettings(s, [])).history).toBeUndefined()
+    const r = parseSettingsImport(serializeSettings(s), s)
+    expect(r.ok && r.history).toEqual([])
+  })
+  it('skips malformed entries', () => {
+    expect(parseHistoryImport({ history: { monthly: [rec('2026-02'), { v: 1, month: 'x' }, null, { ...rec('2026-03'), perMetric: { a: 'b' } }] } })).toEqual([rec('2026-02')])
+  })
+  it('skips impossible month numbers, which would crash date math later', () => {
+    const monthly = ['2025-00', '2025-13', '2025-12'].map((m) => rec(m))
+    expect(parseHistoryImport({ history: { monthly } }).map((r) => r.month)).toEqual(['2025-12'])
+  })
+  it('existing record wins on conflict', () => {
+    expect(newMonthlyRecords([rec('2026-01', 9)], [rec('2026-01'), rec('2026-02')]).map((r) => r.month)).toEqual(['2026-02'])
   })
 })

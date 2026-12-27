@@ -74,3 +74,10 @@ which the browser may evict under storage pressure, and the backfill only
 reaches 12 months back. Add the monthly records (counts only) to the export
 file as an optional `history` section; import merges by month key, keeping
 the existing record on conflict. Settings-only exports must still import.
+
+**Shipped 2026-12-27.** Export adds `history.monthly` when any records exist;
+import validates each entry (malformed ones skipped) and writes only months
+not already recorded. Helpers `parseHistoryImport` / `newMonthlyRecords` live in
+`src/lib/snapshots.ts`. No deviations. The import note
+counts months read back from the store, since failed writes are silent. History
+shows on returning to the calendar, which reloads it.
