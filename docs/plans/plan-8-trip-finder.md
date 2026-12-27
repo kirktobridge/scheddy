@@ -168,3 +168,11 @@ calendar. A consecutive-day mode turns that into one query.
   - Tests: `tests/availability.test.ts` covers Free all-day blocking with the
     global setting and with the per-calendar opt-in. An all-day "free" rule
     still exempts the event, and a Free timed event still doesn't block.
+  - **Shipped 2026-12-27.** `eventsToBusy` now applies the Free check to timed
+    events only. Deviation from the suggested approach: instead of dropping
+    rule-freed events before `eventsToBusy`, `applyRuleOverrides` tags them
+    with an app-set `ruleFreed: true` (new optional field on `GEvent`, never
+    from Google) and `eventsToBusy` skips those. Dropping them would also have
+    removed them from FreePage's event streams, which feed the "next day: …
+    (all day)" slot note. Tests in `tests/availability.test.ts` and
+    `tests/metrics.test.ts` (end to end through `buildBusy`).

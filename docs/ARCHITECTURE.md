@@ -40,9 +40,11 @@ Google Calendar API ── src/api/calendar.ts ── src/hooks/useEvents.ts ─
    `buildBusy` ([src/lib/metrics.ts](../src/lib/metrics.ts)) can force-block
    "Free" events or flip all-day handling per keyword rule.
 3. Events → merged busy intervals: `eventsToBusy` / `mergeIntervals`
-   ([src/lib/availability.ts](../src/lib/availability.ts)). All-day events,
-   `transparency: transparent`, and cancelled events don't block (unless
-   rules/settings say otherwise).
+   ([src/lib/availability.ts](../src/lib/availability.ts)). Cancelled events
+   and `transparency: transparent` timed events don't block. All-day events
+   block only when the global or per-calendar all-day setting is on, and then
+   whether Busy or Free; a keyword rule's all-day "free" (`ruleFreed`) still
+   exempts them.
 4. Busy intervals → free slots: `findFreeSlots` scores each configured window
    (morning/afternoon/evening) per day; a window is free when its longest open
    stretch ≥ `freeThreshold` of the window.
