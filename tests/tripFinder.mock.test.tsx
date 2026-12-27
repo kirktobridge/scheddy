@@ -81,9 +81,30 @@ describe('Getaway query (B-17, mock mode)', () => {
     const list = screen.getByRole('list', { name: 'Getaway options' })
     expect(cardsIn(list).length).toBeGreaterThan(0)
     // ...and the results say it was ignored, once, not once per week (B-37).
-    const ignored = screen.getByLabelText('Ignored repeating events')
-    expect(ignored.textContent).toContain('Ignored: Trash day.')
-    expect(ignored.textContent!.match(/Trash day/g)).toHaveLength(1)
+    // B-43 turned that note into a short link; the name sits in its hover title.
+    const link = screen.getByRole('link', { name: 'Ignore…' })
+    expect(link.getAttribute('title')!.match(/Trash day/g)).toHaveLength(1)
+    expect(screen.queryByText(/Ignored:/)).toBeNull()
+  })
+
+  it('"Ignore…" opens Settings on the Metrics tab (B-43)', async () => {
+    const user = userEvent.setup()
+    renderMock(<App />)
+    await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: /Getaway/ }))
+    const more = screen.getByRole('button', { name: 'More days' })
+    for (let i = 0; i < 11; i++) await user.click(more)
+    const link = await screen.findByRole('link', { name: 'Ignore…' })
+    expect(link.getAttribute('href')).toBe('#/settings/metrics')
+    // jsdom doesn't follow hash links on click; set the hash like the browser would.
+    window.location.hash = link.getAttribute('href')!
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    const nav = await screen.findByRole('heading', { name: 'Settings' })
+    const metricsTab = within(nav.parentElement!).getByRole('button', { name: /Metrics/ })
+    expect(metricsTab.className).toContain('font-medium')
+    // Picking another tab rewrites the hash in place.
+    await user.click(within(nav.parentElement!).getByRole('button', { name: /Budgets/ }))
+    expect(window.location.hash).toBe('#/settings/budgets')
   })
 
   it('clearing returns the rail to idle', async () => {

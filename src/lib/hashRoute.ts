@@ -3,6 +3,7 @@
  *
  *   #/                 the canvas (also the fallback for an empty or unknown hash)
  *   #/settings         Settings
+ *   #/settings/<tab>   Settings open on one tab (B-43), e.g. #/settings/metrics
  *
  * The canvas encodes its query layer (B-24) as params on `#/`, so a range can be
  * linked or bookmarked:
@@ -18,6 +19,23 @@
 
 export type Route = 'free' | 'settings'
 
+/** Settings tabs, in nav order. Each is linkable as `#/settings/<tab>` (B-43). */
+export const SETTINGS_TABS = [
+  'account',
+  'appearance',
+  'calendars',
+  'availability',
+  'metrics',
+  'budgets',
+  'relationship',
+] as const
+export type SettingsTab = (typeof SETTINGS_TABS)[number]
+
+const TAB_IDS = new Set<string>(SETTINGS_TABS)
+
+/** The hash that opens Settings on one tab. */
+export const settingsHash = (tab: SettingsTab) => `#/settings/${tab}`
+
 export type Preset = 'today' | 'tomorrow' | 'weekend' | 'nextweek' | 'month'
 
 export const QUERY_PRESETS: { id: Preset; label: string }[] = [
@@ -32,6 +50,8 @@ export interface HashState {
   route: Route
   /** Canonical query string for the route, without the leading '?'. '' = none. */
   params: string
+  /** Settings only: the tab named in the path. Absent = no tab picked. */
+  tab?: SettingsTab
 }
 
 /** Parse `location.hash`. An empty or unknown path lands on the canvas. */
@@ -41,12 +61,17 @@ export function parseHash(hash: string): HashState {
   const path = (q === -1 ? body : body.slice(0, q)).replace(/^\/+|\/+$/g, '')
   const params = q === -1 ? '' : body.slice(q + 1)
   if (path === 'settings') return { route: 'settings', params: '' }
+  if (path.startsWith('settings/')) {
+    // An unknown tab still opens Settings, just on no particular tab.
+    const tab = path.slice('settings/'.length)
+    return TAB_IDS.has(tab) ? { route: 'settings', params: '', tab: tab as SettingsTab } : { route: 'settings', params: '' }
+  }
   return { route: 'free', params }
 }
 
-/** Build the hash for a route. Settings carries no params. */
-export function buildHash(route: Route, params = ''): string {
-  if (route === 'settings') return '#/settings'
+/** Build the hash for a route. Settings carries no params, only an optional tab. */
+export function buildHash(route: Route, params = '', tab?: SettingsTab): string {
+  if (route === 'settings') return tab ? settingsHash(tab) : '#/settings'
   return params ? `#/?${params}` : '#/'
 }
 

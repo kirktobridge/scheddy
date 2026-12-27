@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHash, parseHash, parseQueryParams, serializeQueryParams } from '../src/lib/hashRoute'
+import { buildHash, parseHash, parseQueryParams, SETTINGS_TABS, serializeQueryParams } from '../src/lib/hashRoute'
 
 describe('parseHash / buildHash', () => {
   it('lands on the canvas for an empty, bare or unknown hash', () => {
@@ -11,6 +11,18 @@ describe('parseHash / buildHash', () => {
   it('recognizes settings, with or without a trailing slash', () => {
     expect(parseHash('#/settings')).toEqual({ route: 'settings', params: '' })
     expect(parseHash('#/settings/')).toEqual({ route: 'settings', params: '' })
+  })
+
+  it('reads a settings tab from the path (B-43)', () => {
+    expect(parseHash('#/settings/metrics')).toEqual({ route: 'settings', params: '', tab: 'metrics' })
+    expect(parseHash('#/settings/metrics/')).toEqual({ route: 'settings', params: '', tab: 'metrics' })
+    // An unknown tab still opens Settings, with no tab picked.
+    expect(parseHash('#/settings/nope')).toEqual({ route: 'settings', params: '' })
+    for (const t of SETTINGS_TABS) {
+      const h = buildHash('settings', '', t)
+      expect(h).toBe(`#/settings/${t}`)
+      expect(parseHash(h).tab).toBe(t)
+    }
   })
 
   it('keeps the canvas params', () => {
