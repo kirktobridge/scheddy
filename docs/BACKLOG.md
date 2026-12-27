@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-33 | Getaway: picking a trip highlights all its visible days, including other months | S |  |  |  |
 | B-34 | Dark theme uses neutral grays instead of blue-tinted slate | S |  | ask |  |
 | B-35 | Realistic demo data: work 9–5 weekdays, partner works three 12-hour shifts a week | S |  |  |  |
 | B-36 | Demo partner gets a made-up first name in mock data, tests and docs | S |  |  |  |
@@ -29,9 +28,6 @@ B-42 builds on B-41's leave count, so it comes after it.
 
 Notes from the 2026-12-27 playtest (#21):
 
-- **B-33**: for a Jan 30 – Feb 3 trip with January selected, the February days
-  are on screen but not highlighted. Likely cause: `FreeCalendar` drops
-  overlays and layers on days outside the month (`inMonth ? … : undefined`).
 - **B-34**: near-black background, gray panels. Keep colors that carry
   meaning: green for free time, calendar colors.
 - **B-35**: the demo work calendar blocks 9–5 Monday to Friday. The demo
@@ -73,5 +69,6 @@ Notes from the 2026-12-27 playtest (#21):
 | B-30 | Getaway "Both of us": partner's work-calendar all-day events block trips | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-31 | Getaway: timed work shifts on weekends/holidays block the day | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-32 | "Block all-day events" setting also blocks all-day events marked Free | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
+| B-33 | Getaway: picking a trip highlights all its visible days, including other months |  | ✅ 2026-12-27 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

@@ -341,8 +341,11 @@ export default function FreeCalendar({
           const pick = freeSet.has(dateStr)
           const today = isToday(day)
           const isSel = dateStr === selected
+          // The metric overlay describes this card's month, so it stays in-month.
+          // Layers are date-based (a trip, a query hit) and also draw on visible
+          // spillover days, so a trip crossing a month edge highlights whole (B-33).
           const overlayColor = inMonth ? overlay?.get(dateStr) : undefined
-          const cellLayers = inMonth ? (layers ?? []).filter((l) => l.dates.has(dateStr)) : []
+          const cellLayers = (layers ?? []).filter((l) => l.dates.has(dateStr))
 
           // Each channel stacks independently: metric overlay + tint layers wash
           // the background; ring layers nest as inset borders; markers sit in the corner.
