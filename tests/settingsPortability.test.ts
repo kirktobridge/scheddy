@@ -126,7 +126,6 @@ describe('settings export/import (B-04)', () => {
   })
 })
 
-
 const rec = (month: string, evenings = 3): MonthlyRecord => ({
   v: 1, month, perMetric: { evenings }, labels: { evenings: 'Evenings' }, computedAt: 1, source: 'close',
 })
@@ -142,6 +141,10 @@ describe('history in the export (B-28)', () => {
   })
   it('skips malformed entries', () => {
     expect(parseHistoryImport({ history: { monthly: [rec('2026-02'), { v: 1, month: 'x' }, null, { ...rec('2026-03'), perMetric: { a: 'b' } }] } })).toEqual([rec('2026-02')])
+  })
+  it('skips impossible month numbers, which would crash date math later', () => {
+    const monthly = ['2025-00', '2025-13', '2025-12'].map((m) => rec(m))
+    expect(parseHistoryImport({ history: { monthly } }).map((r) => r.month)).toEqual(['2025-12'])
   })
   it('existing record wins on conflict', () => {
     expect(newMonthlyRecords([rec('2026-01', 9)], [rec('2026-01'), rec('2026-02')]).map((r) => r.month)).toEqual(['2026-02'])

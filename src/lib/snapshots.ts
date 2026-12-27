@@ -143,7 +143,7 @@ export function parseHistoryImport(parsed: unknown): MonthlyRecord[] {
   for (const r of monthly) {
     if (!isReadable('monthly', r)) continue
     const m = r as MonthlyRecord
-    if (!/^\d{4}-\d{2}$/.test(m.month) || !isNumRecord(m.perMetric) || !isStrRecord(m.labels)) continue
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) || !isNumRecord(m.perMetric) || !isStrRecord(m.labels)) continue
     if (typeof m.computedAt !== 'number' || (m.source !== 'close' && m.source !== 'backfill')) continue
     out.push({ v: 1, month: m.month, perMetric: m.perMetric, labels: m.labels, computedAt: m.computedAt, source: m.source })
   }

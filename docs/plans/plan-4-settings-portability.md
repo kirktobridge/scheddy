@@ -78,5 +78,6 @@ the existing record on conflict. Settings-only exports must still import.
 **Shipped 2026-12-27.** Export adds `history.monthly` when any records exist;
 import validates each entry (malformed ones skipped) and writes only months
 not already recorded. Helpers `parseHistoryImport` / `newMonthlyRecords` live in
-`src/lib/snapshots.ts`. No deviations. Note: an already-open history view
-refreshes on next load, not instantly after import.
+`src/lib/snapshots.ts`. No deviations. The import note
+counts months read back from the store, since failed writes are silent. History
+shows on returning to the calendar, which reloads it.

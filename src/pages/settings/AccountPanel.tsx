@@ -58,6 +58,8 @@ export default function AccountPanel({
 const BUTTON =
   'rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-800 dark:bg-slate-700 dark:text-slate-200'
 
+const monthCount = (n: number) => `${n} month${n === 1 ? '' : 's'}`
+
 type Note = { kind: 'ok' | 'error'; text: string } | null
 
 /**
@@ -99,6 +101,7 @@ function BackupSection() {
     if (
       !confirm(
         'Replace all current settings with the imported ones? ' +
+          'Any metric history in the file is added to yours; months you already have are kept. ' +
           'Calendars from a different Google account won’t show events until you pick yours.',
       )
     )
@@ -109,12 +112,18 @@ function BackupSection() {
       const store = getSnapshotStore()
       const added = newMonthlyRecords(await store.list('monthly'), result.history)
       for (const r of added) await store.put('monthly', r)
-      setNote({
-        kind: 'ok',
-        text: added.length
-          ? `Settings imported, plus ${added.length} month${added.length === 1 ? '' : 's'} of history.`
-          : 'Settings imported.',
-      })
+      // The store drops failed writes silently, so read back what was really kept.
+      const months = new Set(added.map((r) => r.month))
+      const saved = added.length ? (await store.list('monthly')).filter((r) => months.has(r.month)).length : 0
+      const failed = months.size - saved
+      if (failed) {
+        setNote({ kind: 'error', text: `Settings imported, but ${monthCount(failed)} of history couldn’t be saved.` })
+      } else {
+        setNote({
+          kind: 'ok',
+          text: saved ? `Settings imported, plus ${monthCount(saved)} of history.` : 'Settings imported.',
+        })
+      }
     } else {
       setNote({ kind: 'error', text: result.error })
     }
@@ -129,8 +138,9 @@ function BackupSection() {
   return (
     <Section title="Back up & restore" className="max-w-xl">
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        Move your settings to another device or browser. The file holds every preference but not your
-        sign-in, so you’ll sign in with Google again there.
+        Move your settings to another device or browser. The file holds every preference and
+        your monthly metric history (counts only), but not your sign-in, so you’ll sign in with
+        Google again there.
       </p>
       <div className="flex flex-wrap gap-2">
         <button onClick={() => void download()} className={BUTTON}>
