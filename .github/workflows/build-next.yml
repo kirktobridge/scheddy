@@ -14,9 +14,9 @@ on:
   issues:
     types: [closed]
   # THE TIMER IS OFF. To turn it on, remove the "# " from the next two lines.
-  # Times are UTC; this is every 6 hours.
+  # Times are UTC; this is every 2 hours. Each run checks your Claude usage first.
   # schedule:
-  #   - cron: '17 */6 * * *'
+  #   - cron: '17 */2 * * *'
 
 concurrency:
   group: build-next
@@ -37,6 +37,7 @@ jobs:
     env:
       ITEM: ${{ inputs.item }}
       MAX_ROUNDS: 4 # stop retrying a pull request after this many PR runs
+      MAX_USAGE: 70 # timed runs skip their turn at this % of the 5-hour or weekly limit
     steps:
       - name: Decide what to do
         id: pick
@@ -51,11 +52,10 @@ jobs:
             echo "::error::'$ITEM' is not a backlog ID like B-17"; exit 1
           fi
 
-          # After a failed run, the timer rests for two turns before trying again.
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            since=$(date -u -d '11 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-            recent=$(gh api "$repo/actions/workflows/build-next.yml/runs?status=failure&created=%3E%3D$since" --jq .total_count)
-            if (( recent > 0 )); then stop "A run failed in the last 11 hours. Waiting before trying again."; fi
+          # Two failed runs in a row stop everything but runs started by hand.
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            stuck=$(gh api "$repo/issues?labels=run-failed,needs-you&state=open" --jq '.[0].number // empty')
+            if [[ -n "$stuck" ]]; then stop "Runs keep failing, so Claude has stopped. See issue #$stuck, and close it to carry on."; fi
           fi
 
           # 1. Is one of Claude's pull requests open?
@@ -155,17 +155,47 @@ jobs:
       - uses: actions/checkout@v6
         if: steps.pick.outputs.mode != 'stop'
         with:
-          ref: ${{ steps.pick.outputs.mode == 'fix' && steps.pick.outputs.branch || 'main' }}
+          ref: main
+          persist-credentials: false
+      - name: Check Claude usage
+        id: go
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODE: ${{ steps.pick.outputs.mode }}
+        run: |
+          if [[ "$MODE" == stop ]]; then echo 'mode=stop' >> "$GITHUB_OUTPUT"; exit 0; fi
+          cp scripts/claude-usage.sh "$RUNNER_TEMP/claude-usage.sh"
+          "$RUNNER_TEMP/claude-usage.sh" > "$RUNNER_TEMP/usage.env"
+          source "$RUNNER_TEMP/usage.env"
+          echo "Claude usage before this run: ${five_hour:-?}% of the 5-hour limit, ${week:-?}% of the weekly limit ($status)." | tee -a "$GITHUB_STEP_SUMMARY"
+          skip=
+          if [[ "$status" == rejected ]]; then skip='Your Claude usage limit is reached.'; fi
+          # Runs you start yourself only stop when the limit is actually reached.
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            if (( ${five_hour:-0} >= MAX_USAGE || ${week:-0} >= MAX_USAGE )); then skip="Usage is at or over $MAX_USAGE%."; fi
+            if [[ "$status" == allowed_warning && -z "$five_hour$week" ]]; then skip='Close to your Claude usage limit.'; fi
+          fi
+          if [[ -n "$skip" ]]; then
+            echo "::notice::$skip Skipping this turn."
+            echo "$skip Skipping this turn." >> "$GITHUB_STEP_SUMMARY"
+            MODE=stop
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        if: steps.go.outputs.mode != 'stop'
+        with:
+          ref: ${{ steps.go.outputs.mode == 'fix' && steps.pick.outputs.branch || 'main' }}
           fetch-depth: 0
       - uses: actions/setup-node@v6
-        if: steps.pick.outputs.mode != 'stop'
+        if: steps.go.outputs.mode != 'stop'
         with:
           node-version: 24
           cache: npm
       - name: Install everything Claude needs
-        if: steps.pick.outputs.mode != 'stop'
+        if: steps.go.outputs.mode != 'stop'
         env:
-          MODE: ${{ steps.pick.outputs.mode }}
+          MODE: ${{ steps.go.outputs.mode }}
           BRANCH: ${{ steps.pick.outputs.branch }}
         run: |
           if [[ "$MODE" != fix ]]; then git switch -c "$BRANCH"; fi
@@ -186,7 +216,7 @@ jobs:
           fi
 
       - name: Build a new item
-        if: steps.pick.outputs.mode == 'new'
+        if: steps.go.outputs.mode == 'new'
         timeout-minutes: 75
         uses: anthropics/claude-code-action@v1
         with:
@@ -205,7 +235,7 @@ jobs:
             --disallowedTools "Bash(gh pr merge:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main)"
 
       - name: Fix the open pull request
-        if: steps.pick.outputs.mode == 'fix'
+        if: steps.go.outputs.mode == 'fix'
         timeout-minutes: 75
         uses: anthropics/claude-code-action@v1
         with:
@@ -225,7 +255,7 @@ jobs:
           claude_args: *claude_args
 
       - name: Turn playtest feedback into backlog items
-        if: steps.pick.outputs.mode == 'triage'
+        if: steps.go.outputs.mode == 'triage'
         timeout-minutes: 30
         uses: anthropics/claude-code-action@v1
         with:
@@ -251,10 +281,10 @@ jobs:
           claude_args: *claude_args
 
       - name: Confirm it worked
-        if: steps.pick.outputs.mode != 'stop'
+        if: steps.go.outputs.mode != 'stop'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ steps.pick.outputs.mode }}
+          MODE: ${{ steps.go.outputs.mode }}
           BRANCH: ${{ steps.pick.outputs.branch }}
           PR: ${{ steps.pick.outputs.pr }}
           OLD_SHA: ${{ steps.pick.outputs.sha }}
@@ -283,3 +313,41 @@ jobs:
               gh label create triaged --repo "$GITHUB_REPOSITORY" --force --color 0e8a16 --description "Feedback is in the backlog"
               gh api "$repo/issues/$ISSUE/labels" -f 'labels[]=triaged' --silent ;;
           esac
+
+      # The first failure leaves an open issue and the next turn tries again. A
+      # second one in a row stops the timer and notifies you.
+      - name: Remember a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          status=unknown
+          if [[ -x "$RUNNER_TEMP/claude-usage.sh" ]]; then source <("$RUNNER_TEMP/claude-usage.sh"); fi
+          if [[ "$status" == rejected ]]; then
+            echo 'This run used up your Claude limit. That does not count as a failure; it tries again once there is room.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          issue=$(gh api "$repo/issues?labels=run-failed&state=open" --jq '.[0].number // empty')
+          if [[ -z "$issue" ]]; then
+            gh label create run-failed --repo "$GITHUB_REPOSITORY" --force --color b60205 --description "An automated run failed"
+            gh api "$repo/issues" -f title='A build run failed' -f 'labels[]=run-failed' --silent \
+              -f body="[This run]($RUN_URL) failed. The next one tries again, and closes this issue if it works."
+          else
+            gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
+            gh api "$repo/issues/$issue/comments" --silent \
+              -f body="@$GITHUB_REPOSITORY_OWNER, [it failed again]($RUN_URL), so timed runs have stopped. Close this issue to start them again."
+            gh api "$repo/issues/$issue/labels" -f 'labels[]=needs-you' --silent
+            gh api "$repo/issues/$issue/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+          fi
+      - name: Clear an earlier failure
+        if: success() && steps.go.outputs.mode != 'stop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          for issue in $(gh api "$repo/issues?labels=run-failed&state=open" --jq '.[].number'); do
+            gh api -X PATCH "$repo/issues/$issue" -f state=closed --silent
+          done

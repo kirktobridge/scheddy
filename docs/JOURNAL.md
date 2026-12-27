@@ -24,7 +24,8 @@ What changed and why, 1–3 sentences.
 Claude's own pull requests now merge when their checks and review pass. When the
 backlog runs dry, a "Playtest time" issue asks for feedback, and closing it turns
 the comments into new items. The backlog is now one ordered list, with plans only
-where an item needs one.
+where an item needs one. Timed runs check Claude usage first and skip their turn
+once 70% of the plan is used.
 
 ## 2026-12-27 — Backups carry your metric history
 Refs: B-28, plan-4

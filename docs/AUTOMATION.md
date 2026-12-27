@@ -5,7 +5,8 @@ run, and asks you to playtest when it runs out.
 
 Each run of **Build next backlog item**
 ([build-next.yml](../.github/workflows/build-next.yml)) starts with a plain
-script that takes the first of these that applies:
+script that takes the first of these that applies. Before using Claude, it checks
+how much of your plan is left:
 
 | What it finds | What happens | Uses Claude? |
 |---|---|---|
@@ -34,7 +35,7 @@ read-only access reviews the change. If it all passes, it merges.
 ## Switches
 
 - **Timer:** off by default. In `build-next.yml`, remove the `# ` from the two
-  `schedule` lines. Every 6 hours means at most four runs a day.
+  `schedule` lines. It then runs every 2 hours.
 - **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
   yourself. Changes to Claude's own instructions or workflows are always yours to
   merge.
@@ -43,15 +44,23 @@ read-only access reviews the change. If it all passes, it merges.
 
 ## Usage
 
+- Timed runs skip their turn once 70% of your 5-hour or weekly limit is used
+  (`MAX_USAGE` in `build-next.yml`). Runs you start by hand only stop when the
+  limit is reached. Each run's summary shows both percentages.
+- The check happens before the work starts, so one run can still go past 70%.
+  Reviews aren't checked.
 - One item per run, one run at a time, and at most 75 minutes of Claude per run.
-- After a failed run, including one that hit your usage limit, the timer waits
-  about 12 hours before it tries again. Unfinished work is lost.
+  Unfinished work is lost.
+- If a run fails, the next one tries again. After two failures in a row, timed
+  runs stop and you're assigned the "A build run failed" issue. Close it to carry
+  on. Running out of usage doesn't count as a failure.
 - Runs use your Claude subscription, through the `CLAUDE_CODE_OAUTH_TOKEN`
   repository secret. Make a new one with `claude setup-token`.
 
 ## Good to know
 
-- This repo is public, so issues, run logs and screenshots are too. Screenshots
+- This repo is public, so issues, run logs (including your usage percentages) and
+  screenshots are too. Screenshots
   only contain demo data, but **don't paste your real calendar into feedback**.
 - Only comments from you and people with access to the repo are used. Playtest
   issues are locked, so strangers can't comment on them.
