@@ -47,7 +47,7 @@ describe('BACKLOG.md schema', () => {
   }
 
   it('has an Open and a Done table with the expected columns', () => {
-    expect(header('Open')).toEqual(['ID', 'Title', 'Size', 'Plan', 'Needs you'])
+    expect(header('Open')).toEqual(['ID', 'Title', 'Size', 'Plan', 'Feedback', 'Needs you'])
     expect(header('Done')).toEqual(['ID', 'Title', 'Plan', 'Done'])
   })
 
@@ -62,10 +62,11 @@ describe('BACKLOG.md schema', () => {
 
   it('open rows are well-formed', () => {
     for (const row of open) {
-      expect(row.length, row[0]).toBe(5)
-      const [id, title, size, plan] = row
+      expect(row.length, row[0]).toBe(6)
+      const [id, title, size, plan, feedback] = row
       expect(title, `${id}: empty title`).not.toBe('')
       expect(size, id).toMatch(/^[SML]$/)
+      expect(['', 'ask'], `${id}: Feedback must be blank or "ask"`).toContain(feedback)
       expectPlan(plan, id)
     }
   })

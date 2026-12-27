@@ -25,8 +25,20 @@ workflow in the same commit if you change the format.
    there's a real design choice. Then add `docs/plans/plan-N-<slug>.md` covering
    the goal, the approach and what's out of scope. Keep the user's own words
    where they say what they want.
-6. If something can't be built until the user decides, put the question in
-   **Needs you**. Clear the cell once it's answered.
+6. **Check the idea before it can be built.** Work through one real example from
+   the user's life, who it helps, and what it could make worse (for instance, a
+   rule that is right on paper but blocks days they really have off). If the user
+   is here, talk it through and get their OK. If they aren't, or the idea came
+   from Claude or a reviewer rather than from them, put "OK to build?" with the
+   example and the risk under **Needs you**. A plain bug they reported needs no OK.
+7. **Decide on feedback now**, not at build time. Put `ask` under **Feedback** when
+   how it feels matters: a new view or flow, or anything sized L. Leave it blank
+   for fixes and small tweaks. An `ask` item still ships; the user is asked to try
+   it right away while other work carries on. If a new item builds on one that is
+   waiting for feedback, say so under **Needs you**.
+8. If something can't be built until the user decides, put the question in
+   **Needs you**. Clear the cell once it's answered,
+   or drop the item if the answer is no.
 
 ## Finishing or dropping an item
 

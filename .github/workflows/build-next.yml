@@ -171,7 +171,9 @@ jobs:
             out mode=new; out "branch=auto/run-$GITHUB_RUN_ID"; exit 0
           fi
 
-          # 5. Nothing left to build: ask for a playtest, once.
+          # 5. Nothing left to build: ask for a playtest, once. Requests to try one
+          #    item (opened by pr.yml) are separate and don't count.
+          playtests=$(jq 'map(select(all(.labels[]; .name != "one-item")))' <<< "$playtests")
           if jq -e 'any(.[]; .state == "open")' <<< "$playtests" > /dev/null; then
             stop "The backlog is empty and a playtest issue is already open. Waiting for your feedback."
           fi
@@ -179,7 +181,7 @@ jobs:
           gh api --paginate "$repo/pulls?state=closed&base=main&per_page=100" --jq \
             ".[] | select(.merged_at != null and .merged_at > \"$last\" and (.head.ref | startswith(\"auto/run-\"))) | \"- \(.title) (#\(.number))\"" \
             > "$RUNNER_TEMP/shipped.md"
-          if [[ ! -s "$RUNNER_TEMP/shipped.md" && "$playtests" != '[]' ]]; then
+          if [[ ! -s "$RUNNER_TEMP/shipped.md" && "$(jq length <<< "$playtests")" != 0 ]]; then
             stop "The backlog is empty and nothing has shipped since the last playtest."
           fi
           {
