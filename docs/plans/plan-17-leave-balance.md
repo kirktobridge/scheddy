@@ -87,9 +87,17 @@ Deviations:
 - The balance date is set to today whenever the balance is edited; clearing
   the balance turns tracking off. No separate date field.
 - Accrual "per month" lands on the 1st of each month.
-- The mock adds no new "PTO" event: the existing "Trip to Tokyo" matches the
-  default "trip" word and is the planned time off. A new one-off all-day
-  event would have moved the existing Getaway fixtures.
+- Planned leave has its own event fetch (`leaveScanRange`): own + joint +
+  holiday calendars from the balance date through a year past the search
+  horizon, only while Getaway is open and a balance is entered. The first
+  version read the search-window streams, so leave taken since the balance
+  date dropped out once it was past, and leave after the horizon was never
+  seen (PR #39 review). Holiday-calendar dates from that scan also cost no
+  leave on planned days off past the window.
+- Planned time off in the mock: the existing "Trip to Tokyo" matches the
+  default "trip" word; "Summer vacation" at today+200 sits past every
+  horizon, so the far-out knock-on is exercised without moving the existing
+  Getaway fixtures.
 - The "Uses 2 days that expire Mar 31" line was optional and is not shown.
 - Visual check: the dev server couldn't be started in the unattended run, so
   the PR's screenshot check is the visual review. It now also takes

@@ -163,6 +163,38 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ days?/)
   })
 
+  it('planned leave past the search horizon still marks trips short (B-42)', async () => {
+    // 7 days, no accrual: Tokyo (≤4) plus any 3-day trip (≤3) fits, so only the
+    // mock's "Summer vacation" at today+200 — far past the horizon — can overdraw it.
+    await openGetaway({ leaveBalance: 7, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await waitFor(() => {
+      for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ days?/)
+    })
+  })
+
+  it('leave taken since the balance date is subtracted, though it is past (B-42)', async () => {
+    const before = async () => {
+      const list = await screen.findByRole('list', { name: 'Getaway options' })
+      let v = NaN
+      await waitFor(() => {
+        const m = cardsIn(list)[0].textContent!.match(/Balance (-?[\d.]+) →/)
+        expect(m).toBeTruthy()
+        v = Number(m![1])
+      })
+      return v
+    }
+    // No carry limit, so the New Year cap can't hide the difference.
+    const opts = { leaveBalance: 20, leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '' }
+    await openGetaway({ ...opts, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') })
+    const fromToday = await before()
+    cleanupDom()
+    // The mock's "Trip to Portland" (the 3rd–6th of this month, two weekdays)
+    // is over, so it's outside the search window — but after this balance date.
+    await openGetaway({ ...opts, leaveBalanceDate: format(new Date(), 'yyyy-MM-01') })
+    expect(await before()).toBe(fromToday - 2)
+  })
+
   it('shows no balance line when no balance is entered', async () => {
     await openGetaway({ leaveBalanceDate: '' })
     const list = await screen.findByRole('list', { name: 'Getaway options' })

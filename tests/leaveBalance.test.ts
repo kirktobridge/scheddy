@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { leaveDatesFor } from '../src/lib/leave'
 import {
-  balanceConfig, ledger, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
+  balanceConfig, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
 } from '../src/lib/leaveBalance'
+
+describe('leaveScanRange', () => {
+  const horizonEnd = new Date('2027-02-15T00:00:00').getTime()
+  it('runs from the balance date to a year past the horizon', () => {
+    const [from, to] = leaveScanRange('2026-11-03', horizonEnd)!
+    expect(new Date(from)).toEqual(new Date('2026-11-03T00:00:00'))
+    expect(new Date(to) >= new Date('2028-02-15T00:00:00')).toBe(true)
+  })
+  it('is null with no balance date', () => {
+    expect(leaveScanRange('', horizonEnd)).toBeNull()
+  })
+})
 
 const cfg = (over: Partial<LeaveBalanceSettings> = {}): LeaveBalanceSettings => ({
   balance: 10,

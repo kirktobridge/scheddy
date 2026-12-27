@@ -146,6 +146,8 @@ function buildEvents(): GEvent[] {
   // the "counted but not highlighted" edge case) and one upcoming and multi-day.
   allDay('mock-personal', 'Trip to Portland', addDays(monthStart, 2), 4)
   allDay('mock-personal', 'Trip to Tokyo', addDays(today, 10), 5)
+  // A week off far past any search horizon: the leave balance still counts it (B-42).
+  allDay('mock-personal', 'Summer vacation', addDays(today, 200), 5)
   // A weekly all-day reminder (B-29): recurring, so it must not block trips.
   for (let w = -3; w < 52; w++) {
     add({

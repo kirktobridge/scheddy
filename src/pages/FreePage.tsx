@@ -27,7 +27,7 @@ import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
 import { bankHolidaysBetween } from '../lib/leave'
-import { balanceConfig, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
+import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
 import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
@@ -236,6 +236,29 @@ export default function FreePage({
         : [],
     [rel, dateRule, settings.blockingCalendarIds, settings.jointCalendarIds, settings.partnerBlockingCalendarIds],
   )
+  // Leave balance (B-42) gets its own scan too: planned leave is counted from
+  // the balance date (leave already taken since then must still be
+  // subtracted) through a year past the horizon (later planned leave decides
+  // whether a trip leaves you short). Own + joint calendars, plus the holiday
+  // calendars so days off out there cost no leave. Idle until a balance is
+  // entered and Getaway is open.
+  const leaveRange = leaveScanRange(settings.leaveBalanceDate, endMs)
+  const scanLeave = !!leaveRange && query.mode.kind === 'getaway'
+  const leaveScanIds = useMemo(
+    () =>
+      scanLeave
+        ? [
+            ...new Set([
+              ...settings.blockingCalendarIds,
+              ...(rel ? settings.jointCalendarIds : []),
+              ...settings.holidayCalendarIds,
+            ]),
+          ]
+        : [],
+    [scanLeave, rel, settings.blockingCalendarIds, settings.jointCalendarIds, settings.holidayCalendarIds],
+  )
+  const leaveScan = useEvents(leaveRange?.[0] ?? startMs, leaveRange?.[1] ?? endMs, leaveScanIds)
+
   const pastStartMs = addDays(new Date(startMs), -DATE_LOOKBACK_DAYS).getTime()
   const dateScan = useEvents(pastStartMs, endMs, dateScanCalendarIds)
   const dateMatches = useMemo(
@@ -463,16 +486,21 @@ export default function FreePage({
     // (never the partner's), then each trip's before/after and any shortfall.
     let balances: Map<string, TripBalance> | undefined
     const cfg = balanceConfig(settings)
-    if (cfg && runs.length) {
+    // Planned leave comes from the leave scan (balance date → a year past the
+    // horizon), not the search-window streams; no balance until it loads.
+    if (cfg && runs.length && leaveScan.events) {
+      const holidayIds = new Set(settings.holidayCalendarIds)
+      const isHoliday = (ev: { calendarId?: string }) => !!ev.calendarId && holidayIds.has(ev.calendarId)
+      const scanned = leaveScan.events
       const planned = plannedLeaveDates(
-        [...rawEvents, ...(joint.events ?? [])],
+        scanned.filter((ev) => !isHoliday(ev)),
         leaveWordMatcher(settings.leaveWords),
         cfg.balanceDate,
       )
       const lastPlanned = [...planned].sort().at(-1)
       const leaveHolidays = settings.bankHolidaysOff
         ? bankHolidaysBetween(query.range[0], lastPlanned && lastPlanned > format(query.range[1], 'yyyy-MM-dd') ? new Date(lastPlanned + 'T12:00:00') : query.range[1])
-        : holidaySet
+        : new Set([...holidaySet, ...holidayDates(scanned.filter(isHoliday))])
       balances = new Map(
         runs.map((r) => [r.start, tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
       )
@@ -484,6 +512,7 @@ export default function FreePage({
     settings.workCalendarIds, settings.bankHolidaysOff, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
     settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
     settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveWords,
+    leaveScan.events,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

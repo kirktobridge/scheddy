@@ -93,6 +93,23 @@ export function plannedLeaveDates(events: GEvent[], isLeave: (title: string) => 
   return out
 }
 
+/** How far past the search horizon the leave scan reaches, so planned leave later in the year counts. */
+export const LEAVE_SCAN_DAYS_AFTER = 366
+
+/**
+ * The [startMs, endMs) window to fetch planned leave over (B-42): from the
+ * start of the balance date (leave since then isn't in the entered balance
+ * any more once those events drop out of the search window) through a year
+ * past `horizonEndMs` (so later planned leave and next year's carry-over
+ * expiry are seen). Null when no balance date is entered.
+ */
+export function leaveScanRange(balanceDate: string, horizonEndMs: number): [number, number] | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(balanceDate)) return null
+  const start = new Date(balanceDate + 'T00:00:00').getTime()
+  const end = addDays(new Date(horizonEndMs), LEAVE_SCAN_DAYS_AFTER).getTime()
+  return [Math.min(start, horizonEndMs), end]
+}
+
 export interface LedgerDay {
   date: string
   /** Total at the end of the day. */
