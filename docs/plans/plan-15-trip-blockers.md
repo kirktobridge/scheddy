@@ -33,6 +33,16 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
    the user can see whether to add a rule. Have `findFreeRuns` (or a sibling
    pure helper) report why each blocked day was blocked (all-day event title,
    or timed busy).
+   - Show up to **3** near-miss runs (the longest runs found, even though
+     they're shorter than asked), each with the blocked days that ended it.
+   - An all-day reason reads `Sat Jan 9: "Family visit" (all-day)`. A timed
+     reason reads `Mon Jan 11: busy 9:00–17:00` (the merged busy span on
+     that day, no titles, since timed events can be many).
+   - Also list the recurring all-day events that step 1 skipped and that fall
+     inside the shown runs, with a hint: "Not counted as blockers because they
+     repeat. Add an all-day 'block' rule on the Metrics page to count one." That
+     way a recurring "Out of office" or yearly family trip that stopped
+     blocking is visible, and the user can see how to fix it.
 4. Update the UI copy that says all-day events always block.
 
 ## Testing
@@ -41,7 +51,8 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
   run; a one-off all-day event still does; "block" rule restores a recurring
   one; blocker reasons come back for blocked days.
 - Mock test: with a recurring all-day reminder in the fixtures, a long trip is
-  found; with nothing found, the empty state names what got in the way.
+  found; with nothing found, the empty state shows up to 3 near-miss runs with
+  their blockers, and lists skipped recurring events with the 'block' rule hint.
 
 ## Out of scope
 
