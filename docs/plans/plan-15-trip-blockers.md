@@ -112,6 +112,20 @@ the day** (no "only long shifts block holidays" exception).
   span, not one span merged across gaps. Weekend/holiday work shifts (B-31)
   must show up as the reason in near misses. Group spans by title; if a day has
   many events, show the first few and "+N more".
+  - **Shipped 2026-12-27 (run 52161178213).** A busy `BlockReason` now holds
+    `groups: { title, spans }[]` instead of one merged `start`/`end`. New
+    `titledBusy` (per-event, unmerged, titled intervals, same rules as
+    `eventsToBusy`) and `workOnDaysOffTitled` (the unmerged, titled pieces
+    behind `workOnDaysOff`) feed `nearMisses` as `labels`; `blockReason`
+    clips each label to the blocking spans and groups by title in time order.
+    FreePage passes labels from the same streams as `busy` (my non-work
+    events, joint, partner off-work, weekend/holiday shifts), only when no run
+    is found. Text reads `Sat Jan 9: "Work shift" 9:00–12:00 and 14:00–17:00`;
+    up to 3 titles, then `+N more`.
+    Deviations: the date stays first, matching the all-day reason, rather
+    than "Work shift, Sat 9–12"; times stay 24-hour like the rest of the
+    reasons. A span with no title (e.g. a free/busy-only calendar) still
+    reads `busy 9:00–17:00`, but gaps are no longer merged across.
 - **B-40: tests and screenshots.** Add a mock-mode DOM test that runs a "Both
   of us" Getaway search where a partner work-calendar conference blocks a run,
   so a FreePage regression that drops the partner's work events fails. Take

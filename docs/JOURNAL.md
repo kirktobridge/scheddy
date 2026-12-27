@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway names what blocked a trip
+Refs: B-38, plan-15
+
+When no trip fits, each blocked day in "What got in the way" now names the
+events and their separate times ("Work shift" 9:00–12:00 and 14:00–17:00)
+instead of one merged "busy 9:00–17:00", weekend and holiday shifts
+included, so it's clear what to move or rule out.
+
 ## 2026-12-27 — Getaway names the repeats it ignored
 Refs: B-37, plan-15
 
