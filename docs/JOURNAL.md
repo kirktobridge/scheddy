@@ -20,6 +20,16 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway shows the leave balance
+Refs: B-42, plan-17
+
+Settings → Availability has a new Leave balance section: today's balance,
+accrual, how many days carry into a new year and when they expire, and the
+words that mark planned time off. Each Getaway card now shows the balance
+before and after the trip, counting planned time off on your own and joint
+calendars from the balance date through a year past the search window, and trips that would run the balance below zero sort last with
+"Short by N days".
+
 ## 2026-12-27 — Getaway counts leave with home days
 Refs: B-41, plan-16
 

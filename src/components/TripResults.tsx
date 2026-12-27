@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { useState } from 'react'
 import type { DayKind } from '../lib/leave'
 import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
+import type { TripBalance } from '../lib/leaveBalance'
 
 const KIND_LABEL: Record<DayKind, string> = { leave: 'Leave', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
 const KIND_CLASS: Record<DayKind, string> = {
@@ -31,6 +32,8 @@ interface Props {
   misses?: NearMiss[]
   /** With runs: titles of repeating all-day events skipped inside them (B-37). */
   ignored?: string[]
+  /** Leave balance per run (by start) when a balance is entered (B-42). */
+  balances?: Map<string, TripBalance>
   /** Trip length searched for. */
   days: number
   /** Searched until (inclusive). */
@@ -72,6 +75,9 @@ export function reasonText(r: BlockReason): string {
   return `${when}: ${parts.join('; ')}${more > 0 ? ` +${more} more` : ''}`
 }
 
+/** 8.5, 5, -1.25: up to two decimals, no trailing zeros. */
+const daysNum = (n: number) => String(Math.round(n * 100) / 100)
+
 function leaveText(n: number): string {
   if (n === 0) return 'No leave days'
   return n === 1 ? '1 leave day' : `${n} leave days`
@@ -83,8 +89,11 @@ function leaveText(n: number): string {
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], ignored = [], days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
-  const shown = runs.slice(0, MAX_CARDS)
+export default function TripResults({ runs, misses = [], ignored = [], balances, days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
+  // Trips that would leave the balance short sort after all others (B-42).
+  const isShort = (r: TripRun) => (balances?.get(r.start)?.shortBy ?? 0) > 0
+  const ordered = balances ? [...runs].sort((a, b) => Number(isShort(a)) - Number(isShort(b))) : runs
+  const shown = ordered.slice(0, MAX_CARDS)
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
   const [open, setOpen] = useState<string | null>(null)
   return (
@@ -121,6 +130,7 @@ export default function TripResults({ runs, misses = [], ignored = [], days, unt
         <ul className="space-y-2" aria-label="Getaway options">
           {shown.map((run) => {
             const note = holidayNote?.(run.best.start) ?? holidayNote?.(run.best.end)
+            const bal = balances?.get(run.start)
             return (
               <li key={run.start}>
                 <button
@@ -143,6 +153,16 @@ export default function TripResults({ runs, misses = [], ignored = [], days, unt
                       {run.length > days && `Clear ${short(run.start)} – ${short(run.end)} (${run.length} days)`}
                       {run.length > days && note && ' · '}
                       {note}
+                    </p>
+                  )}
+                  {bal && (
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Balance {daysNum(bal.before)} → {daysNum(bal.after)} days
+                      {bal.shortBy > 0 && (
+                        <span className="font-medium text-rose-600 dark:text-rose-400">
+                          {' · '}Short by {daysNum(bal.shortBy)} {bal.shortBy === 1 ? 'day' : 'days'}
+                        </span>
+                      )}
                     </p>
                   )}
                 </button>

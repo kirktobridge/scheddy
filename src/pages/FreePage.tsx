@@ -27,6 +27,7 @@ import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
 import { bankHolidaysBetween } from '../lib/leave'
+import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
 import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
@@ -235,6 +236,29 @@ export default function FreePage({
         : [],
     [rel, dateRule, settings.blockingCalendarIds, settings.jointCalendarIds, settings.partnerBlockingCalendarIds],
   )
+  // Leave balance (B-42) gets its own scan too: planned leave is counted from
+  // the balance date (leave already taken since then must still be
+  // subtracted) through a year past the horizon (later planned leave decides
+  // whether a trip leaves you short). Own + joint calendars, plus the holiday
+  // calendars so days off out there cost no leave. Idle until a balance is
+  // entered and Getaway is open.
+  const leaveRange = leaveScanRange(settings.leaveBalanceDate, endMs)
+  const scanLeave = !!leaveRange && query.mode.kind === 'getaway'
+  const leaveScanIds = useMemo(
+    () =>
+      scanLeave
+        ? [
+            ...new Set([
+              ...settings.blockingCalendarIds,
+              ...(rel ? settings.jointCalendarIds : []),
+              ...settings.holidayCalendarIds,
+            ]),
+          ]
+        : [],
+    [scanLeave, rel, settings.blockingCalendarIds, settings.jointCalendarIds, settings.holidayCalendarIds],
+  )
+  const leaveScan = useEvents(leaveRange?.[0] ?? startMs, leaveRange?.[1] ?? endMs, leaveScanIds)
+
   const pastStartMs = addDays(new Date(startMs), -DATE_LOOKBACK_DAYS).getTime()
   const dateScan = useEvents(pastStartMs, endMs, dateScanCalendarIds)
   const dateMatches = useMemo(
@@ -406,7 +430,7 @@ export default function FreePage({
   // all-day — except holiday calendars, whose dates count
   // as days off that cost no leave, and recurring reminders (B-29). With no
   // runs, the longest near misses explain what got in the way.
-  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[]; ignored: string[] }>(() => {
+  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[]; ignored: string[]; balances?: Map<string, TripBalance> }>(() => {
     if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [], ignored: [] }
     const mutual = query.bothOfUs && rel
     const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
@@ -458,11 +482,37 @@ export default function FreePage({
     // Repeating all-day events inside found trips, so a silently skipped
     // "Out of office" is visible (B-37).
     const ignored = ignoredInRuns(runs, ad.skipped)
-    return { runs, misses, ignored }
+    // Leave balance (B-42): planned time off from your own and joint calendars
+    // (never the partner's), then each trip's before/after and any shortfall.
+    let balances: Map<string, TripBalance> | undefined
+    const cfg = balanceConfig(settings)
+    // Planned leave comes from the leave scan (balance date → a year past the
+    // horizon), not the search-window streams; no balance until it loads.
+    if (cfg && runs.length && leaveScan.events) {
+      const holidayIds = new Set(settings.holidayCalendarIds)
+      const isHoliday = (ev: { calendarId?: string }) => !!ev.calendarId && holidayIds.has(ev.calendarId)
+      const scanned = leaveScan.events
+      const planned = plannedLeaveDates(
+        scanned.filter((ev) => !isHoliday(ev)),
+        leaveWordMatcher(settings.leaveWords),
+        cfg.balanceDate,
+      )
+      const lastPlanned = [...planned].sort().at(-1)
+      const leaveHolidays = settings.bankHolidaysOff
+        ? bankHolidaysBetween(query.range[0], lastPlanned && lastPlanned > format(query.range[1], 'yyyy-MM-dd') ? new Date(lastPlanned + 'T12:00:00') : query.range[1])
+        : new Set([...holidaySet, ...holidayDates(scanned.filter(isHoliday))])
+      balances = new Map(
+        runs.map((r) => [r.start, tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
+      )
+    }
+    return { runs, misses, ignored, balances }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, nonWorkEvents, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
     settings.workCalendarIds, settings.bankHolidaysOff, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
+    settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
+    settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveWords,
+    leaveScan.events,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).
@@ -1279,6 +1329,7 @@ export default function FreePage({
                       runs={trip.runs}
                       misses={trip.misses}
                       ignored={trip.ignored}
+                      balances={trip.balances}
                       days={query.tripDays}
                       until={query.range[1]}
                       bothOfUs={query.bothOfUs && rel}

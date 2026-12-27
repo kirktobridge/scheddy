@@ -46,46 +46,87 @@ export function leaveBreakdown(
     days.push({ date, kind })
   }
 
-  if (cap > 0 && work.length) {
-    // dp[c][p] = most home days so far, with c used this week and p = previous home.
-    type Cell = { score: number; home: boolean; from: [number, number] } | null
-    const steps: Cell[][][] = []
-    let prev: (number | null)[][] = Array.from({ length: cap + 1 }, () => [null, null])
-    prev[0][0] = 0
-    for (let k = 0; k < work.length; k++) {
-      const newWeek = k === 0 || work[k].week !== work[k - 1].week
-      const next: Cell[][] = Array.from({ length: cap + 1 }, () => [null, null])
-      const offer = (c: number, p: number, score: number, home: boolean, from: [number, number]) => {
-        const cur = next[c][p]
-        if (!cur || score > cur.score) next[c][p] = { score, home, from }
-      }
-      for (let c = 0; c <= cap; c++) {
-        for (let p = 0; p < 2; p++) {
-          const s = prev[c][p]
-          if (s == null) continue
-          const used = newWeek ? 0 : c
-          offer(used, 0, s, false, [c, p])
-          if (used < cap && (backToBack || p === 0)) offer(used + 1, 1, s + 1, true, [c, p])
-        }
-      }
-      steps.push(next)
-      prev = next.map((row) => row.map((cell) => (cell ? cell.score : null)))
-    }
-    // Best final state, then walk back.
-    let best: [number, number] = [0, 0]
-    let bestScore = -1
-    for (let c = 0; c <= cap; c++) for (let p = 0; p < 2; p++) {
-      const s = prev[c][p]
-      if (s != null && s > bestScore) { bestScore = s; best = [c, p] }
-    }
-    for (let k = work.length - 1; k >= 0; k--) {
-      const cell = steps[k][best[0]][best[1]]!
-      if (cell.home) days[work[k].i].kind = 'home'
-      best = cell.from
-    }
-  }
+  const home = pickHome(work.map((w) => ({ week: w.week, adjacent: true })), cap, backToBack)
+  home.forEach((h, k) => { if (h) days[work[k].i].kind = 'home' })
 
   return { days, leave: days.filter((d) => d.kind === 'leave').length }
+}
+
+/**
+ * Choose home days among workdays (in date order) to minimise leave: at most
+ * `cap` per Mon–Sun week and, unless `backToBack`, never two in a row where
+ * `adjacent` says a workday directly follows the previous one. A small DP:
+ * state is (home days used this week, was the previous workday home).
+ */
+function pickHome(work: { week: string; adjacent: boolean }[], cap: number, backToBack: boolean): boolean[] {
+  const out = work.map(() => false)
+  if (cap <= 0 || !work.length) return out
+  type Cell = { score: number; home: boolean; from: [number, number] } | null
+  const steps: Cell[][][] = []
+  let prev: (number | null)[][] = Array.from({ length: cap + 1 }, () => [null, null])
+  prev[0][0] = 0
+  for (let k = 0; k < work.length; k++) {
+    const newWeek = k === 0 || work[k].week !== work[k - 1].week
+    const next: Cell[][] = Array.from({ length: cap + 1 }, () => [null, null])
+    const offer = (c: number, p: number, score: number, home: boolean, from: [number, number]) => {
+      const cur = next[c][p]
+      if (!cur || score > cur.score) next[c][p] = { score, home, from }
+    }
+    for (let c = 0; c <= cap; c++) {
+      for (let p = 0; p < 2; p++) {
+        const s = prev[c][p]
+        if (s == null) continue
+        const used = newWeek ? 0 : c
+        const prevHomeAdjacent = p === 1 && work[k].adjacent
+        offer(used, 0, s, false, [c, p])
+        if (used < cap && (backToBack || !prevHomeAdjacent)) offer(used + 1, 1, s + 1, true, [c, p])
+      }
+    }
+    steps.push(next)
+    prev = next.map((row) => row.map((cell) => (cell ? cell.score : null)))
+  }
+  // Best final state, then walk back.
+  let best: [number, number] = [0, 0]
+  let bestScore = -1
+  for (let c = 0; c <= cap; c++) for (let p = 0; p < 2; p++) {
+    const s = prev[c][p]
+    if (s != null && s > bestScore) { bestScore = s; best = [c, p] }
+  }
+  for (let k = work.length - 1; k >= 0; k--) {
+    const cell = steps[k][best[0]][best[1]]!
+    out[k] = cell.home
+    best = cell.from
+  }
+  return out
+}
+
+/**
+ * The days that cost leave when a whole set of days off is taken together
+ * (B-42): dates are merged so overlaps count once, and costed as one set so
+ * days off in the same week share that week's home days. Two days off are
+ * back to back only when no workday lies between them.
+ */
+export function leaveDatesFor(
+  dates: Iterable<string>,
+  holidays?: Set<string>,
+  settings?: Partial<LeaveSettings>,
+): Set<string> {
+  const cap = Math.max(0, Math.floor(settings?.homeDaysPerWeek ?? 0))
+  const backToBack = settings?.homeDaysBackToBack ?? true
+  const isWork = (d: Date) => !isWeekend(d) && !holidays?.has(ymd(d))
+  const work = [...new Set(dates)].sort().filter((s) => isWork(parse(s)))
+  const items = work.map((s, k) => {
+    let adjacent = false
+    if (k > 0) {
+      // Previous workday before s; adjacent if it is the previous day off.
+      let d = addDays(parse(s), -1)
+      while (!isWork(d) && ymd(d) > work[k - 1]) d = addDays(d, -1)
+      adjacent = ymd(d) === work[k - 1]
+    }
+    return { week: ymd(startOfISOWeek(parse(s))), adjacent }
+  })
+  const home = pickHome(items, cap, backToBack)
+  return new Set(work.filter((_, k) => !home[k]))
 }
 
 /** nth (1-based) weekday `dow` (0 = Sun) of a month; n = -1 for the last. */

@@ -112,6 +112,24 @@ export interface Settings {
   homeDaysBackToBack: boolean
   /** Use US bank holidays (worked out by date) as days off for leave, instead of the holiday calendars. */
   bankHolidaysOff: boolean
+  /** Leave balance in days on `leaveBalanceDate` (B-42). */
+  leaveBalance: number
+  /** yyyy-MM-dd the balance was entered; blank = balance tracking off. */
+  leaveBalanceDate: string
+  /** How much of the balance was carried over from last year. */
+  leaveCarriedOver: number
+  /** Days accrued each period. */
+  leaveAccrualAmount: number
+  /** 'month' (on the 1st) or 'biweekly' (every 14 days from leaveAccrualStart). */
+  leaveAccrualPeriod: string
+  /** yyyy-MM-dd of one biweekly accrual. */
+  leaveAccrualStart: string
+  /** Most days that carry into a new year, as typed; blank = no limit. */
+  leaveCarryLimit: string
+  /** MM-dd carried-over days expire; blank = never. */
+  leaveCarryExpiry: string
+  /** Comma-separated words that mark planned time off on your own and joint calendars. */
+  leaveWords: string
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
@@ -165,6 +183,15 @@ export const DEFAULT_SETTINGS: Settings = {
   homeDaysPerWeek: 0,
   homeDaysBackToBack: true,
   bankHolidaysOff: false,
+  leaveBalance: 0,
+  leaveBalanceDate: '',
+  leaveCarriedOver: 0,
+  leaveAccrualAmount: 0,
+  leaveAccrualPeriod: 'month',
+  leaveAccrualStart: '',
+  leaveCarryLimit: '',
+  leaveCarryExpiry: '',
+  leaveWords: 'PTO, OOO, vacation, trip',
 }
 
 const STORAGE_KEY = 'scheddy.settings'
