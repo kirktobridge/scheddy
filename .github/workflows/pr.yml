@@ -175,3 +175,27 @@ jobs:
             hand_over 'GitHub refused the merge. If it conflicts with main, the next build run fixes it.'
           fi
           gh api -X DELETE "$repo/git/refs/heads/$BRANCH" --silent || true
+
+  # Back to back: once one of Claude's pull requests is merged or needs fixing,
+  # start the next run instead of waiting for the timer. It counts as a timed run,
+  # so every limit in build-next.yml applies. A review that was cut off (usage ran
+  # out, say) waits for the timer.
+  next:
+    needs: [checks, review, verdict]
+    if: >-
+      !cancelled() &&
+      startsWith(github.head_ref, 'auto/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.BACK_TO_BACK != 'off' &&
+      (needs.checks.result == 'failure' || needs.verdict.result == 'success' || needs.verdict.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-next.yml/dispatches" -f ref=main -F 'inputs[timer]=true' --silent ||
+            echo '::warning::Could not start the next run. The timer will.'

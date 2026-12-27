@@ -22,6 +22,10 @@ how much of your plan is left:
 build, and takes screenshots of the demo data. A separate Claude session with
 read-only access reviews the change. If it all passes, it merges.
 
+**Runs go back to back.** When a pull request merges or needs fixing, or a run
+stops partway through an item, the next run starts right away. The timer picks
+things up again after a skipped turn, a failure or a cancelled run.
+
 ## Your part
 
 - **Playtest issues** are assigned to you, so GitHub notifies you. Comment with
@@ -45,6 +49,9 @@ read-only access reviews the change. If it all passes, it merges.
 - **A timer of your own:** anything that can call GitHub's API, such as a home
   server, can start **Build next backlog item** with `timer` set to `true`. That
   run then follows the same limits as GitHub's timer.
+- **Back to back:** on. To go back to one run per timer slot, add a repository
+  variable named `BACK_TO_BACK` set to `off` (Settings → Secrets and variables →
+  Actions → Variables). Cancelling a run also ends the chain until the next slot.
 - **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
   yourself. Changes to Claude's own instructions or workflows are always yours to
   merge.
@@ -53,7 +60,7 @@ read-only access reviews the change. If it all passes, it merges.
 
 ## Usage
 
-- Timed runs skip their turn once 70% of your 5-hour or weekly limit is used
+- Timed and back-to-back runs skip their turn once 70% of your 5-hour or weekly limit is used
   (`MAX_USAGE` in `build-next.yml`). Runs you start by hand only stop when the
   limit is reached. Each run's summary shows both percentages.
 - The check happens before the work starts, so one run can still go past 70%.

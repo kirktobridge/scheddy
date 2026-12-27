@@ -20,6 +20,9 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Builds run back to back
+When a change merges or needs fixing, the next build starts right away instead of waiting up to two hours for the timer. The same limits still apply, including the 70% usage cutoff, and a failed or cancelled run waits for the timer.
+
 ## 2026-12-27 — Getaway: weekend shifts block trips
 Refs: B-31, plan-8
 
