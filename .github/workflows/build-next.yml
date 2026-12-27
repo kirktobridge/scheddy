@@ -17,10 +17,10 @@ on:
   # Closing a playtest issue means "I'm done giving feedback".
   issues:
     types: [closed]
-  # THE TIMER IS OFF. To turn it on, remove the "# " from the next two lines.
+  # The timer. To turn it off, put "# " in front of the next two lines.
   # Times are UTC; this is every 2 hours. Each run checks your Claude usage first.
-  # schedule:
-  #   - cron: '17 */2 * * *'
+  schedule:
+    - cron: '17 */2 * * *'
 
 concurrency:
   group: build-next

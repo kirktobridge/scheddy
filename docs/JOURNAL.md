@@ -20,6 +20,10 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — The timer is on
+Claude now works the backlog by itself every two hours, after the whole loop ran
+for real: build, review, fix, merge, and picking up work that was cut off.
+
 ## 2026-12-27 — Getaway: reminders stop blocking trips
 Refs: B-29, plan-15
 

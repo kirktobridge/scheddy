@@ -38,8 +38,9 @@ read-only access reviews the change. If it all passes, it merges.
 
 ## Switches
 
-- **Timer:** off by default. In `build-next.yml`, remove the `# ` from the two
-  `schedule` lines. It then runs every 2 hours.
+- **Timer:** on, every 2 hours. To turn it off, put `# ` in front of the two
+  `schedule` lines in `build-next.yml`, or use Actions → Build next backlog item
+  → ⋯ → Disable workflow, which also works from a phone browser.
 - **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
   yourself. Changes to Claude's own instructions or workflows are always yours to
   merge.
