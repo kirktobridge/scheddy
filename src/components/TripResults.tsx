@@ -148,7 +148,7 @@ function NearMisses({ misses }: { misses: NearMiss[] }) {
             ))}
           </ul>
           <p className="mt-0.5">
-            Not counted as blockers because they repeat. Add an all-day ‘block’ rule on the Metrics page to count one.
+            Not counted as blockers because they repeat. To count one, add a keyword rule in Settings → Metrics with All-day matches set to “Always block time”.
           </p>
         </div>
       )}

@@ -399,7 +399,7 @@ export default function FreePage({
   // Getaway (B-17): runs of clear days across the horizon. Timed work events
   // don't block — taking leave is what clears them, and each card counts those
   // leave days. "Both of us" folds in the partner's timed non-work busy (their
-  // work calendars are dropped the same way). All-day events always block,
+  // work calendars are dropped the same way). One-off all-day events block,
   // whatever the slot-level setting and whichever calendar — a booked trip or a
   // conference is usually all-day — except holiday calendars, whose dates count
   // as days off that cost no leave, and recurring reminders (B-29). With no
