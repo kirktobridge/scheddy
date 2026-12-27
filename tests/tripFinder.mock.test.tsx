@@ -75,6 +75,10 @@ describe('Getaway query (B-17, mock mode)', () => {
     // The mock has a weekly all-day "Trash day"; before B-29 it capped every run at 6 days.
     const list = screen.getByRole('list', { name: 'Getaway options' })
     expect(within(list).getAllByRole('button').length).toBeGreaterThan(0)
+    // ...and the results say it was ignored, once, not once per week (B-37).
+    const ignored = screen.getByLabelText('Ignored repeating events')
+    expect(ignored.textContent).toContain('Ignored: Trash day.')
+    expect(ignored.textContent!.match(/Trash day/g)).toHaveLength(1)
   })
 
   it('clearing returns the rail to idle', async () => {

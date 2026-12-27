@@ -5,6 +5,8 @@ interface Props {
   runs: TripRun[]
   /** With no runs: the longest shorter runs and what ended them (B-29). */
   misses?: NearMiss[]
+  /** With runs: titles of repeating all-day events skipped inside them (B-37). */
+  ignored?: string[]
   /** Trip length searched for. */
   days: number
   /** Searched until (inclusive). */
@@ -19,6 +21,8 @@ interface Props {
 }
 
 const MAX_CARDS = 8
+const RULE_HINT =
+  'To count one, add a keyword rule in Settings → Metrics with All-day matches set to “Always block time”.'
 const day = (d: string) => new Date(d + 'T12:00:00')
 const fmt = (d: string) => format(day(d), 'EEE, MMM d')
 const short = (d: string) => format(day(d), 'MMM d')
@@ -44,7 +48,7 @@ function leaveText(n: number): string {
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
+export default function TripResults({ runs, misses = [], ignored = [], days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
   const shown = runs.slice(0, MAX_CARDS)
   return (
     <div className="space-y-3">
@@ -113,6 +117,12 @@ export default function TripResults({ runs, misses = [], days, until, bothOfUs, 
       {runs.length > shown.length && (
         <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
       )}
+      {shown.length > 0 && ignored.length > 0 && (
+        <p aria-label="Ignored repeating events" className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-600 dark:text-slate-300">Ignored:</span> {ignored.join(', ')}.
+          They repeat, so they don’t block a trip. {RULE_HINT}
+        </p>
+      )}
     </div>
   )
 }
@@ -148,7 +158,7 @@ function NearMisses({ misses }: { misses: NearMiss[] }) {
             ))}
           </ul>
           <p className="mt-0.5">
-            Not counted as blockers because they repeat. To count one, add a keyword rule in Settings → Metrics with All-day matches set to “Always block time”.
+            Not counted as blockers because they repeat. {RULE_HINT}
           </p>
         </div>
       )}

@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway names the repeats it ignored
+Refs: B-37, plan-15
+
+When Getaway finds trips, a line under the results now lists the repeating
+all-day events it skipped inside them ("Ignored: Trash day"), with the
+keyword-rule hint, so a repeating "Out of office" no longer stops blocking
+without a trace.
+
 ## 2026-12-27 — Demo partner gets a made-up name
 Refs: B-36
 
