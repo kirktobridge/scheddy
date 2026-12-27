@@ -1,0 +1,131 @@
+# Checks every pull request, then has a second Claude review the ones the
+# "Build next backlog item" workflow opened (branches named auto/*).
+# How it fits together: docs/AUTOMATION.md
+name: PR
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Install a browser (outside the repo)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Take screenshots of the demo data
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          timeout 30 bash -c 'until curl -sf http://localhost:4173/ > /dev/null; do sleep 1; done'
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/screenshots.cjs http://localhost:4173 screenshots
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: error
+          retention-days: 14
+
+  # Read-only: this job's token can't push, comment or merge.
+  review:
+    needs: checks
+    if: >-
+      startsWith(github.head_ref, 'auto/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      result: ${{ steps.claude.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: claude
+          prompt: |
+            Review the change on this branch: `git diff origin/main...HEAD`.
+            Another session built it unattended. You did not, and nobody else has
+            checked it yet. Assume it is wrong and try to show how.
+
+            1. Work out which item in docs/BACKLOG.md it claims to ship. Read that
+               row and its plan doc yourself, and decide what "done" should mean
+               BEFORE reading how the change describes itself.
+            2. Read the diff and the code around it. Look for behavior that doesn't
+               match the plan, broken edge cases (time zones, all-day events, month
+               boundaries), and old saved settings that would no longer load.
+            3. Check the tests would really fail if the feature were broken. Tests
+               that were deleted, skipped or loosened to pass are blocking.
+            4. Look at every image in screenshots/ with the Read tool: overlaps,
+               clipping, blank areas, unreadable contrast.
+            5. These are always blocking: any calendar write other than
+               `createEvent`, a wider OAuth scope, or a change under .github/ or
+               .claude/.
+
+            Typecheck, tests and build already passed, so don't rerun them.
+            Set verdict to "changes" only for problems that should stop a merge;
+            put anything smaller in the summary. The summary is posted on the pull
+            request in Markdown: start with one plain sentence saying what the
+            change does for the user, then the problems, with file and line.
+          claude_args: |
+            --max-turns 80
+            --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
+
+  # Posts the review, and fails when it asked for changes.
+  verdict:
+    needs: review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.review.outputs.result }}
+      PR: ${{ github.event.pull_request.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          verdict=$(jq -r '.verdict // empty' <<< "${RESULT:-null}")
+          case "$verdict" in
+            pass) title='Review: passed' ;;
+            changes) title='Review: changes needed' ;;
+            *) echo '::error::The review gave no verdict. Re-run this workflow.'; exit 1 ;;
+          esac
+          {
+            printf '### %s\n\n' "$title"
+            jq -r '.summary' <<< "$RESULT"
+            printf '\n[Screenshots and full run](%s)\n' "$RUN_URL"
+          } > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          [ "$verdict" = pass ]

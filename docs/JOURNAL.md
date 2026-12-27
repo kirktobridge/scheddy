@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-26 — Claude can work the backlog on its own
+Claude can now build the next backlog item on GitHub's machines and open a pull
+request, which gets tested, screenshotted and reviewed by a second Claude session
+before you decide whether to merge. Runs start by hand; the timer ships off.
+
 ## 2026-12-18 — What-if checks your budgets
 Refs: B-15, B-22, plan-7, plan-12
 
