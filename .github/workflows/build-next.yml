@@ -41,7 +41,7 @@ jobs:
       pull-requests: write
       issues: write
       checks: read
-      actions: write # to restart a review that was cut off
+      actions: write # to restart a review that was cut off, and to start the next run
       id-token: write
     env:
       ITEM: ${{ inputs.item }}
@@ -294,6 +294,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions # back-to-back runs
           prompt: |
             Ship one backlog item with the ship skill, following its "Unattended
             runs" section. Nobody is watching, so don't ask questions.
@@ -320,6 +321,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions # back-to-back runs
           prompt: |
             Pull request #${{ steps.pick.outputs.pr }} (this branch) failed its checks or
             its review, or conflicts with main. Fix it, following the "Unattended
@@ -346,6 +348,7 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions # back-to-back runs
           prompt: |
             The user played with the app and left feedback in .feedback/feedback.md,
             with any screenshots beside it as images. If .feedback/question.md isn't
@@ -370,6 +373,7 @@ jobs:
       # Runs however Claude's step ended: finished, timed out, out of usage, crashed
       # or cancelled. Uses the job's own token, which outlasts Claude's.
       - name: Save unfinished work
+        id: save
         if: always() && steps.ready.outcome == 'success' && contains(fromJSON('["new", "resume", "fix"]'), steps.go.outputs.mode)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -405,6 +409,7 @@ jobs:
             exit 1
           fi
           echo "Saved unfinished work to $BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo saved=yes >> "$GITHUB_OUTPUT"
 
       - name: Confirm it worked
         if: steps.go.outputs.mode != 'stop'
@@ -486,3 +491,14 @@ jobs:
           for issue in $(gh api "$repo/issues?labels=run-failed&state=open" --jq '.[].number'); do
             gh api -X PATCH "$repo/issues/$issue" -f state=closed --silent
           done
+
+      # Back to back: carry straight on with work that was cut short. Finished work
+      # opens a pull request instead, and pr.yml starts the next run after that.
+      # A failed or cancelled run never gets here, so those wait for the timer.
+      - name: Start the next run
+        if: success() && steps.save.outputs.saved == 'yes' && vars.BACK_TO_BACK != 'off'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-next.yml/dispatches" -f ref=main -F 'inputs[timer]=true' --silent ||
+            echo '::warning::Could not start the next run. The timer will.'
