@@ -2,6 +2,27 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Dark theme is neutral gray, not blue-tinted slate (B-34). Components use
+ * `slate-*` utilities throughout; in dark mode the slate scale is remapped to
+ * Tailwind's neutral values so every surface, border and text gray follows.
+ * Unlayered, so it wins over the theme layer's :root definitions. Colors that
+ * carry meaning (emerald free time, calendar colors) are untouched.
+ */
+.dark {
+  --color-slate-50: oklch(98.5% 0 0);
+  --color-slate-100: oklch(97% 0 0);
+  --color-slate-200: oklch(92.2% 0 0);
+  --color-slate-300: oklch(87% 0 0);
+  --color-slate-400: oklch(70.8% 0 0);
+  --color-slate-500: oklch(55.6% 0 0);
+  --color-slate-600: oklch(43.9% 0 0);
+  --color-slate-700: oklch(37.1% 0 0);
+  --color-slate-800: oklch(26.9% 0 0);
+  --color-slate-900: oklch(20.5% 0 0);
+  --color-slate-950: oklch(14.5% 0 0);
+}
+
 html {
   @apply bg-slate-100 dark:bg-slate-900;
 }

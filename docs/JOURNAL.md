@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Dark theme goes neutral gray
+Refs: B-34
+
+The dark theme now uses a near-black background with plain gray panels and text instead of blue-tinted slate, as asked in the playtest. Colors that mean something, like green free time and calendar colors, are unchanged.
+
 ## 2026-12-27 — Trips that cross a month edge highlight whole
 Refs: B-33
 

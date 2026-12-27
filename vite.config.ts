@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'Scheddy',
         short_name: 'Scheddy',
         description: 'Your free time and calendar metrics at a glance',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#171717',
+        background_color: '#171717',
         display: 'standalone',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
