@@ -1,62 +1,18 @@
 # Automation
 
-Claude works through [BACKLOG.md](BACKLOG.md) on GitHub's machines, one step per
-run, and asks you to playtest when it runs out.
+Claude works through [BACKLOG.md](BACKLOG.md) unattended, with
+[Biryani](https://github.com/kirktobridge/biryani).
+[How it works](https://github.com/kirktobridge/biryani/blob/main/docs/HOW-IT-WORKS.md)
+covers what a run does, your part in it, and the diagram of the whole loop.
 
-Each run of **Build next backlog item**
-([build-next.yml](../.github/workflows/build-next.yml)) starts with a plain
-script that takes the first of these that applies. Before using Claude, it checks
-how much of your plan is left:
+## What's in this repo
 
-| What it finds | What happens | Uses Claude? |
-|---|---|---|
-| Claude's pull request is waiting for checks, or for you | Stops | No |
-| Claude's pull request failed, or conflicts with `main` | Fixes it | Yes |
-| Claude's review was cut off | Restarts the review | Yes |
-| An item an earlier run didn't finish | Carries on with it | Yes |
-| Feedback: a playtest issue you closed, or a form you sent | Turns it into backlog items | Yes |
-| An open backlog item | Builds it and opens a pull request | Yes |
-| Nothing to build | Checks the reviewer's notes and opens a "Playtest time" issue, once | Yes |
-
-**PR** ([pr.yml](../.github/workflows/pr.yml)) then runs the typecheck, tests and
-build, and takes screenshots of the demo data. A separate Claude session with
-read-only access reviews the change. If it all passes, it merges.
-
-**Runs go back to back.** When a pull request merges or needs fixing, or a run
-stops partway through an item, the next run starts right away. The timer picks
-things up again after a skipped turn, a failure or a cancelled run.
-
-## The whole loop
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="loop/loop-dark.svg">
-  <img alt="The development loop: ideas go through a check into a backlog, an automatic loop builds and merges them, and feedback becomes new items." src="loop/loop-light.svg">
-</picture>
-
-To update it, change a part's word under `STATUS` in
-[loop_diagram.py](loop/loop_diagram.py), then run
-`python3 docs/loop/loop_diagram.py` and commit the two pictures it writes.
-
-## Your part
-
-- **OK ideas before they're built.** Anything you didn't ask for yourself waits in
-  the backlog's "Needs you" column with an example and the risk. Your answer in a
-  playtest issue, or in a chat with Claude, releases it.
-- **"Try it" issues** appear as soon as an item marked `ask` in the backlog's
-  Feedback column ships. Comment, then close it. The loop doesn't wait for you.
-- **Playtest issues** are assigned to you, so GitHub notifies you. Claude has
-  already checked the reviewer's notes and turned them into a short Q&A. Tick your
-  answers, comment with what you noticed, then **close the issue**. That starts the
-  sorting right away, even with the timer off. Whatever is still ticked gets built,
-  so untick everything to skip the round.
-- **"Questions before I build" issues** appear when your feedback or a plan leaves
-  something only you can decide. Tick or comment, then close it. Only the items it
-  names wait for you.
-- **Feedback at any other time:** Issues → New issue → **Idea or feedback**. It's
-  sorted as soon as you submit it, and the issue closes by itself.
-- **Pull requests assigned to you** need a decision. Claude stops on a pull
-  request after four rounds, or if it can't make progress, and labels it
-  `needs-you`. Remove the label to have it try again.
+- [build-next.yml](../.github/workflows/build-next.yml) says when a run starts, and
+  which version of Biryani it uses.
+- [pr.yml](../.github/workflows/pr.yml) holds Scheddy's own checks and screenshots,
+  then hands over to Biryani for the review and the merge.
+- [biryani.json](../.github/biryani.json) is what Biryani needs to know about Scheddy:
+  how to install and test it, and what must never be merged.
 
 ## The live site
 
@@ -67,48 +23,28 @@ for the demo data and `?mock=0` to go back to your real calendars.
 
 ## Switches
 
-- **Timer:** on, every 2 hours. To turn it off, put `# ` in front of the two
-  `schedule` lines in `build-next.yml`, or use Actions → Build next backlog item
-  → ⋯ → Disable workflow, which also works from a phone browser. GitHub often
-  starts timed runs hours late, or skips them.
-- **A timer of your own:** anything that can call GitHub's API, such as a home
-  server, can start **Build next backlog item** with `timer` set to `true`. That
-  run then follows the same limits as GitHub's timer.
-- **Back to back:** on. To go back to one run per timer slot, add a repository
-  variable named `BACK_TO_BACK` set to `off` (Settings → Secrets and variables →
-  Actions → Variables). Cancelling a run also ends the chain until the next slot.
-- **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
-  yourself. Changes to Claude's own instructions or workflows are always yours to
-  merge.
-- **By hand:** Actions → Build next backlog item → Run workflow. You can name an
-  item, such as `B-17`, or give it fewer minutes.
-
-## Usage
-
-- Timed and back-to-back runs skip their turn once 70% of your 5-hour or weekly limit is used
-  (`MAX_USAGE` in `build-next.yml`). Runs you start by hand only stop when the
-  limit is reached. Each run's summary shows both percentages.
-- The check happens before the work starts, so one run can still go past 70%.
-  Reviews aren't checked.
-- One item per run, one run at a time.
-- **Unfinished work is kept.** Claude gets 50 minutes per run, because its access
-  to GitHub lasts an hour. If it runs out of time or usage, a script saves
-  everything to the item's `auto/run-…` branch, and the next run carries on from
-  there. After six runs on one item, you're asked to take a look. To drop an
-  unfinished item, delete its branch.
-- If a run makes no progress, the next one tries again. After two failures in a row, timed
-  runs stop and you're assigned the "A build run failed" issue. Close it to carry
-  on. Running out of usage doesn't count as a failure.
-- Runs use your Claude subscription, through the `CLAUDE_CODE_OAUTH_TOKEN`
-  repository secret. Make a new one with `claude setup-token`.
+- **Usage limit, back to back, pausing Scheddy:** in Biryani's
+  [policy.json](https://github.com/kirktobridge/biryani/blob/main/policy.json). A
+  change there counts from the next run on.
+- **Timer:** the home server starts a run every 2 hours. GitHub's own timer, in
+  `build-next.yml`, is the backup.
+- **Everything off:** Actions → Build next backlog item → ⋯ → Disable workflow. Also
+  works from a phone browser.
+- **Merge everything yourself:** in `pr.yml`, add `auto_merge: false` under `with:`.
+- **By hand:** Actions → Build next backlog item → Run workflow. You can name an item,
+  such as `B-17`, or give it fewer minutes.
+- **A newer version of Biryani:** change what comes after the `@` in `build-next.yml`
+  and `pr.yml` to the new version or commit. Keep both the same.
 
 ## Good to know
 
 - This repo is public, so issues, run logs (including your usage percentages) and
-  screenshots are too. Screenshots
-  only contain demo data, but **don't paste your real calendar into feedback**.
-- Only comments from you and people with access to the repo are used. Playtest
-  issues are locked, so strangers can't comment on them.
+  screenshots are too. Screenshots only contain demo data, but **don't paste your real
+  calendar into feedback**.
+- Runs use your Claude subscription, through the `CLAUDE_CODE_OAUTH_TOKEN` repository
+  secret. Make a new one with `claude setup-token`.
+- To use the same **backlog** and **ship** skills in Claude Code on your computer:
+  `/plugin marketplace add kirktobridge/biryani`, then `/plugin install loop@biryani`.
 
 ## Ideas for later
 

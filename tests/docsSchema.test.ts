@@ -29,7 +29,7 @@ function expectValidDate(s: string, context: string) {
 
 describe('BACKLOG.md schema', () => {
   // The build workflow reads the Open table with a few lines of awk, so its
-  // shape matters: see "Decide what to do" in .github/workflows/build-next.yml.
+  // shape matters: see "Decide what to do" in Biryani's decide.sh.
   const section = (name: string) =>
     backlogRaw.split(/^## /m).find((s) => s.startsWith(`${name}\n`)) ?? ''
   const rows = (name: string) =>
