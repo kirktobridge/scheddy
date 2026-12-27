@@ -34,10 +34,26 @@
 > - **Deviation:** Plan selects the day instead of opening quick-block
 >   directly. The day card's existing Hold covers booking.
 >
-> **Remaining (stage 2):** fold `dateCadenceDays` into the date rule's
-> `cadence` with a settings migration (bump `SETTINGS_VERSION`), then drive the
-> relationship date-rhythm row from `rituals.ts` (using `rankDateCandidates`
-> for the suggestion) and retire the Settings → Relationship cadence slider.
+> **Stage 2 shipped (2026-12-27, unattended run) — B-20 done.**
+> - `SETTINGS_VERSION` 3: the v2→v3 migration moves `dateCadenceDays` onto the
+>   date rule (resolved like `resolveDateRule`) as `{ every: N, unit: 'days' }`.
+>   0 leaves it without a rhythm, a missing key means the old default 14, and a
+>   rule that already has a cadence keeps it. The field is gone from `Settings`;
+>   the default and mock date rules carry `every 14 days`.
+> - FreePage's date-rhythm row reads the date rule's interval cadence through
+>   `computeRhythm`. Settings → Relationship's "Cadence" number is retired;
+>   a note points at the rule's **Rhythm** control.
+> - `useRituals` skips the date rule (so it never shows twice) unless its
+>   cadence is a quota ("2× a week"), which then shows as a plain ritual row.
+> - **Deviation:** the date row keeps its existing semantics (overdue when
+>   past due even if a date is booked; no history = "time to plan a date"),
+>   rather than the generic interval's "booked ahead clears overdue". Its
+>   suggestion stays `nextDateOption` from `rankDateCandidates`, not the
+>   rhythm's free-day suggestion. Only the cadence length comes from
+>   `rituals.ts`, so the visible row is unchanged for existing users.
+> - **Not done:** no overdue-state mock test beyond the existing "due/overdue
+>   row renders" check; the "Booking" step (quick-block with the rule name as
+>   title) still goes through the day card's Hold.
 
 > **Shell update (2026-07-18):** the rhythm-line surface lands in
 > [Plan 14](plan-14-shell.md)'s defense rail (B-25) as first-class status

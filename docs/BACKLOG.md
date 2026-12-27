@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-20 | Rituals: "3 times a week" rules first, gentle overdue nudge and suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | ask |  |
 
 ## Done
 
@@ -37,6 +36,7 @@ under "Needs you" is skipped until it's answered.
 | B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | [Plan 7](plans/plan-7-time-defense.md) | ✅ 2026-12-17 |
 | B-17 | Trip finder: multi-day mutual-free gap search | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-18 | "Times that work" composer: one-tap shareable availability message | [Plan 9](plans/plan-9-share-times.md) | ✅ 2026-12-06 |
+| B-20 | Rituals: "3 times a week" rules first, gentle overdue nudge and suggested next slot | [Plan 10](plans/plan-10-rituals.md) | ✅ 2026-12-27 |
 | B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | [Plan 11](plans/plan-11-history-trends.md) | ✅ 2026-12-17 |
 | B-22 | What-if: preview a tentative event's impact on the week/month | [Plan 12](plans/plan-12-what-if.md) | ✅ 2026-12-17 |
 | B-24 | Unified canvas: dissolve Check into a query layer over the calendar | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |

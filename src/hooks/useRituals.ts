@@ -27,11 +27,13 @@ export function useRituals(
   rank: Omit<RankOpts, 'count'>,
   nowMs: number,
   horizonEndMs: number,
+  /** Rule to skip: the date rule's interval rhythm has its own relationship row. */
+  skipRuleId?: string,
 ): RitualView[] {
   const [settings] = useSettings()
   const cadenced = useMemo(
-    () => settings.metricRules.filter((r) => validCadence(r.cadence)),
-    [settings.metricRules],
+    () => settings.metricRules.filter((r) => r.id !== skipRuleId && validCadence(r.cadence)),
+    [settings.metricRules, skipRuleId],
   )
   const ids = useMemo(
     () =>

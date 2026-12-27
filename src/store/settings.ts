@@ -101,8 +101,6 @@ export interface Settings {
   dateCandidateCount: number
   /** Which metric rule's matches count as an already-scheduled date (excludes that week). */
   dateRuleId: string
-  /** Flag dates as "overdue" when this many days have passed since the last one (0 disables). */
-  dateCadenceDays: number
   /** Whether the Free-page relationship card is expanded (remembered across reloads). */
   relationshipPanelOpen: boolean
   /** Calendar a booked date is written to (blank → first joint, then first blocking). */
@@ -142,7 +140,7 @@ export interface Settings {
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 2
+export const SETTINGS_VERSION = 3
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -165,7 +163,14 @@ export const DEFAULT_SETTINGS: Settings = {
   blockAllDayEvents: false,
   allDayBlockingCalendarIds: [],
   metricRules: [
-    { id: 'date-nights', name: 'Date nights', keyword: 'date', icon: '❤️', matchDescription: false },
+    {
+      id: 'date-nights',
+      name: 'Date nights',
+      keyword: 'date',
+      icon: '❤️',
+      matchDescription: false,
+      cadence: { every: 14, unit: 'days' },
+    },
   ],
   metricColors: {},
   tokens: {},
@@ -182,7 +187,6 @@ export const DEFAULT_SETTINGS: Settings = {
   dateMinHours: 3,
   dateCandidateCount: 3,
   dateRuleId: 'date-nights',
-  dateCadenceDays: 14,
   relationshipPanelOpen: false,
   dateTargetCalendarId: '',
   dateEventTitle: 'Date ❤️',
@@ -221,7 +225,50 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   }),
   // v1 → v2: time budgets (B-15) arrive, empty.
   (raw) => ({ ...raw, budgets: Array.isArray(raw.budgets) ? raw.budgets : [] }),
+  // v2 → v3: the date-rhythm number (`dateCadenceDays`, B-20 stage 2) becomes
+  // the date rule's own cadence, so dates share the rituals rhythm model.
+  foldDateCadence,
 ]
+
+/** `dateCadenceDays` default before v3: a stored blob without the key meant 14. */
+const LEGACY_DATE_CADENCE_DAYS = 14
+
+function foldDateCadence({ dateCadenceDays, ...rest }: Raw): Raw {
+  const days =
+    typeof dateCadenceDays === 'number' && Number.isFinite(dateCadenceDays)
+      ? Math.min(365, Math.max(0, Math.floor(dateCadenceDays)))
+      : LEGACY_DATE_CADENCE_DAYS
+  // Before v3 the date rhythm only ever showed in relationship mode. Solo, or
+  // with the nudge off (0), nobody saw it, so no rule gains a rhythm here.
+  const nudged = rest.relationshipMode === true && days > 0
+  if (!Array.isArray(rest.metricRules)) {
+    // No stored rules → the defaults apply. They carry a 14-day date rhythm,
+    // so strip it when the old nudge wasn't showing, and match a custom number.
+    const defaults = DEFAULT_SETTINGS.metricRules.map((r): MetricRule => {
+      if (r.id !== DEFAULT_SETTINGS.dateRuleId) return r
+      if (nudged) return { ...r, cadence: { every: days, unit: 'days' } }
+      const bare = { ...r }
+      delete bare.cadence
+      return bare
+    })
+    return days === LEGACY_DATE_CADENCE_DAYS && nudged ? rest : { ...rest, metricRules: defaults }
+  }
+  if (!nudged) return rest
+  const rules = rest.metricRules as unknown[]
+  const isRule = (r: unknown): r is Raw => isPlainObject(r)
+  const text = (v: unknown) => (typeof v === 'string' ? v : '')
+  // The named rule, else a date-looking one. Unlike resolveDateRule there's no
+  // first-rule fallback: that rule ("Trips", "Gym") isn't about dates, and a
+  // rhythm on it would show up in Settings uninvited.
+  const target =
+    rules.find((r) => isRule(r) && r.id === rest.dateRuleId) ??
+    rules.find((r) => isRule(r) && (/date/i.test(text(r.name)) || /date/i.test(text(r.keyword))))
+  if (!isRule(target) || isPlainObject(target.cadence)) return rest
+  return {
+    ...rest,
+    metricRules: rules.map((r) => (r === target ? { ...target, cadence: { every: days, unit: 'days' } } : r)),
+  }
+}
 
 /**
  * Keep only well-formed budgets (B-15): a hand-edited or partly broken import
