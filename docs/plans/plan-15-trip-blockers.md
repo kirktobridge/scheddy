@@ -83,3 +83,34 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
   fixed and the mock always has a clear 14-day run), so it is covered by a
   jsdom test of `TripResults` (`tests/tripResults.test.tsx`), not a mock test.
   The mock test checks that a 14-day trip is found despite the weekly reminder.
+
+## Follow-ups from the 2026-12-27 playtest (B-37, B-38, B-40)
+
+The user picked these from the reviewer's notes on B-29–B-32 (issue #21) and
+dropped the rest. They also decided: **work events on holidays keep blocking
+the day** (no "only long shifts block holidays" exception).
+
+- **B-37: show ignored repeating events when trips are found.** In the user's
+  words: "When Getaway finds trips, show which repeating all-day events it
+  ignored, such as 'Ignored: Trash day'. They should still not block." Today
+  the skipped list only appears in the empty state, so a repeating "Out of
+  office" silently stops blocking. Show one short line under the results,
+  deduplicated by title (e.g. "Ignored: Trash day, Pay rent"), with the same
+  keyword-rule hint.
+- **B-38: name the blocker exactly.** "When something blocks a trip, say
+  exactly what it was and when, including weekend and holiday work shifts. For
+  example, 'Work shift, Sat 9-12 and 2-5' instead of 'busy 9-5'." Change
+  `blockReason` so timed reasons carry the event title(s) and each separate
+  span, not one span merged across gaps. Weekend/holiday work shifts (B-31)
+  must show up as the reason in near misses. Group spans by title; if a day has
+  many events, show the first few and "+N more".
+- **B-40: tests and screenshots.** Add a mock-mode DOM test that runs a "Both
+  of us" Getaway search where a partner work-calendar conference blocks a run,
+  so a FreePage regression that drops the partner's work events fails. Take
+  screenshots (visual-check skill) of Settings → Availability and of the
+  no-trips view; the latter needs a fixture or test hook that forces a
+  no-results search, since the mock data always has a clear run.
+
+Out of scope (dropped by the user): the `snapshotSig` version marker, the
+holiday-standup exception, near misses when every day is blocked, and the
+sign-in button contrast note.
