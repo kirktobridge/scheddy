@@ -12,6 +12,7 @@ function fireVisibility() {
 }
 
 beforeEach(() => {
+  vi.useRealTimers() // drop the Date-only clock from tests/setup.ts first
   vi.useFakeTimers()
 })
 afterEach(() => {
