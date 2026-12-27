@@ -123,6 +123,12 @@ calendar. A consecutive-day mode turns that into one query.
   (a conference) are dropped, because `partnerWork` is fetched separately and
   never reaches `allDayDates`. Fold its all-day events in; keep dropping its
   timed events.
+  **Shipped 2026-12-27:** a pure `tripAllDayEvents` helper in
+  `src/lib/trips.ts` gathers the all-day sources (mine, joint, and in
+  "Both of us" the partner's blocking and work calendars), drops holiday
+  calendars, and dedupes by calendar + id because one calendar can hold both
+  partner roles (as in the mock). FreePage uses it; timed partner work is still
+  dropped. Covered in `tests/trips.test.ts`. No deviations.
 - **B-31**: timed work events never block, on the reasoning that leave clears
   them. That's wrong on days that cost no leave: a work shift on a weekend or
   holiday should block the day (both people's work calendars). "Holiday"

@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway: partner's conferences block mutual trips
+Refs: B-30, plan-8
+
+In "Both of us", all-day events on the partner's work calendars (a conference, an offsite) now block a mutual trip; before, they were silently dropped because those calendars never reached the all-day check. Their timed work still doesn't block, since leave clears it.
+
 ## 2026-12-27 — The timer is on
 Claude now works the backlog by itself every two hours, after the whole loop ran
 for real: build, review, fix, merge, and picking up work that was cut off.
