@@ -40,7 +40,11 @@ read-only access reviews the change. If it all passes, it merges.
 
 - **Timer:** on, every 2 hours. To turn it off, put `# ` in front of the two
   `schedule` lines in `build-next.yml`, or use Actions → Build next backlog item
-  → ⋯ → Disable workflow, which also works from a phone browser.
+  → ⋯ → Disable workflow, which also works from a phone browser. GitHub often
+  starts timed runs hours late, or skips them.
+- **A timer of your own:** anything that can call GitHub's API, such as a home
+  server, can start **Build next backlog item** with `timer` set to `true`. That
+  run then follows the same limits as GitHub's timer.
 - **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
   yourself. Changes to Claude's own instructions or workflows are always yours to
   merge.

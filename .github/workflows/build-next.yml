@@ -14,6 +14,11 @@ on:
         description: 'Most minutes Claude may work (blank = 50, which is also the maximum)'
         required: false
         type: string
+      timer:
+        description: 'Treat this as a timed run, e.g. started by a home server'
+        required: false
+        type: boolean
+        default: false
   # Closing a playtest issue means "I'm done giving feedback".
   issues:
     types: [closed]
@@ -41,6 +46,8 @@ jobs:
     env:
       ITEM: ${{ inputs.item }}
       MINUTES: ${{ inputs.minutes || '50' }}
+      # Runs you start yourself skip the limits that hold timed runs back.
+      BY_HAND: ${{ github.event_name == 'workflow_dispatch' && !inputs.timer }}
       MAX_ROUNDS: 4 # stop retrying a pull request after this many PR runs
       MAX_SHIFTS: 6 # runs one item may take before it's yours to look at
       MAX_USAGE: 70 # timed runs skip their turn at this % of the 5-hour or weekly limit
@@ -62,7 +69,7 @@ jobs:
           fi
 
           # Two failed runs in a row stop everything but runs started by hand.
-          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+          if [[ "$BY_HAND" != true ]]; then
             stuck=$(gh api "$repo/issues?labels=run-failed,needs-you&state=open" --jq '.[0].number // empty')
             if [[ -n "$stuck" ]]; then stop "Runs keep failing, so Claude has stopped. See issue #$stuck, and close it to carry on."; fi
           fi
@@ -116,7 +123,7 @@ jobs:
               stop "There is unfinished work on $branch. Run this again with the item left blank to finish it, or delete that branch to drop it."
             fi
             shifts=$(gh api "$repo/compare/main...$branch" --jq '[.commits[] | select(.commit.message | startswith("wip: end of shift"))] | length')
-            if (( shifts >= MAX_SHIFTS )) && [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            if (( shifts >= MAX_SHIFTS )) && [[ "$BY_HAND" != true ]]; then
               gh label create run-failed --repo "$GITHUB_REPOSITORY" --force --color b60205 --description "An automated run failed"
               gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
               gh api "$repo/issues" -f title='An item is taking too long' -f 'labels[]=run-failed' -f 'labels[]=needs-you' -f "assignees[]=$owner" --silent \
@@ -224,7 +231,7 @@ jobs:
           skip=
           if [[ "$status" == rejected ]]; then skip='Your Claude usage limit is reached.'; fi
           # Runs you start yourself only stop when the limit is actually reached.
-          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$BY_HAND" != true ]]; then
             if (( ${five_hour:-0} >= MAX_USAGE || ${week:-0} >= MAX_USAGE )); then skip="Usage is at or over $MAX_USAGE%."; fi
             if [[ "$status" == allowed_warning && -z "$five_hour$week" ]]; then skip='Close to your Claude usage limit.'; fi
           fi

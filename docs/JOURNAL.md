@@ -20,6 +20,9 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Another machine can keep the timer
+GitHub's own timer starts runs hours late or skips them, so a home server can now start builds instead. Those runs keep the 70% usage cutoff and the stop after repeated failures, which runs started by hand skip.
+
 ## 2026-12-27 — Getaway: partner's conferences block mutual trips
 Refs: B-30, plan-8
 
