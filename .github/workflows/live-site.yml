@@ -1,0 +1,66 @@
+# Publishes main to https://kirktobridge.github.io/scheddy/, so there is always an
+# up-to-date copy to playtest. Only the app's files go up: your calendar and sign-in
+# stay in your own browser.
+# How it fits together: docs/AUTOMATION.md
+name: Live site
+
+on:
+  push:
+    branches: [main]
+  # Merges made by pr.yml don't count as a push, so it starts this itself.
+  workflow_dispatch:
+  # Only tries the build, without publishing.
+  pull_request:
+    paths: ['.github/workflows/live-site.yml', 'vite.config.ts', 'index.html', 'public/**']
+
+concurrency:
+  group: live-site-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The site lives in a /scheddy/ folder rather than at the top of its address.
+      - run: npm run build -- --base="/${{ github.event.repository.name }}/"
+      - name: Check that every file the page asks for is there
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -r dist "$RUNNER_TEMP/site/${{ github.event.repository.name }}"
+          (cd "$RUNNER_TEMP/site" && python3 -m http.server 4174 > /dev/null 2>&1) &
+          timeout 30 bash -c 'until curl -sf http://localhost:4174/ > /dev/null; do sleep 1; done'
+          page="http://localhost:4174/${{ github.event.repository.name }}/"
+          files=$(curl -sf "$page" | grep -oE '(src|href)="[^"]+"' | cut -d'"' -f2)
+          [[ -n "$files" ]]
+          for file in $files; do curl -sf -o /dev/null -w "%{http_code} $file\n" "http://localhost:4174$file"; done
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
