@@ -1,0 +1,79 @@
+# Plan 18: Availability settings: names, explainers, layout
+
+**Backlog items:** B-47 (names + hover explainers), B-48 (layout + dropdowns)
+**Track:** polish (from the 2026-12-27 playtest of B-42, issue #40)
+
+## Goal
+
+In the user's words (screenshot of Settings → Availability at ~1680px):
+
+- "these panels should all be the same size and they are too wide. I think the
+  sliders are annoying, dropdowns would use less space."
+- "Most of these terms should have an explainer that appears on hover, include a
+  mouse pointer with question mark effect."
+- Renames, listed below.
+
+## B-47: names and explainers
+
+Renames (labels only; setting keys stay the same so saved settings and
+export/import don't change):
+
+| Today | New |
+|-------|-----|
+| Time windows (section) | Day segmentation |
+| Availability window (section) | unchanged |
+| Show availability from | Day starts at |
+| Leave (section) | Work location |
+| Leave balance (section) | Time off |
+| A payday it accrues on | Pay date |
+| Carried-over days expire on | Carryover expiration date |
+
+"Show availability from" -> "something smoother": we picked **Day starts at**.
+Other labels in these sections ("Leave days" wording on the Getaway cards, the
+"Leave" chip in a trip's day list) stay as they are; the user asked about the
+settings terms only.
+
+Explainers: each setting label in Availability (all four sections) gets a short
+explanation that appears on hover, with `cursor: help` (the arrow-with-question-mark
+pointer) on the label. A dotted underline marks the label as hoverable. Use a
+small shared component (e.g. `HelpLabel`) with a styled popover, not only the
+native `title`, and keep it keyboard-reachable (focusable, shows on focus).
+
+The long grey paragraphs under each section move into these explainers, one
+sentence or two per setting, so the panels get shorter. Nothing the paragraphs
+say today is dropped; it moves next to the setting it explains.
+
+Fields in the Time off section keep "days" wording until B-49 switches them to
+hours.
+
+## B-48: layout and dropdowns
+
+- **Same size:** every panel in Settings → Availability has the same width, and
+  panels in one row stretch to the same height (`items-stretch`).
+- **Not too wide:** panels get a fixed max width (about 28rem) in a grid that fits
+  as many columns as the window allows (at 1280px: two; at ~1680px: three),
+  left-aligned like the rest of the page. Inputs inside sit right-aligned next to
+  their label, as today.
+- **Dropdowns instead of sliders** (`<select>`), same values as today:
+  - Day starts at: 00:00 … 23:00, hourly.
+  - Minimum horizon / Maximum horizon: 7, 14, 21, 30, 45, 60, 90, 120, 180, 270,
+    365 days, minimum always below maximum (options that would break that are
+    hidden). A saved value not in the list shows as its own option, so nothing
+    jumps.
+  - How open must a window be?: 0–100% in steps of 5.
+  - Home days per week: None, 1–5.
+- `SliderField` stays for any other page that uses it; only Availability moves
+  off it.
+
+## Testing
+
+- Mock DOM test: new labels render; hovering or focusing a label shows its
+  explainer; labels have `cursor-help`.
+- Mock DOM test: each former slider is a `<select>` and changing it updates the
+  setting (same stored value as the slider gave).
+- Screenshot check of the Availability tab at 1280px and ~1680px.
+
+## Out of scope
+
+- Other settings tabs (Calendars, Metrics, …). The feedback was about this page.
+- Mobile layout (frozen).
