@@ -27,14 +27,25 @@ const day = (d: string) => new Date(d + 'T12:00:00')
 const fmt = (d: string) => format(day(d), 'EEE, MMM d')
 const short = (d: string) => format(day(d), 'MMM d')
 
-/** `Sat Jan 9: "Family visit" (all-day)` or `Mon Jan 11: busy 9:00–17:00`. */
+/** Event titles named per blocked day before "+N more" (B-38). */
+const MAX_GROUPS = 3
+
+/**
+ * `Sat Jan 9: "Family visit" (all-day)` or
+ * `Sat Jan 9: "Work shift" 9:00–12:00 and 14:00–17:00; busy 18:00–19:00`.
+ */
 export function reasonText(r: BlockReason): string {
   const when = format(day(r.date), 'EEE MMM d')
   if (r.kind === 'allDay') {
     const titles = r.titles.length ? r.titles.map((t) => `"${t}"`).join(', ') : 'an all-day event'
     return `${when}: ${titles} (all-day)`
   }
-  return `${when}: busy ${format(r.start, 'H:mm')}–${format(r.end, 'H:mm')}`
+  const parts = r.groups.slice(0, MAX_GROUPS).map((g) => {
+    const spans = g.spans.map((s) => `${format(s.start, 'H:mm')}–${format(s.end, 'H:mm')}`).join(' and ')
+    return `${g.title ? `"${g.title}"` : 'busy'} ${spans}`
+  })
+  const more = r.groups.length - MAX_GROUPS
+  return `${when}: ${parts.join('; ')}${more > 0 ? ` +${more} more` : ''}`
 }
 
 function leaveText(n: number): string {

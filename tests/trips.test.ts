@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayBlockers, allDayDates, findFreeRuns, ignoredInRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents, workOnDaysOff } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, blockReason, findFreeRuns, ignoredInRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, titledBusy, tripAllDayEvents, workOnDaysOff, workOnDaysOffTitled } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -198,8 +198,13 @@ describe('B-29 — block rules and near-miss reasons', () => {
     const timed = misses[1].blockers[0]
     expect(timed.kind).toBe('busy')
     if (timed.kind === 'busy') {
-      expect(format(timed.start, 'HH:mm')).toBe('09:00')
-      expect(format(timed.end, 'HH:mm')).toBe('17:00')
+      // No labels: one untitled group, but the gap between spans is kept (B-38).
+      expect(timed.groups).toHaveLength(1)
+      expect(timed.groups[0].title).toBe('')
+      expect(timed.groups[0].spans.map((s) => [format(s.start, 'HH:mm'), format(s.end, 'HH:mm')])).toEqual([
+        ['09:00', '12:00'],
+        ['14:00', '17:00'],
+      ])
     }
     expect(misses[2].blockers.map((r) => r.date)).toEqual(['2026-06-20', '2026-06-23'])
   })
@@ -293,6 +298,58 @@ describe('workOnDaysOff (B-31)', () => {
       ['2026-06-21', '2026-06-28'],
       ['2026-06-15', '2026-06-19'],
     ])
+  })
+})
+
+describe('named timed blockers (B-38)', () => {
+  const ev = (id: string, summary: string, s: string, e: string, extra: Partial<GEvent> = {}): GEvent =>
+    ({ id, calendarId: 'work', summary, start: { dateTime: s }, end: { dateTime: e }, ...extra }) as GEvent
+  const hm = (spans: BusyInterval[]) => spans.map((s) => `${format(s.start, 'H:mm')}–${format(s.end, 'H:mm')}`)
+  const sat = d('2026-06-20T00:00')
+
+  it('titledBusy keeps one titled interval per event, skipping Free and cancelled', () => {
+    const out = titledBusy([
+      ev('b', 'Dentist', '2026-06-20T15:00', '2026-06-20T16:00'),
+      ev('a', ' Work shift ', '2026-06-20T09:00', '2026-06-20T12:00'),
+      ev('f', 'Maybe', '2026-06-20T10:00', '2026-06-20T11:00', { transparency: 'transparent' }),
+      ev('c', 'Gone', '2026-06-20T10:00', '2026-06-20T11:00', { status: 'cancelled' }),
+    ])
+    expect(out.map((t) => t.title)).toEqual(['Work shift', 'Dentist'])
+  })
+
+  it('a weekend shift is named with each separate span, grouped by title', () => {
+    const work = [
+      ev('a', 'Work shift', '2026-06-20T09:00', '2026-06-20T12:00'),
+      ev('b', 'Work shift', '2026-06-20T14:00', '2026-06-20T17:00'),
+      ev('w', 'Work shift', '2026-06-19T09:00', '2026-06-19T17:00'), // Friday: no block
+    ]
+    const pieces = workOnDaysOffTitled(work, [])
+    const r = blockReason(mergeIntervals(pieces), sat, {}, undefined, pieces)
+    expect(r?.kind).toBe('busy')
+    if (r?.kind !== 'busy') return
+    expect(r.groups.map((g) => g.title)).toEqual(['Work shift'])
+    expect(hm(r.groups[0].spans)).toEqual(['9:00–12:00', '14:00–17:00'])
+  })
+
+  it('splits a merged block into the events behind it, in time order', () => {
+    const labels = titledBusy([
+      ev('a', 'Work shift', '2026-06-20T09:00', '2026-06-20T13:00'),
+      ev('b', 'Lunch', '2026-06-20T12:00', '2026-06-20T14:00'),
+    ])
+    const r = blockReason(mergeIntervals(labels), sat, {}, undefined, labels)
+    if (r?.kind !== 'busy') throw new Error('expected busy')
+    expect(r.groups.map((g) => [g.title, ...hm(g.spans)])).toEqual([
+      ['Work shift', '9:00–13:00'],
+      ['Lunch', '12:00–14:00'],
+    ])
+  })
+
+  it('near misses carry the labels; spans are clipped to waking hours', () => {
+    const labels = titledBusy([ev('n', 'Night shift', '2026-06-20T19:00', '2026-06-21T07:00')])
+    const misses = nearMisses(mergeIntervals(labels), from, to, {}, undefined, 3, labels)
+    const r = misses.flatMap((m) => m.blockers).find((b) => b.date === '2026-06-20')
+    if (r?.kind !== 'busy') throw new Error('expected busy')
+    expect(r.groups.map((g) => [g.title, ...hm(g.spans)])).toEqual([['Night shift', '19:00–22:00']])
   })
 })
 

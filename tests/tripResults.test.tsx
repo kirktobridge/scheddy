@@ -4,23 +4,38 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import TripResults, { reasonText } from '../src/components/TripResults'
 import type { NearMiss, TripRun } from '../src/lib/trips'
 
+const span = (s: string, e: string) => ({ start: new Date(s), end: new Date(e) })
+
 const misses: NearMiss[] = [
   {
     start: '2027-01-04', end: '2027-01-08', length: 5,
     blockers: [
       { date: '2027-01-09', kind: 'allDay', titles: ['Family visit'] },
-      { date: '2027-01-03', kind: 'busy', start: new Date('2027-01-03T09:00'), end: new Date('2027-01-03T17:00') },
+      {
+        date: '2027-01-03', kind: 'busy',
+        groups: [{ title: 'Work shift', spans: [span('2027-01-03T09:00', '2027-01-03T12:00'), span('2027-01-03T14:00', '2027-01-03T17:00')] }],
+      },
     ],
     skipped: [{ date: '2027-01-06', titles: ['Trash day'] }],
   },
-  { start: '2027-01-12', end: '2027-01-12', length: 1, blockers: [{ date: '2027-01-11', kind: 'busy', start: new Date('2027-01-11T09:00'), end: new Date('2027-01-11T17:00') }], skipped: [] },
+  { start: '2027-01-12', end: '2027-01-12', length: 1, blockers: [{ date: '2027-01-11', kind: 'busy', groups: [{ title: '', spans: [span('2027-01-11T09:00', '2027-01-11T17:00')] }] }], skipped: [] },
 ]
 
 describe('TripResults empty state (B-29)', () => {
   afterEach(cleanup)
   it('formats blocker reasons', () => {
     expect(reasonText(misses[0].blockers[0])).toBe('Sat Jan 9: "Family visit" (all-day)')
-    expect(reasonText(misses[0].blockers[1])).toBe('Sun Jan 3: busy 9:00–17:00')
+    expect(reasonText(misses[0].blockers[1])).toBe('Sun Jan 3: "Work shift" 9:00–12:00 and 14:00–17:00')
+    expect(reasonText(misses[1].blockers[0])).toBe('Mon Jan 11: busy 9:00–17:00')
+  })
+
+  it('names the first three events on a busy day, then "+N more" (B-38)', () => {
+    const groups = ['A', 'B', 'C', 'D', 'E'].map((title, i) => ({
+      title, spans: [span(`2027-01-02T${10 + i}:00`, `2027-01-02T${10 + i}:30`)],
+    }))
+    expect(reasonText({ date: '2027-01-02', kind: 'busy', groups })).toBe(
+      'Sat Jan 2: "A" 10:00–10:30; "B" 11:00–11:30; "C" 12:00–12:30 +2 more',
+    )
   })
 
   it('names near misses, their blockers, and skipped repeats with the rule hint', () => {
