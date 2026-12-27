@@ -29,7 +29,8 @@ export const MOCK_SETTINGS: Partial<Settings> = {
     { id: 'trips', name: 'Trips', keyword: 'trip', icon: '✈️', matchDescription: false },
     // Dates live on the shared "Us" calendar — scoped so only those count.
     { id: 'date-nights', name: 'Date nights', keyword: 'Date,date', icon: '❤️', matchDescription: false, calendarIds: ['mock-us'] },
-    { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: '🏋️', matchDescription: false },
+    // A ritual (B-20): gym three times a week.
+    { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: '🏋️', matchDescription: false, cadence: { every: 1, unit: 'weeks', count: 3 } },
   ],
   // Relationship mode wired up so the Free page's "Me & Robin" card is demoable.
   relationshipMode: true,

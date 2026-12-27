@@ -28,6 +28,9 @@ const SHOTS = [
   },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
+  // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
+  { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
+  { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Metrics', full: true },
 ]
 
 ;(async () => {

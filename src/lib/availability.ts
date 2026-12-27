@@ -250,6 +250,17 @@ export function rankFreeDays(
   blocked: Set<string>,
   opts: RankOpts,
 ): [string, Slot[]][] {
+  return orderFreeDays(entries, blocked, opts)
+    .slice(0, opts.count)
+    .sort(([da], [db]) => da.localeCompare(db))
+}
+
+/** Every day in rankFreeDays' order, best first, uncapped (rituals' suggested slot, B-20). */
+export function orderFreeDays(
+  entries: [string, Slot[]][],
+  blocked: Set<string>,
+  opts: Omit<RankOpts, 'count'>,
+): [string, Slot[]][] {
   const freeMs = (s: Slot[]) => s.reduce((sum, x) => sum + (x.freeTo.getTime() - x.freeFrom.getTime()), 0)
   const HALF_HOUR = 30 * 60 * 1000
   const freeBucket = (s: Slot[]) => Math.round(freeMs(s) / HALF_HOUR)
@@ -278,8 +289,6 @@ export function rankFreeDays(
         da.localeCompare(db)
       )
     })
-    .slice(0, opts.count)
-    .sort(([da], [db]) => da.localeCompare(db))
 }
 
 /**
