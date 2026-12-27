@@ -113,3 +113,16 @@ calendar. A consecutive-day mode turns that into one query.
 
 - "Share these dates" from a run card. B-18's composer is slot-based, so it
   needs an all-day/range share item first.
+
+### Follow-ups from review (2026-12-27)
+
+- **B-29** ([Plan 15](plan-15-trip-blockers.md)): recurring all-day reminders
+  ("Trash day", "Pay rent") block every trip; empty results should say what
+  got in the way.
+- **B-30**: in "Both of us", all-day events on the partner's work calendars
+  (a conference) are dropped, because `partnerWork` is fetched separately and
+  never reaches `allDayDates`. Fold its all-day events in; keep dropping its
+  timed events.
+- **B-31**: timed work events never block, on the reasoning that leave clears
+  them. That's wrong on days that cost no leave: a work shift on a weekend or
+  holiday should block the day (both people's work calendars).
