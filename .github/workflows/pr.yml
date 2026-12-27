@@ -109,6 +109,11 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'
+      # So that a review cut off partway shows as unfinished, not as a bad verdict.
+      - name: Check that the review finished
+        env:
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: jq -e '.verdict' <<< "${RESULT:-null}"
 
   # Posts the review and fails when it asked for changes. When it passed, merges.
   # No Claude in this job, because its token can write to main.

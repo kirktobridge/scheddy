@@ -12,6 +12,8 @@ how much of your plan is left:
 |---|---|---|
 | Claude's pull request is waiting for checks, or for you | Stops | No |
 | Claude's pull request failed, or conflicts with `main` | Fixes it | Yes |
+| Claude's review was cut off | Restarts the review | Yes |
+| An item an earlier run didn't finish | Carries on with it | Yes |
 | A playtest issue you closed | Turns your comments into backlog items | Yes |
 | An open backlog item | Builds it and opens a pull request | Yes |
 | Nothing to build | Opens a "Playtest time" issue, once | No |
@@ -49,9 +51,13 @@ read-only access reviews the change. If it all passes, it merges.
   limit is reached. Each run's summary shows both percentages.
 - The check happens before the work starts, so one run can still go past 70%.
   Reviews aren't checked.
-- One item per run, one run at a time, and at most 75 minutes of Claude per run.
-  Unfinished work is lost.
-- If a run fails, the next one tries again. After two failures in a row, timed
+- One item per run, one run at a time.
+- **Unfinished work is kept.** Claude gets 50 minutes per run, because its access
+  to GitHub lasts an hour. If it runs out of time or usage, a script saves
+  everything to the item's `auto/run-…` branch, and the next run carries on from
+  there. After six runs on one item, you're asked to take a look. To drop an
+  unfinished item, delete its branch.
+- If a run makes no progress, the next one tries again. After two failures in a row, timed
   runs stop and you're assigned the "A build run failed" issue. Close it to carry
   on. Running out of usage doesn't count as a failure.
 - Runs use your Claude subscription, through the `CLAUDE_CODE_OAUTH_TOKEN`

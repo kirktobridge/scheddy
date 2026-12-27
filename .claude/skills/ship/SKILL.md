@@ -62,9 +62,14 @@ steps above where they differ. See [docs/AUTOMATION.md](../../../docs/AUTOMATION
   commit there, `git push -u origin HEAD`, then open a pull request against
   `main` with `gh pr create`. This replaces "straight to `main`" in step 5, in
   the **verify** skill and in CLAUDE.md.
-- **One item per run**, no batch mode. If it's too big to finish well in one
-  sitting, ship the first slice of its plan that is useful by itself, leave the
-  backlog row open, and say in the plan doc what remains.
+- **One item per run**, no batch mode. If its plan has parts that are useful by
+  themselves, ship the first one: leave the backlog row open and say in the plan
+  doc what remains.
+- **Save as you go.** A run can be cut off at any moment, and the next one only
+  has your commits to go on. After each piece that works, commit and
+  `git push -u origin HEAD`. In the message body, say what's done, what's next,
+  and anything you tried that didn't work. Open the pull request only when the
+  item is finished.
 - **Skip the WSL `PATH` step.** Node is already set up, and Playwright and its
   browser are already in `/tmp/node_modules`.
 - **Don't touch `.github/` or `.claude/`.**

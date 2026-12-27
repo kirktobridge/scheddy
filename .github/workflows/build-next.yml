@@ -26,17 +26,18 @@ jobs:
   build:
     if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'playtest')
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 85
     permissions:
       contents: write
       pull-requests: write
       issues: write
       checks: read
-      actions: read
+      actions: write # to restart a review that was cut off
       id-token: write
     env:
       ITEM: ${{ inputs.item }}
       MAX_ROUNDS: 4 # stop retrying a pull request after this many PR runs
+      MAX_SHIFTS: 6 # runs one item may take before it's yours to look at
       MAX_USAGE: 70 # timed runs skip their turn at this % of the 5-hour or weekly limit
     steps:
       - name: Decide what to do
@@ -69,12 +70,26 @@ jobs:
             if jq -e 'any(.labels[]; .name == "needs-you")' <<< "$info" > /dev/null; then
               stop "Pull request #$pr needs you. Remove its needs-you label to have Claude try again."
             fi
-            failed=$(gh api "$repo/commits/$sha/check-runs?per_page=100" --jq \
-              '[.check_runs[] | select((.name == "checks" or .name == "verdict") and .conclusion == "failure")] | length')
-            if [[ "$state" != dirty && "$failed" == 0 ]]; then
+            checks=$(gh api "$repo/commits/$sha/check-runs?per_page=100")
+            failed=$(jq '[.check_runs[] | select((.name == "checks" or .name == "verdict") and .conclusion == "failure")] | length' <<< "$checks")
+            # Fixes that were cut short, saved by "Save unfinished work" below.
+            saves=$(gh api --paginate "$repo/pulls/$pr/commits?per_page=100" --jq '.[] | select(.commit.message | startswith("wip: unfinished fix")) | .sha')
+            unfinished=no
+            if grep -q "$sha" <<< "$saves"; then unfinished=yes; fi
+
+            # A review that never finished (say, usage ran out) only needs restarting.
+            if [[ "$state" != dirty && "$failed" == 0 && "$unfinished" == no ]] &&
+              jq -e 'any(.check_runs[]; .name == "review" and (.conclusion | IN("failure", "timed_out", "cancelled")))' <<< "$checks" > /dev/null; then
+              run=$(gh api "$repo/actions/workflows/pr.yml/runs?head_sha=$sha&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.run_attempt)"')
+              if (( ${run#* } < MAX_ROUNDS )); then out mode=review; out "run=${run% *}"; exit 0; fi
+              failed=1
+            fi
+
+            if [[ "$state" != dirty && "$failed" == 0 && "$unfinished" == no ]]; then
               stop "Pull request #$pr is waiting for its checks or for you to merge it. Nothing to build."
             fi
             rounds=$(gh api "$repo/actions/workflows/pr.yml/runs?branch=$branch" --jq .total_count)
+            rounds=$((rounds + $(grep -c . <<< "$saves" || true)))
             if (( rounds >= MAX_ROUNDS )); then
               gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
               gh api "$repo/issues/$pr/labels" -f 'labels[]=needs-you' --silent
@@ -85,9 +100,27 @@ jobs:
             exit 0
           fi
 
+          # 2. Did an earlier run leave an item half built? Its branch has no pull request.
+          for branch in $(gh api --paginate "$repo/git/matching-refs/heads/auto/run-" --jq '.[].ref | sub("^refs/heads/"; "")'); do
+            if [[ "$(gh api "$repo/pulls?state=all&head=$owner:$branch" --jq length)" != 0 ]]; then continue; fi
+            if [[ -n "$ITEM" ]]; then
+              stop "There is unfinished work on $branch. Run this again with the item left blank to finish it, or delete that branch to drop it."
+            fi
+            shifts=$(gh api "$repo/compare/main...$branch" --jq '[.commits[] | select(.commit.message | startswith("wip: end of shift"))] | length')
+            if (( shifts >= MAX_SHIFTS )) && [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+              gh label create run-failed --repo "$GITHUB_REPOSITORY" --force --color b60205 --description "An automated run failed"
+              gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
+              gh api "$repo/issues" -f title='An item is taking too long' -f 'labels[]=run-failed' -f 'labels[]=needs-you' -f "assignees[]=$owner" --silent \
+                -f body="@$owner, \`$branch\` isn't finished after $shifts runs. The work so far is saved there. To keep going, start a run by hand. To drop it, delete the branch and close this issue."
+              stop "$branch isn't finished after $shifts runs. It needs you."
+            fi
+            out mode=resume; out "branch=$branch"
+            exit 0
+          done
+
           if [[ -n "$ITEM" ]]; then out mode=new; out "branch=auto/run-$GITHUB_RUN_ID"; exit 0; fi
 
-          # 2. Is there playtest feedback to sort? Only people with access count:
+          # 3. Is there playtest feedback to sort? Only people with access count:
           #    the repo is public, so strangers' comments are ignored.
           playtests=$(gh api --paginate "$repo/issues?labels=playtest&state=all&per_page=100" --jq '.[] | select(.pull_request == null)' | jq -s .)
           trusted='select(.user.type == "User" and (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))'
@@ -104,7 +137,7 @@ jobs:
             gh api "$repo/issues/$issue/labels" -f 'labels[]=triaged' --silent
           done
 
-          # 3. Is there an open item that isn't waiting on an answer?
+          # 4. Is there an open item that isn't waiting on an answer?
           gh api "$repo/contents/docs/BACKLOG.md?ref=main" -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/backlog.md"
           # Prints "ID <tab> title <tab> question" for each row of the Open table.
           awk -F'|' '
@@ -120,7 +153,7 @@ jobs:
             out mode=new; out "branch=auto/run-$GITHUB_RUN_ID"; exit 0
           fi
 
-          # 4. Nothing left to build: ask for a playtest, once.
+          # 5. Nothing left to build: ask for a playtest, once.
           if jq -e 'any(.[]; .state == "open")' <<< "$playtests" > /dev/null; then
             stop "The backlog is empty and a playtest issue is already open. Waiting for your feedback."
           fi
@@ -161,7 +194,9 @@ jobs:
         id: go
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           MODE: ${{ steps.pick.outputs.mode }}
+          REVIEW_RUN: ${{ steps.pick.outputs.run }}
         run: |
           if [[ "$MODE" == stop ]]; then echo 'mode=stop' >> "$GITHUB_OUTPUT"; exit 0; fi
           cp scripts/claude-usage.sh "$RUNNER_TEMP/claude-usage.sh"
@@ -180,12 +215,17 @@ jobs:
             echo "$skip Skipping this turn." >> "$GITHUB_STEP_SUMMARY"
             MODE=stop
           fi
+          if [[ "$MODE" == review ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$REVIEW_RUN/rerun-failed-jobs" --silent
+            echo 'Restarted a review that was cut off.' | tee -a "$GITHUB_STEP_SUMMARY"
+            MODE=stop
+          fi
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
         if: steps.go.outputs.mode != 'stop'
         with:
-          ref: ${{ steps.go.outputs.mode == 'fix' && steps.pick.outputs.branch || 'main' }}
+          ref: ${{ contains(fromJSON('["fix", "resume"]'), steps.go.outputs.mode) && steps.pick.outputs.branch || 'main' }}
           fetch-depth: 0
       - uses: actions/setup-node@v6
         if: steps.go.outputs.mode != 'stop'
@@ -193,12 +233,14 @@ jobs:
           node-version: 24
           cache: npm
       - name: Install everything Claude needs
+        id: ready
         if: steps.go.outputs.mode != 'stop'
         env:
           MODE: ${{ steps.go.outputs.mode }}
           BRANCH: ${{ steps.pick.outputs.branch }}
         run: |
-          if [[ "$MODE" != fix ]]; then git switch -c "$BRANCH"; fi
+          if [[ "$MODE" == new || "$MODE" == triage ]]; then git switch -c "$BRANCH"; fi
+          echo "start=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           npm ci
           if [[ "$MODE" == triage ]]; then
             mkdir -p .feedback
@@ -214,10 +256,13 @@ jobs:
             npm install --prefix /tmp playwright
             /tmp/node_modules/.bin/playwright install --with-deps chromium
           fi
+          # Claude's access to GitHub lasts one hour, so its steps stop at 50 minutes.
+          echo "wrap_up=$(date -u -d '+40 minutes' +%H:%M)" >> "$GITHUB_OUTPUT"
 
-      - name: Build a new item
-        if: steps.go.outputs.mode == 'new'
-        timeout-minutes: 75
+      - name: Build an item
+        if: steps.go.outputs.mode == 'new' || steps.go.outputs.mode == 'resume'
+        continue-on-error: true # "Confirm it worked" decides
+        timeout-minutes: 50
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -225,18 +270,25 @@ jobs:
             Ship one backlog item with the ship skill, following its "Unattended
             runs" section. Nobody is watching, so don't ask questions.
 
-            Item: ${{ inputs.item || 'the top open row with nothing under "Needs you"' }}
+            ${{ steps.go.outputs.mode == 'resume'
+              && 'An earlier run started an item on this branch and was cut short. Finish that one; do not start over. Read `git log origin/main..HEAD` for what is done and what is next, and `git diff origin/main` for the work itself. Merge origin/main if this branch is behind it.'
+              || format('Item: {0}', inputs.item || 'the top open row with nothing under "Needs you"') }}
 
             You are already on the branch to use: ${{ steps.pick.outputs.branch }}
+            Stop by ${{ steps.ready.outputs.wrap_up }} UTC (check with `date -u`). If the item
+            isn't finished by then, commit, push, and end without a pull request. The next
+            run carries on from your branch.
           claude_args: &claude_args |
             --model opus
             --max-turns 250
-            --allowedTools "Edit,Write,Bash(npm test),Bash(npm run typecheck),Bash(npm run build),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin HEAD),Bash(git push origin HEAD),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh issue comment:*)"
+            --allowedTools "Edit,Write,Bash(date:*),Bash(npm test),Bash(npm run typecheck),Bash(npm run build),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin HEAD),Bash(git push origin HEAD),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh issue comment:*)"
             --disallowedTools "Bash(gh pr merge:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main)"
 
       - name: Fix the open pull request
+        id: fix
         if: steps.go.outputs.mode == 'fix'
-        timeout-minutes: 75
+        continue-on-error: true
+        timeout-minutes: 50
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -252,10 +304,16 @@ jobs:
             never loosen a test to get past it. If the review is wrong about something,
             say why in a comment on the pull request. Run the verify skill, commit, and
             push to this same branch. Don't open another pull request.
+
+            If the last commit starts with "wip: unfinished fix", an earlier run was cut
+            short: carry on from its work. If nothing is left to change, push an empty
+            commit, because that is what starts the checks. Stop by
+            ${{ steps.ready.outputs.wrap_up }} UTC (check with `date -u`).
           claude_args: *claude_args
 
       - name: Turn playtest feedback into backlog items
         if: steps.go.outputs.mode == 'triage'
+        continue-on-error: true
         timeout-minutes: 30
         uses: anthropics/claude-code-action@v1
         with:
@@ -280,6 +338,45 @@ jobs:
             including anything you left out and why.
           claude_args: *claude_args
 
+      # Runs however Claude's step ended: finished, timed out, out of usage, crashed
+      # or cancelled. Uses the job's own token, which outlasts Claude's.
+      - name: Save unfinished work
+        if: always() && steps.ready.outcome == 'success' && contains(fromJSON('["new", "resume", "fix"]'), steps.go.outputs.mode)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.go.outputs.mode }}
+          BRANCH: ${{ steps.pick.outputs.branch }}
+          START: ${{ steps.ready.outputs.start }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          g() {
+            git -c core.hooksPath=/dev/null -c http.https://github.com/.extraheader= -c credential.helper= \
+              -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' "$@"
+          }
+          if [[ "$MODE" != fix ]]; then
+            opened=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq length)
+            if [[ "$opened" != 0 ]]; then echo 'Finished: it has a pull request.'; exit 0; fi
+            message="wip: end of shift (run $GITHUB_RUN_ID)"
+          else
+            message="wip: unfinished fix (run $GITHUB_RUN_ID)"
+          fi
+          note="Saved automatically because the run ended first. The commits before this say what's done."
+          if [[ -n "$(git ls-files --unmerged)" ]]; then note="$note Cut off while merging: some files still have conflict markers."; fi
+          g add -A
+          remote=$(g ls-remote "$url" "refs/heads/$BRANCH" | cut -f1)
+          if g diff --cached --quiet; then
+            if [[ "$MODE" == fix && "$remote" == "$(git rev-parse HEAD)" ]]; then echo 'Everything is pushed.'; exit 0; fi
+            if git diff --quiet "$START" HEAD; then echo 'Nothing new to save.'; exit 0; fi
+          fi
+          g commit --quiet --no-verify --allow-empty -m "$message" -m "$note"
+          if ! g push "$url" "HEAD:refs/heads/$BRANCH"; then
+            # Claude rewrote commits it had already pushed. Keep both versions.
+            g push "$url" "HEAD:refs/heads/auto/saved-$GITHUB_RUN_ID"
+            echo "::warning::Saved to auto/saved-$GITHUB_RUN_ID, because $BRANCH had moved on."
+            exit 1
+          fi
+          echo "Saved unfinished work to $BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Confirm it worked
         if: steps.go.outputs.mode != 'stop'
         env:
@@ -288,18 +385,24 @@ jobs:
           BRANCH: ${{ steps.pick.outputs.branch }}
           PR: ${{ steps.pick.outputs.pr }}
           OLD_SHA: ${{ steps.pick.outputs.sha }}
+          FIX_RESULT: ${{ steps.fix.outcome }}
+          START: ${{ steps.ready.outputs.start }}
           ISSUE: ${{ steps.pick.outputs.issue }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           case "$MODE" in
-            new)
-              url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --json url --jq '.[0].url // empty')
-              if [[ -z "$url" ]]; then
-                echo '::error::Claude finished without opening a pull request. Nothing was changed on main.'; exit 1
-              fi
-              echo "Opened $url" >> "$GITHUB_STEP_SUMMARY" ;;
+            new|resume)
+              url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state all --json url --jq '.[0].url // empty')
+              if [[ -n "$url" ]]; then
+                echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+              elif git diff --quiet "$START" HEAD; then
+                echo '::error::Claude made no progress in this run.'; exit 1
+              else
+                echo "::notice::Not finished yet. The work is saved on $BRANCH and the next run carries on."
+              fi ;;
             fix)
               if [[ "$(gh api "$repo/pulls/$PR" --jq .head.sha)" == "$OLD_SHA" ]]; then
+                if [[ "$FIX_RESULT" != success ]]; then echo '::error::Claude was cut off before it changed anything.'; exit 1; fi
                 gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
                 gh api "$repo/issues/$PR/labels" -f 'labels[]=needs-you' --silent
                 gh api "$repo/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
@@ -307,7 +410,10 @@ jobs:
               fi ;;
             triage)
               replies=$(gh api --paginate "$repo/issues/$ISSUE/comments?per_page=100" --jq '.[] | select(.user.login == "claude[bot]") | .id' | wc -l)
-              if (( replies == 0 )); then
+              url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state all --json url --jq '.[0].url // empty')
+              if (( replies == 0 )) && [[ -n "$url" ]]; then
+                gh api "$repo/issues/$ISSUE/comments" -f body="Your feedback is sorted into the backlog in $url." --silent
+              elif (( replies == 0 )); then
                 echo "::error::Claude didn't report back on #$ISSUE, so its feedback will be sorted again next run."; exit 1
               fi
               gh label create triaged --repo "$GITHUB_REPOSITORY" --force --color 0e8a16 --description "Feedback is in the backlog"
@@ -343,7 +449,7 @@ jobs:
             gh api "$repo/issues/$issue/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
           fi
       - name: Clear an earlier failure
-        if: success() && steps.go.outputs.mode != 'stop'
+        if: success() && steps.go.outputs.mode != 'stop' && steps.go.outputs.mode != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
