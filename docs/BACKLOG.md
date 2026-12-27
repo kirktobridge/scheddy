@@ -12,6 +12,10 @@ is skipped until it's answered.
 
 | ID | Title | Size | Plan | Needs you |
 |----|-------|------|------|-----------|
+| B-29 | Getaway: recurring all-day reminders stop blocking trips; empty result names the blockers | M | [Plan 15](plans/plan-15-trip-blockers.md) | |
+| B-30 | Getaway "Both of us": partner's work-calendar all-day events block trips | S | [Plan 8](plans/plan-8-trip-finder.md) | |
+| B-31 | Getaway: timed work shifts on weekends/holidays block the day | S | [Plan 8](plans/plan-8-trip-finder.md) | |
+| B-32 | "Block all-day events" setting should also block all-day events marked Free (today it skips them) | S | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | L | [Plan 13](plans/plan-13-concierge.md) | |

@@ -113,3 +113,43 @@ calendar. A consecutive-day mode turns that into one query.
 
 - "Share these dates" from a run card. B-18's composer is slot-based, so it
   needs an all-day/range share item first.
+
+### Follow-ups from review (2026-12-27)
+
+- **B-29** ([Plan 15](plan-15-trip-blockers.md)): recurring all-day reminders
+  ("Trash day", "Pay rent") block every trip; empty results should say what
+  got in the way.
+- **B-30**: in "Both of us", all-day events on the partner's work calendars
+  (a conference) are dropped, because `partnerWork` is fetched separately and
+  never reaches `allDayDates`. Fold its all-day events in; keep dropping its
+  timed events.
+- **B-31**: timed work events never block, on the reasoning that leave clears
+  them. That's wrong on days that cost no leave: a work shift on a weekend or
+  holiday should block the day (both people's work calendars). "Holiday"
+  means only dates from the configured holiday calendars (`holidayDates`); a
+  shift on a holiday that isn't configured is a normal workday and keeps not
+  blocking.
+- **B-32** (a change of behaviour, not a bug that already exists): `eventsToBusy` in
+  [src/lib/availability.ts](../../src/lib/availability.ts) skips Free
+  (`transparent`) events before it checks the all-day setting. Google marks
+  new all-day events Free by default, so the "All-day events block time"
+  toggle does almost nothing. Decisions:
+  - When all-day blocking is on for an event, through the global setting
+    **or** the per-calendar "All-day" opt-in (same rule for both), the event
+    blocks whether it's Busy or Free. Free still exempts timed events.
+  - A keyword rule with all-day "free" still exempts the event.
+    `applyRuleOverrides` (src/lib/metrics.ts) does this today by setting
+    `transparency: 'transparent'`, and the new check would ignore that. So mark
+    rule-freed events some other way, for example by dropping them before
+    `eventsToBusy`.
+  - This is the slot-level setting only, and it stays off by default. B-29's
+    "recurring reminders don't block" rule is for trip search
+    (`allDayDates`) and doesn't apply here. A user who turns the setting on
+    has asked for all-day events to block, recurring or not, and can free
+    single ones with keyword rules.
+  - Update the Settings copy under the toggle
+    ([AvailabilityPanel.tsx](../../src/pages/settings/AvailabilityPanel.tsx))
+    to say that Free all-day events count too.
+  - Tests: `tests/availability.test.ts` covers Free all-day blocking with the
+    global setting and with the per-calendar opt-in. An all-day "free" rule
+    still exempts the event, and a Free timed event still doesn't block.
