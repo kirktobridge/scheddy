@@ -215,24 +215,24 @@ describe('mutualSlotNotes', () => {
   it('lists both people\'s intruding events, the partner\'s tagged by name', () => {
     const mine = [timed('2026-06-15T17:00', '2026-06-15T18:00', 'Standup')]
     const theirs = [timed('2026-06-15T17:00', '2026-06-15T17:30', 'Call')]
-    const { bookings } = mutualSlotNotes(slot('evening', false), mine, theirs, windows, 'Ana')
-    expect(bookings).toEqual(['Standup (5pm–6pm)', 'Ana: Call (5pm–5:30pm)'])
+    const { bookings } = mutualSlotNotes(slot('evening', false), mine, theirs, windows, 'Robin')
+    expect(bookings).toEqual(['Standup (5pm–6pm)', 'Robin: Call (5pm–5:30pm)'])
   })
 
   it('warns about either person\'s early start the next day', () => {
     const mine = [timed('2026-06-16T08:00', '2026-06-16T09:00', 'Dentist')]
     const theirs = [timed('2026-06-16T07:00', '2026-06-16T08:00', 'Flight')]
-    expect(mutualSlotNotes(slot('evening', true), mine, theirs, windows, 'Ana').warning).toBe(
-      'early start next day: Dentist at 8am · Ana: early start next day: Flight at 7am',
+    expect(mutualSlotNotes(slot('evening', true), mine, theirs, windows, 'Robin').warning).toBe(
+      'early start next day: Dentist at 8am · Robin: early start next day: Flight at 7am',
     )
-    expect(mutualSlotNotes(slot('evening', true), [], theirs, windows, 'Ana').warning).toBe(
-      'Ana: early start next day: Flight at 7am',
+    expect(mutualSlotNotes(slot('evening', true), [], theirs, windows, 'Robin').warning).toBe(
+      'Robin: early start next day: Flight at 7am',
     )
-    expect(mutualSlotNotes(slot('evening', true), [], [], windows, 'Ana').warning).toBeUndefined()
+    expect(mutualSlotNotes(slot('evening', true), [], [], windows, 'Robin').warning).toBeUndefined()
   })
 
   it('only warns about the next day for evening slots', () => {
     const theirs = [timed('2026-06-16T07:00', '2026-06-16T08:00', 'Flight')]
-    expect(mutualSlotNotes(slot('morning', true), [], theirs, windows, 'Ana').warning).toBeUndefined()
+    expect(mutualSlotNotes(slot('morning', true), [], theirs, windows, 'Robin').warning).toBeUndefined()
   })
 })

@@ -85,10 +85,10 @@ describe('CalendarsPanel — grouped settings table', () => {
 
     const unused = screen.getByRole('button', { name: /Unused/ })
     expect(unused.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('Ana (mock)')).toBeNull()
+    expect(screen.queryByText('Robin (mock)')).toBeNull()
 
     await user.click(unused)
     expect(unused.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Ana (mock)')).toBeTruthy()
+    expect(screen.getByText('Robin (mock)')).toBeTruthy()
   })
 })

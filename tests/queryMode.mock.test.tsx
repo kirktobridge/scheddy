@@ -59,7 +59,7 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
     renderMock(<FreePage />)
     await waitForCalendar()
 
-    // Afternoons on Ana's shift days in the result list: "Mon, Dec 7" day
+    // Afternoons on Robin's shift days in the result list: "Mon, Dec 7" day
     // headings that fall on one of her 7am–7pm shifts, whose slot rows include
     // an "afternoon" window chip.
     const shiftAfternoons = (panel: HTMLElement) =>
@@ -75,7 +75,7 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
       return clear.closest('div')!.parentElement!.parentElement as HTMLElement
     }
 
-    // Solo: Ana's shifts don't touch my calendar, so some of her shift days
+    // Solo: Robin's shifts don't touch my calendar, so some of her shift days
     // still have a free afternoon for me (a weekend, or the holiday).
     await user.click(screen.getByRole('button', { name: 'Next week' }))
     expect(shiftAfternoons(await resultsPanel())).toBeGreaterThan(0)
@@ -88,7 +88,7 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
     expect(shiftAfternoons(panel)).toBe(0)
 
     // Mutual evenings carry the partner's next-day early start, tagged by name.
-    expect(within(panel).getAllByText(/Ana: early start next day: Ana — work at 7am/).length).toBeGreaterThan(0)
+    expect(within(panel).getAllByText(/Robin: early start next day: Robin — work at 7am/).length).toBeGreaterThan(0)
   })
 
   it('hides the "Both of us" chip when relationship mode is off', async () => {
