@@ -13,6 +13,14 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-43 | Getaway: long "Ignored" note becomes a short "Ignore…" link to Settings → Metrics | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
+| B-44 | Getaway card: cost and balance change in one RPG-style stat block, math on hover | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
+| B-45 | Getaway windows on the calendar: translucent shading, one continuous outline per window | M | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
+| B-46 | Hovering a Getaway window on the calendar shows its card stats instead of free slots | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
+| B-47 | Availability settings: clearer names (Time off, Pay date, …) and hover explainers | S | [Plan 18](plans/plan-18-settings-polish.md) | | |
+| B-48 | Availability settings: equal-size, narrower panels; dropdowns replace sliders | M | [Plan 18](plans/plan-18-settings-polish.md) | | |
+| B-49 | Time off balance in hours; carryover expiration picked on a calendar | M | [Plan 19](plans/plan-19-time-off-hours.md) | | |
+| B-50 | US bank holidays as a built-in calendar with a "Day off" column, replacing the checkbox | M | [Plan 20](plans/plan-20-holiday-calendar.md) | | |
 
 ## Done
 
