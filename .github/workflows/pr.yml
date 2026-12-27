@@ -126,6 +126,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write # to ask you to try what shipped
     env:
       AUTO_MERGE: 'true' # change to 'false' to merge everything yourself
       GH_TOKEN: ${{ github.token }}
@@ -156,6 +157,7 @@ jobs:
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           [ "$verdict" = pass ]
       - name: Merge it, or hand it to you
+        id: merge
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           hand_over() {
@@ -171,10 +173,46 @@ jobs:
             hand_over "This changes Claude's instructions or automation, so you decide."
           fi
           # The sha makes sure what merges is exactly what was reviewed.
-          if ! gh api -X PUT "$repo/pulls/$PR/merge" -f merge_method=merge -f "sha=$SHA" --silent; then
+          if ! merged=$(gh api -X PUT "$repo/pulls/$PR/merge" -f merge_method=merge -f "sha=$SHA" --jq .sha); then
             hand_over 'GitHub refused the merge. If it conflicts with main, the next build run fixes it.'
           fi
+          echo "sha=$merged" >> "$GITHUB_OUTPUT"
           gh api -X DELETE "$repo/git/refs/heads/$BRANCH" --silent || true
+      # Items marked "ask" in the backlog. Nothing waits for the answer: closing the
+      # issue is what sends your comments back into the backlog.
+      - name: Ask you to try it
+        if: steps.merge.outputs.sha != ''
+        continue-on-error: true
+        env:
+          MERGED: ${{ steps.merge.outputs.sha }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          before=$(gh api "$repo/commits/$MERGED" --jq '.parents[0].sha')
+          gh api "$repo/contents/docs/BACKLOG.md?ref=$before" -H 'Accept: application/vnd.github.raw+json' > before.md
+          gh api "$repo/contents/docs/BACKLOG.md?ref=$MERGED" -H 'Accept: application/vnd.github.raw+json' > after.md
+          # "ID <tab> title" for each open row marked "ask".
+          awk -F'|' '
+            /^## / { open = ($0 == "## Open") }
+            open && /^\| B-/ {
+              for (i = 1; i <= NF; i++) gsub(/^ +| +$/, "", $i)
+              if ($(NF - 2) == "ask") print $2 "\t" $3
+            }' before.md > asked.tsv
+          while IFS=$'\t' read -r id title; do
+            if ! sed -n '/^## Done$/,$p' after.md | grep "^| $id |" | grep -q '✅'; then continue; fi
+            {
+              echo "@$GITHUB_REPOSITORY_OWNER, this just shipped: **$title** ($id, #$PR)."
+              printf '\nTry it on [the live site](https://%s.github.io/%s/) in a few minutes, and refresh once if it looks unchanged. What changed and how it works is in #%s.\n' \
+                "$GITHUB_REPOSITORY_OWNER" "${GITHUB_REPOSITORY#*/}" "$PR"
+              printf '\nComment here: what felt good, what was confusing or annoying, what you wished it did. This page is public, so use the demo data (`?mock=1`) for screenshots.\n'
+              printf '\n**Close this issue when you are done.** Claude then turns your comments into backlog items. Take your time: other work carries on meanwhile.\n'
+            } > ask.md
+            gh label create playtest --repo "$GITHUB_REPOSITORY" --force --color 1d76db --description "Your feedback on the app"
+            gh label create one-item --repo "$GITHUB_REPOSITORY" --force --color c5def5 --description "Feedback on one shipped item"
+            number=$(gh api "$repo/issues" -f title="Try it: $title" -F body=@ask.md -f 'labels[]=playtest' -f 'labels[]=one-item' \
+              -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq .number)
+            # Locked issues still take comments from you, but not from strangers.
+            gh api -X PUT "$repo/issues/$number/lock" --silent
+          done < asked.tsv
 
   # Back to back: once one of Claude's pull requests is merged or needs fixing,
   # start the next run instead of waiting for the timer. It counts as a timed run,

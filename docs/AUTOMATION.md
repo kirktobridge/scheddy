@@ -28,6 +28,11 @@ things up again after a skipped turn, a failure or a cancelled run.
 
 ## Your part
 
+- **OK ideas before they're built.** Anything you didn't ask for yourself waits in
+  the backlog's "Needs you" column with an example and the risk. Your answer in a
+  playtest issue, or in a chat with Claude, releases it.
+- **"Try it" issues** appear as soon as an item marked `ask` in the backlog's
+  Feedback column ships. Comment, then close it. The loop doesn't wait for you.
 - **Playtest issues** are assigned to you, so GitHub notifies you. Comment with
   whatever you noticed, then **close the issue**. That starts the sorting right
   away, even with the timer off. Close it without commenting to skip the round.

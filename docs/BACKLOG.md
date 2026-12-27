@@ -7,15 +7,16 @@ works through it unattended.
 ## Open
 
 Top to bottom is the build order. Size: **S** < half a day, **M** = a day-ish,
-**L** = multi-day. A plan is optional. An item with a question under "Needs you"
-is skipped until it's answered.
+**L** = multi-day. A plan is optional. Under Feedback, **ask** means you're asked
+to try it as soon as it ships; blank means it just ships. An item with a question
+under "Needs you" is skipped until it's answered.
 
-| ID | Title | Size | Plan | Needs you |
-|----|-------|------|------|-----------|
-| B-32 | "Block all-day events" setting should also block all-day events marked Free (today it skips them) | S | [Plan 8](plans/plan-8-trip-finder.md) | |
-| B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | |
-| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | |
-| B-23 | Concierge: natural-language queries + drafted coordination messages | L | [Plan 13](plans/plan-13-concierge.md) | |
+| ID | Title | Size | Plan | Feedback | Needs you |
+|----|-------|------|------|----------|-----------|
+| B-32 | "Block all-day events" setting should also block all-day events marked Free (today it skips them) | S | [Plan 8](plans/plan-8-trip-finder.md) | | |
+| B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | ask | OK to build? You'd give a rule a rhythm, like "friends every 3 weeks", and see when it's overdue plus a suggested day. Which 2 or 3 things would you really use it for? Risk: it turns into nagging. |
+| B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | ask | OK to build? A friend sends you a file or link of their free time and Scheddy finds the overlap. It only helps if they use Scheddy too. Who would, or should this be dropped? |
+| B-23 | Concierge: natural-language queries + drafted coordination messages | L | [Plan 13](plans/plan-13-concierge.md) | ask | OK to build? You'd type "when can we do dinner with my parents?" and get slots plus a drafted message. It needs a local AI model (Ollama) running on the computer you use. Is that worth it to you? |
 
 B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
 
