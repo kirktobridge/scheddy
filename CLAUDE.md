@@ -34,6 +34,8 @@ mock data/impl in [src/api/mock.ts](src/api/mock.ts).
 - Default vitest environment is **node** (TZ pinned to America/New_York in
   [vite.config.ts](vite.config.ts)). DOM tests must start with the
   `// @vitest-environment jsdom` pragma or they fail confusingly.
+- The clock is pinned to 2026-12-17 10:00 for every test
+  ([tests/setup.ts](tests/setup.ts)); use `vi.setSystemTime` for another date.
 - Pure-logic tests: `tests/<module>.test.ts` against `src/lib/*` — prefer
   these; the lib layer is pure functions and cheap to cover.
 - Mock-mode DOM tests: `tests/*.mock.test.tsx` using the `renderMock` harness

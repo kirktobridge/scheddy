@@ -102,6 +102,7 @@ describe('getCachedEventsMulti', () => {
   })
 
   it('flags stale when any entry is past the soft TTL', () => {
+    vi.useRealTimers() // drop the Date-only clock from tests/setup.ts first
     vi.useFakeTimers()
     const t0 = Date.now()
     store(cacheKey('cal-a', min, max), [ev('a', 'cal-a')], t0)
