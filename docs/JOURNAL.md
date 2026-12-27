@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Backups carry your metric history
+Refs: B-28, plan-4
+
+Settings export now includes the closed-month metric records, and import merges them in without overwriting months you already have, so history survives a browser eviction or a move to a new device.
+
 ## 2026-12-26 — Claude can work the backlog on its own
 Claude can now build the next backlog item on GitHub's machines and open a pull
 request, which gets tested, screenshotted and reviewed by a second Claude session

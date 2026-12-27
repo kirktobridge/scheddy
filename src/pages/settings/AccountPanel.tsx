@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import Section from '../../components/Section'
+import { getSnapshotStore } from '../../api/snapshotStore'
+import { newMonthlyRecords } from '../../lib/snapshots'
 import { exportSettings, importSettings, type Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
@@ -69,8 +71,13 @@ function BackupSection() {
   const [note, setNote] = useState<Note>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([exportSettings()], { type: 'application/json' }))
+  // Settings plus the monthly metric history (B-28); history is best-effort.
+  const exportJson = async () =>
+    exportSettings(await getSnapshotStore().list('monthly').catch(() => []))
+
+  const download = async () => {
+    const json = await exportJson()
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
     a.download = 'scheddy-settings.json'
@@ -81,14 +88,14 @@ function BackupSection() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(exportSettings())
+      await navigator.clipboard.writeText(await exportJson())
       setNote({ kind: 'ok', text: 'Settings copied to the clipboard.' })
     } catch {
       setNote({ kind: 'error', text: 'Couldn’t copy. Use Download instead.' })
     }
   }
 
-  const apply = (json: string) => {
+  const apply = async (json: string) => {
     if (
       !confirm(
         'Replace all current settings with the imported ones? ' +
@@ -99,7 +106,15 @@ function BackupSection() {
     const result = importSettings(json)
     if (result.ok) {
       setPasted('')
-      setNote({ kind: 'ok', text: 'Settings imported.' })
+      const store = getSnapshotStore()
+      const added = newMonthlyRecords(await store.list('monthly'), result.history)
+      for (const r of added) await store.put('monthly', r)
+      setNote({
+        kind: 'ok',
+        text: added.length
+          ? `Settings imported, plus ${added.length} month${added.length === 1 ? '' : 's'} of history.`
+          : 'Settings imported.',
+      })
     } else {
       setNote({ kind: 'error', text: result.error })
     }
@@ -108,7 +123,7 @@ function BackupSection() {
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = '' // let the same file be picked again
-    if (file) apply(await file.text())
+    if (file) await apply(await file.text())
   }
 
   return (
@@ -118,7 +133,7 @@ function BackupSection() {
         sign-in, so you’ll sign in with Google again there.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button onClick={download} className={BUTTON}>
+        <button onClick={() => void download()} className={BUTTON}>
           Download settings
         </button>
         <button onClick={copy} className={BUTTON}>
@@ -147,7 +162,7 @@ function BackupSection() {
         />
       </label>
       <button
-        onClick={() => apply(pasted)}
+        onClick={() => void apply(pasted)}
         disabled={!pasted.trim()}
         className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
       >
