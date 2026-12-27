@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Trips that cross a month edge highlight whole
+Refs: B-33
+
+Picking a getaway that runs into the next month now rings its days in the greyed next-month cells too, so a Jan 30 – Feb 3 trip reads as five days rather than two. Other canvas highlights (query hits, partner days off) show on those cells as well; the monthly metric overlay stays on its own month.
+
 ## 2026-12-27 — All-day blocking counts Free events
 Refs: B-32, plan-8
 
