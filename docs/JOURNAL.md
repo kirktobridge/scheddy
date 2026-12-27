@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway checks for partner conferences and empty results
+Refs: B-40, plan-15
+
+The demo partner now has a one-off all-day conference on their work calendar,
+and a test fails if a "Both of us" getaway ever stops treating it as a blocker.
+Pull request screenshots now also show Settings → Availability and the
+no-trips view (a 14-day "Both of us" search the demo data can't fit).
+
 ## 2026-12-27 — Sign-in says it needs a client ID
 Refs: B-39
 

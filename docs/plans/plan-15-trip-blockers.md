@@ -132,6 +132,20 @@ the day** (no "only long shifts block holidays" exception).
   screenshots (visual-check skill) of Settings → Availability and of the
   no-trips view; the latter needs a fixture or test hook that forces a
   no-results search, since the mock data always has a clear run.
+  - **Shipped 2026-12-27 (run 52163123355).** The mock gains a one-off
+    all-day "Robin — conference" (today+33, 3 days) on the partner work
+    calendar. `tests/tripFinder.mock.test.tsx` runs a 7-day "Both of us"
+    search with `partnerBlockingCalendarIds: []`, so the conference only
+    reaches trip search through the partner-work stream, and checks no clear
+    span covers it and a run starts the day after; it fails if FreePage
+    drops `partnerWork` from `tripAllDayEvents` (checked by doing that).
+    Two new shots in `scripts/screenshots.cjs`: `getaway-none-1600-dark`
+    and `settings-availability-1600-dark` (a new optional `click` opens a
+    Settings section from the side nav).
+    Deviation: no fixture or test hook was needed for the no-trips view.
+    A 14-day "Both of us" search (`#/?trip=14&both=1`) never fits the demo
+    data, because Robin's weekend shifts land in every 14-day window, so the
+    shot uses that URL and a mock test checks the view stays empty.
 
 Out of scope (dropped by the user): the `snapshotSig` version marker, the
 holiday-standup exception, near misses when every day is blocked, and the
