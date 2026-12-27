@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
-import { applyRuleOverrides, matchRule } from '../lib/metrics'
+import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
 import type { OverlayLayer } from '../components/FreeCalendar'
@@ -396,26 +396,27 @@ export default function FreePage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.range, query.mode.kind, query.bothOfUs, query.windowFilter, rel, events, nonWorkBusy, relationship.overlapBusy, workBusy, settings.windows, settings.freeThreshold, nowMs])
 
-  // Getaway (B-17): runs of clear days across the horizon. Work doesn't block —
-  // taking leave is what clears it, and each card counts those leave days.
-  // "Both of us" folds in the partner's (non-work) busy. All-day events always block here, whatever the slot-level setting —
-  // a booked trip is usually an all-day event — except holiday calendars, whose
-  // dates instead count as days off that cost no leave.
+  // Getaway (B-17): runs of clear days across the horizon. Timed work events
+  // don't block — taking leave is what clears them, and each card counts those
+  // leave days. "Both of us" folds in the partner's timed non-work busy (their
+  // work calendars are dropped the same way). All-day events always block,
+  // whatever the slot-level setting and whichever calendar — a booked trip or a
+  // conference is usually all-day — except holiday calendars, whose dates count
+  // as days off that cost no leave.
   const tripRuns = useMemo<TripRun[]>(() => {
     if (query.mode.kind !== 'getaway' || !query.range || !events) return []
     const mutual = query.bothOfUs && rel
-    const busy = mergeIntervals([
-      ...nonWorkBusy,
-      ...jointBusy,
-      ...(mutual ? partnerBusy : []),
-    ])
+    const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
+    const partnerOffWork = mutual
+      ? buildBusy((partner.events ?? []).filter((ev) => !ev.calendarId || !partnerWorkIds.has(ev.calendarId)), busyOpts)
+      : []
+    const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork])
     const holidayIds = new Set(settings.holidayCalendarIds)
-    const workIds = new Set(settings.workCalendarIds)
     const allDay = [
       ...events,
       ...(joint.events ?? []),
       ...(mutual ? (partner.events ?? []) : []),
-    ].filter((ev) => !ev.calendarId || (!holidayIds.has(ev.calendarId) && !workIds.has(ev.calendarId)))
+    ].filter((ev) => !ev.calendarId || !holidayIds.has(ev.calendarId))
     return findFreeRuns(busy, query.range[0], query.range[1], {
       days: query.tripDays,
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
@@ -424,7 +425,7 @@ export default function FreePage({
     })
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, events, nonWorkBusy, jointBusy,
-    partnerBusy, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.workCalendarIds,
+    busyOpts, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

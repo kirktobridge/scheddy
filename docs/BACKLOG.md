@@ -12,7 +12,6 @@ is skipped until it's answered.
 
 | ID | Title | Size | Plan | Needs you |
 |----|-------|------|------|-----------|
-| B-17 | Trip finder: multi-day mutual-free gap search | L | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-20 | Rituals: per-rule cadence targets with suggested next slot | L | [Plan 10](plans/plan-10-rituals.md) | |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | L | [Plan 9](plans/plan-9-share-times.md) | |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | L | [Plan 13](plans/plan-13-concierge.md) | |
@@ -39,6 +38,7 @@ B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
 | B-14 | Visible "demo data" badge in mock mode | [Plan 6](plans/plan-6-ux-polish.md) | ✅ 2026-12-06 |
 | B-15 | Time budgets: declare free-time floors, app defends them | [Plan 7](plans/plan-7-time-defense.md) | ✅ 2026-12-17 |
 | B-16 | Booking velocity: daily snapshots + "filling up fast" warnings | [Plan 7](plans/plan-7-time-defense.md) | ✅ 2026-12-17 |
+| B-17 | Trip finder: multi-day mutual-free gap search | [Plan 8](plans/plan-8-trip-finder.md) | ✅ 2026-12-27 |
 | B-18 | "Times that work" composer: one-tap shareable availability message | [Plan 9](plans/plan-9-share-times.md) | ✅ 2026-12-06 |
 | B-21 | Metric history: persist monthly metrics, trends + scarcity countdowns | [Plan 11](plans/plan-11-history-trends.md) | ✅ 2026-12-17 |
 | B-22 | What-if: preview a tentative event's impact on the week/month | [Plan 12](plans/plan-12-what-if.md) | ✅ 2026-12-17 |
