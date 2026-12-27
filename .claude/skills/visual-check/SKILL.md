@@ -61,9 +61,8 @@ with the Read tool and actually inspect it before declaring a change good.
 ## Variations
 
 - Light theme: mock settings default dark; click through Settings →
-  Appearance, or seed via
-  `page.addInitScript(() => localStorage.setItem('scheddy.settings', JSON.stringify({ theme: 'light' })))`
-  **before** `goto` (merges over defaults on load).
+  Appearance, or set `theme` in the `scheddy.settings` localStorage entry
+  **after** `goto`, then reload (turning mock mode on replaces saved settings).
 - Real data (`?mock=0`) needs Google auth — not scriptable; use mock mode.
 - Day panel: `await page.click('[data-date="…"]')` or click a day cell by
   accessible name, then wait ~300ms before the shot.

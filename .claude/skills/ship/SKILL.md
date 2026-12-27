@@ -11,12 +11,13 @@ truthful across sessions.
 
 ## 1. Scope
 
-Read the backlog row and its plan doc in [docs/plans/](../../../docs/plans/).
+Read the backlog row and, if it links one, its plan doc in
+[docs/plans/](../../../docs/plans/).
 Restate in 2–3 sentences what will be built and what's explicitly out of
 scope, then proceed (don't wait for approval unless the plan conflicts with
 the current code or the request).
 
-If the item has an unshipped dependency (see BACKLOG.md dependency notes),
+If the item has an unshipped dependency (see the note under the Open table),
 stop and say so instead of silently building the dependency too.
 
 ## 2. Implement
@@ -34,8 +35,8 @@ on the working tree before committing.
 
 ## 4. Close out docs
 
-- **BACKLOG.md** — mark the item `✅ YYYY-MM-DD` in the Status column (format
-  defined by the **backlog** skill; add the column if it doesn't exist yet).
+- **BACKLOG.md** — move the row to **Done** with `✅ YYYY-MM-DD` (format
+  defined by the **backlog** skill).
 - **Plan doc** — record what shipped and any deviations from the plan; if the
   plan has remaining items, leave it clear what's still open.
 - **JOURNAL.md** — append an entry to
@@ -67,8 +68,9 @@ steps above where they differ. See [docs/AUTOMATION.md](../../../docs/AUTOMATION
 - **Skip the WSL `PATH` step.** Node is already set up, and Playwright and its
   browser are already in `/tmp/node_modules`.
 - **Don't touch `.github/` or `.claude/`.**
-- If the item is blocked or its plan needs a decision, don't guess: open the
-  pull request with only a note in the plan doc saying what must be decided.
+- If the item can't be built without a decision from the user, don't guess. Put
+  the question in its **Needs you** cell in BACKLOG.md, so later runs skip it,
+  and open the pull request with only that change.
 - **Pull request body:** what changes for the user, how you verified it, any
   deviations from the plan, and what you're least sure of.
 

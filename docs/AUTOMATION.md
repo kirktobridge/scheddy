@@ -1,39 +1,57 @@
 # Automation
 
-Claude can work through [BACKLOG.md](BACKLOG.md) on GitHub's machines, one item
-at a time. Nothing reaches `main` until you merge it.
+Claude works through [BACKLOG.md](BACKLOG.md) on GitHub's machines, one step per
+run, and asks you to playtest when it runs out.
 
-1. **Build next backlog item** ([build-next.yml](../.github/workflows/build-next.yml))
-   picks the next open item, builds it with the **ship** skill, and opens a pull
-   request from an `auto/…` branch.
-2. **PR** ([pr.yml](../.github/workflows/pr.yml)) runs the typecheck, tests and
-   build, and takes screenshots of the demo data. If those pass, a separate
-   Claude session with read-only access reviews the change and posts its verdict.
-3. You merge it, or close it.
+Each run of **Build next backlog item**
+([build-next.yml](../.github/workflows/build-next.yml)) starts with a plain
+script that takes the first of these that applies:
 
-Only one `auto/…` pull request is open at a time. While it waits for you, runs
-stop straight away without using Claude. If it failed its checks or review, or
-conflicts with `main`, the next run fixes it, until it has had four rounds.
+| What it finds | What happens | Uses Claude? |
+|---|---|---|
+| Claude's pull request is waiting for checks, or for you | Stops | No |
+| Claude's pull request failed, or conflicts with `main` | Fixes it | Yes |
+| A playtest issue you closed | Turns your comments into backlog items | Yes |
+| An open backlog item | Builds it and opens a pull request | Yes |
+| Nothing to build | Opens a "Playtest time" issue, once | No |
 
-## Setup (once)
+**PR** ([pr.yml](../.github/workflows/pr.yml)) then runs the typecheck, tests and
+build, and takes screenshots of the demo data. A separate Claude session with
+read-only access reviews the change. If it all passes, it merges.
 
-1. Install the [Claude GitHub App](https://github.com/apps/claude) on this repo.
-2. On your computer, run `claude setup-token`. Save the result as a repository
-   secret named `CLAUDE_CODE_OAUTH_TOKEN` (Settings → Secrets and variables →
-   Actions). Runs then use your Claude subscription's limits.
+## Your part
 
-## Running it
+- **Playtest issues** are assigned to you, so GitHub notifies you. Comment with
+  whatever you noticed, then **close the issue**. That starts the sorting right
+  away, even with the timer off. Close it without commenting to skip the round.
+- **Feedback at any other time:** open an issue, label it `playtest`, and close it.
+- **Questions** Claude can't answer alone go in the backlog's "Needs you" column
+  and into the next playtest issue.
+- **Pull requests assigned to you** need a decision. Claude stops on a pull
+  request after four rounds, or if it can't make progress, and labels it
+  `needs-you`. Remove the label to have it try again.
 
+## Switches
+
+- **Timer:** off by default. In `build-next.yml`, remove the `# ` from the two
+  `schedule` lines. Every 6 hours means at most four runs a day.
+- **Auto-merge:** in `pr.yml`, set `AUTO_MERGE` to `'false'` to merge everything
+  yourself. Changes to Claude's own instructions or workflows are always yours to
+  merge.
 - **By hand:** Actions → Build next backlog item → Run workflow. You can name an
-  item, such as `B-28`.
-- **On a timer:** off by default. Remove the `# ` from the two `schedule` lines
-  in `build-next.yml`. Comment them out again to stop.
+  item, such as `B-17`.
+
+## Usage
+
+- One item per run, one run at a time, and at most 75 minutes of Claude per run.
+- After a failed run, including one that hit your usage limit, the timer waits
+  about 12 hours before it tries again. Unfinished work is lost.
+- Runs use your Claude subscription, through the `CLAUDE_CODE_OAUTH_TOKEN`
+  repository secret. Make a new one with `claude setup-token`.
 
 ## Good to know
 
-- A run that hits your usage limit or the two-hour cap before it opens a pull
-  request loses its work. The next run starts that item again.
-- If you close a pull request without merging, the item is still open, so the
-  next run picks it again. Reword or drop it in the backlog first.
-- This repo is public, so run logs and screenshots are too. They only ever
-  contain demo data.
+- This repo is public, so issues, run logs and screenshots are too. Screenshots
+  only contain demo data, but **don't paste your real calendar into feedback**.
+- Only comments from you and people with access to the repo are used. Playtest
+  issues are locked, so strangers can't comment on them.

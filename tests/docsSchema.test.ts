@@ -28,45 +28,57 @@ function expectValidDate(s: string, context: string) {
 }
 
 describe('BACKLOG.md schema', () => {
-  const lines = backlogRaw.split('\n')
-  const headerRows = lines.filter((l) => l.startsWith('| ID '))
-  const itemRows = lines.filter((l) => /^\| B-\d/.test(l))
+  // The build workflow reads the Open table with a few lines of awk, so its
+  // shape matters: see "Decide what to do" in .github/workflows/build-next.yml.
+  const section = (name: string) =>
+    backlogRaw.split(/^## /m).find((s) => s.startsWith(`${name}\n`)) ?? ''
+  const rows = (name: string) =>
+    section(name).split('\n').filter((l) => /^\| B-/.test(l)).map(cells)
+  const header = (name: string) =>
+    cells(section(name).split('\n').find((l) => l.startsWith('| ID ')) ?? '')
+  const open = rows('Open')
+  const done = rows('Done')
 
-  it('has the two item tables with expected columns', () => {
-    expect(headerRows.length).toBe(2)
-    for (const h of headerRows) {
-      const cols = cells(h)
-      expect(cols.slice(0, 5)).toEqual(['ID', 'Title', 'Priority', 'Effort', 'Plan'])
-      if (cols.length === 6) expect(cols[5]).toBe('Status')
-      expect(cols.length).toBeLessThanOrEqual(6)
+  function expectPlan(plan: string, id: string) {
+    if (plan === '') return
+    const link = plan.match(/^\[Plan \d+\]\((plans\/plan-\d+-[a-z0-9-]+\.md)\)$/)
+    expect(link, `${id}: plan cell "${plan}" must be blank or [Plan N](plans/plan-N-slug.md)`).not.toBeNull()
+    expect(planFiles, `${id}: linked plan file missing`).toContain(link![1])
+  }
+
+  it('has an Open and a Done table with the expected columns', () => {
+    expect(header('Open')).toEqual(['ID', 'Title', 'Size', 'Plan', 'Needs you'])
+    expect(header('Done')).toEqual(['ID', 'Title', 'Plan', 'Done'])
+  })
+
+  it('keeps every item in one of the two tables, with a unique id', () => {
+    const all = backlogRaw.split('\n').filter((l) => /^\| B-/.test(l))
+    expect(open.length + done.length).toBe(all.length)
+    expect(all.length).toBeGreaterThanOrEqual(28)
+    const ids = [...open, ...done].map((r) => r[0])
+    for (const id of ids) expect(id).toMatch(/^B-\d{2,}$/)
+    expect(new Set(ids).size, 'duplicate id').toBe(ids.length)
+  })
+
+  it('open rows are well-formed', () => {
+    for (const row of open) {
+      expect(row.length, row[0]).toBe(5)
+      const [id, title, size, plan] = row
+      expect(title, `${id}: empty title`).not.toBe('')
+      expect(size, id).toMatch(/^[SML]$/)
+      expectPlan(plan, id)
     }
   })
 
-  it('parses at least the original 23 items', () => {
-    expect(itemRows.length).toBeGreaterThanOrEqual(23)
-  })
-
-  it('every item row is well-formed', () => {
-    const seen = new Set<string>()
-    for (const row of itemRows) {
-      const [id, title, priority, effort, plan, status] = cells(row)
-      expect(id, row).toMatch(/^B-\d{2}$/)
-      expect(seen.has(id), `duplicate id ${id}`).toBe(false)
-      seen.add(id)
+  it('done rows are well-formed', () => {
+    for (const row of done) {
+      expect(row.length, row[0]).toBe(4)
+      const [id, title, plan, status] = row
       expect(title, `${id}: empty title`).not.toBe('')
-      expect(priority, id).toMatch(/^P[123]$/)
-      expect(effort, id).toMatch(/^[SML]$/)
-
-      const link = plan.match(/^\[Plan \d+\]\((plans\/plan-\d+-[a-z0-9-]+\.md)\)$/)
-      expect(link, `${id}: plan cell "${plan}" must be [Plan N](plans/plan-N-slug.md)`).not.toBeNull()
-      expect(planFiles, `${id}: linked plan file missing`).toContain(link![1])
-
-      if (status !== undefined && status !== '') {
-        const shipped = status.match(/^✅ (\d{4}-\d{2}-\d{2})$/)
-        const dropped = status.startsWith('✂️')
-        expect(shipped !== null || dropped, `${id}: status "${status}" must be blank, "✅ YYYY-MM-DD", or start with ✂️`).toBe(true)
-        if (shipped) expectValidDate(shipped[1], `${id} status`)
-      }
+      expectPlan(plan, id)
+      const shipped = status.match(/^✅ (\d{4}-\d{2}-\d{2})$/)
+      expect(shipped !== null || status.startsWith('✂️'), `${id}: "${status}" must be "✅ YYYY-MM-DD" or start with ✂️`).toBe(true)
+      if (shipped) expectValidDate(shipped[1], `${id} done`)
     }
   })
 })

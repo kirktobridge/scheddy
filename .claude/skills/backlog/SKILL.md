@@ -1,63 +1,37 @@
 ---
 name: backlog
-description: Capture, triage, and groom backlog items in docs/BACKLOG.md. Use when the user shares an idea ("idea:", "add to the backlog"), asks what to do next, or asks to groom/reprioritize the backlog.
+description: Capture, triage, and groom backlog items in docs/BACKLOG.md. Use when the user shares an idea ("idea:", "add to the backlog"), gives playtest feedback, asks what to do next, or asks to groom/reprioritize the backlog.
 ---
 
-# Backlog: capture → triage → groom
+# Backlog
 
-Owns the conventions for [docs/BACKLOG.md](../../../docs/BACKLOG.md) and the
-plan docs in [docs/plans/](../../../docs/plans/) so every session files and
-updates items the same way. Read BACKLOG.md before doing anything.
+[docs/BACKLOG.md](../../../docs/BACKLOG.md) is the whole state: an **Open** table
+in build order, and a **Done** table. Its shape is checked by
+[tests/docsSchema.test.ts](../../../tests/docsSchema.test.ts) and read by the
+build workflow, so run `npm test` after editing it, and change the test and the
+workflow in the same commit if you change the format.
 
-The schema below is **enforced** by
-[tests/docsSchema.test.ts](../../../tests/docsSchema.test.ts) — run
-`npm test` after editing BACKLOG.md or JOURNAL.md. To deliberately evolve a
-format, change the test in the same commit; never loosen it to paper over a
-malformed row.
+## Adding ideas or feedback
 
-## Capturing an idea
+1. **Split it up.** One item per thing that can ship by itself.
+2. **Check for overlap** with open and done items. Extend an open item rather
+   than adding a near-duplicate. Something broken in a done item is a new item.
+3. **Write the title as the outcome** for the user, in about ten words, clear
+   enough to build from without the original conversation. Next free `B-nn` ID;
+   IDs are never reused.
+4. **Size it** S, M or L, and **place it** in the order: broken things first,
+   then what the user cared most about, then small before large.
+5. **Write a plan only if it needs one**: the title can't carry the detail, or
+   there's a real design choice. Then add `docs/plans/plan-N-<slug>.md` covering
+   the goal, the approach and what's out of scope. Keep the user's own words
+   where they say what they want.
+6. If something can't be built until the user decides, put the question in
+   **Needs you**. Clear the cell once it's answered.
 
-1. **Restate** the raw idea as a one-line item title in the backlog's voice
-   (outcome-focused, ≤ ~10 words). Confirm the restatement if the idea was
-   ambiguous; otherwise proceed.
-2. **Check for overlap first.** Scan existing items and plan groupings — a new
-   sharing idea probably belongs in plan-9, a metrics idea in plan-11, etc. If
-   it's a duplicate or a variant, say so and extend the existing item/plan
-   instead of adding a new ID.
-3. **Assign the next B-nn ID** (max existing + 1; IDs are never reused).
-4. **Rate it** with the existing rubric: priority **P1** (highest user impact)
-   / **P2** (valuable) / **P3** (polish); effort **S** (< half day) / **M**
-   (day-ish) / **L** (multi-day).
-5. **Attach a plan**: link an existing plan doc if the item fits its seam, or
-   create `docs/plans/plan-N-<slug>.md` in the style of the others (context,
-   items covered, approach, risks). Fixes/improvements go in the main table;
-   new-capability ideas go in the Vision track table.
-6. Note any dependencies in the "Vision-track dependencies" / grouping
-   sections if they exist.
+## Finishing or dropping an item
 
-## Status convention
-
-Both tables carry a **Status** column (add it, blank by default, the first
-time an item ships):
-
-- blank — open
-- `✅ YYYY-MM-DD` — shipped (date of the landing commit)
-- `✂️` — dropped, with a one-line reason struck through in the title cell
-
-The **ship** skill marks items shipped; this skill defines the format.
-
-## Grooming (on request)
-
-1. Flag items made stale by shipped work (e.g. a prerequisite landed, or a
-   shipped feature absorbed them) — propose dropping or rewording.
-2. Re-derive the "Suggested order" section from current priorities, statuses,
-   and dependency notes; keep it a short numbered list with one-line
-   rationale each.
-3. Don't churn priorities without cause — only propose changes you can tie to
-   something that happened (user feedback, shipped work, new constraint).
+Move its row to **Done** with `✅ YYYY-MM-DD`, or `✂️ reason` if dropped.
 
 ## Answering "what's next?"
 
-Recommend one item (not a menu): highest-priority open item whose
-dependencies are shipped, tie-broken by smallest effort. Name the runner-up
-in one sentence.
+The top open row with nothing under "Needs you".
