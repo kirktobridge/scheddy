@@ -26,7 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
-import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, tripAllDayEvents, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, tripAllDayEvents, workOnDaysOff, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -398,7 +398,7 @@ export default function FreePage({
 
   // Getaway (B-17): runs of clear days across the horizon. Timed work events
   // don't block — taking leave is what clears them, and each card counts those
-  // leave days. "Both of us" folds in the partner's timed non-work busy (their
+  // leave days — except on weekends and holidays, which cost no leave (B-31). "Both of us" folds in the partner's timed non-work busy (their
   // work calendars are dropped the same way). One-off all-day events block,
   // whatever the slot-level setting and whichever calendar (the partner's work
   // calendars included, B-30) — a booked trip or a conference is usually
@@ -412,7 +412,15 @@ export default function FreePage({
     const partnerOffWork = mutual
       ? buildBusy((partner.events ?? []).filter((ev) => !ev.calendarId || !partnerWorkIds.has(ev.calendarId)), busyOpts)
       : []
-    const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork])
+    const holidaySet = holidayDates(holidays.events ?? [])
+    // Shifts on weekends/holidays cost no leave, so they do block (B-31).
+    const workIds = new Set(settings.workCalendarIds)
+    const workEvents = [
+      ...rawEvents.filter((ev) => ev.calendarId && workIds.has(ev.calendarId)),
+      ...(mutual ? partnerWork.events ?? [] : []),
+    ]
+    const shifts = workOnDaysOff(workEvents, settings.metricRules, holidaySet)
+    const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork, ...shifts])
     // Raw (pre-override) events from every stream, so keyword rules apply
     // uniformly — allDayDates matches them itself.
     const allDay = tripAllDayEvents({
@@ -427,7 +435,7 @@ export default function FreePage({
     const opts = {
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
       blocked: new Set(ad.blocking.keys()),
-      holidays: holidayDates(holidays.events ?? []),
+      holidays: holidaySet,
     }
     const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
     const misses = runs.length ? [] : nearMisses(busy, query.range[0], query.range[1], opts, ad)
@@ -435,6 +443,7 @@ export default function FreePage({
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
+    settings.workCalendarIds,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

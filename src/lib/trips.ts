@@ -1,7 +1,7 @@
 import { addDays, format, isWeekend, startOfDay } from 'date-fns'
 import type { GEvent } from '../api/calendar'
-import { atTime, type BusyInterval } from './availability'
-import { matchRule } from './metrics'
+import { atTime, mergeIntervals, type BusyInterval } from './availability'
+import { buildBusy, matchRule } from './metrics'
 import type { MetricRule } from '../store/settings'
 
 /**
@@ -168,6 +168,32 @@ export function holidayDates(events: GEvent[]): Set<string> {
     coveredDates(ev, out)
   }
   return out
+}
+
+/**
+ * Timed work that blocks a trip: the parts of shifts that fall on a weekend or
+ * a holiday (B-31). Trip search otherwise ignores timed work, because taking
+ * leave clears it — but those days cost no leave, so a Saturday shift really
+ * is in the way. `workEvents` are raw events from work calendars (mine or the
+ * partner's); keyword rules apply as usual. All-day work events are left to
+ * allDayDates. `holidays` should be holidayDates() — only configured holiday
+ * calendars count, so a shift on an unconfigured holiday is a normal workday.
+ * Intervals are clipped to those days, so a Friday night shift that runs past
+ * midnight only blocks the Saturday part.
+ */
+export function workOnDaysOff(workEvents: GEvent[], rules: MetricRule[], holidays: Set<string> = new Set()): BusyInterval[] {
+  const timed = workEvents.filter((ev) => ev.start?.dateTime && ev.end?.dateTime)
+  const out: BusyInterval[] = []
+  for (const b of buildBusy(timed, { rules, allDay: false })) {
+    for (let day = startOfDay(b.start); day < b.end; day = addDays(day, 1)) {
+      if (!isWeekend(day) && !holidays.has(ymd(day))) continue
+      const next = addDays(day, 1)
+      const start = b.start > day ? b.start : day
+      const end = b.end < next ? b.end : next
+      if (start < end) out.push({ start, end })
+    }
+  }
+  return mergeIntervals(out)
 }
 
 /** Whether `day`'s waking hours are clear enough for a trip. `busy` must be merged. */

@@ -83,4 +83,23 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy())
     expect(screen.queryByRole('button', { name: 'Fewer days' })).toBeNull()
   })
+
+  it('a work meeting on a holiday blocks the day (B-31)', async () => {
+    await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    // The mock's "Public holiday" is today+7, a weekday that still has the
+    // work standup. Holidays cost no leave, so that work now blocks the day:
+    // no clear run may cover it.
+    const today = startOfDay(new Date())
+    const byLabel = new Map<string, number>()
+    for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
+    const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
+    for (const card of within(list).getAllByRole('button')) {
+      const text = card.textContent!
+      const clear = text.match(/Clear (\w{3} \d+) – (\w{3} \d+)/)
+      const best = card.querySelector('span')!.textContent!.match(/^(\w{3}, \w{3} \d+) – (\w{3}, \w{3} \d+)$/)!
+      const [lo, hi] = clear ? [offset(clear[1]), offset(clear[2])] : [offset(best[1]), offset(best[2])]
+      expect(lo <= 7 && hi >= 7, text).toBe(false)
+    }
+  })
 })

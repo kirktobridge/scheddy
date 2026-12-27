@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents, workOnDaysOff } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -234,5 +234,64 @@ describe('tripAllDayEvents (B-30)', () => {
       ...streams, mutual: true, partner: [conf], own: [ev('hol', 'New Year', '2027-01-01')],
     })
     expect(out.map((e) => e.id)).toEqual(['Ana — conference'])
+  })
+})
+
+describe('workOnDaysOff (B-31)', () => {
+  const shift = (id: string, s: string, e: string, extra: Partial<GEvent> = {}): GEvent => ({
+    id,
+    calendarId: 'work',
+    summary: 'Shift',
+    start: { dateTime: s },
+    end: { dateTime: e },
+    ...extra,
+  }) as GEvent
+  const iso = (b: BusyInterval) => [format(b.start, "yyyy-MM-dd'T'HH:mm"), format(b.end, "yyyy-MM-dd'T'HH:mm")]
+
+  it('keeps weekend shifts and drops weekday ones', () => {
+    const out = workOnDaysOff(
+      [shift('a', '2026-06-16T09:00', '2026-06-16T17:00'), shift('b', '2026-06-20T09:00', '2026-06-20T17:00')],
+      [],
+    )
+    expect(out.map(iso)).toEqual([['2026-06-20T09:00', '2026-06-20T17:00']])
+  })
+
+  it('keeps shifts on configured holidays only', () => {
+    const ev = [shift('a', '2026-06-19T09:00', '2026-06-19T17:00')]
+    expect(workOnDaysOff(ev, [])).toEqual([])
+    expect(workOnDaysOff(ev, [], new Set(['2026-06-19'])).map(iso)).toEqual([['2026-06-19T09:00', '2026-06-19T17:00']])
+  })
+
+  it('clips an overnight shift to the day off', () => {
+    const out = workOnDaysOff([shift('a', '2026-06-19T20:00', '2026-06-20T04:00')], [])
+    expect(out.map(iso)).toEqual([['2026-06-20T00:00', '2026-06-20T04:00']])
+  })
+
+  it('ignores all-day, Free and cancelled events', () => {
+    const allDay = { id: 'x', calendarId: 'work', summary: 'Offsite', start: { date: '2026-06-20' }, end: { date: '2026-06-21' } } as GEvent
+    const out = workOnDaysOff([
+      allDay,
+      shift('f', '2026-06-20T09:00', '2026-06-20T10:00', { transparency: 'transparent' }),
+      shift('c', '2026-06-20T11:00', '2026-06-20T12:00', { status: 'cancelled' }),
+    ], [])
+    expect(out).toEqual([])
+  })
+
+  it('a blocking keyword rule makes a Free shift count', () => {
+    const rule: MetricRule = { id: 'r', name: 'On call', keyword: 'on call', icon: '📟', matchDescription: false, blocking: true }
+    const ev = [shift('o', '2026-06-21T09:00', '2026-06-21T17:00', { summary: 'On call', transparency: 'transparent' })]
+    expect(workOnDaysOff(ev, [rule]).map(iso)).toEqual([['2026-06-21T09:00', '2026-06-21T17:00']])
+  })
+
+  it('blocks the weekend in findFreeRuns while weekday work still does not', () => {
+    const shifts = workOnDaysOff(
+      [shift('a', '2026-06-16T09:00', '2026-06-16T17:00'), shift('b', '2026-06-20T09:00', '2026-06-20T17:00')],
+      [],
+    )
+    const runs = findFreeRuns(shifts, from, to, { days: 3 })
+    expect(runs.map((r) => [r.start, r.end])).toEqual([
+      ['2026-06-21', '2026-06-28'],
+      ['2026-06-15', '2026-06-19'],
+    ])
   })
 })
