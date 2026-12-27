@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Date rhythm joins the rituals model
+Refs: B-20, plan-10
+
+How often you want a date is now the date rule's own Rhythm in Settings →
+Metrics, the same control every other ritual uses, and the old separate
+"nudge when overdue" number is gone. Saved settings move over on load (v3), so
+an existing 21-day nudge becomes "every 21 days" on the date rule.
+
 ## 2026-12-27 — Rituals: "3 times a week" rules
 Refs: B-20, plan-10
 
