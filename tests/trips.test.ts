@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents, workOnDaysOff } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, findFreeRuns, ignoredInRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents, workOnDaysOff } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -209,11 +209,11 @@ describe('tripAllDayEvents (B-30)', () => {
   const ev = (calendarId: string, id: string, date: string): GEvent => ({
     id, calendarId, summary: id, start: { date }, end: { date: format(addDays(new Date(date + 'T12:00:00'), 1), 'yyyy-MM-dd') },
   })
-  const conf = ev('ana-work', 'Ana — conference', '2027-01-12')
+  const conf = ev('robin-work', 'Robin — conference', '2027-01-12')
   const streams = {
     own: [ev('me', 'Dentist trip', '2027-01-05')],
     joint: [],
-    partner: [ev('ana', 'Ana — visiting family', '2027-01-08')],
+    partner: [ev('robin', 'Robin — visiting family', '2027-01-08')],
     partnerWork: [conf],
     holidayCalendarIds: ['hol'],
   }
@@ -233,7 +233,7 @@ describe('tripAllDayEvents (B-30)', () => {
     const out = tripAllDayEvents({
       ...streams, mutual: true, partner: [conf], own: [ev('hol', 'New Year', '2027-01-01')],
     })
-    expect(out.map((e) => e.id)).toEqual(['Ana — conference'])
+    expect(out.map((e) => e.id)).toEqual(['Robin — conference'])
   })
 })
 
@@ -293,5 +293,23 @@ describe('workOnDaysOff (B-31)', () => {
       ['2026-06-21', '2026-06-28'],
       ['2026-06-15', '2026-06-19'],
     ])
+  })
+})
+
+describe('ignoredInRuns (B-37)', () => {
+  const skipped = new Map([
+    ['2027-01-06', ['Trash day']],
+    ['2027-01-13', ['Trash day', 'Pay rent']],
+    ['2027-01-20', ['Trash day']],
+    ['2027-02-01', ['Out of office']],
+  ])
+  it('dedupes titles inside the runs, in date order', () => {
+    const runs = [{ start: '2027-01-04', end: '2027-01-15' }]
+    expect(ignoredInRuns(runs, skipped)).toEqual(['Trash day', 'Pay rent'])
+  })
+  it('counts run edges and skips dates outside every run', () => {
+    const runs = [{ start: '2027-01-20', end: '2027-01-22' }, { start: '2027-01-25', end: '2027-02-01' }]
+    expect(ignoredInRuns(runs, skipped)).toEqual(['Trash day', 'Out of office'])
+    expect(ignoredInRuns([], skipped)).toEqual([])
   })
 })

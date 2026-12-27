@@ -60,8 +60,8 @@ constraint.
 > next-day early-start warning on evenings, the partner's prefixed with their
 > name. Joint events count as "mine" and are dropped from the partner side, so
 > they don't show twice. Tests: `mutualSlotNotes` unit tests and a mock test
-> showing weekday afternoons vanish under "Both of us" (Ana works 9–5) and that
-> evenings carry Ana's early-start note. The original text follows.
+> showing weekday afternoons vanish under "Both of us" (Robin works 9–5) and that
+> evenings carry Robin's early-start note. The original text follows.
 
 
 - When `settings.relationshipMode` is on, CheckPage shows a two-chip toggle:

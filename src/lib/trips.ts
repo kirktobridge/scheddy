@@ -302,6 +302,18 @@ export function nearMisses(
 }
 
 /**
+ * Titles of the recurring all-day events skipped inside any of `runs` (B-37):
+ * deduplicated, in date order. These are what would have blocked the found
+ * trips had they not repeated, so the results can say "Ignored: Trash day".
+ */
+export function ignoredInRuns(runs: { start: string; end: string }[], skipped: Map<string, string[]>): string[] {
+  const dates = [...skipped.keys()]
+    .filter((d) => runs.some((r) => r.start <= d && d <= r.end))
+    .sort()
+  return [...new Set(dates.flatMap((d) => skipped.get(d) ?? []))]
+}
+
+/**
  * Maximal runs of ≥ `opts.days` consecutive trip days in [from, to] (whole
  * days, inclusive), each scored by its best `days`-long window. Ranked: fewest
  * leave days, then most slack, then earliest.

@@ -97,6 +97,14 @@ the day** (no "only long shifts block holidays" exception).
   office" silently stops blocking. Show one short line under the results,
   deduplicated by title (e.g. "Ignored: Trash day, Pay rent"), with the same
   keyword-rule hint.
+  - **Shipped 2026-12-27 (run 52158275991).** `ignoredInRuns` in
+    `src/lib/trips.ts` collects the skipped titles on dates inside any found
+    run (all runs, not just the 8 shown cards), deduplicated, in date order;
+    TripResults shows "Ignored: Trash day. They repeat, so they don't block a
+    trip." plus the shared hint text. Only events inside found runs are
+    listed, not every repeat in the search range, since those are the ones
+    the results quietly ignored. Also added a `getaway-1600-dark` shot
+    (`#/?trip=3`) to `scripts/screenshots.cjs`.
 - **B-38: name the blocker exactly.** "When something blocks a trip, say
   exactly what it was and when, including weekend and holiday work shifts. For
   example, 'Work shift, Sat 9-12 and 2-5' instead of 'busy 9-5'." Change

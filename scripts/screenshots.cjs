@@ -12,6 +12,7 @@ const SHOTS = [
   { name: 'home-1280-dark', width: 1280, height: 800 },
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
+  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3' },
 ]
 
 ;(async () => {
