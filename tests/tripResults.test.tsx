@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import TripResults, { reasonText } from '../src/components/TripResults'
-import type { NearMiss } from '../src/lib/trips'
+import type { NearMiss, TripRun } from '../src/lib/trips'
 
 const misses: NearMiss[] = [
   {
@@ -42,5 +42,28 @@ describe('TripResults empty state (B-29)', () => {
   it('shows no near-miss section without misses', () => {
     render(<TripResults runs={[]} days={7} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient onPick={() => {}} onClear={() => {}} />)
     expect(screen.queryByRole('list', { name: 'Near misses' })).toBeNull()
+  })
+})
+
+describe('TripResults ignored repeats (B-37)', () => {
+  afterEach(cleanup)
+  const run: TripRun = {
+    start: '2027-01-04', end: '2027-01-10', length: 7,
+    best: { start: '2027-01-04', end: '2027-01-06', leaveDays: 3 },
+    slack: 4,
+  }
+
+  it('lists ignored repeating events under found trips, with the rule hint', () => {
+    render(
+      <TripResults runs={[run]} ignored={['Trash day', 'Pay rent']} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+    )
+    const line = screen.getByLabelText('Ignored repeating events')
+    expect(line.textContent).toContain('Ignored: Trash day, Pay rent.')
+    expect(line.textContent).toMatch(/Settings → Metrics with All-day matches set to “Always block time”/)
+  })
+
+  it('shows no ignored line when nothing was skipped', () => {
+    render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    expect(screen.queryByLabelText('Ignored repeating events')).toBeNull()
   })
 })

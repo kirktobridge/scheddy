@@ -26,7 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
-import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, tripAllDayEvents, workOnDaysOff, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, tripAllDayEvents, workOnDaysOff, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -405,8 +405,8 @@ export default function FreePage({
   // all-day — except holiday calendars, whose dates count
   // as days off that cost no leave, and recurring reminders (B-29). With no
   // runs, the longest near misses explain what got in the way.
-  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[] }>(() => {
-    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [] }
+  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[]; ignored: string[] }>(() => {
+    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [], ignored: [] }
     const mutual = query.bothOfUs && rel
     const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
     const partnerOffWork = mutual
@@ -439,7 +439,10 @@ export default function FreePage({
     }
     const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
     const misses = runs.length ? [] : nearMisses(busy, query.range[0], query.range[1], opts, ad)
-    return { runs, misses }
+    // Repeating all-day events inside found trips, so a silently skipped
+    // "Out of office" is visible (B-37).
+    const ignored = ignoredInRuns(runs, ad.skipped)
+    return { runs, misses, ignored }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
@@ -1259,6 +1262,7 @@ export default function FreePage({
                     <TripResults
                       runs={trip.runs}
                       misses={trip.misses}
+                      ignored={trip.ignored}
                       days={query.tripDays}
                       until={query.range[1]}
                       bothOfUs={query.bothOfUs && rel}
