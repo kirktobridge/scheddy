@@ -49,6 +49,8 @@ import { useDailySnapshots } from '../hooks/useDailySnapshots'
 import { fillingFast, velocityPhrase } from '../lib/velocity'
 import { budgetPhrase, type BudgetCandidate, type BudgetState } from '../lib/budgets'
 import { useBudgets } from '../hooks/useBudgets'
+import { useRituals } from '../hooks/useRituals'
+import { cadenceLabel } from '../lib/rituals'
 import { horizonPhrase } from '../lib/countdown'
 import { metricSeries, yearReview } from '../lib/trends'
 import { monthKey } from '../lib/snapshots'
@@ -326,6 +328,8 @@ export default function FreePage({
   // Time budgets (B-15): each budget's most urgent period in the viewed month,
   // checked against the same free-slot map and ranking as the picks.
   const { views: budgetViews, past: budgetPast } = useBudgets(byDate, blocked, rankOpts, nowMs, maxDateMs, selectedMonth)
+  // Rituals (B-20): rules with a cadence ("gym 3× a week") and their suggested next day.
+  const rituals = useRituals(byDate, blocked, rankOpts, nowMs, maxDateMs)
   // Days a tight/short budget still needs — the ones worth defending.
   const budgetDays = useMemo(() => {
     const out = new Set<string>()
@@ -1140,6 +1144,53 @@ export default function FreePage({
         },
       },
     )
+    // Rituals (B-20): a soft rhythm line per cadenced rule — "1 of 3 this week"
+    // plus the best free day to book the next one. No streaks, no red.
+    for (const { rule, rhythm } of rituals) {
+      const name = rule.name.toLowerCase()
+      const dayLabel = (d: string) => format(new Date(d + 'T12:00:00'), 'EEE M/d')
+      const suggestion = rhythm.suggestion
+      const plan = suggestion
+        ? {
+            label: 'Plan',
+            onClick: () => {
+              if (query.active) query.clear()
+              setSelected(suggestion)
+            },
+          }
+        : undefined
+      if (rhythm.kind === 'quota') {
+        const have = rhythm.done + rhythm.planned
+        const period = rule.cadence!.every === 1 ? 'this week' : 'this period'
+        const parts = [
+          rhythm.planned ? `${rhythm.planned} booked ahead` : null,
+          rhythm.open === 0 ? 'all set' : rhythm.suggestion ? `next free: ${dayLabel(rhythm.suggestion)}` : null,
+        ].filter(Boolean)
+        rows.push({
+          key: `ritual:${rule.id}`,
+          value: `${have} of ${rhythm.target}`,
+          label: `${rule.icon ? rule.icon + ' ' : ''}${name} ${period}`,
+          detail: parts.length ? parts.join(' · ') : cadenceLabel(rule.cadence!),
+          accent: colorFor(`rule:${rule.id}`),
+          meter: { value: have, max: rhythm.target },
+          action: plan,
+        })
+      } else {
+        const lastPart = rhythm.last ? `last ${relDayLabel(rhythm.last)}` : `no ${name} yet`
+        rows.push({
+          key: `ritual:${rule.id}`,
+          value: rhythm.next ? dayLabel(rhythm.next) : rhythm.dueIn !== null ? Math.max(0, rhythm.dueIn) : '—',
+          label: rhythm.next
+            ? `next ${name}`
+            : rhythm.dueIn !== null && rhythm.dueIn > 0
+              ? `${plural(rhythm.dueIn, 'day', 'days')} until ${name} is due`
+              : `${name} is due`,
+          detail: `${cadenceLabel(rule.cadence!)} · ${lastPart}`,
+          accent: colorFor(`rule:${rule.id}`),
+          action: plan,
+        })
+      }
+    }
     if (rel) {
       rows.push({
         key: 'overlap',
@@ -1200,7 +1251,7 @@ export default function FreePage({
   }, [
     days.length, lookahead, selectedMonth, metrics, monthTotals, countdown, velocity, rel, relationship.overlapSet.size, showOverlap, dateNudge,
     settings.dateCadenceDays, relDayLabel, nextDateOption, query, colorFor, overlapColor, dateColor, sparkFor, dateRule,
-    budgetViews, nowMs, armedProtect, selected, protecting, holdDefaults, holdTargets, protectCandidate,
+    budgetViews, nowMs, armedProtect, rituals, setSelected, selected, protecting, holdDefaults, holdTargets, protectCandidate,
   ])
   // "Me & {Partner}" relationship cards — the deprecated/frozen mobile stack only;
   // desktop reads the same state through the LayersLegend + DefenseRail instead.
