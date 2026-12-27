@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, format, startOfDay } from 'date-fns'
+import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
 
@@ -86,6 +87,45 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.click(await screen.findByRole('button', { name: 'Clear query' }))
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy())
     expect(screen.queryByRole('button', { name: 'Fewer days' })).toBeNull()
+  })
+
+  it('"Both of us": a conference on the partner\'s work calendar blocks a run (B-30, B-40)', async () => {
+    const user = userEvent.setup()
+    // Only the partner's work calendar carries the conference, so a FreePage
+    // that drops partner work events from trip search would let it through.
+    renderMock(<FreePage />, { partnerBlockingCalendarIds: [] })
+    await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: /Getaway/ }))
+    await user.click(screen.getByRole('button', { name: /Both of us/ }))
+    const more = screen.getByRole('button', { name: 'More days' })
+    for (let i = 0; i < 4; i++) await user.click(more)
+    expect(await screen.findByText('When can we both get away for 7 days?')).toBeTruthy()
+    // The mock's "Robin — conference" runs today+33 to today+35, inside a long
+    // mutual clear stretch; the run now starts the day after it ends.
+    const today = startOfDay(new Date())
+    const byLabel = new Map<string, number>()
+    for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
+    const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
+    const list = screen.getByRole('list', { name: 'Getaway options' })
+    const spans = within(list)
+      .getAllByRole('button')
+      .map((card) => card.textContent!.match(/Clear (\w{3} \d+) – (\w{3} \d+)/))
+      .filter((m): m is RegExpMatchArray => !!m)
+      .map((m) => [offset(m[1]), offset(m[2])])
+    expect(spans.length).toBeGreaterThan(0)
+    for (const [lo, hi] of spans) expect(hi < 33 || lo > 35, `${lo}–${hi}`).toBe(true)
+    expect(spans.some(([lo]) => lo === 36)).toBe(true)
+  })
+
+  it('a 14-day "Both of us" trip finds nothing and says what got in the way', async () => {
+    // Robin's weekend shifts leave no 14-day mutual gap in the demo data, which
+    // is also how the no-trips screenshot gets its view.
+    window.history.replaceState(null, '', '/#/?trip=14&both=1')
+    renderMock(<App />)
+    expect(await screen.findByText(/No 14 clear days in a row/, undefined, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Getaway options' })).toBeNull()
+    expect(screen.getByText('What got in the way')).toBeTruthy()
+    expect(screen.getAllByText(/"Robin — work"/).length).toBeGreaterThan(0)
   })
 
   it('a work meeting on a holiday blocks the day (B-31)', async () => {

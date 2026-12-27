@@ -159,6 +159,9 @@ function buildEvents(): GEvent[] {
     if (partnerShiftDays(day).includes(day.getDay())) timed('mock-partner', 'Robin — work', day, 7, 19)
   }
   allDay('mock-partner', 'Robin — visiting family', addDays(today, 24), 2)
+  // A one-off conference on Robin's work calendar: it blocks a "Both of us"
+  // getaway even though weekday work doesn't (B-30, B-40).
+  allDay('mock-partner', 'Robin — conference', addDays(today, 33), 3)
 
   // Gym rule matches (comma keyword: gym OR workout).
   timed('mock-personal', 'Morning gym', addDays(today, 1), 7, 8)

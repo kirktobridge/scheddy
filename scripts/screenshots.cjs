@@ -13,13 +13,16 @@ const SHOTS = [
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
   { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3' },
+  // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
+  { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
+  { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
 ]
 
 ;(async () => {
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '' } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -36,6 +39,11 @@ const SHOTS = [
       await page.reload()
     }
     await page.waitForTimeout(2500) // mock data + first paint
+    // Settings sections aren't in the URL; open one from the desktop side nav.
+    if (click) {
+      await page.locator('nav button', { hasText: click }).click()
+      await page.waitForTimeout(300)
+    }
     const text = await page.locator('#root').innerText()
     if (!text.trim()) errors.push(`${name}: the page is blank`)
     const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
