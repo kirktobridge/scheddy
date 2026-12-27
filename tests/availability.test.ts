@@ -77,6 +77,41 @@ describe('eventsToBusy', () => {
     // Only the joint calendar's all-day event blocks; the personal one is ignored.
     expect(busy).toEqual([{ start: d('2026-06-15T00:00'), end: d('2026-06-16T00:00') }])
   })
+
+  describe('Free (transparent) all-day events (B-32)', () => {
+    const freeAllDay = (extra: Partial<GEvent> = {}): GEvent => ({
+      id: 'trip',
+      summary: 'Trip to Tokyo',
+      transparency: 'transparent',
+      start: { date: '2026-06-15' },
+      end: { date: '2026-06-16' },
+      ...extra,
+    })
+    const wholeDay = [{ start: d('2026-06-15T00:00'), end: d('2026-06-16T00:00') }]
+
+    it('block under the global setting', () => {
+      expect(eventsToBusy([freeAllDay()], { allDay: true })).toEqual(wholeDay)
+    })
+
+    it('block under the per-calendar opt-in, and only there', () => {
+      const events = [freeAllDay({ calendarId: 'joint' }), freeAllDay({ id: 'b', calendarId: 'personal', start: { date: '2026-06-20' }, end: { date: '2026-06-21' } })]
+      expect(eventsToBusy(events, { allDayCalendarIds: new Set(['joint']) })).toEqual(wholeDay)
+    })
+
+    it('still never block with the setting off', () => {
+      expect(eventsToBusy([freeAllDay()])).toEqual([])
+    })
+
+    it('stay exempt when a keyword rule freed them', () => {
+      expect(eventsToBusy([freeAllDay({ ruleFreed: true })], { allDay: true })).toEqual([])
+      expect(eventsToBusy([freeAllDay({ ruleFreed: true, calendarId: 'joint' })], { allDayCalendarIds: new Set(['joint']) })).toEqual([])
+    })
+
+    it('do not change Free timed events, which still never block', () => {
+      const ev = timed('2026-06-15T18:00', '2026-06-15T19:00', { transparency: 'transparent', calendarId: 'joint' })
+      expect(eventsToBusy([ev], { allDay: true, allDayCalendarIds: new Set(['joint']) })).toEqual([])
+    })
+  })
 })
 
 describe('findFreeSlots', () => {

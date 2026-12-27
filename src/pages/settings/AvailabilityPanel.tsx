@@ -135,8 +135,9 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           />
         </label>
         <p className="text-xs text-slate-500">
-          Off by default so bill reminders and birthdays don't book your day. Turn it on per calendar with the "All-day"
-          pill on the Calendars page, or override individual events with keyword rules on the Metrics page.
+          Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if
+          they're marked Free (Google's default for all-day events). Turn it on per calendar with the "All-day" pill on
+          the Calendars page, or override individual events with keyword rules on the Metrics page.
         </p>
       </Section>
     </div>

@@ -45,7 +45,7 @@ const isAllDay = (ev: GEvent): boolean => !ev.start?.dateTime && !!ev.start?.dat
  *  - a `blocking` rule clears the "transparent" (Free) flag on matched timed
  *    events so they count as busy;
  *  - a rule's `allDay` override flips matched all-day events on ('block', given
- *    concrete times) or off ('free', marked transparent), overriding the global
+ *    concrete times) or off ('free', marked `ruleFreed` + transparent), overriding the global
  *    `blockAllDayEvents` setting. 'block' wins if both apply to one event.
  * Other events pass through untouched; returns the same array when nothing changes.
  */
@@ -75,7 +75,7 @@ export function applyRuleOverrides(events: GEvent[], rules: MetricRule[]): GEven
           end: { dateTime: (ev.end?.date ?? ev.start!.date) + 'T00:00:00' },
         }
       }
-      if (allDayFree.has(k)) return { ...ev, transparency: 'transparent' }
+      if (allDayFree.has(k)) return { ...ev, transparency: 'transparent', ruleFreed: true }
       return ev
     }
     if (ev.transparency === 'transparent' && blockTimed.has(k)) return { ...ev, transparency: undefined }
