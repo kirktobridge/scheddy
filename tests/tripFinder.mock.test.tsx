@@ -87,8 +87,8 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('a work meeting on a holiday blocks the day (B-31)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    // The mock's "Public holiday" is today+7, a weekday that still has the
-    // work standup. Holidays cost no leave, so that work now blocks the day:
+    // The mock's "Public holiday" is today+7, a weekday with no office day but
+    // a work on-call check-in. Holidays cost no leave, so that work now blocks the day:
     // no clear run may cover it.
     const today = startOfDay(new Date())
     const byLabel = new Map<string, number>()
