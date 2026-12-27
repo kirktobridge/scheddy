@@ -1,4 +1,4 @@
-import { QUERY_PRESETS, type QueryState } from '../hooks/useQueryMode'
+import { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 import type { WindowKey } from '../lib/availability'
 
 interface Props {
@@ -62,6 +62,14 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
         >
           Custom…
         </button>
+        <button
+          type="button"
+          onClick={query.setGetaway}
+          className={chip(mode.kind === 'getaway')}
+          aria-pressed={mode.kind === 'getaway'}
+        >
+          🧳 Getaway
+        </button>
         {rel && (
           <button
             type="button"
@@ -104,7 +112,43 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
         </div>
       )}
 
-      {active && (
+      {mode.kind === 'getaway' && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-slate-500 dark:text-slate-400">Away for</span>
+          <button
+            type="button"
+            onClick={() => query.setTripDays(query.tripDays - 1)}
+            disabled={query.tripDays <= TRIP_MIN}
+            aria-label="Fewer days"
+            className="rounded-md px-2 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            −
+          </button>
+          <span className="min-w-14 text-center font-medium text-slate-800 dark:text-slate-200" aria-live="polite">
+            {query.tripDays} days
+          </span>
+          <button
+            type="button"
+            onClick={() => query.setTripDays(query.tripDays + 1)}
+            disabled={query.tripDays >= TRIP_MAX}
+            aria-label="More days"
+            className="rounded-md px-2 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => query.setLenient(!query.lenient)}
+            aria-pressed={query.lenient}
+            title="Events under an hour (a dentist visit) don't rule a day out"
+            className={chip(query.lenient)}
+          >
+            Ignore short events
+          </button>
+        </div>
+      )}
+
+      {active && mode.kind !== 'getaway' && (
         <div className="flex flex-wrap gap-1.5">
           {winKeys.map((key) => (
             <button

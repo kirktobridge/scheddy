@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway: find days to go away
+Refs: B-17, plan-8
+
+A 🧳 Getaway query on the calendar answers "when can we get away for N days?" in one step: it lists runs of clear days across the whole horizon, fewest leave days first, and rings them on the canvas. "Both of us" restricts it to days you're both clear, and a lenient switch ignores events under an hour. All-day events block even when marked Free (Google's default), and holidays count as days off; observances don't.
+
 ## 2026-12-27 — The backlog loop closes itself
 Claude's own pull requests now merge when their checks and review pass. When the
 backlog runs dry, a "Playtest time" issue asks for feedback, and closing it turns

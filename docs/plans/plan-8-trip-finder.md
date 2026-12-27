@@ -64,3 +64,52 @@ calendar. A consecutive-day mode turns that into one query.
   from Plan 1 absorbs the extra fetch).
 - Prerequisite: none hard; Plan 5 Stage 1 (`useBusy`) avoids duplicating busy
   assembly, so land it first if possible.
+
+## Shipped (2026-12-27, B-17)
+
+- **Engine** `src/lib/trips.ts`: `findFreeRuns` returns maximal clear runs of
+  at least N days, each scored by its best N-day window (`leaveDaysNeeded`
+  = weekdays that aren't holidays). Ranked by fewest leave days, then slack
+  (clear days on the tighter side of the window inside the run), then soonest.
+  `isTripDay` checks waking hours (08:00–22:00). Strict mode: any event blocks.
+  Lenient mode: blocks under 1 h are ignored. `allDayDates` turns all-day
+  events into blocked dates.
+- **Surface**: a 🧳 Getaway chip in the canvas query bar (Plan 14's shell),
+  with a 2–14 day stepper and an "Ignore short events" toggle. "Both of us"
+  is shared with the other query modes. Run cards fill the left rail
+  (`src/components/TripResults.tsx`, top 8, with holiday notes). Clicking a card
+  jumps the calendar to that window and selects its first day. The best
+  window of each listed run is ringed on the canvas with the existing `ring`
+  layer style. URL: `#/?trip=N&lenient=1`.
+- **Decisions on the open risks**: all-day events always block trip search,
+  whatever `blockAllDayEvents` says and whichever calendar they're on. They
+  block even when marked Free, because Google marks new all-day events Free by
+  default. The only way to unblock one is a keyword rule with all-day set to
+  "free". Holiday calendars are the exception: their dates count as days off,
+  whatever their transparency (`holidayDates`). Observances such as Valentine's
+  Day don't count. The UI copy says so.
+- **Slack at the search edges (known gap).** A run that touches tomorrow or the
+  horizon end gets low slack, as if a busy day sat just past the edge. The
+  ranking leans a little away from the soonest and furthest windows.
+
+### Deviations
+
+- **Timed work events don't block.** Taking leave is what clears them, and the
+  leave-day count already prices that in. The plan's "blocking load" would have
+  ruled out every weekday for anyone with a work calendar. On the partner's
+  side, calendars in `partnerWorkCalendarIds` are dropped from timed busy the
+  same way. Where a partner calendar is both blocking and work (as in the mock),
+  only its all-day events count.
+- **Horizon:** the search covers the canvas horizon (tomorrow → lookahead), not
+  `maxHorizonDays` with its own fetch, so it always runs on data already loaded.
+- **No range-capable overlay style.** Runs are ringed day by day with the
+  existing `ring` style, not drawn as spans.
+- **No "back-to-back with X weekend" border text.** Cards show the whole clear
+  run ("Clear Jan 15 – Feb 19") and a holiday note instead.
+- **No `isolation`-based ranking.** Inside a maximal run the edges are always
+  busy, so the in-run slack replaces `dayIsolation`.
+
+### Still open
+
+- "Share these dates" from a run card. B-18's composer is slot-based, so it
+  needs an all-day/range share item first.
