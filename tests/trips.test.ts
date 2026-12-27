@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, tripAllDayEvents } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -202,5 +202,37 @@ describe('B-29 — block rules and near-miss reasons', () => {
       expect(format(timed.end, 'HH:mm')).toBe('17:00')
     }
     expect(misses[2].blockers.map((r) => r.date)).toEqual(['2026-06-20', '2026-06-23'])
+  })
+})
+
+describe('tripAllDayEvents (B-30)', () => {
+  const ev = (calendarId: string, id: string, date: string): GEvent => ({
+    id, calendarId, summary: id, start: { date }, end: { date: format(addDays(new Date(date + 'T12:00:00'), 1), 'yyyy-MM-dd') },
+  })
+  const conf = ev('ana-work', 'Ana — conference', '2027-01-12')
+  const streams = {
+    own: [ev('me', 'Dentist trip', '2027-01-05')],
+    joint: [],
+    partner: [ev('ana', 'Ana — visiting family', '2027-01-08')],
+    partnerWork: [conf],
+    holidayCalendarIds: ['hol'],
+  }
+
+  it("folds the partner's work-calendar all-day events in for Both of us", () => {
+    const dates = allDayDates(tripAllDayEvents({ ...streams, mutual: true }))
+    expect(dates.has('2027-01-12')).toBe(true)
+    expect(dates.has('2027-01-08')).toBe(true)
+  })
+
+  it('ignores partner streams when not mutual', () => {
+    const dates = allDayDates(tripAllDayEvents({ ...streams, mutual: false }))
+    expect([...dates]).toEqual(['2027-01-05'])
+  })
+
+  it('dedupes a calendar in both partner roles and drops holiday calendars', () => {
+    const out = tripAllDayEvents({
+      ...streams, mutual: true, partner: [conf], own: [ev('hol', 'New Year', '2027-01-01')],
+    })
+    expect(out.map((e) => e.id)).toEqual(['Ana — conference'])
   })
 })

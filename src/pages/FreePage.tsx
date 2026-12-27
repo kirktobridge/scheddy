@@ -26,7 +26,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults from '../components/TripResults'
-import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, tripAllDayEvents, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -400,8 +400,9 @@ export default function FreePage({
   // don't block — taking leave is what clears them, and each card counts those
   // leave days. "Both of us" folds in the partner's timed non-work busy (their
   // work calendars are dropped the same way). One-off all-day events block,
-  // whatever the slot-level setting and whichever calendar — a booked trip or a
-  // conference is usually all-day — except holiday calendars, whose dates count
+  // whatever the slot-level setting and whichever calendar (the partner's work
+  // calendars included, B-30) — a booked trip or a conference is usually
+  // all-day — except holiday calendars, whose dates count
   // as days off that cost no leave, and recurring reminders (B-29). With no
   // runs, the longest near misses explain what got in the way.
   const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[] }>(() => {
@@ -412,14 +413,16 @@ export default function FreePage({
       ? buildBusy((partner.events ?? []).filter((ev) => !ev.calendarId || !partnerWorkIds.has(ev.calendarId)), busyOpts)
       : []
     const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork])
-    const holidayIds = new Set(settings.holidayCalendarIds)
     // Raw (pre-override) events from every stream, so keyword rules apply
     // uniformly — allDayDates matches them itself.
-    const allDay = [
-      ...rawEvents,
-      ...(joint.events ?? []),
-      ...(mutual ? (partner.events ?? []) : []),
-    ].filter((ev) => !ev.calendarId || !holidayIds.has(ev.calendarId))
+    const allDay = tripAllDayEvents({
+      own: rawEvents,
+      joint: joint.events ?? [],
+      partner: partner.events ?? [],
+      partnerWork: partnerWork.events ?? [],
+      mutual: !!mutual,
+      holidayCalendarIds: settings.holidayCalendarIds,
+    })
     const ad = allDayBlockers(allDay, settings.metricRules)
     const opts = {
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
@@ -431,7 +434,7 @@ export default function FreePage({
     return { runs, misses }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, jointBusy,
-    busyOpts, settings.metricRules, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
+    busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).

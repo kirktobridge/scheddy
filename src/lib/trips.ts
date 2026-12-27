@@ -118,6 +118,42 @@ export function allDayDates(events: GEvent[], rules: MetricRule[] = []): Set<str
   return new Set(allDayBlockers(events, rules).blocking.keys())
 }
 
+/** Event streams feeding Getaway's all-day blockers (see tripAllDayEvents). */
+export interface TripAllDayStreams {
+  own: GEvent[]
+  joint: GEvent[]
+  /** Partner's blocking calendars (used only when `mutual`). */
+  partner: GEvent[]
+  /** Partner's work calendars (used only when `mutual`). */
+  partnerWork: GEvent[]
+  mutual: boolean
+  holidayCalendarIds: string[]
+}
+
+/**
+ * The raw events whose all-day entries can block a trip: mine, joint, and in
+ * "Both of us" the partner's blocking *and* work calendars — a conference on
+ * their work calendar blocks a mutual trip even though their timed work
+ * doesn't (B-30). Holiday calendars are left out (their dates are days off).
+ * Deduped by calendar + id, since one calendar can sit in several roles.
+ */
+export function tripAllDayEvents(s: TripAllDayStreams): GEvent[] {
+  const holidayIds = new Set(s.holidayCalendarIds)
+  const seen = new Set<string>()
+  const out: GEvent[] = []
+  const streams = s.mutual ? [s.own, s.joint, s.partner, s.partnerWork] : [s.own, s.joint]
+  for (const stream of streams) {
+    for (const ev of stream) {
+      if (ev.calendarId && holidayIds.has(ev.calendarId)) continue
+      const k = `${ev.calendarId}/${ev.id}`
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push(ev)
+    }
+  }
+  return out
+}
+
 /**
  * Days off from public-holiday calendars. Ignores transparency (Google's
  * holiday calendars return every event as Free) but skips observances
