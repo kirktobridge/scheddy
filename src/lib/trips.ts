@@ -3,6 +3,7 @@ import type { GEvent } from '../api/calendar'
 import { atTime, mergeIntervals, type BusyInterval } from './availability'
 import { applyRuleOverrides, matchRule, type BusyOpts } from './metrics'
 import type { MetricRule } from '../store/settings'
+import { leaveBreakdown, type LeaveSettings } from './leave'
 
 /**
  * Trip finder (B-17 / Plan 8): runs of consecutive days that are clear enough
@@ -28,6 +29,8 @@ export interface TripOpts {
   blocked?: Set<string>
   /** Public holidays (yyyy-MM-dd) — weekdays that don't cost a leave day. */
   holidays?: Set<string>
+  /** Hybrid home days, which cost no leave (B-41). Omitted = every workday is leave. */
+  leave?: Partial<LeaveSettings>
 }
 
 export interface TripRun {
@@ -255,13 +258,12 @@ export function isTripDay(busy: BusyInterval[], day: Date, opts: Omit<TripOpts, 
   return true
 }
 
-/** Weekdays in [start, end] (inclusive) that aren't holidays. */
-export function leaveDaysNeeded(start: string, end: string, holidays?: Set<string>): number {
-  let n = 0
-  for (let day = parse(start); day <= parse(end); day = addDays(day, 1)) {
-    if (!isWeekend(day) && !holidays?.has(ymd(day))) n++
-  }
-  return n
+/**
+ * Leave days [start, end] (inclusive) costs: weekdays that aren't holidays,
+ * minus the best pattern of home days `leave` allows (see leaveBreakdown).
+ */
+export function leaveDaysNeeded(start: string, end: string, holidays?: Set<string>, leave?: Partial<LeaveSettings>): number {
+  return leaveBreakdown(start, end, holidays, leave).leave
 }
 
 /** Why a day isn't a trip day. */
@@ -414,7 +416,7 @@ export function findFreeRuns(busy: BusyInterval[], from: Date, to: Date, opts: T
   const runs = raw.map(({ start, length }): TripRun => {
     let best: { offset: number; leaveDays: number; slack: number } | null = null
     for (let offset = 0; offset + n <= length; offset++) {
-      const leaveDays = leaveDaysNeeded(ymd(addDays(start, offset)), ymd(addDays(start, offset + n - 1)), opts.holidays)
+      const leaveDays = leaveDaysNeeded(ymd(addDays(start, offset)), ymd(addDays(start, offset + n - 1)), opts.holidays, opts.leave)
       const slack = Math.min(offset, length - n - offset)
       if (!best || leaveDays < best.leaveDays || (leaveDays === best.leaveDays && slack > best.slack)) {
         best = { offset, leaveDays, slack }
