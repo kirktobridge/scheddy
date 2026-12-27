@@ -473,6 +473,7 @@ jobs:
           echo saved=yes >> "$GITHUB_OUTPUT"
 
       - name: Confirm it worked
+        id: confirm
         if: steps.go.outputs.mode != 'stop'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -513,7 +514,8 @@ jobs:
               fi
               gh label create triaged --repo "$GITHUB_REPOSITORY" --force --color 0e8a16 --description "Feedback is in the backlog"
               gh api "$repo/issues/$ISSUE/labels" -f 'labels[]=triaged' --silent
-              gh api -X PATCH "$repo/issues/$ISSUE" -f state=closed --silent ;; # a feedback form is still open
+              gh api -X PATCH "$repo/issues/$ISSUE" -f state=closed --silent # a feedback form is still open
+              if [[ -z "$url" ]]; then echo carry_on=yes >> "$GITHUB_OUTPUT"; fi ;;
           esac
 
       # The first failure leaves an open issue and the next turn tries again. A
@@ -554,11 +556,12 @@ jobs:
             gh api -X PATCH "$repo/issues/$issue" -f state=closed --silent
           done
 
-      # Back to back: carry straight on with work that was cut short. Finished work
-      # opens a pull request instead, and pr.yml starts the next run after that.
+      # Back to back: carry straight on with work that was cut short, or when feedback
+      # changed nothing. Finished work opens a pull request instead, and pr.yml starts
+      # the next run after that.
       # A failed or cancelled run never gets here, so those wait for the timer.
       - name: Start the next run
-        if: success() && steps.save.outputs.saved == 'yes' && vars.BACK_TO_BACK != 'off'
+        if: success() && (steps.save.outputs.saved == 'yes' || steps.confirm.outputs.carry_on == 'yes') && vars.BACK_TO_BACK != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
