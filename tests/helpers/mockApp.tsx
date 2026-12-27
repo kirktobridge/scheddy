@@ -2,7 +2,7 @@
 import { afterEach } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { MOCK_CALENDARS, MOCK_SETTINGS } from '../../src/api/mock'
+import { MOCK_CALENDARS, mockSettings } from '../../src/api/mock'
 import { DEFAULT_SETTINGS, updateSettings } from '../../src/store/settings'
 
 /**
@@ -20,7 +20,7 @@ export const mockCalendarColors = new Map(MOCK_CALENDARS.map((c) => [c.id, c.bac
 /** Enable mock mode and load MOCK_SETTINGS into the live settings store. */
 export function enableMockMode(overrides: Partial<typeof DEFAULT_SETTINGS> = {}) {
   localStorage.setItem(MOCK_FLAG, '1')
-  updateSettings({ ...DEFAULT_SETTINGS, ...MOCK_SETTINGS, ...overrides })
+  updateSettings({ ...DEFAULT_SETTINGS, ...mockSettings(), ...overrides })
 }
 
 /** Render under mock mode; returns Testing Library's render result. */

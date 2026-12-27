@@ -45,6 +45,19 @@ export const MOCK_SETTINGS: Partial<Settings> = {
     // This weekend is the only clear one in reach, so the row runs tight and demos Protect.
     { id: 'mock-weekend', name: 'Weekend off', window: 'clear-weekend', min: 1, per: 'week' },
   ],
+  // A made-up leave balance (B-42), entered today. "Trip to Tokyo" matches the
+  // default "trip" word, so it is planned time off and longer getaways run short.
+  leaveBalance: 8,
+  leaveAccrualAmount: 1.25,
+  leaveAccrualPeriod: 'month',
+  leaveCarriedOver: 2,
+  leaveCarryLimit: '5',
+  leaveCarryExpiry: '03-31',
+}
+
+/** MOCK_SETTINGS with the leave balance dated today (call when applying them). */
+export function mockSettings(): Partial<Settings> {
+  return { ...MOCK_SETTINGS, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') }
 }
 
 export function isMockMode(): boolean {
@@ -71,7 +84,7 @@ export function initMockMode(): void {
     if (want && !active) {
       localStorage.setItem(BACKUP, localStorage.getItem(STORAGE_KEY) ?? JSON.stringify(getSettings()))
       localStorage.setItem(FLAG, '1')
-      updateSettings({ ...DEFAULT_SETTINGS, ...MOCK_SETTINGS })
+      updateSettings({ ...DEFAULT_SETTINGS, ...mockSettings() })
     } else if (!want && active) {
       localStorage.setItem(FLAG, '0')
       const backup = localStorage.getItem(BACKUP)

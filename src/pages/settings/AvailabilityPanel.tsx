@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { format } from 'date-fns'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
@@ -175,6 +176,118 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           Saturday one gives no day off) and replace your holiday calendars for the leave count.
         </p>
       </Section>
+
+      <Section title="Leave balance">
+        <NumberRow
+          label="Balance today (days)"
+          value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
+          onChange={(v) =>
+            update(
+              Number.isFinite(v)
+                ? { leaveBalance: v, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') }
+                : { leaveBalanceDate: '' },
+            )
+          }
+        />
+        {settings.leaveBalanceDate && (
+          <p className="text-xs text-slate-500">As of {settings.leaveBalanceDate}. Leave blank to turn tracking off.</p>
+        )}
+        <NumberRow
+          label="Of which carried over from last year"
+          value={settings.leaveCarriedOver}
+          onChange={(v) => update({ leaveCarriedOver: Number.isFinite(v) ? Math.max(0, v) : 0 })}
+        />
+        <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <span>Accrual</span>
+          <span className="flex items-center gap-2">
+            <input
+              type="number"
+              step="0.01"
+              min={0}
+              aria-label="Days accrued each period"
+              value={settings.leaveAccrualAmount}
+              onChange={(e) => update({ leaveAccrualAmount: Math.max(0, Number(e.target.value) || 0) })}
+              className={`w-20 px-2 py-1 ${INPUT}`}
+            />
+            <select
+              aria-label="Accrual period"
+              value={settings.leaveAccrualPeriod}
+              onChange={(e) => update({ leaveAccrualPeriod: e.target.value })}
+              className={`px-2 py-1 ${INPUT}`}
+            >
+              <option value="month">per month</option>
+              <option value="biweekly">every two weeks</option>
+            </select>
+          </span>
+        </div>
+        {settings.leaveAccrualPeriod === 'biweekly' && (
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+            A payday it accrues on
+            <input
+              type="date"
+              value={settings.leaveAccrualStart}
+              onChange={(e) => update({ leaveAccrualStart: e.target.value })}
+              className={`px-2 py-1 ${INPUT}`}
+            />
+          </label>
+        )}
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          Days that carry into a new year
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="No limit"
+            value={settings.leaveCarryLimit}
+            onChange={(e) => update({ leaveCarryLimit: e.target.value })}
+            className={`w-24 px-2 py-1 ${INPUT}`}
+          />
+        </label>
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          Carried-over days expire on
+          <input
+            type="text"
+            placeholder="MM-DD, e.g. 03-31"
+            value={settings.leaveCarryExpiry}
+            onChange={(e) => update({ leaveCarryExpiry: e.target.value })}
+            className={`w-36 px-2 py-1 ${INPUT}`}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
+          Words that mark time off
+          <input
+            type="text"
+            value={settings.leaveWords}
+            onChange={(e) => update({ leaveWords: e.target.value })}
+            className={`px-2 py-1 ${INPUT}`}
+          />
+        </label>
+        <p className="text-xs text-slate-500">
+          Future events on your own and joint calendars whose title has one of these words count as planned time off,
+          costed with the home-day rules above. Getaway shows each trip's balance before and after, and lists trips that
+          would leave you short last. These numbers stay in this browser.
+        </p>
+      </Section>
     </div>
+  )
+}
+
+/** A decimal input; blank reports NaN. Keeps the typed text while editing. */
+function NumberRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(Number.isFinite(value) ? String(value) : '')
+  return (
+    <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+      {label}
+      <input
+        type="text"
+        inputMode="decimal"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const t = e.target.value.trim()
+          onChange(t === '' ? NaN : Number(t))
+        }}
+        className={`w-24 px-2 py-1 ${INPUT}`}
+      />
+    </label>
   )
 }

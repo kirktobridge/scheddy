@@ -150,6 +150,25 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (const d of days) expect(d.textContent).toMatch(/Leave|Home day|Weekend|Holiday$/)
   })
 
+  it('cards show the leave balance before and after (B-42)', async () => {
+    await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ → -?[\d.]+ days/)
+  })
+
+  it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
+    // 1 day, no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
+    await openGetaway({ leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ days?/)
+  })
+
+  it('shows no balance line when no balance is entered', async () => {
+    await openGetaway({ leaveBalanceDate: '' })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    for (const card of cardsIn(list)) expect(card.textContent).not.toMatch(/Balance/)
+  })
+
   it('a work meeting on a holiday blocks the day (B-31)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })

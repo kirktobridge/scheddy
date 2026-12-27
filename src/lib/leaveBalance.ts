@@ -1,4 +1,5 @@
 import { addDays, differenceInCalendarDays, format } from 'date-fns'
+import type { GEvent } from '../api/calendar'
 import { leaveDatesFor, type LeaveSettings } from './leave'
 
 /**
@@ -24,6 +25,72 @@ export interface LeaveBalanceSettings {
   carryLimit: number | null
   /** MM-dd carried-over days expire (they still cover leave that day); null = never. */
   carryExpiry: string | null
+}
+
+/** The flat Settings fields (see store/settings.ts) that hold the balance. */
+export interface LeaveBalanceFields {
+  leaveBalance: number
+  leaveBalanceDate: string
+  leaveCarriedOver: number
+  leaveAccrualAmount: number
+  leaveAccrualPeriod: string
+  leaveAccrualStart: string
+  leaveCarryLimit: string
+  leaveCarryExpiry: string
+}
+
+/** The ledger config from settings, or null when no balance has been entered. */
+export function balanceConfig(s: LeaveBalanceFields): LeaveBalanceSettings | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.leaveBalanceDate) || !Number.isFinite(s.leaveBalance)) return null
+  const limit = s.leaveCarryLimit.trim() === '' ? null : Number(s.leaveCarryLimit)
+  return {
+    balance: s.leaveBalance,
+    balanceDate: s.leaveBalanceDate,
+    carriedOver: Number.isFinite(s.leaveCarriedOver) ? s.leaveCarriedOver : 0,
+    accrualAmount: Number.isFinite(s.leaveAccrualAmount) ? s.leaveAccrualAmount : 0,
+    accrualPeriod: s.leaveAccrualPeriod === 'biweekly' ? 'biweekly' : 'month',
+    accrualStart: /^\d{4}-\d{2}-\d{2}$/.test(s.leaveAccrualStart) ? s.leaveAccrualStart : '',
+    carryLimit: limit != null && Number.isFinite(limit) && limit >= 0 ? limit : null,
+    carryExpiry: /^\d{2}-\d{2}$/.test(s.leaveCarryExpiry) ? s.leaveCarryExpiry : null,
+  }
+}
+
+/**
+ * Words that mark planned time off, as a matcher over event titles:
+ * comma-separated, case-insensitive, whole words.
+ */
+export function leaveWordMatcher(words: string): (title: string) => boolean {
+  const list = words.split(',').map((w) => w.trim()).filter(Boolean)
+  if (!list.length) return () => false
+  const esc = list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${esc.join('|')})(?=$|[^\\p{L}\\p{N}])`, 'iu')
+  return (title) => re.test(title)
+}
+
+/**
+ * Every date covered by an event whose title marks time off, after `after`
+ * (yyyy-MM-dd). All-day events cover start..end-exclusive; timed events
+ * cover each calendar day they touch. Cancelled events are skipped.
+ */
+export function plannedLeaveDates(events: GEvent[], isLeave: (title: string) => boolean, after: string): Set<string> {
+  const out = new Set<string>()
+  for (const ev of events) {
+    if (ev.status === 'cancelled' || !isLeave(ev.summary ?? '')) continue
+    let first: string | undefined
+    let last: string | undefined
+    if (ev.start?.date) {
+      first = ev.start.date
+      last = ymd(addDays(parse(ev.end?.date ?? ev.start.date), ev.end?.date ? -1 : 0))
+    } else if (ev.start?.dateTime) {
+      first = ymd(new Date(ev.start.dateTime))
+      // An end at exactly midnight doesn't touch that day.
+      const end = new Date(new Date(ev.end?.dateTime ?? ev.start.dateTime).getTime() - 1)
+      last = ymd(end < new Date(ev.start.dateTime) ? new Date(ev.start.dateTime) : end)
+    }
+    if (!first || !last) continue
+    for (let d = parse(first); ymd(d) <= last; d = addDays(d, 1)) if (ymd(d) > after) out.add(ymd(d))
+  }
+  return out
 }
 
 export interface LedgerDay {

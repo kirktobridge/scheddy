@@ -100,3 +100,29 @@ describe('TripResults ignored repeats (B-37)', () => {
     expect(screen.queryByLabelText('Ignored repeating events')).toBeNull()
   })
 })
+
+describe('TripResults leave balance (B-42)', () => {
+  afterEach(cleanup)
+  const mk = (start: string, end: string): TripRun => ({
+    start, end, length: 3, slack: 0,
+    best: { start, end, leaveDays: 1, days: [] },
+  })
+  const a = mk('2027-01-04', '2027-01-06')
+  const b = mk('2027-01-11', '2027-01-13')
+  const c = mk('2027-01-18', '2027-01-20')
+
+  it('shows before → after and lists trips that run short last', () => {
+    const balances = new Map([
+      [a.start, { before: 2, after: 0.5, cost: 1.5, shortBy: 1.5 }],
+      [b.start, { before: 8.5, after: 5.5, cost: 3, shortBy: 0 }],
+      [c.start, { before: 4, after: 3, cost: 1, shortBy: 0 }],
+    ])
+    render(<TripResults runs={[a, b, c]} balances={balances} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    const cards = within(screen.getByRole('list', { name: 'Getaway options' }))
+      .getAllByRole('button')
+      .filter((el) => !el.hasAttribute('aria-expanded'))
+    expect(cards.map((el) => el.textContent!.match(/Balance (\S+) → (\S+) days/)!.slice(1).join('>'))).toEqual(['8.5>5.5', '4>3', '2>0.5'])
+    expect(cards[2].textContent).toMatch(/Short by 1\.5 days/)
+    expect(cards[0].textContent).not.toMatch(/Short by/)
+  })
+})

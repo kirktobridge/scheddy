@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { leaveDatesFor } from '../src/lib/leave'
-import { ledger, tripBalance, type LeaveBalanceSettings } from '../src/lib/leaveBalance'
+import {
+  balanceConfig, ledger, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
+} from '../src/lib/leaveBalance'
 
 const cfg = (over: Partial<LeaveBalanceSettings> = {}): LeaveBalanceSettings => ({
   balance: 10,
@@ -81,6 +83,44 @@ describe('leaveDatesFor', () => {
     // Fri → Mon is adjacent; a holiday Monday makes Fri → Tue adjacent too.
     expect(leaveDatesFor(['2027-01-08', '2027-01-11'], undefined, s).size).toBe(1)
     expect(leaveDatesFor(['2027-01-08', '2027-01-12'], new Set(['2027-01-11']), s).size).toBe(1)
+  })
+})
+
+describe('settings → planned time off', () => {
+  it('matches whole words, case-insensitive', () => {
+    const m = leaveWordMatcher('PTO, OOO, vacation, trip')
+    expect(m('pto')).toBe(true)
+    expect(m('Trip to Tokyo')).toBe(true)
+    expect(m('Vacation 🌴')).toBe(true)
+    expect(m('Stripe sync')).toBe(false)
+    expect(leaveWordMatcher(' , ')('PTO')).toBe(false)
+  })
+
+  it('lists dates covered by matching events after a date', () => {
+    const m = leaveWordMatcher('PTO')
+    const dates = plannedLeaveDates(
+      [
+        { id: '1', summary: 'PTO', start: { date: '2026-12-16' }, end: { date: '2026-12-20' } },
+        { id: '2', summary: 'PTO', start: { dateTime: '2027-01-05T09:00:00' }, end: { dateTime: '2027-01-06T00:00:00' } },
+        { id: '3', summary: 'PTO', status: 'cancelled', start: { date: '2027-02-01' }, end: { date: '2027-02-02' } },
+        { id: '4', summary: 'Gym', start: { date: '2027-02-03' }, end: { date: '2027-02-04' } },
+      ],
+      m,
+      '2026-12-17',
+    )
+    expect([...dates].sort()).toEqual(['2026-12-18', '2026-12-19', '2027-01-05'])
+  })
+
+  it('builds a ledger config only once a balance date is set', () => {
+    const fields = {
+      leaveBalance: 8, leaveBalanceDate: '', leaveCarriedOver: 2, leaveAccrualAmount: 1.25,
+      leaveAccrualPeriod: 'month', leaveAccrualStart: '', leaveCarryLimit: '', leaveCarryExpiry: 'Mar 31',
+    }
+    expect(balanceConfig(fields)).toBeNull()
+    const cfg = balanceConfig({ ...fields, leaveBalanceDate: '2026-12-17', leaveCarryLimit: '5' })!
+    expect(cfg.carryLimit).toBe(5)
+    expect(cfg.carryExpiry).toBeNull()
+    expect(balanceConfig({ ...fields, leaveBalanceDate: '2026-12-17' })!.carryLimit).toBeNull()
   })
 })
 
