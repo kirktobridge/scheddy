@@ -72,6 +72,8 @@ steps above where they differ. See [docs/AUTOMATION.md](../../../docs/AUTOMATION
   item is finished.
 - **Skip the WSL `PATH` step.** Node is already set up, and Playwright and its
   browser are already in `/tmp/node_modules`.
+- **Let the reviewer see it.** If the change adds a view or mode the current shots
+  don't show, add a shot of it to `SHOTS` in `scripts/screenshots.cjs`.
 - **Don't touch `.github/` or `.claude/`.**
 - If the item can't be built without a decision from the user, don't guess. Put
   the question in its **Needs you** cell in BACKLOG.md, so later runs skip it,

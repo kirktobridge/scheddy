@@ -10,6 +10,10 @@ on:
         description: 'Backlog item, e.g. B-17 (blank = whatever is next)'
         required: false
         type: string
+      minutes:
+        description: 'Most minutes Claude may work (blank = 50, which is also the maximum)'
+        required: false
+        type: string
   # Closing a playtest issue means "I'm done giving feedback".
   issues:
     types: [closed]
@@ -36,6 +40,7 @@ jobs:
       id-token: write
     env:
       ITEM: ${{ inputs.item }}
+      MINUTES: ${{ inputs.minutes || '50' }}
       MAX_ROUNDS: 4 # stop retrying a pull request after this many PR runs
       MAX_SHIFTS: 6 # runs one item may take before it's yours to look at
       MAX_USAGE: 70 # timed runs skip their turn at this % of the 5-hour or weekly limit
@@ -51,6 +56,9 @@ jobs:
           stop() { echo "::notice::$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; out mode=stop; exit 0; }
           if [[ -n "$ITEM" && ! "$ITEM" =~ ^B-[0-9]{2,}$ ]]; then
             echo "::error::'$ITEM' is not a backlog ID like B-17"; exit 1
+          fi
+          if [[ ! "$MINUTES" =~ ^[0-9]{1,2}$ ]] || (( 10#$MINUTES < 1 || 10#$MINUTES > 50 )); then
+            echo '::error::Minutes must be a number from 1 to 50'; exit 1
           fi
 
           # Two failed runs in a row stop everything but runs started by hand.
@@ -88,7 +96,8 @@ jobs:
             if [[ "$state" != dirty && "$failed" == 0 && "$unfinished" == no ]]; then
               stop "Pull request #$pr is waiting for its checks or for you to merge it. Nothing to build."
             fi
-            rounds=$(gh api "$repo/actions/workflows/pr.yml/runs?branch=$branch" --jq .total_count)
+            # Runs that GitHub held never ran, so they don't count.
+            rounds=$(gh api "$repo/actions/workflows/pr.yml/runs?branch=$branch&per_page=100" --jq '[.workflow_runs[] | select(.conclusion != "action_required")] | length')
             rounds=$((rounds + $(grep -c . <<< "$saves" || true)))
             if (( rounds >= MAX_ROUNDS )); then
               gh label create needs-you --repo "$GITHUB_REPOSITORY" --force --color d93f0b --description "Claude is stuck on this"
@@ -129,6 +138,8 @@ jobs:
               gh api "$repo/issues/$issue" --jq "$trusted | .body // empty"
               gh api --paginate "$repo/issues/$issue/comments?per_page=100" --jq ".[] | $trusted | .body, \"\""
             } > "$RUNNER_TEMP/feedback.md"
+            # What the issue asked, so that "do the second one" makes sense.
+            gh api "$repo/issues/$issue" --jq 'select(.user.login == "github-actions[bot]") | .body' > "$RUNNER_TEMP/question.md"
             if grep -q '[^[:space:]]' "$RUNNER_TEMP/feedback.md"; then
               out mode=triage; out "issue=$issue"; out "branch=auto/triage-$issue-$GITHUB_RUN_ID"
               exit 0
@@ -169,6 +180,13 @@ jobs:
             if [[ -s "$RUNNER_TEMP/shipped.md" ]]; then
               printf '\n### New since last time\n\n'; cat "$RUNNER_TEMP/shipped.md"
               printf '\nEach one links to its review and screenshots.\n'
+            fi
+            notes=$(grep -oE '\(#[0-9]+\)$' "$RUNNER_TEMP/shipped.md" | tr -dc '0-9\n' | while read -r n; do
+              gh api --paginate "$repo/issues/$n/comments?per_page=100" --jq \
+                '[.[] | select(.user.login == "github-actions[bot]") | .body | split("<!-- follow-ups -->")[1] // empty] | last // empty'
+            done)
+            if [[ -n "${notes//[[:space:]]/}" ]]; then
+              printf '\n### Small things the reviewer noticed\n\nSay which of these you want done. The rest are dropped.\n\n%s\n' "$notes"
             fi
             if [[ -s "$RUNNER_TEMP/open.tsv" ]]; then
               printf '\n### Waiting on your answer\n\n'
@@ -248,7 +266,7 @@ jobs:
           if [[ "$MODE" == triage ]]; then
             mkdir -p .feedback
             echo '.feedback/' >> .git/info/exclude
-            mv "$RUNNER_TEMP/feedback.md" .feedback/feedback.md
+            mv "$RUNNER_TEMP/feedback.md" "$RUNNER_TEMP/question.md" .feedback/
             # Screenshots pasted into the comments.
             n=0
             for url in $(grep -oE 'https://github\.com/user-attachments/assets/[0-9a-f-]+' .feedback/feedback.md | sort -u | head -20); do
@@ -260,12 +278,12 @@ jobs:
             /tmp/node_modules/.bin/playwright install --with-deps chromium
           fi
           # Claude's access to GitHub lasts one hour, so its steps stop at 50 minutes.
-          echo "wrap_up=$(date -u -d '+40 minutes' +%H:%M)" >> "$GITHUB_OUTPUT"
+          echo "wrap_up=$(date -u -d "+$((10#$MINUTES * 4 / 5)) minutes" +%H:%M)" >> "$GITHUB_OUTPUT"
 
       - name: Build an item
         if: steps.go.outputs.mode == 'new' || steps.go.outputs.mode == 'resume'
         continue-on-error: true # "Confirm it worked" decides
-        timeout-minutes: 50
+        timeout-minutes: ${{ fromJSON(inputs.minutes || '50') }}
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -291,7 +309,7 @@ jobs:
         id: fix
         if: steps.go.outputs.mode == 'fix'
         continue-on-error: true
-        timeout-minutes: 50
+        timeout-minutes: ${{ fromJSON(inputs.minutes || '50') }}
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -323,7 +341,8 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             The user played with the app and left feedback in .feedback/feedback.md,
-            with any screenshots beside it as images. Read all of it, then sort it into
+            with any screenshots beside it as images. If .feedback/question.md isn't
+            empty, it's the message they were answering. Read all of it, then sort it into
             docs/BACKLOG.md with the backlog skill. Nobody is watching, so don't ask
             questions: put what only the user can decide under "Needs you". If they
             answered a question that was there, record the answer in the item's plan or

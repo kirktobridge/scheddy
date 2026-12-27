@@ -28,6 +28,8 @@ read-only access reviews the change. If it all passes, it merges.
   whatever you noticed, then **close the issue**. That starts the sorting right
   away, even with the timer off. Close it without commenting to skip the round.
 - **Feedback at any other time:** open an issue, label it `playtest`, and close it.
+- **Smaller things the reviewer noticed** but didn't block on are listed in the
+  next playtest issue. Say which ones you want.
 - **Questions** Claude can't answer alone go in the backlog's "Needs you" column
   and into the next playtest issue.
 - **Pull requests assigned to you** need a decision. Claude stops on a pull
@@ -42,7 +44,7 @@ read-only access reviews the change. If it all passes, it merges.
   yourself. Changes to Claude's own instructions or workflows are always yours to
   merge.
 - **By hand:** Actions → Build next backlog item → Run workflow. You can name an
-  item, such as `B-17`.
+  item, such as `B-17`, or give it fewer minutes.
 
 ## Usage
 
