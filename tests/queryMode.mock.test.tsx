@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
+import { parse } from 'date-fns'
+import { partnerShiftDays } from '../src/api/mock'
 import { renderMock } from './helpers/mockApp'
 
 /** The query mode bar mounts in the calendar header once data loads. */
@@ -57,30 +59,36 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
     renderMock(<FreePage />)
     await waitForCalendar()
 
-    // Weekday afternoons in the result list: "Mon, Dec 7" day headings whose
-    // slot rows include an "afternoon" window chip.
-    const weekdayAfternoons = (panel: HTMLElement) =>
+    // Afternoons on Ana's shift days in the result list: "Mon, Dec 7" day
+    // headings that fall on one of her 7am–7pm shifts, whose slot rows include
+    // an "afternoon" window chip.
+    const shiftAfternoons = (panel: HTMLElement) =>
       within(panel)
         .queryAllByRole('listitem')
-        .filter((li) => !/^(Sat|Sun),/.test(li.textContent ?? ''))
+        .filter((li) => {
+          const day = parse(li.textContent!.match(/^\w{3}, (\w{3} \d+)/)![1], 'MMM d', new Date())
+          return partnerShiftDays(day).includes(day.getDay())
+        })
         .filter((li) => within(li).queryAllByText('afternoon').length > 0).length
     const resultsPanel = async () => {
       const clear = await screen.findByRole('button', { name: 'Clear query' })
       return clear.closest('div')!.parentElement!.parentElement as HTMLElement
     }
 
-    // Solo: my work is "free after work", so weekday afternoons show up.
+    // Solo: Ana's shifts don't touch my calendar, so some of her shift days
+    // still have a free afternoon for me (a weekend, or the holiday).
     await user.click(screen.getByRole('button', { name: 'Next week' }))
-    expect(weekdayAfternoons(await resultsPanel())).toBeGreaterThan(0)
+    expect(shiftAfternoons(await resultsPanel())).toBeGreaterThan(0)
 
-    // Both of us: Ana works 9–5 on weekdays, so no weekday afternoon is mutual-free.
+    // Both of us: her 12-hour shifts take the whole day, so none of those
+    // afternoons is mutual-free.
     await user.click(screen.getByRole('button', { name: /Both of us/ }))
     const panel = await resultsPanel()
     await within(panel).findByText('When are we both free?')
-    expect(weekdayAfternoons(panel)).toBe(0)
+    expect(shiftAfternoons(panel)).toBe(0)
 
     // Mutual evenings carry the partner's next-day early start, tagged by name.
-    expect(within(panel).getAllByText(/Ana: early start next day: Ana — work at 9am/).length).toBeGreaterThan(0)
+    expect(within(panel).getAllByText(/Ana: early start next day: Ana — work at 7am/).length).toBeGreaterThan(0)
   })
 
   it('hides the "Both of us" chip when relationship mode is off', async () => {

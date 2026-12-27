@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { addDays, startOfMonth } from 'date-fns'
-import { mockCreateEvent, mockEventsMulti } from '../src/api/mock'
+import { describe, expect, it, vi } from 'vitest'
+import { addDays, startOfMonth, startOfWeek } from 'date-fns'
+import { mockCreateEvent, mockEventsMulti, partnerShiftDays } from '../src/api/mock'
 import { matchRule } from '../src/lib/metrics'
 import { eventDates } from '../src/lib/format'
 
@@ -24,6 +24,59 @@ describe('mock data — trips scenario', () => {
     // Two trips of 4 and 5 days → far more than 2 highlighted days.
     expect(days.length).toBeGreaterThan(2)
     expect(new Set(days).size).toBe(days.length) // no dupes within
+  })
+})
+
+describe('mock data — work schedules (B-35)', () => {
+  const weeks = 6
+  // Whole weeks from next Sunday, all inside the seeded range. Computed per
+  // test so it uses the pinned clock.
+  const range = () => {
+    const from = addDays(startOfWeek(new Date()), 7)
+    return { from, to: addDays(from, weeks * 7) }
+  }
+
+  it('my work is 9–5 Monday to Friday, skipping the holiday', () => {
+    const { from, to } = range()
+    const work = mockEventsMulti(['mock-work'], from, to).filter((e) => e.summary === 'Work')
+    for (const e of work) {
+      const s = new Date(e.start!.dateTime!)
+      const end = new Date(e.end!.dateTime!)
+      expect([s.getHours(), end.getHours()]).toEqual([9, 17])
+      expect(s.getDay()).toBeGreaterThanOrEqual(1)
+      expect(s.getDay()).toBeLessThanOrEqual(5)
+    }
+    const holiday = mockEventsMulti(['mock-holidays'], from, to)[0]
+    expect(work.some((e) => e.start!.dateTime!.startsWith(holiday?.start?.date ?? 'none'))).toBe(false)
+  })
+
+  it('the partner works three 12-hour shifts a week, on days that vary', () => {
+    const { from, to } = range()
+    const shifts = mockEventsMulti(['mock-partner'], from, to).filter((e) => e.start?.dateTime)
+    const byWeek = new Map<number, number[]>()
+    for (const e of shifts) {
+      const s = new Date(e.start!.dateTime!)
+      expect(new Date(e.end!.dateTime!).getTime() - s.getTime()).toBe(12 * 3600000)
+      const w = Math.floor((s.getTime() - from.getTime()) / (7 * 86400000))
+      byWeek.set(w, [...(byWeek.get(w) ?? []), s.getDay()])
+    }
+    expect(byWeek.size).toBe(weeks)
+    for (const days of byWeek.values()) expect(days).toHaveLength(3)
+    expect(new Set([...byWeek.values()].map((d) => d.join())).size).toBeGreaterThan(1)
+  })
+
+  it('shift days depend on the date, not on when the app loads', () => {
+    // Both loads seed Jan 3–9 2027; the shifts there must match.
+    const week = (): string[] =>
+      mockEventsMulti(['mock-partner'], new Date(2027, 0, 3), new Date(2027, 0, 10))
+        .filter((e) => e.start?.dateTime)
+        .map((e) => e.start!.dateTime!)
+    vi.setSystemTime(new Date(2026, 11, 20, 10))
+    const a = week()
+    vi.setSystemTime(new Date(2027, 0, 2, 10))
+    expect(week()).toEqual(a)
+    expect(a).toHaveLength(3)
+    expect(a.map((s) => new Date(s).getDay())).toEqual(partnerShiftDays(new Date(2027, 0, 3)))
   })
 })
 

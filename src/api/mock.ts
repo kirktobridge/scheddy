@@ -91,6 +91,22 @@ const iso = (day: Date, h: number, m = 0) =>
   set(day, { hours: h, minutes: m, seconds: 0, milliseconds: 0 }).toISOString()
 const ymd = (day: Date) => format(day, 'yyyy-MM-dd')
 
+// The partner's weekly shift days (0 = Sunday), cycled by calendar week. Keyed
+// to the absolute week rather than "today", so a given date always has the same
+// shifts no matter when the app loads.
+const SHIFT_PATTERNS = [
+  [1, 2, 4],
+  [0, 3, 5],
+  [2, 3, 6],
+  [1, 4, 5],
+  [0, 2, 3],
+]
+export function partnerShiftDays(day: Date): number[] {
+  const sunday = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate() - day.getDay())
+  const week = Math.round(sunday / (7 * 86400000))
+  return SHIFT_PATTERNS[((week % SHIFT_PATTERNS.length) + SHIFT_PATTERNS.length) % SHIFT_PATTERNS.length]
+}
+
 /** Seeded events anchored to "today" so they always land in the visible range. */
 function buildEvents(): GEvent[] {
   const today = startOfDay(new Date())
@@ -136,11 +152,11 @@ function buildEvents(): GEvent[] {
   // A personal "date" that must NOT count — it's off the scoped calendar.
   timed('mock-personal', 'Coffee date', addDays(today, 12), 15, 16)
 
-  // Ana's calendar: weekday work + a weekend away, so overlap/off-days have signal.
+  // Ana works like a nurse: three 12-hour shifts a week (7am–7pm) on days that
+  // change week to week, weekends included — plus a weekend away.
   for (let d = -21; d < 56; d++) {
     const day = addDays(today, d)
-    const dow = day.getDay()
-    if (dow >= 1 && dow <= 5) timed('mock-partner', 'Ana — work', day, 9, 17)
+    if (partnerShiftDays(day).includes(day.getDay())) timed('mock-partner', 'Ana — work', day, 7, 19)
   }
   allDay('mock-partner', 'Ana — visiting family', addDays(today, 24), 2)
 
@@ -148,18 +164,18 @@ function buildEvents(): GEvent[] {
   timed('mock-personal', 'Morning gym', addDays(today, 1), 7, 8)
   timed('mock-personal', 'Workout', addDays(today, 8), 18, 19)
 
-  // Recurring-ish work meetings to make the availability bars meaningful.
+  // A holiday next week.
+  allDay('mock-holidays', 'Public holiday', addDays(today, 7), 1)
+
+  // A 9–5 office job, Monday to Friday, off on the holiday.
   for (let d = 0; d < 56; d++) {
     const day = addDays(today, d)
     const dow = day.getDay()
-    if (dow >= 1 && dow <= 5) {
-      timed('mock-work', 'Standup', day, 9, 10)
-      if (d % 2 === 0) timed('mock-work', 'Design review', day, 13, 15)
-    }
+    if (dow >= 1 && dow <= 5 && d !== 7) timed('mock-work', 'Work', day, 9, 17)
   }
-
-  // A holiday next week.
-  allDay('mock-holidays', 'Public holiday', addDays(today, 7), 1)
+  // …except a short on-call check-in on the holiday, which still blocks a
+  // getaway that day (B-31).
+  timed('mock-work', 'On-call check-in', addDays(today, 7), 10, 11)
 
   return out
 }
