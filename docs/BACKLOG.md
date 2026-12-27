@@ -12,7 +12,6 @@ is skipped until it's answered.
 
 | ID | Title | Size | Plan | Needs you |
 |----|-------|------|------|-----------|
-| B-29 | Getaway: recurring all-day reminders stop blocking trips; empty result names the blockers | M | [Plan 15](plans/plan-15-trip-blockers.md) | |
 | B-30 | Getaway "Both of us": partner's work-calendar all-day events block trips | S | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-31 | Getaway: timed work shifts on weekends/holidays block the day | S | [Plan 8](plans/plan-8-trip-finder.md) | |
 | B-32 | "Block all-day events" setting should also block all-day events marked Free (today it skips them) | S | [Plan 8](plans/plan-8-trip-finder.md) | |
@@ -51,3 +50,4 @@ B-23 uses B-17, B-18 and B-22 as its tools, so it stays last.
 | B-26 | Canvas persistence: calendar always renders; idle rail shows next actions | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-20 |
 | B-27 | Retire tab nav: corner controls + naming/register pass | [Plan 14](plans/plan-14-shell.md) | ✅ 2026-07-21 |
 | B-28 | Include metric history (B-21 monthly records) in settings export/import | [Plan 4](plans/plan-4-settings-portability.md) | ✅ 2026-12-27 |
+| B-29 | Getaway: recurring all-day reminders stop blocking trips; empty result names the blockers | [Plan 15](plans/plan-15-trip-blockers.md) | ✅ 2026-12-27 |

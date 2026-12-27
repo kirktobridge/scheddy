@@ -67,3 +67,19 @@ all-day "free" matches it. One weekly reminder caps every run at six days.
   (unit test added). Still open: recurring reminder in mock data, a test
   for the 'block' rule restoring one, steps 3–4 (blocker reasons, near-miss
   empty state, UI copy).
+- 2026-12-27 (runs 52062506060 and later): shipped the rest. A weekly "Trash
+  day" reminder in the mock data; `allDayBlockers`, `blockReason` and
+  `nearMisses` in `src/lib/trips.ts` (findFreeRuns stays as it was, and a sibling
+  helper reports the reasons); FreePage computes near misses only when no run is
+  found; the TripResults empty state lists up to 3 near misses, their blockers,
+  and the skipped repeating events with a hint; the header copy now says
+  one-off all-day events count and repeating ones don't. **Shipped; nothing
+  open.**
+
+  Deviations: the hint names the real control ("add a keyword rule in Settings
+  → Metrics with All-day matches set to 'Always block time'"), not "an all-day
+  'block' rule on the Metrics page", because rules live in Settings. The
+  "nothing found" case can't be reached with the mock data (Getaway's range is
+  fixed and the mock always has a clear 14-day run), so it is covered by a
+  jsdom test of `TripResults` (`tests/tripResults.test.tsx`), not a mock test.
+  The mock test checks that a 14-day trip is found despite the weekly reminder.

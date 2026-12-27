@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway: reminders stop blocking trips
+Refs: B-29, plan-15
+
+Repeating all-day events like a weekly "Trash day" no longer cut every trip down to six days; only one-off all-day events (trips, conferences) block, and a keyword rule set to "Always block time" makes a repeating one count again. When no trip fits, Getaway now shows the three longest shorter runs, the days that ended them, and the repeating events it skipped.
+
 ## 2026-12-27 — Getaway: find days to go away
 Refs: B-17, plan-8
 
