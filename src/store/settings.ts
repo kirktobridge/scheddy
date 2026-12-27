@@ -15,6 +15,15 @@ export interface MetricRule {
   blocking?: boolean
   /** Override the global all-day rule for matched events. Undefined = inherit. */
   allDay?: 'block' | 'free'
+  /** Target rhythm (B-20): "3× a week" (count per `every` weeks) or "every N days/weeks". Undefined = plain counter. */
+  cadence?: Cadence
+}
+
+/** A rule's target rhythm; see src/lib/rituals.ts. `count` makes it a per-period quota (weeks only). */
+export interface Cadence {
+  every: number
+  unit: 'days' | 'weeks'
+  count?: number
 }
 
 /** Factors the date-candidate ranking can be ordered by (see rankDateCandidates). */
