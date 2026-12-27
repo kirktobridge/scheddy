@@ -16,39 +16,62 @@ In the user's words: "Track my balance and plan with it."
   below zero, list it last and mark it, like 'short by 1.5 days'."
 - "Balances stay in my browser. Use made-up numbers in the demo."
 
+## Decisions from the user (2026-12-27)
+
+- **A leave event means "I'm off then", not "this many days are spent".** It covers
+  PTO and trips alike. Assume the best home/office arrangement, so the cost is
+  the fewest leave days that make the time off possible. A single day off can
+  cost nothing if it can be a home day.
+- **Two different rules at New Year:** up to a set number of days carries over
+  (the rest is lost), and what carried over expires on a later date. There is no
+  separate limit on how much can be held during the year.
+- **Overlaps count once.** If a trip overlaps time off already planned, only the
+  extra days cost anything.
+- US bank holidays are always days off (`bankHolidaysOff`, B-41).
+
 ## Approach
 
 1. **Settings** (new "Leave" section, localStorage only, in export/import):
    - balance today (days, decimals allowed) and the date it was entered;
-   - accrual: amount + period (per month, every two weeks, per year);
-   - carry-over limit / cap (days, optional);
-   - expiry: the date each year when days above the carry-over limit are lost
-     (optional);
-   - planned-leave keyword(s), default `PTO`, same comma syntax as metric
-     rules.
-2. **Engine** (pure, `src/lib/leaveBalance.ts`): a day-by-day ledger from the
-   balance date forward. Accruals add on their schedule, the cap clips, expiry
-   trims on its date. Future calendar events matching the keyword subtract
-   their leave cost, counted with B-41's rules (weekends, holidays and home
-   days cost nothing). For a candidate trip, insert it into the ledger and
-   report the balance just before and just after it, and the lowest balance
-   from then on (the knock-on effect on later planned PTO).
-3. **Trip results**: each card shows "Balance 8.5 → 5.5 days". Trips whose
-   lowest balance goes below zero sort after all others and carry a mark like
-   "Short by 1.5 days".
-4. **Mock mode**: made-up settings (e.g. 10 days, 1.25 a month) and one or two
+   - how much of that balance was carried over from last year (optional, shown
+     only before the expiry date);
+   - accrual: amount + period (per month, every two weeks with a first date);
+   - days that can carry into a new year (optional, blank = no limit);
+   - month and day when carried-over days expire (optional, for example March 31);
+   - words that mark time off, default `PTO, OOO, vacation, trip`, same comma
+     syntax as metric rules. Only the user's own and joint calendars count, never
+     the partner's.
+2. **Time off to days** (pure): merge every matching future event into one set of
+   dates, so overlapping events count once. Cost the **whole set together** with
+   B-41's rules, because two events in the same week share that week's home days.
+   A candidate trip costs the difference between the set with it and without it.
+3. **Ledger** (pure, `src/lib/leaveBalance.ts`): walk forward day by day from the
+   balance date, with two pots, carried-over and this year's.
+   - Accruals add to this year's pot. Leave is taken from the carried-over pot
+     first, since that one expires.
+   - On January 1, what's left moves to the carried-over pot, up to the limit.
+   - After the expiry date, the carried-over pot is emptied.
+   - Report the total just before and just after a candidate trip, and the lowest
+     total from then on (the knock-on effect on later time off).
+4. **Trip results**: each card shows "Balance 8.5 → 5.5 days". Trips whose lowest
+   balance goes below zero sort after all others and carry a mark like "Short by
+   1.5 days". Mention days that would otherwise expire only if it takes one short
+   line, such as "Uses 2 days that expire Mar 31".
+5. **Mock mode**: made-up settings (e.g. 10 days, 1.25 a month) and one or two
    future "PTO" events in the mock data. Never real numbers.
 
 ## Testing
 
-- `tests/leaveBalance.test.ts`: accrual on each period, cap, expiry, planned
-  PTO subtraction, before/after for a trip, knock-on shortfall from a later
-  PTO event.
+- `tests/leaveBalance.test.ts`: accrual on each period; the New Year limit; carried
+  days used first, then expiring; leave taken on the expiry date itself still
+  uses them; before/after for a trip; knock-on shortfall from later time off.
+- Overlaps: a trip fully inside planned time off costs nothing more; a partial
+  overlap costs only the extra days; two events in one week share its home days.
 - Mock test: cards show before/after balances; a trip that overdraws sorts
   last with "Short by N days".
 
 ## Out of scope
 
-- Half-day PTO events: a matching event costs its workdays in full. Revisit
-  if feedback asks for it.
+- Half-day time off: a matching event covers its days in full. Revisit if
+  feedback asks for it.
 - Syncing balances anywhere; no backend, no new OAuth scope.

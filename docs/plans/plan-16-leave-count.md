@@ -31,6 +31,11 @@ adjacent, so the cheapest valid pattern is Thu home, Fri leave, Tue home:
 1. **Settings** (Availability panel): `homeDaysPerWeek` (0–5, default 0 =
    today's behavior) and `homeDaysBackToBack` (boolean, default true). Stored
    in localStorage with the other settings and included in export/import.
+   Also `bankHolidaysOff` (boolean, default false): US bank holidays are always
+   days off, worked out by date rather than read from a calendar, so state
+   holidays and "observed" days banks stay open for don't count. A holiday on a
+   Sunday is taken on Monday. One on a Saturday gives **no** weekday off. When
+   this is on, it replaces the holiday calendars for leave, not for the notes.
 2. **Engine** (pure, in `src/lib/leave.ts`): given a trip window, the holiday
    set and the settings, list the workdays (weekdays not holidays) in order,
    then pick home days to minimise leave:
@@ -51,6 +56,8 @@ adjacent, so the cheapest valid pattern is Thu home, Fri leave, Tue home:
 - `tests/leave.test.ts`: 0 home days matches today's count; the per-week cap;
   back-to-back off across Fri→Mon and across a holiday; cheapest pattern on the
   example above.
+- Bank holidays: July 4, 2027 (a Sunday) gives Monday July 5 off; December 25,
+  2027 (a Saturday) gives no Friday off.
 - Mock test: with home days set, a trip card shows fewer leave days and opens
   to a per-day breakdown.
 
