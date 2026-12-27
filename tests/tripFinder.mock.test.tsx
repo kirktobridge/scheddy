@@ -23,7 +23,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(8)
     // The mock books "Trip to Tokyo" as a 5-day all-day event from today+10,
-    // marked Free like Google's default. All-day events always block trip
+    // marked Free like Google's default. One-off all-day events block trip
     // search, so no card's clear span (or best window) overlaps it.
     const today = startOfDay(new Date())
     const byLabel = new Map<string, number>()
@@ -64,7 +64,17 @@ describe('Getaway query (B-17, mock mode)', () => {
     const lenient = screen.getByRole('button', { name: 'Ignore short events' })
     await user.click(lenient)
     expect(lenient.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText(/events under an hour don’t/)).toBeTruthy()
+    expect(screen.getByText(/nor do events under an hour/)).toBeTruthy()
+  })
+
+  it('a weekly recurring reminder does not cap trips (B-29)', async () => {
+    const user = await openGetaway()
+    const more = screen.getByRole('button', { name: 'More days' })
+    for (let i = 0; i < 11; i++) await user.click(more)
+    expect(await screen.findByText('When can I get away for 14 days?')).toBeTruthy()
+    // The mock has a weekly all-day "Trash day"; before B-29 it capped every run at 6 days.
+    const list = screen.getByRole('list', { name: 'Getaway options' })
+    expect(within(list).getAllByRole('button').length).toBeGreaterThan(0)
   })
 
   it('clearing returns the rail to idle', async () => {

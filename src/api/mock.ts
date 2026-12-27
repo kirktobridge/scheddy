@@ -117,6 +117,17 @@ function buildEvents(): GEvent[] {
   // the "counted but not highlighted" edge case) and one upcoming and multi-day.
   allDay('mock-personal', 'Trip to Portland', addDays(monthStart, 2), 4)
   allDay('mock-personal', 'Trip to Tokyo', addDays(today, 10), 5)
+  // A weekly all-day reminder (B-29): recurring, so it must not block trips.
+  for (let w = -3; w < 52; w++) {
+    add({
+      summary: 'Trash day',
+      calendarId: 'mock-personal',
+      transparency: 'transparent',
+      recurringEventId: 'mock-trash',
+      start: { date: ymd(addDays(today, w * 7 + 2)) },
+      end: { date: ymd(addDays(today, w * 7 + 3)) },
+    })
+  }
 
   // Date-night rule matches. Dates live on the shared "Us" calendar; one in the
   // past (exercises the "last date" look-back) and one upcoming (the "next").

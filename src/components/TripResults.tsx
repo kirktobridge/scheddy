@@ -1,8 +1,10 @@
 import { format } from 'date-fns'
-import type { TripRun } from '../lib/trips'
+import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
 
 interface Props {
   runs: TripRun[]
+  /** With no runs: the longest shorter runs and what ended them (B-29). */
+  misses?: NearMiss[]
   /** Trip length searched for. */
   days: number
   /** Searched until (inclusive). */
@@ -21,6 +23,16 @@ const day = (d: string) => new Date(d + 'T12:00:00')
 const fmt = (d: string) => format(day(d), 'EEE, MMM d')
 const short = (d: string) => format(day(d), 'MMM d')
 
+/** `Sat Jan 9: "Family visit" (all-day)` or `Mon Jan 11: busy 9:00–17:00`. */
+export function reasonText(r: BlockReason): string {
+  const when = format(day(r.date), 'EEE MMM d')
+  if (r.kind === 'allDay') {
+    const titles = r.titles.length ? r.titles.map((t) => `"${t}"`).join(', ') : 'an all-day event'
+    return `${when}: ${titles} (all-day)`
+  }
+  return `${when}: busy ${format(r.start, 'H:mm')}–${format(r.end, 'H:mm')}`
+}
+
 function leaveText(n: number): string {
   if (n === 0) return 'No leave days'
   return n === 1 ? '1 leave day' : `${n} leave days`
@@ -32,7 +44,7 @@ function leaveText(n: number): string {
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
+export default function TripResults({ runs, misses = [], days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
   const shown = runs.slice(0, MAX_CARDS)
   return (
     <div className="space-y-3">
@@ -42,8 +54,8 @@ export default function TripResults({ runs, days, until, bothOfUs, lenient, holi
             {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Through {format(until, 'MMM d, yyyy')}. All-day events always count as busy
-            {lenient ? '; events under an hour don’t.' : '.'}
+            Through {format(until, 'MMM d, yyyy')}. One-off all-day events count as busy; repeating
+            ones don’t{lenient ? '; nor do events under an hour.' : '.'}
           </p>
         </div>
         <button
@@ -57,10 +69,13 @@ export default function TripResults({ runs, days, until, bothOfUs, lenient, holi
         </button>
       </div>
       {shown.length === 0 ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No {days} clear days in a row before then.
-          {!lenient && ' Try ignoring short events, or a shorter trip.'}
-        </p>
+        <div className="space-y-2">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            No {days} clear days in a row before then.
+            {!lenient && ' Try ignoring short events, or a shorter trip.'}
+          </p>
+          {misses.length > 0 && <NearMisses misses={misses} />}
+        </div>
       ) : (
         <ul className="space-y-2" aria-label="Getaway options">
           {shown.map((run) => {
@@ -97,6 +112,45 @@ export default function TripResults({ runs, days, until, bothOfUs, lenient, holi
       )}
       {runs.length > shown.length && (
         <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
+      )}
+    </div>
+  )
+}
+
+/** What got in the way: the longest shorter runs and the days that ended them. */
+function NearMisses({ misses }: { misses: NearMiss[] }) {
+  const skipped = new Map<string, string[]>()
+  for (const m of misses) for (const s of m.skipped) skipped.set(s.date, s.titles)
+  const skippedList = [...skipped].sort(([a], [b]) => a.localeCompare(b))
+  return (
+    <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+      <p className="font-medium text-slate-600 dark:text-slate-300">What got in the way</p>
+      <ul className="space-y-1.5" aria-label="Near misses">
+        {misses.map((m) => (
+          <li key={m.start} className="rounded-lg border border-slate-200 px-2 py-1.5 dark:border-slate-700">
+            <p className="text-slate-700 dark:text-slate-200">
+              {m.length === 1 ? `Only ${short(m.start)}` : `${short(m.start)} – ${short(m.end)}`} clear ({m.length}{' '}
+              {m.length === 1 ? 'day' : 'days'})
+            </p>
+            {m.blockers.map((r) => (
+              <p key={r.date}>{reasonText(r)}</p>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {skippedList.length > 0 && (
+        <div aria-label="Repeating events not counted">
+          <ul>
+            {skippedList.map(([date, titles]) => (
+              <li key={date}>
+                {format(day(date), 'EEE MMM d')}: {titles.map((t) => `"${t}"`).join(', ')}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-0.5">
+            Not counted as blockers because they repeat. To count one, add a keyword rule in Settings → Metrics with All-day matches set to “Always block time”.
+          </p>
+        </div>
       )}
     </div>
   )

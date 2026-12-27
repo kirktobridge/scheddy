@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayDates, findFreeRuns, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, findFreeRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -158,5 +158,49 @@ describe('findFreeRuns', () => {
       ['2026-06-22', '2026-06-28'],
       ['2026-06-15', '2026-06-20'],
     ])
+  })
+})
+
+describe('allDayDates — recurring reminders (B-29)', () => {
+  const rec: GEvent = { id: 'r1', summary: 'Trash day', recurringEventId: 'r', start: { date: '2026-06-17' }, end: { date: '2026-06-18' } }
+  const one: GEvent = { id: 'o1', summary: 'Conference', start: { date: '2026-06-18' }, end: { date: '2026-06-19' } }
+  it('skips recurring all-day instances but keeps one-offs', () => {
+    expect([...allDayDates([rec, one])]).toEqual(['2026-06-18'])
+  })
+})
+
+describe('B-29 — block rules and near-miss reasons', () => {
+  const rec: GEvent = { id: 'r1', summary: 'Trash day', recurringEventId: 'r', start: { date: '2026-06-17' }, end: { date: '2026-06-18' } }
+  const one: GEvent = { id: 'o1', summary: 'Family visit', start: { date: '2026-06-20' }, end: { date: '2026-06-21' } }
+  const blockRule: MetricRule = { id: 'b', name: 'Trash', keyword: 'trash', icon: '🗑', matchDescription: false, allDay: 'block' }
+
+  it("an all-day 'block' rule makes a recurring event block again", () => {
+    expect([...allDayDates([rec], [blockRule])]).toEqual(['2026-06-17'])
+  })
+
+  it('a weekly recurring reminder no longer splits a run', () => {
+    const runs = findFreeRuns([], from, to, { days: 14, blocked: allDayDates([rec]) })
+    expect(runs).toHaveLength(1)
+    expect(runs[0].length).toBe(14)
+  })
+
+  it('names the blockers around the longest runs and the skipped repeats inside', () => {
+    const ad = allDayBlockers([rec, one])
+    const b = mergeIntervals([busy('2026-06-23T09:00', '2026-06-23T12:00'), busy('2026-06-23T14:00', '2026-06-23T17:00')])
+    const misses = nearMisses(b, from, to, { blocked: new Set(ad.blocking.keys()) }, ad)
+    expect(misses.map((m) => [m.start, m.end])).toEqual([
+      ['2026-06-15', '2026-06-19'],
+      ['2026-06-24', '2026-06-28'],
+      ['2026-06-21', '2026-06-22'],
+    ])
+    expect(misses[0].blockers).toEqual([{ date: '2026-06-20', kind: 'allDay', titles: ['Family visit'] }])
+    expect(misses[0].skipped).toEqual([{ date: '2026-06-17', titles: ['Trash day'] }])
+    const timed = misses[1].blockers[0]
+    expect(timed.kind).toBe('busy')
+    if (timed.kind === 'busy') {
+      expect(format(timed.start, 'HH:mm')).toBe('09:00')
+      expect(format(timed.end, 'HH:mm')).toBe('17:00')
+    }
+    expect(misses[2].blockers.map((r) => r.date)).toEqual(['2026-06-20', '2026-06-23'])
   })
 })

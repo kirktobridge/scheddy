@@ -21,8 +21,8 @@ export interface TripOpts {
    */
   ignoreUnderMs?: number
   /**
-   * Dates blocked outright regardless of timed busy. Trip search always treats
-   * all-day events as blocking (see allDayDates), independent of the
+   * Dates blocked outright regardless of timed busy. Trip search treats
+   * one-off all-day events as blocking (see allDayDates), independent of the
    * slot-level `blockAllDayEvents` setting.
    */
   blocked?: Set<string>
@@ -59,29 +59,63 @@ function coveredDates(ev: GEvent, out: Set<string>) {
 
 const eventKey = (ev: GEvent): string => ev.iCalUID ?? `${ev.calendarId}/${ev.id}`
 
+/** Which all-day events block trip search, by date (see allDayDates). */
+export interface AllDayBlockers {
+  /** yyyy-MM-dd → titles of the all-day events blocking it. */
+  blocking: Map<string, string[]>
+  /** yyyy-MM-dd → titles of recurring all-day events skipped there (B-29). */
+  skipped: Map<string, string[]>
+}
+
+const push = (m: Map<string, string[]>, ev: GEvent) => {
+  const dates = new Set<string>()
+  coveredDates(ev, dates)
+  const title = ev.summary?.trim() || '(untitled)'
+  for (const date of dates) {
+    const list = m.get(date) ?? []
+    if (!list.includes(title)) list.push(title)
+    m.set(date, list)
+  }
+}
+
 /**
- * Dates covered by non-cancelled all-day events. A booked trip or "out of
- * office" is usually all-day, so these always block trip search. Transparency
- * is deliberately ignored: Google marks new all-day events "Free" by default,
- * so a real "Trip to Tokyo" is usually transparent. The only way out is an
- * explicit keyword rule with `allDay: 'free'` (and no matching 'block' rule),
- * matched against the raw events — pass them *before* applyRuleOverrides.
+ * allDayDates with reasons: the blocking events per date, plus the recurring
+ * instances that were skipped (so the empty state can name both).
  */
-export function allDayDates(events: GEvent[], rules: MetricRule[] = []): Set<string> {
+export function allDayBlockers(events: GEvent[], rules: MetricRule[] = []): AllDayBlockers {
   const freed = new Set<string>()
   const forced = new Set<string>()
   for (const rule of rules) {
     if (!rule.allDay) continue
     for (const ev of matchRule(events, rule)) (rule.allDay === 'free' ? freed : forced).add(eventKey(ev))
   }
-  const out = new Set<string>()
+  const blocking = new Map<string, string[]>()
+  const skipped = new Map<string, string[]>()
   for (const ev of events) {
     if (ev.status === 'cancelled') continue
     const k = eventKey(ev)
-    if (freed.has(k) && !forced.has(k)) continue
-    coveredDates(ev, out)
+    if (forced.has(k)) { push(blocking, ev); continue }
+    if (freed.has(k)) continue
+    // Recurring all-day instances are reminders ("Trash day"), not trips.
+    if (ev.recurringEventId) { push(skipped, ev); continue }
+    push(blocking, ev)
   }
-  return out
+  return { blocking, skipped }
+}
+
+/**
+ * Dates covered by non-cancelled, one-off all-day events. A booked trip or
+ * "out of office" is usually all-day, so these block trip search.
+ * Transparency is deliberately ignored: Google marks new all-day events "Free"
+ * by default, so a real "Trip to Tokyo" is usually transparent. Recurring
+ * instances (`recurringEventId`) are skipped: a weekly "Trash day" is a
+ * reminder, not a trip (B-29). Keyword rules win both ways: `allDay: 'block'`
+ * makes any matched event block (recurring too), `allDay: 'free'` frees a
+ * one-off ('block' wins if both match). Rules match the raw events — pass them
+ * *before* applyRuleOverrides.
+ */
+export function allDayDates(events: GEvent[], rules: MetricRule[] = []): Set<string> {
+  return new Set(allDayBlockers(events, rules).blocking.keys())
 }
 
 /**
@@ -124,6 +158,85 @@ export function leaveDaysNeeded(start: string, end: string, holidays?: Set<strin
     if (!isWeekend(day) && !holidays?.has(ymd(day))) n++
   }
   return n
+}
+
+/** Why a day isn't a trip day. */
+export type BlockReason =
+  | { date: string; kind: 'allDay'; titles: string[] }
+  | { date: string; kind: 'busy'; start: Date; end: Date }
+
+/** A clear run shorter than asked, with the blocked days that end it. */
+export interface NearMiss {
+  start: string
+  end: string
+  length: number
+  blockers: BlockReason[]
+  /** Recurring all-day events skipped inside the run (not counted as blockers). */
+  skipped: { date: string; titles: string[] }[]
+}
+
+/** Why `day` fails isTripDay, or null when it's a trip day. `busy` must be sorted+merged. */
+export function blockReason(
+  busy: BusyInterval[],
+  day: Date,
+  opts: Omit<TripOpts, 'days'>,
+  allDay?: Map<string, string[]>,
+): BlockReason | null {
+  const date = ymd(day)
+  if (opts.blocked?.has(date)) return { date, kind: 'allDay', titles: allDay?.get(date) ?? [] }
+  const waking = opts.waking ?? DEFAULT_WAKING
+  const from = atTime(day, waking.start).getTime()
+  const to = atTime(day, waking.end).getTime()
+  const ignore = opts.ignoreUnderMs ?? 0
+  let lo = Infinity
+  let hi = -Infinity
+  for (const b of busy) {
+    if (b.end.getTime() <= from) continue
+    if (b.start.getTime() >= to) break
+    if (b.end.getTime() - b.start.getTime() < ignore) continue
+    lo = Math.min(lo, Math.max(b.start.getTime(), from))
+    hi = Math.max(hi, Math.min(b.end.getTime(), to))
+  }
+  return lo < hi ? { date, kind: 'busy', start: new Date(lo), end: new Date(hi) } : null
+}
+
+/**
+ * The longest clear runs in [from, to] (any length), for when findFreeRuns
+ * finds none: up to `limit`, longest first then earliest, each with the
+ * blocked day before and after it and the skipped recurring events inside it.
+ */
+export function nearMisses(
+  busy: BusyInterval[],
+  from: Date,
+  to: Date,
+  opts: Omit<TripOpts, 'days'>,
+  allDay?: AllDayBlockers,
+  limit = 3,
+): NearMiss[] {
+  const sorted = [...busy].sort((a, b) => a.start.getTime() - b.start.getTime())
+  const first = startOfDay(from)
+  const last = startOfDay(to)
+  const days: Date[] = []
+  for (let day = first; day <= last; day = addDays(day, 1)) days.push(day)
+  const reasons = days.map((day) => blockReason(sorted, day, opts, allDay?.blocking))
+  const runs: { i: number; length: number }[] = []
+  for (let i = 0; i < days.length; ) {
+    if (reasons[i]) { i++; continue }
+    let j = i
+    while (j < days.length && !reasons[j]) j++
+    runs.push({ i, length: j - i })
+    i = j
+  }
+  runs.sort((a, b) => b.length - a.length || a.i - b.i)
+  return runs.slice(0, limit).map(({ i, length }) => {
+    const blockers = [reasons[i - 1], reasons[i + length]].filter((r): r is BlockReason => !!r)
+    const skipped: NearMiss['skipped'] = []
+    for (let k = i; k < i + length; k++) {
+      const titles = allDay?.skipped.get(ymd(days[k]))
+      if (titles) skipped.push({ date: ymd(days[k]), titles })
+    }
+    return { start: ymd(days[i]), end: ymd(days[i + length - 1]), length, blockers, skipped }
+  })
 }
 
 /**
