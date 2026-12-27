@@ -67,4 +67,15 @@ describe('parseQueryParams / serializeQueryParams', () => {
     expect(parseQueryParams(qs)).toEqual({ month: '2027-01', windows: ['morning', 'evening'], both: true })
     expect(serializeQueryParams({})).toBe('')
   })
+
+  it('round-trips getaway trips (B-17), clamped to 2–14 days', () => {
+    expect(parseQueryParams('trip=5&lenient=1&both=1')).toEqual({ trip: 5, lenient: true, both: true })
+    expect(serializeQueryParams({ trip: 5, lenient: true })).toBe('trip=5&lenient=1')
+    expect(parseQueryParams('trip=1')).toEqual({})
+    expect(parseQueryParams('trip=15')).toEqual({})
+    expect(parseQueryParams('trip=2.5')).toEqual({})
+    // Lenient means nothing without a trip; other modes win over trip.
+    expect(parseQueryParams('lenient=1')).toEqual({})
+    expect(parseQueryParams('trip=3&month=2027-01')).toEqual({ month: '2027-01' })
+  })
 })

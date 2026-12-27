@@ -62,7 +62,14 @@ export interface QueryParams {
   windows?: string[]
   /** "Both of us" (relationship mode). */
   both?: boolean
+  /** Getaway mode (B-17): trip length in days, TRIP_MIN..TRIP_MAX. */
+  trip?: number
+  /** Getaway lenient mode: short events don't block a day. */
+  lenient?: boolean
 }
+
+export const TRIP_MIN = 2
+export const TRIP_MAX = 14
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
@@ -71,7 +78,7 @@ const PRESET_IDS = new Set<string>(QUERY_PRESETS.map((p) => p.id))
 /**
  * Parse the canvas params. Invalid values are dropped rather than rejected, so a
  * hand-edited or stale link degrades to the nearest valid state. At most one mode
- * survives, in the order preset > month > from/to.
+ * survives, in the order preset > month > from/to > trip.
  */
 export function parseQueryParams(qs: string): QueryParams {
   const sp = new URLSearchParams(qs)
@@ -85,6 +92,12 @@ export function parseQueryParams(qs: string): QueryParams {
   else if (from && DAY.test(from)) {
     out.from = from
     out.to = to && DAY.test(to) ? to : from
+  } else {
+    const trip = Number(sp.get('trip'))
+    if (Number.isInteger(trip) && trip >= TRIP_MIN && trip <= TRIP_MAX) {
+      out.trip = trip
+      if (sp.get('lenient') === '1') out.lenient = true
+    }
   }
   const windows = sp.get('windows')
   if (windows) {
@@ -103,6 +116,9 @@ export function serializeQueryParams(p: QueryParams): string {
   else if (p.from) {
     sp.set('from', p.from)
     sp.set('to', p.to ?? p.from)
+  } else if (p.trip) {
+    sp.set('trip', String(p.trip))
+    if (p.lenient) sp.set('lenient', '1')
   }
   if (p.windows?.length) sp.set('windows', p.windows.join(','))
   if (p.both) sp.set('both', '1')

@@ -25,6 +25,8 @@ import { type DayInfo, type SlotInfo } from '../components/SlotList'
 import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
+import TripResults from '../components/TripResults'
+import { allDayDates, findFreeRuns, LENIENT_MS, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -376,7 +378,7 @@ export default function FreePage({
   // joint folded in) already computed by the relationship overlays; the solo path
   // mirrors the canvas's own work-adjusted slots.
   const querySlots = useMemo<Slot[]>(() => {
-    if (!query.range || !events) return []
+    if (!query.range || !events || query.mode.kind === 'getaway') return []
     const [qs, qe] = query.range
     const mutual = query.bothOfUs && rel
     const found = findFreeSlots(mutual ? relationship.overlapBusy : nonWorkBusy, settings.windows, qs, qe, {
@@ -392,7 +394,38 @@ export default function FreePage({
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.range, query.bothOfUs, query.windowFilter, rel, events, nonWorkBusy, relationship.overlapBusy, workBusy, settings.windows, settings.freeThreshold, nowMs])
+  }, [query.range, query.mode.kind, query.bothOfUs, query.windowFilter, rel, events, nonWorkBusy, relationship.overlapBusy, workBusy, settings.windows, settings.freeThreshold, nowMs])
+
+  // Getaway (B-17): runs of clear days across the horizon. Work doesn't block —
+  // taking leave is what clears it, and each card counts those leave days.
+  // "Both of us" folds in the partner's (non-work) busy. All-day events always block here, whatever the slot-level setting —
+  // a booked trip is usually an all-day event — except holiday calendars, whose
+  // dates instead count as days off that cost no leave.
+  const tripRuns = useMemo<TripRun[]>(() => {
+    if (query.mode.kind !== 'getaway' || !query.range || !events) return []
+    const mutual = query.bothOfUs && rel
+    const busy = mergeIntervals([
+      ...nonWorkBusy,
+      ...jointBusy,
+      ...(mutual ? partnerBusy : []),
+    ])
+    const holidayIds = new Set(settings.holidayCalendarIds)
+    const workIds = new Set(settings.workCalendarIds)
+    const allDay = [
+      ...events,
+      ...(joint.events ?? []),
+      ...(mutual ? (partner.events ?? []) : []),
+    ].filter((ev) => !ev.calendarId || (!holidayIds.has(ev.calendarId) && !workIds.has(ev.calendarId)))
+    return findFreeRuns(busy, query.range[0], query.range[1], {
+      days: query.tripDays,
+      ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
+      blocked: allDayDates(allDay),
+      holidays: allDayDates(holidays.events ?? []),
+    })
+  }, [
+    query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, events, nonWorkBusy, jointBusy,
+    partnerBusy, joint.events, partner.events, holidays.events, settings.holidayCalendarIds, settings.workCalendarIds,
+  ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).
   const querySummary = useMemo(() => {
@@ -411,10 +444,18 @@ export default function FreePage({
   // The metric/relationship layers plus, in query mode, a ring on days that have a
   // matching free slot — so the answer is visible on the canvas, not just the rail.
   const canvasLayers = useMemo<OverlayLayer[]>(() => {
+    if (query.mode.kind === 'getaway') {
+      // Ring the best window of each listed run (the rail shows the top 8).
+      const dates = new Set<string>()
+      for (const run of tripRuns.slice(0, 8)) {
+        for (const d of datesInRange(new Date(run.best.start + 'T12:00:00'), new Date(run.best.end + 'T12:00:00'))) dates.add(d)
+      }
+      return dates.size ? [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }] : layers
+    }
     if (!query.active || querySlots.length === 0) return layers
     const dates = new Set(querySlots.map((s) => s.date))
     return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }]
-  }, [layers, query.active, querySlots, settings])
+  }, [layers, query.active, query.mode.kind, querySlots, tripRuns, settings])
 
   // What-if (B-22): one tentative event, simulated through the same engines and
   // diffed against the live state. Desktop only; nothing is ever written. The
@@ -1194,6 +1235,20 @@ export default function FreePage({
                       lines={whatIfLines}
                       problem={whatIfHypo.problem}
                       onClear={() => setWhatIf(null)}
+                    />
+                  ) : query.mode.kind === 'getaway' && query.range ? (
+                    <TripResults
+                      runs={tripRuns}
+                      days={query.tripDays}
+                      until={query.range[1]}
+                      bothOfUs={query.bothOfUs && rel}
+                      lenient={query.lenient}
+                      holidayNote={(d) => holidayNote(holidays.events ?? [], d, 1)}
+                      onPick={(run) => {
+                        setSelectedMonth(startOfMonth(new Date(run.best.start + 'T12:00:00')))
+                        setSelected(run.best.start)
+                      }}
+                      onClear={query.clear}
                     />
                   ) : query.active && query.range ? (
                     <QueryResults

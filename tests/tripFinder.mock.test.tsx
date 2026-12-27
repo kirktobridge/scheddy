@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { addDays, format, startOfDay } from 'date-fns'
+import FreePage from '../src/pages/FreePage'
+import { renderMock } from './helpers/mockApp'
+
+async function openGetaway() {
+  const user = userEvent.setup()
+  renderMock(<FreePage />)
+  await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: /Getaway/ }))
+  return user
+}
+
+describe('Getaway query (B-17, mock mode)', () => {
+  it('lists clear runs in the rail, skipping the all-day Tokyo trip', async () => {
+    await openGetaway()
+    expect(await screen.findByText('When can I get away for 3 days?')).toBeTruthy()
+    const list = screen.getByRole('list', { name: 'Getaway options' })
+    const cards = within(list).getAllByRole('button')
+    expect(cards.length).toBeGreaterThan(0)
+    expect(cards.length).toBeLessThanOrEqual(8)
+    // The mock books "Trip to Tokyo" as a 5-day all-day event from today+10.
+    // All-day events always block trip search, so no option starts inside it.
+    const today = startOfDay(new Date())
+    const tokyo = [10, 11, 12, 13, 14].map((n) => format(addDays(today, n), 'EEE, MMM d'))
+    for (const card of cards) {
+      const start = card.textContent!.split(' – ')[0]
+      expect(tokyo).not.toContain(start)
+    }
+    // Every card says what it costs in leave.
+    for (const card of cards) expect(card.textContent).toMatch(/leave day/i)
+  })
+
+  it('stepper changes the trip length and stays within 2–14', async () => {
+    const user = await openGetaway()
+    const fewer = screen.getByRole('button', { name: 'Fewer days' })
+    await user.click(fewer)
+    expect(await screen.findByText('When can I get away for 2 days?')).toBeTruthy()
+    expect((fewer as HTMLButtonElement).disabled).toBe(true)
+    const more = screen.getByRole('button', { name: 'More days' })
+    for (let i = 0; i < 15; i++) await user.click(more)
+    expect(await screen.findByText('When can I get away for 14 days?')).toBeTruthy()
+    expect((more as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('"Both of us" switches to the mutual question; lenient toggles', async () => {
+    const user = await openGetaway()
+    await user.click(screen.getByRole('button', { name: /Both of us/ }))
+    expect(await screen.findByText('When can we both get away for 3 days?')).toBeTruthy()
+    const lenient = screen.getByRole('button', { name: 'Ignore short events' })
+    await user.click(lenient)
+    expect(lenient.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText(/events under an hour don’t/)).toBeTruthy()
+  })
+
+  it('clearing returns the rail to idle', async () => {
+    const user = await openGetaway()
+    await user.click(await screen.findByRole('button', { name: 'Clear query' }))
+    await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy())
+    expect(screen.queryByRole('button', { name: 'Fewer days' })).toBeNull()
+  })
+})

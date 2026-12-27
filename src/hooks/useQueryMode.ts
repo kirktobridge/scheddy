@@ -13,15 +13,17 @@ import {
   startOfMonth,
 } from 'date-fns'
 import { windowKeys, type WindowKey, type Windows } from '../lib/availability'
-import { parseQueryParams, serializeQueryParams, type Preset, type QueryParams } from '../lib/hashRoute'
+import { parseQueryParams, serializeQueryParams, TRIP_MAX, TRIP_MIN, type Preset, type QueryParams } from '../lib/hashRoute'
 
-export { QUERY_PRESETS, type Preset } from '../lib/hashRoute'
+export { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type Preset } from '../lib/hashRoute'
 
 export type QueryMode =
   | { kind: 'idle' }
   | { kind: 'preset'; preset: Preset }
   | { kind: 'month'; iso: string }
   | { kind: 'custom' }
+  /** Trip finder (B-17): consecutive clear days across the whole horizon. */
+  | { kind: 'getaway' }
 
 function presetRange(preset: Preset, now: Date): [Date, Date] {
   switch (preset) {
@@ -57,6 +59,7 @@ function modeFromParams(p: QueryParams): QueryMode {
   if (p.preset) return { kind: 'preset', preset: p.preset }
   if (p.month) return { kind: 'month', iso: p.month }
   if (p.from) return { kind: 'custom' }
+  if (p.trip) return { kind: 'getaway' }
   return { kind: 'idle' }
 }
 
@@ -79,11 +82,18 @@ export interface QueryState {
   customEnd: string
   /** Whole-month options within the canvas horizon (start..maxDate). */
   monthOptions: { iso: string; label: string }[]
+  /** Getaway: trip length in days (TRIP_MIN..TRIP_MAX). */
+  tripDays: number
+  /** Getaway: short (< 1 h) events don't block a day. */
+  lenient: boolean
   setPreset: (preset: Preset) => void
   setMonth: (iso: string) => void
   setCustom: () => void
   setCustomStart: (v: string) => void
   setCustomEnd: (v: string) => void
+  setGetaway: () => void
+  setTripDays: (n: number) => void
+  setLenient: (v: boolean) => void
   toggleWindow: (key: WindowKey) => void
   setBothOfUs: (v: boolean) => void
   clear: () => void
@@ -109,6 +119,8 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
   const [customEnd, setCustomEnd] = useState(() => initial.to ?? format(addDays(now, 7), 'yyyy-MM-dd'))
   const [windowFilter, setWindowFilter] = useState<WindowKey[]>(() => filterFromParams(initial, winKeys))
   const [bothOfUs, setBothOfUs] = useState(() => !!initial.both)
+  const [tripDays, setTripDaysRaw] = useState(() => initial.trip ?? 3)
+  const [lenient, setLenient] = useState(() => !!initial.lenient)
 
   // Keep the window filter consistent as the configured windows change.
   useEffect(() => {
@@ -137,6 +149,10 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
       const first = new Date(mode.iso + '-01T12:00:00')
       start = startOfMonth(first) < now ? startOfDay(now) : startOfMonth(first)
       end = endOfMonth(first)
+    } else if (mode.kind === 'getaway') {
+      // Today is already under way, so trips start tomorrow at the earliest.
+      start = startOfDay(addDays(now, 1))
+      end = new Date(maxMs)
     } else {
       start = startOfDay(new Date(customStart + 'T12:00:00'))
       const e = endOfDay(new Date(customEnd + 'T12:00:00'))
@@ -161,8 +177,10 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
         // Every window on is the default, so it stays out of the URL.
         windows: windowFilter.length === winKeys.length ? undefined : windowFilter,
         both: bothOfUs || undefined,
+        trip: mode.kind === 'getaway' ? tripDays : undefined,
+        lenient: (mode.kind === 'getaway' && lenient) || undefined,
       }),
-    [mode, customStart, customEnd, windowFilter, winKeys, bothOfUs],
+    [mode, customStart, customEnd, windowFilter, winKeys, bothOfUs, tripDays, lenient],
   )
   const urlParams = url?.params
   const onUrlChange = url?.onChange
@@ -178,6 +196,10 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     if (p.to) setCustomEnd(p.to)
     setWindowFilter(filterFromParams(p, winKeys))
     setBothOfUs(!!p.both)
+    if (p.trip) {
+      setTripDaysRaw(p.trip)
+      setLenient(!!p.lenient)
+    }
     // winKeys is read, not watched: a settings change shouldn't re-apply the URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlParams])
@@ -201,6 +223,11 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
   const setPreset = useCallback((preset: Preset) => setMode({ kind: 'preset', preset }), [])
   const setMonth = useCallback((iso: string) => setMode({ kind: 'month', iso }), [])
   const setCustom = useCallback(() => setMode({ kind: 'custom' }), [])
+  const setGetaway = useCallback(() => setMode({ kind: 'getaway' }), [])
+  const setTripDays = useCallback(
+    (n: number) => setTripDaysRaw(Math.min(TRIP_MAX, Math.max(TRIP_MIN, Math.round(n)))),
+    [],
+  )
   const clear = useCallback(() => setMode({ kind: 'idle' }), [])
 
   return {
@@ -212,11 +239,16 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     customStart,
     customEnd,
     monthOptions,
+    tripDays,
+    lenient,
     setPreset,
     setMonth,
     setCustom,
     setCustomStart,
     setCustomEnd,
+    setGetaway,
+    setTripDays,
+    setLenient,
     toggleWindow,
     setBothOfUs,
     clear,
