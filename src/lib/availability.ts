@@ -66,11 +66,13 @@ export function mergeIntervals(intervals: BusyInterval[]): BusyInterval[] {
 }
 
 /**
- * Converts calendar events to merged busy intervals. Transparent ("Free") and
- * cancelled events never block time. All-day events (bill reminders etc.) block
- * when `opts.allDay` is set globally OR the event's calendar is listed in
- * `opts.allDayCalendarIds` (the per-calendar opt-in) — a per-rule override can
- * still flip individual ones first (see applyRuleOverrides).
+ * Converts calendar events to merged busy intervals. Cancelled events never
+ * block; transparent ("Free") timed events don't either. All-day events (bill
+ * reminders etc.) block when `opts.allDay` is set globally OR the event's
+ * calendar is listed in `opts.allDayCalendarIds` (the per-calendar opt-in),
+ * whether marked Busy or Free — Google marks new all-day events Free by
+ * default, so honoring that would make the setting a no-op (B-32). A keyword
+ * rule with all-day "free" (`ruleFreed`, see applyRuleOverrides) still exempts.
  */
 export function eventsToBusy(
   events: GEvent[],
@@ -81,13 +83,13 @@ export function eventsToBusy(
     opts.allDay || (ev.calendarId != null && (opts.allDayCalendarIds?.has(ev.calendarId) ?? false))
   for (const ev of events) {
     if (ev.status === 'cancelled') continue
-    if (ev.transparency === 'transparent') continue
     if (ev.start?.dateTime && ev.end?.dateTime) {
+      if (ev.transparency === 'transparent') continue
       const start = new Date(ev.start.dateTime)
       const end = new Date(ev.end.dateTime)
       if (end.getTime() <= start.getTime()) continue
       busy.push({ start, end })
-    } else if (allDayBlocks(ev) && ev.start?.date && ev.end?.date) {
+    } else if (!ev.ruleFreed && allDayBlocks(ev) && ev.start?.date && ev.end?.date) {
       // Google encodes all-day end.date as exclusive (next midnight).
       const start = new Date(ev.start.date + 'T00:00:00')
       const end = new Date(ev.end.date + 'T00:00:00')

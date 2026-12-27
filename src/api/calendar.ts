@@ -16,6 +16,12 @@ export interface GEvent {
   calendarId?: string
   /** Set by Google on expanded instances of a recurring event (read-only). */
   recurringEventId?: string
+  /**
+   * App-set, never from Google: a keyword rule with `allDay: 'free'` matched
+   * this all-day event, so it never blocks, whatever the all-day settings say
+   * (see applyRuleOverrides).
+   */
+  ruleFreed?: boolean
 }
 
 export interface GCalendar {

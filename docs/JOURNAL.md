@@ -20,6 +20,11 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — All-day blocking counts Free events
+Refs: B-32, plan-8
+
+Turning on "All-day events block time" (globally or per calendar) now blocks all-day events even when they're marked Free, which Google does by default, so the setting finally does something. Free timed events still don't block, and a keyword rule set to all-day "free" still exempts an event.
+
 ## 2026-12-27 — A live copy to playtest
 Every merge is now published to kirktobridge.github.io/scheddy, so playtesting no longer starts with running the app on your own computer. GitHub Pages won over the home server because Google sign-in needs a secure web address.
 

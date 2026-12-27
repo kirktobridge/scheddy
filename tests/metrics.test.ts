@@ -101,7 +101,14 @@ describe('applyRuleOverrides', () => {
   it('marks matched all-day events transparent when allDay=free', () => {
     const out = applyRuleOverrides([allDayEv('Date trip')], [rule({ allDay: 'free' })])
     expect(out[0].transparency).toBe('transparent')
+    expect(out[0].ruleFreed).toBe(true)
     expect(eventsToBusy(out, { allDay: true })).toHaveLength(0)
+  })
+
+  it('a Free all-day event a free rule matches stays exempt end to end (B-32)', () => {
+    const ev = { ...allDayEv('Date trip'), transparency: 'transparent' }
+    expect(buildBusy([ev], { rules: [], allDay: true })).toHaveLength(1)
+    expect(buildBusy([ev], { rules: [rule({ allDay: 'free' })], allDay: true })).toHaveLength(0)
   })
 
   it('blocks all-day matches over free when both overrides apply', () => {
