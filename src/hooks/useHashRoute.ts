@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { buildHash, parseHash, type HashState, type Route } from '../lib/hashRoute'
+import { buildHash, parseHash, type HashState, type Route, type SettingsTab } from '../lib/hashRoute'
 
 export interface HashRoute extends HashState {
   /** Go to a route, adding a history entry (back/forward step between routes). */
-  navigate: (route: Route, params?: string) => void
+  navigate: (route: Route, params?: string, tab?: SettingsTab) => void
   /** Rewrite the current route's params in place, with no history entry (query tweaks). */
   replaceParams: (params: string) => void
+  /** Settings: switch tab in place (no history entry), so the URL names the open tab. */
+  replaceTab: (tab: SettingsTab | null) => void
 }
 
 const read = () => parseHash(window.location.hash)
@@ -25,8 +27,8 @@ export function useHashRoute(): HashRoute {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
-  const navigate = useCallback((route: Route, params = '') => {
-    const hash = buildHash(route, params)
+  const navigate = useCallback((route: Route, params = '', tab?: SettingsTab) => {
+    const hash = buildHash(route, params, tab)
     if (hash === window.location.hash) return
     // Assigning location.hash pushes an entry and fires hashchange, which syncs state.
     window.location.hash = hash
@@ -43,5 +45,12 @@ export function useHashRoute(): HashRoute {
     setState({ route, params })
   }, [])
 
-  return { ...state, navigate, replaceParams }
+  const replaceTab = useCallback((tab: SettingsTab | null) => {
+    const hash = buildHash('settings', '', tab ?? undefined)
+    if (hash === window.location.hash) return
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + hash)
+    setState({ route: 'settings', params: '', ...(tab ? { tab } : {}) })
+  }, [])
+
+  return { ...state, navigate, replaceParams, replaceTab }
 }

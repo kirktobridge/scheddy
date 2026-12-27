@@ -10,15 +10,9 @@ import AvailabilityPanel from './settings/AvailabilityPanel'
 import MetricsPanel from './settings/MetricsPanel'
 import RelationshipPanel from './settings/RelationshipPanel'
 import BudgetsPanel from './settings/BudgetsPanel'
+import type { SettingsTab } from '../lib/hashRoute'
 
-type CatKey =
-  | 'account'
-  | 'appearance'
-  | 'calendars'
-  | 'availability'
-  | 'metrics'
-  | 'budgets'
-  | 'relationship'
+type CatKey = SettingsTab
 
 const CATEGORIES: { key: CatKey; label: string; icon: string }[] = [
   { key: 'account', label: 'Account', icon: '👤' },
@@ -30,13 +24,23 @@ const CATEGORIES: { key: CatKey; label: string; icon: string }[] = [
   { key: 'relationship', label: 'Relationship', icon: '💑' },
 ]
 
-export default function SettingsPage() {
+interface Props {
+  /** The open tab, from `#/settings/<tab>` (B-43). Null = none picked yet. */
+  tab?: CatKey | null
+  /** Switch tab; App keeps the URL in step. Omitted = local state only. */
+  onTab?: (tab: CatKey | null) => void
+}
+
+export default function SettingsPage({ tab, onTab }: Props = {}) {
   const [settings, update] = useSettings()
   const [signedIn, setSignedIn] = useState(hasEverSignedIn())
   const [calendars, setCalendars] = useState<GCalendar[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [active, setActive] = useState<CatKey | null>(null)
+  const [localActive, setLocalActive] = useState<CatKey | null>(null)
+  const controlled = onTab !== undefined
+  const active = controlled ? (tab ?? null) : localActive
+  const setActive = controlled ? onTab : setLocalActive
 
   const loadCalendars = async () => {
     try {

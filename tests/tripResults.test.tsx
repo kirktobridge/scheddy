@@ -51,7 +51,10 @@ describe('TripResults empty state (B-29)', () => {
     expect(items[1].textContent).toContain('Only Jan 12 clear (1 day)')
     const rep = screen.getByLabelText('Repeating events not counted')
     expect(rep.textContent).toContain('Wed Jan 6: "Trash day"')
-    expect(rep.textContent).toMatch(/Settings → Metrics with All-day matches set to “Always block time”/)
+    // B-43: the long rule sentence became a short link to Settings → Metrics.
+    expect(rep.textContent).not.toMatch(/Always block time/)
+    const link = within(rep).getByRole('link', { name: 'Ignore…' })
+    expect(link.getAttribute('href')).toBe('#/settings/metrics')
   })
 
   it('shows no near-miss section without misses', () => {
@@ -86,18 +89,20 @@ describe('TripResults ignored repeats (B-37)', () => {
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
   })
 
-  it('lists ignored repeating events under found trips, with the rule hint', () => {
-    render(
+  it('shows a short "Ignore…" link, not the long note, when repeats were skipped (B-43)', () => {
+    const { container } = render(
       <TripResults runs={[run]} ignored={['Trash day', 'Pay rent']} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
-    const line = screen.getByLabelText('Ignored repeating events')
-    expect(line.textContent).toContain('Ignored: Trash day, Pay rent.')
-    expect(line.textContent).toMatch(/Settings → Metrics with All-day matches set to “Always block time”/)
+    expect(container.textContent).not.toMatch(/Ignored:|Always block time/)
+    const link = screen.getByRole('link', { name: 'Ignore…' })
+    expect(link.getAttribute('href')).toBe('#/settings/metrics')
+    // The names stay one hover away.
+    expect(link.getAttribute('title')).toContain('Trash day, Pay rent')
   })
 
-  it('shows no ignored line when nothing was skipped', () => {
+  it('shows no ignore link when nothing was skipped', () => {
     render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
-    expect(screen.queryByLabelText('Ignored repeating events')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Ignore…' })).toBeNull()
   })
 })
 

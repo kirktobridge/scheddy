@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-27 — Getaway's "Ignored" note becomes a short link
+Refs: B-43, plan-21
+
+Under the trip cards, the long "Ignored: … To count one, add a keyword rule …"
+note is now one small "Ignore…" link that opens Settings on the Metrics tab,
+and the event names sit in its hover title. The no-trips view still lists the
+repeating events but uses the same link instead of the sentence. Settings tabs
+are now linkable as `#/settings/<tab>`.
+
 ## 2026-12-27 — Date rhythm joins the rituals model
 Refs: B-20, plan-10
 

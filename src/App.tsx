@@ -10,7 +10,7 @@ import { useHashRoute } from './hooks/useHashRoute'
 export default function App() {
   // The route lives in the URL hash (B-03): reloads keep it, back/forward step
   // between canvas and Settings, and a canvas query can be linked.
-  const { route, params, navigate, replaceParams } = useHashRoute()
+  const { route, params, tab, navigate, replaceParams, replaceTab } = useHashRoute()
   // Remember the canvas query while Settings is open, so closing Settings returns to it.
   const canvasParams = useRef(params)
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function App() {
                 onQueryParamsChange={replaceParams}
               />
             )}
-            {route === 'settings' && <SettingsPage />}
+            {route === 'settings' && <SettingsPage tab={tab ?? null} onTab={replaceTab} />}
           </ErrorBoundary>
         </div>
       </main>

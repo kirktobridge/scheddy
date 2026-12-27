@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { DayKind } from '../lib/leave'
 import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
 import type { TripBalance } from '../lib/leaveBalance'
+import { settingsHash } from '../lib/hashRoute'
 
 const KIND_LABEL: Record<DayKind, string> = { leave: 'Leave', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
 const KIND_CLASS: Record<DayKind, string> = {
@@ -48,8 +49,21 @@ interface Props {
 }
 
 const MAX_CARDS = 8
-const RULE_HINT =
-  'To count one, add a keyword rule in Settings → Metrics with All-day matches set to “Always block time”.'
+/**
+ * B-43: a short link to Settings → Metrics, where keyword rules decide which
+ * all-day events block, instead of a sentence telling the user what to pick.
+ */
+function IgnoreLink({ ignored }: { ignored: string[] }) {
+  return (
+    <a
+      href={settingsHash('metrics')}
+      title={`Repeating, so not blocking: ${ignored.join(', ')}. Choose which all-day events block in Settings → Metrics.`}
+      className="text-xs text-slate-500 underline decoration-dotted underline-offset-2 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+    >
+      Ignore…
+    </a>
+  )
+}
 const day = (d: string) => new Date(d + 'T12:00:00')
 const fmt = (d: string) => format(day(d), 'EEE, MMM d')
 const short = (d: string) => format(day(d), 'MMM d')
@@ -183,12 +197,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
       {runs.length > shown.length && (
         <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
       )}
-      {shown.length > 0 && ignored.length > 0 && (
-        <p aria-label="Ignored repeating events" className="text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-medium text-slate-600 dark:text-slate-300">Ignored:</span> {ignored.join(', ')}.
-          They repeat, so they don’t block a trip. {RULE_HINT}
-        </p>
-      )}
+      {shown.length > 0 && ignored.length > 0 && <IgnoreLink ignored={ignored} />}
     </div>
   )
 }
@@ -224,7 +233,8 @@ function NearMisses({ misses }: { misses: NearMiss[] }) {
             ))}
           </ul>
           <p className="mt-0.5">
-            Not counted as blockers because they repeat. {RULE_HINT}
+            Not counted as blockers because they repeat.{' '}
+            <IgnoreLink ignored={[...new Set(skippedList.flatMap(([, t]) => t))]} />
           </p>
         </div>
       )}

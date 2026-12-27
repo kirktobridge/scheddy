@@ -30,7 +30,8 @@ const SHOTS = [
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
-  { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Metrics', full: true },
+  // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
+  { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
 ]
 
 ;(async () => {
@@ -54,7 +55,7 @@ const SHOTS = [
       await page.reload()
     }
     await page.waitForTimeout(2500) // mock data + first paint
-    // Settings sections aren't in the URL; open one from the desktop side nav.
+    // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
     if (click) {
       await page.locator('nav button', { hasText: click }).click()
       await page.waitForTimeout(300)
