@@ -30,7 +30,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', settings.theme === 'dark')
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', settings.theme === 'dark' ? '#0f172a' : '#f1f5f9')
+      ?.setAttribute('content', settings.theme === 'dark' ? '#171717' : '#f1f5f9')
   }, [settings.theme])
 
   useEffect(() => {
