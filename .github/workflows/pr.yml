@@ -98,6 +98,7 @@ jobs:
             request in Markdown: start with one plain sentence saying what the
             change does for the user, then the problems, with file and line.
           claude_args: |
+            --model opus
             --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes"]},"summary":{"type":"string"}},"required":["verdict","summary"]}'

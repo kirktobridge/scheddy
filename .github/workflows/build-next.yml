@@ -102,6 +102,7 @@ jobs:
 
             You are already on the branch to use: ${{ steps.pick.outputs.branch }}
           claude_args: &claude_args |
+            --model opus
             --max-turns 250
             --allowedTools "Edit,Write,Bash(npm test),Bash(npm run typecheck),Bash(npm run build),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin HEAD),Bash(git push origin HEAD),Bash(gh pr create:*),Bash(gh pr view:*)"
             --disallowedTools "Bash(gh pr merge:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main)"
