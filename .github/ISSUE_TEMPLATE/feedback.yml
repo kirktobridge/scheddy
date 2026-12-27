@@ -1,0 +1,16 @@
+name: Idea or feedback
+description: Goes straight to Claude, who sorts it into the backlog.
+title: 'Feedback: '
+labels: [playtest, feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Fill in whatever applies and submit. Rough notes are fine. This page is public, so leave out real calendar details.
+  - type: textarea
+    attributes: { label: Broken, description: 'What you did, what you expected, what happened.' }
+  - type: textarea
+    attributes: { label: Confusing or annoying }
+  - type: textarea
+    attributes: { label: Wish it did }
+  - type: textarea
+    attributes: { label: Liked }

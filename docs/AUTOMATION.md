@@ -14,9 +14,9 @@ how much of your plan is left:
 | Claude's pull request failed, or conflicts with `main` | Fixes it | Yes |
 | Claude's review was cut off | Restarts the review | Yes |
 | An item an earlier run didn't finish | Carries on with it | Yes |
-| A playtest issue you closed | Turns your comments into backlog items | Yes |
+| Feedback: a playtest issue you closed, or a form you sent | Turns it into backlog items | Yes |
 | An open backlog item | Builds it and opens a pull request | Yes |
-| Nothing to build | Opens a "Playtest time" issue, once | No |
+| Nothing to build | Checks the reviewer's notes and opens a "Playtest time" issue, once | Yes |
 
 **PR** ([pr.yml](../.github/workflows/pr.yml)) then runs the typecheck, tests and
 build, and takes screenshots of the demo data. A separate Claude session with
@@ -44,14 +44,16 @@ To update it, change a part's word under `STATUS` in
   playtest issue, or in a chat with Claude, releases it.
 - **"Try it" issues** appear as soon as an item marked `ask` in the backlog's
   Feedback column ships. Comment, then close it. The loop doesn't wait for you.
-- **Playtest issues** are assigned to you, so GitHub notifies you. Comment with
-  whatever you noticed, then **close the issue**. That starts the sorting right
-  away, even with the timer off. Close it without commenting to skip the round.
-- **Feedback at any other time:** open an issue, label it `playtest`, and close it.
-- **Smaller things the reviewer noticed** but didn't block on are listed in the
-  next playtest issue. Say which ones you want.
-- **Questions** Claude can't answer alone go in the backlog's "Needs you" column
-  and into the next playtest issue.
+- **Playtest issues** are assigned to you, so GitHub notifies you. Claude has
+  already checked the reviewer's notes and turned them into a short Q&A. Tick your
+  answers, comment with what you noticed, then **close the issue**. That starts the
+  sorting right away, even with the timer off. Whatever is still ticked gets built,
+  so untick everything to skip the round.
+- **"Questions before I build" issues** appear when your feedback or a plan leaves
+  something only you can decide. Tick or comment, then close it. Only the items it
+  names wait for you.
+- **Feedback at any other time:** Issues → New issue → **Idea or feedback**. It's
+  sorted as soon as you submit it, and the issue closes by itself.
 - **Pull requests assigned to you** need a decision. Claude stops on a pull
   request after four rounds, or if it can't make progress, and labels it
   `needs-you`. Remove the label to have it try again.
