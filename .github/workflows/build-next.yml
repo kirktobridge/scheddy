@@ -227,6 +227,9 @@ jobs:
         with:
           ref: ${{ contains(fromJSON('["fix", "resume"]'), steps.go.outputs.mode) && steps.pick.outputs.branch || 'main' }}
           fetch-depth: 0
+          # Otherwise git keeps using GitHub's own token instead of Claude's, and GitHub
+          # holds the checks on whatever that token pushes until you approve them.
+          persist-credentials: false
       - uses: actions/setup-node@v6
         if: steps.go.outputs.mode != 'stop'
         with:
