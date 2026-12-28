@@ -215,7 +215,9 @@ owner + title, and flags a group that covers the whole waking window as
 `BlockReason` now carries `events: { title, owner? }[]` instead of `titles`.
 Deviations: the text keeps the existing quoted style, so it reads
 `Robin: "Work shift" 9:00–12:00` and `"Conference" all day` (no comma), and
-joint events are labelled "Both", which the plan didn't cover. Repeating
+joint events are labelled "Both", which the plan didn't cover. Joint
+calendars are always also partner-blocking, so joint wins when one event comes
+through several streams, and each event is named only once. Repeating
 events that were skipped are still listed without an owner. Tests in
 tests/trips.test.ts, tests/tripResults.test.tsx and
 tests/tripFinder.mock.test.tsx. The no-trips screenshot checks for the owner

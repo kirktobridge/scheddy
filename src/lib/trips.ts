@@ -172,9 +172,10 @@ export interface TripAllDayStreams {
  * "Both of us" the partner's blocking *and* work calendars — a conference on
  * their work calendar blocks a mutual trip even though their timed work
  * doesn't (B-30). Holiday calendars are left out (their dates are days off).
- * Deduped by calendar + id, since one calendar can sit in several roles (the
- * first role wins: own, joint, partner). In "Both of us" with `owners`, each
- * event is tagged with whose it is (B-75).
+ * Deduped by calendar + id, since one calendar can sit in several roles. In
+ * "Both of us" with `owners`, each event is tagged with whose it is (B-75);
+ * joint goes first there, so a joint calendar that is also yours or the
+ * partner's (joint implies partner-blocking) is labelled joint.
  */
 export function tripAllDayEvents(s: TripAllDayStreams): OwnedEvent[] {
   const holidayIds = new Set(s.holidayCalendarIds)
@@ -182,7 +183,7 @@ export function tripAllDayEvents(s: TripAllDayStreams): OwnedEvent[] {
   const out: OwnedEvent[] = []
   const o = s.mutual ? s.owners : undefined
   const streams: [GEvent[], string | undefined][] = s.mutual
-    ? [[s.own, o?.you], [s.joint, o?.joint], [s.partner, o?.partner], [s.partnerWork, o?.partner]]
+    ? [[s.joint, o?.joint], [s.own, o?.you], [s.partner, o?.partner], [s.partnerWork, o?.partner]]
     : [[s.own, undefined], [s.joint, undefined]]
   for (const [stream, owner] of streams) {
     for (const ev of stream) {

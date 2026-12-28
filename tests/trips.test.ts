@@ -412,12 +412,21 @@ describe('"Both of us" blockers name whose event (B-75)', () => {
     }
     const ad = allDayBlockers(tripAllDayEvents({ ...streams, mutual: true }))
     expect(ad.blocking.get('2027-01-12')).toEqual([
-      { title: 'Conference', owner: 'You' },
       { title: 'Wedding', owner: 'Both' },
+      { title: 'Conference', owner: 'You' },
       { title: 'Conference', owner: 'Robin' },
     ])
     const solo = allDayBlockers(tripAllDayEvents({ ...streams, mutual: false }))
     expect(solo.blocking.get('2027-01-12')).toEqual([{ title: 'Conference' }, { title: 'Wedding' }])
+  })
+
+  it('a joint calendar that is also yours and the partner’s is labelled "Both" once', () => {
+    const wedding: GEvent = { id: 'w', calendarId: 'us', summary: 'Wedding', start: { date: '2027-01-12' }, end: { date: '2027-01-13' } }
+    const ad = allDayBlockers(tripAllDayEvents({
+      own: [wedding], joint: [wedding], partner: [wedding], partnerWork: [], mutual: true, holidayCalendarIds: [],
+      owners: { you: 'You', partner: 'Robin', joint: 'Both' },
+    }))
+    expect(ad.blocking.get('2027-01-12')).toEqual([{ title: 'Wedding', owner: 'Both' }])
   })
 })
 
