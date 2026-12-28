@@ -169,6 +169,35 @@ yellow/orange for leave, etc.)."
   the key to the calendar's colours.
 - Builds on B-45 (continuous outline); ship after it.
 
+**Shipped 2026-12-28.** As planned, built this way:
+- The open day list now lives in `FreePage` (`daysOpen`), passed to
+  `TripResults` as `openDays`/`onOpenDays`; opening also jumps to the window
+  and selects its first day. An effect drops it when the query is cleared or
+  the run is no longer listed (so leaving Getaway and coming back starts
+  unfocused).
+- `FreeCalendar` takes `focusDays` (date → kind). Cells outside it, the other
+  window pieces, the Getaway header (`headerSlot`) and the month nav get
+  `grayscale`; the focused window's piece (`data-focus`) is an inner grid
+  using the calendar's own gap, one shade per day (`data-kind`, each reaching
+  half a gap either side so the block stays joined), under one 3 px outline
+  (slate-800, white in dark theme). Shades are `*-300/75`, `*-600/75` in dark.
+- Kind colours live in `src/components/dayKinds.ts` (chip and calendar shade
+  side by side). Weekend is violet in both.
+- Rail: the other cards, the results heading, "+N more" and the "Ignore…"
+  link go grey; the open card and its day list stay in colour. The right
+  rail (defense, layers) goes grey as one `aside`.
+- **Deviations:** the app's corner controls (gear/refresh, rendered by
+  `App`) and the share basket above the results stay in colour; reaching
+  them needs state lifted out of `FreePage`, for little gain. The mock test
+  checks hue classes on the window's day shades rather than on the cells,
+  since the shade is drawn on the piece over the cells. Which kinds a
+  window holds depends on the mock data, so the test checks every day's kind
+  against its hue (and each chip's) rather than one specific holiday cell.
+- Screenshots: `getaway-focus` shots in dark and light (second card's days
+  open). Not eyeballed locally this run (the dev server couldn't be
+  started in the sandbox); the PR's screenshot check renders them.
+- Nothing remains for B-51.
+
 ## Testing
 
 - Mock tests: no "Ignored:" paragraph; an "Ignore…" link goes to

@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway "Show days" focuses the calendar on that window
+Refs: B-51, plan-21
+
+Opening a card's day list now jumps to its window and turns the rest of the
+calendar, the other cards and the right rail grey, while the window's days stay
+in colour as one outlined block, each shaded like its chip in the list (holiday
+green, leave amber, home day blue, weekend violet). Weekend chips are violet now
+so they still stand out.
+
 ## 2026-12-28 — Hovering a Getaway window shows its card stats
 Refs: B-46, plan-21
 
