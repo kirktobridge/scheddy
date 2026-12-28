@@ -79,9 +79,9 @@ button is the only addition to it.
 - Who gets the button: a coarse pointer with no fine one, and a screen whose long
   side is under 1280 px. The long side keeps the answer the same when the phone
   turns sideways.
-- Tap size: with the desktop layout on, the button is `44 × 1280 / short side`
-  px tall (about 145 px on a 390 px phone), so it stays about 44 px on the real
-  screen when held upright. Sideways it looks bigger than it needs to.
+- Tap size: with the desktop layout on, the button was `44 × 1280 / short side`
+  px tall (about 145 px on a 390 px phone). B-62 replaced this with a normal,
+  chip-sized button (see below).
 - Rule 7's check reads `(min-width: 1280px)`, not `innerWidth`, which can follow
   pinch zoom on iOS.
 - Tests: `tests/layoutChoice.mock.test.tsx` covers rules 1-7 with a faked device.
@@ -138,3 +138,18 @@ inline min-height or font-size scaling and uses the chip's size classes. The
 
 **Out of scope.** Moving the button, or any other change to how the phone shows
 the desktop page.
+
+### Shipped (2026-12-28)
+
+- `LayoutSwitch` uses plain Tailwind classes. With the desktop layout on, the
+  button is `rounded-full px-2 py-0.5 text-xs`, the "demo data" chip's size, in
+  the quiet slate border style; the "Still narrow" note is `text-xs`.
+  `desktopTapSize` and its test assertion are gone.
+- The mobile layout's "Desktop layout" button keeps its old size, now as
+  classes (`min-h-11 px-3 text-base`) instead of inline styles: 44 px tall,
+  16 px text, 12 px side padding (was 13 px).
+- Check: `tests/layoutChoice.mock.test.tsx` asserts no inline style and the
+  chip size classes. The `phone-*` Playwright shots still pass, including the
+  whole-button-on-screen check and the `tap` on "Mobile layout".
+
+**Deviation:** none. **Remains:** nothing.

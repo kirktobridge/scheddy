@@ -3,7 +3,6 @@ import {
   canSwitchLayout,
   desktopLayoutActive,
   desktopLayoutBlocked,
-  desktopTapSize,
   setLayoutChoice,
 } from '../lib/layoutChoice'
 
@@ -22,13 +21,14 @@ export default function LayoutSwitch() {
     applyLayoutChoice()
     window.location.reload()
   }
-  // Shrunk to fit, the desktop page shows at ~30% on an upright phone: grow the
-  // button so it stays about 44px on the real screen.
-  const size = desktop ? desktopTapSize() : 44
+  // B-62: with the desktop layout on, the button is computer-sized, like the
+  // "demo data" chip beside it. In the (frozen) mobile layout it stays ~44px tall.
+  const base = 'border border-slate-300 font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300'
+  const sizing = desktop ? 'rounded-full px-2 py-0.5 text-xs' : 'rounded-lg min-h-11 px-3 text-base'
   return (
     <div className="mr-1 flex items-center gap-2">
       {blocked && (
-        <span role="note" className="max-w-xs text-amber-700 dark:text-amber-300" style={{ fontSize: Math.round(size * 0.3) }}>
+        <span role="note" className="max-w-xs text-xs text-amber-700 dark:text-amber-300">
           Still narrow: turn off your browser's "Desktop site" option.
         </span>
       )}
@@ -36,8 +36,7 @@ export default function LayoutSwitch() {
         type="button"
         onClick={toggle}
         data-layout-switch=""
-        className="rounded-lg border border-slate-300 font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300"
-        style={{ minHeight: size, fontSize: Math.round(size * 0.36), padding: `0 ${Math.round(size * 0.3)}px` }}
+        className={`${base} ${sizing}`}
       >
         {desktop ? 'Mobile layout' : 'Desktop layout'}
       </button>

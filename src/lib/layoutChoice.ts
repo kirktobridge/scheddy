@@ -68,15 +68,3 @@ export function desktopLayoutBlocked(): boolean {
   // A media query reads the layout width (innerWidth can follow pinch zoom on iOS).
   return desktopLayoutActive() && !window.matchMedia(`(min-width: ${DESKTOP_WIDTH}px)`).matches
 }
-
-/**
- * The tap-target size (CSS px) for the switch while the desktop layout is on: a
- * phone shows the 1280px page shrunk to fit (about 30% held upright), so the
- * button grows to stay about 44px on the real screen. Uses the short side so it
- * is big enough upright too.
- */
-export function desktopTapSize(): number {
-  const s = window.screen
-  const shortSide = Math.min(s?.width || DESKTOP_WIDTH, s?.height || DESKTOP_WIDTH)
-  return Math.ceil((44 * DESKTOP_WIDTH) / Math.max(shortSide, 1))
-}

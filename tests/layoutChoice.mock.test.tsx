@@ -10,7 +10,6 @@ import {
   PHONE_VIEWPORT,
   applyLayoutChoice,
   canSwitchLayout,
-  desktopTapSize,
   getLayoutChoice,
   setLayoutChoice,
 } from '../src/lib/layoutChoice'
@@ -76,14 +75,15 @@ describe('B-61 desktop layout on a phone', () => {
     expect(meta.content).toBe(DESKTOP_VIEWPORT)
   })
 
-  it('rule 2: on desktop the button says "Mobile layout" and is big enough at ~30%', () => {
+  it('rule 2 / B-62: on desktop the button says "Mobile layout" and is chip-sized', () => {
     device(PHONE_DESKTOP)
     setLayoutChoice('desktop')
     render(<CornerControls onSettings={noop} settingsOpen={true} onRefresh={noop} />)
     const btn = screen.getByRole('button', { name: 'Mobile layout' })
-    // 390/1280 of the button's height must be at least 44px on the real screen.
-    expect(parseFloat(btn.style.minHeight) * (390 / 1280)).toBeGreaterThanOrEqual(44)
-    expect(desktopTapSize()).toBeGreaterThanOrEqual(144)
+    // Normal size, like the "demo data" chip: no inline scaling, chip size classes.
+    expect(btn.getAttribute('style')).toBeNull()
+    for (const c of ['text-xs', 'px-2', 'py-0.5']) expect(btn.classList.contains(c)).toBe(true)
+    expect(btn.className).not.toMatch(/min-h-/)
     expect(screen.queryByRole('note')).toBeNull()
   })
 
