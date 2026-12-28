@@ -1213,7 +1213,7 @@ export default function FreePage({
         },
       },
     )
-    // Rituals (B-20): a soft rhythm line per cadenced rule — "1 of 3 this week"
+    // Rituals (B-20): a soft rhythm line per cadenced rule — "1/3 gym this week"
     // plus the best free day to book the next one. No streaks, no red.
     for (const { rule, rhythm } of rituals) {
       const name = rule.name.toLowerCase()
@@ -1232,12 +1232,13 @@ export default function FreePage({
         const have = rhythm.done + rhythm.planned
         const period = rule.cadence!.every === 1 ? 'this week' : 'this period'
         const parts = [
-          rhythm.planned ? `${rhythm.planned} booked ahead` : null,
-          rhythm.open === 0 ? 'all set' : rhythm.suggestion ? `next free: ${dayLabel(rhythm.suggestion)}` : null,
+          // B-74: short enough to sit beside the value on one or two lines.
+          rhythm.planned ? `${rhythm.planned} booked` : null,
+          rhythm.open === 0 ? 'all set' : rhythm.suggestion ? `next ${dayLabel(rhythm.suggestion)}` : null,
         ].filter(Boolean)
         rows.push({
           key: `ritual:${rule.id}`,
-          value: `${have} of ${rhythm.target}`,
+          value: `${have}/${rhythm.target}`,
           label: `${rule.icon ? rule.icon + ' ' : ''}${name} ${period}`,
           detail: parts.length ? parts.join(' · ') : cadenceLabel(rule.cadence!),
           accent: colorFor(`rule:${rule.id}`),

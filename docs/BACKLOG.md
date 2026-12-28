@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-74 | Rhythm rows on the right-side panel fit on one or two lines | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-76 | Pending budget bars and the what-if hatch use neutral grey | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-78 | Automatic checks for bank holiday PTO, named trip blockers, demo work schedule | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 
@@ -94,5 +93,6 @@ under "Needs you" is skipped until it's answered.
 | B-70 | Trip cards say when carried-over hours were lost at New Year | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-68 | PTO settings: "As of Dec 27" balance date, "Mar 31, every year" expiry, home-day toggle hidden at None | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-67 | "Ignore…" link shows a count, e.g. "Ignore… (2)", and names only events from trips on screen | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
+| B-74 | Rhythm rows on the right-side panel fit on one or two lines | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

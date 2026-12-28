@@ -260,6 +260,18 @@ At 1600px, the wide "1 of 3" value squeezes the Gym row's text into a
 five-line column. Let the label take the room and the value stay narrow (no
 wrap, `shrink-0`). Shorten the value if needed. Check in a 1600px screenshot.
 
+**Shipped 2026-12-28.** In src/components/DefenseRail.tsx every row's value
+is `shrink-0 whitespace-nowrap`, and a value that isn't a plain number ("1/3",
+a rhythm's "Sat 1/2", "—") steps down from `text-3xl` to `text-xl`. The quota
+value is shortened to "1/3" (was "1 of 3") and its detail to "1 booked · next
+Sat 1/2" (was "1 booked ahead · next free: Sat 1/2"); both were needed, since
+nowrap and the smaller size alone still left four lines. Test in
+tests/rituals.mock.test.tsx; the browser checks `home-rituals-1600-dark` and
+the new `home-rituals-1600-light` measure each rhythm row and fail if its
+label and detail take more than two lines or its value wraps (`railLines`).
+Not touched: other rows (e.g. "of 1 clear weekend" with "Protect 1/2") still
+wrap to several lines; they are budget rows, not rhythm rows. Nothing remains.
+
 ## B-75: "Both of us" trip blockers say whose event; full days read "all day"
 
 - In "Both of us" mode, each Getaway blocker names its owner: "You: Work shift,

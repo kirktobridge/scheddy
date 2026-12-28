@@ -103,8 +103,10 @@ const SHOTS = [
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },
-  // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
-  { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
+  // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
+  // B-74: the row's text fits on two lines beside its value, in both themes.
+  { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true, railLines: 2, expect: ['1/3'] },
+  { name: 'home-rituals-1600-light', width: 1600, height: 1000, theme: 'light', railLines: 2, expect: ['1/3'] },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
   // B-53: plain rule labels, the first rule's "Always busy" explainer open.
@@ -139,7 +141,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -276,6 +278,25 @@ const SHOTS = [
       const ws = new Set(boxes.map((b) => b.w))
       if (xs.size !== columns) errors.push(`${name}: ${xs.size} panel columns, wanted ${columns}`)
       if (ws.size !== 1) errors.push(`${name}: panels differ in width (${[...ws].join(', ')})`)
+    }
+    // B-74: each rhythm row's label and detail together take at most two lines,
+    // and the value stays on one.
+    if (railLines) {
+      const rows = await page.locator('[data-rail-row^="ritual:"]').evaluateAll((els) =>
+        els.map((row) => {
+          const lines = (el) => {
+            if (!el) return 0
+            const lh = parseFloat(getComputedStyle(el).lineHeight)
+            return Math.round(el.getBoundingClientRect().height / lh)
+          }
+          const ps = [...row.querySelectorAll('[data-rail-text] p')]
+          return { key: row.dataset.railRow, text: ps.reduce((n, p) => n + lines(p), 0), value: lines(row.querySelector('[data-rail-value]')) }
+        }))
+      if (!rows.length) errors.push(`${name}: no rhythm rows`)
+      for (const r of rows) {
+        if (r.text > railLines) errors.push(`${name}: ${r.key} text takes ${r.text} lines, wanted at most ${railLines}`)
+        if (r.value !== 1) errors.push(`${name}: ${r.key} value wraps (${r.value} lines)`)
+      }
     }
     const text = await page.locator('#root').innerText()
     if (!text.trim()) errors.push(`${name}: the page is blank`)

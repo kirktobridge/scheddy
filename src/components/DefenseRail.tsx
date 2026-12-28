@@ -83,11 +83,18 @@ export default function DefenseRail({ rows }: { rows: DefenseRow[] }) {
             {row.accent && (
               <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: row.accent }} />
             )}
-            <div className="flex items-center gap-3 pl-1.5">
-              <span className="min-w-[1.75rem] text-center text-3xl font-bold leading-none tabular-nums text-slate-800 dark:text-white">
+            <div className="flex items-center gap-3 pl-1.5" data-rail-row={row.key}>
+              {/* B-74: the value never wraps or squeezes the label; a wide text value
+                  ("1/3", "Sat 1/2") steps down a size so the label keeps the room. */}
+              <span
+                data-rail-value
+                className={`min-w-[1.75rem] shrink-0 whitespace-nowrap text-center font-bold leading-none tabular-nums text-slate-800 dark:text-white ${
+                  /\D/.test(String(row.value)) ? 'text-xl' : 'text-3xl'
+                }`}
+              >
                 {row.value}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1" data-rail-text>
                 <p className="text-sm font-medium leading-tight text-slate-700 dark:text-slate-200">{row.label}</p>
                 {row.detail && <p className="text-xs text-slate-400 dark:text-slate-500">{row.detail}</p>}
               </div>
