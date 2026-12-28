@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway blockers say whose event
+Refs: B-75, plan-28
+
+In "Both of us", each Getaway blocker now names whose event it is ("You:",
+the partner's name, or "Both:" for joint calendars), so two people's events
+with the same name no longer merge. A timed event that fills the whole counted
+day reads "all day" instead of "8:00–22:00".
+
 ## 2026-12-28 — Monochrome accent
 Refs: B-57
 

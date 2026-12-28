@@ -62,19 +62,48 @@ function coveredDates(ev: GEvent, out: Set<string>) {
 
 const eventKey = (ev: GEvent): string => ev.iCalUID ?? `${ev.calendarId}/${ev.id}`
 
+/**
+ * An event named in a blocker, with whose it is in "Both of us" (B-75):
+ * "You", the partner's name, or "Both" for joint. No owner outside "Both of us".
+ */
+export interface NamedEvent {
+  title: string
+  owner?: string
+}
+
+/** A raw event tagged with its owner by tripAllDayEvents (B-75). */
+export type OwnedEvent = GEvent & { owner?: string }
+
 /** Which all-day events block trip search, by date (see allDayDates). */
 export interface AllDayBlockers {
-  /** yyyy-MM-dd → titles of the all-day events blocking it. */
-  blocking: Map<string, string[]>
+  /** yyyy-MM-dd → the all-day events blocking it, one per owner + title. */
+  blocking: Map<string, NamedEvent[]>
   /** yyyy-MM-dd → titles of recurring all-day events skipped there (B-29). */
   skipped: Map<string, string[]>
 }
 
-const push = (m: Map<string, string[]>, ev: GEvent) => {
+const eventTitle = (ev: GEvent) => ev.summary?.trim() || '(untitled)'
+
+const coveredBy = (ev: GEvent) => {
   const dates = new Set<string>()
   coveredDates(ev, dates)
-  const title = ev.summary?.trim() || '(untitled)'
-  for (const date of dates) {
+  return dates
+}
+
+const pushBlocking = (m: Map<string, NamedEvent[]>, ev: OwnedEvent) => {
+  const title = eventTitle(ev)
+  for (const date of coveredBy(ev)) {
+    const list = m.get(date) ?? []
+    if (!list.some((n) => n.title === title && n.owner === ev.owner)) {
+      list.push(ev.owner ? { title, owner: ev.owner } : { title })
+    }
+    m.set(date, list)
+  }
+}
+
+const pushSkipped = (m: Map<string, string[]>, ev: GEvent) => {
+  const title = eventTitle(ev)
+  for (const date of coveredBy(ev)) {
     const list = m.get(date) ?? []
     if (!list.includes(title)) list.push(title)
     m.set(date, list)
@@ -85,23 +114,23 @@ const push = (m: Map<string, string[]>, ev: GEvent) => {
  * allDayDates with reasons: the blocking events per date, plus the recurring
  * instances that were skipped (so the empty state can name both).
  */
-export function allDayBlockers(events: GEvent[], rules: MetricRule[] = []): AllDayBlockers {
+export function allDayBlockers(events: OwnedEvent[], rules: MetricRule[] = []): AllDayBlockers {
   const freed = new Set<string>()
   const forced = new Set<string>()
   for (const rule of rules) {
     if (!rule.allDay) continue
     for (const ev of matchRule(events, rule)) (rule.allDay === 'free' ? freed : forced).add(eventKey(ev))
   }
-  const blocking = new Map<string, string[]>()
+  const blocking = new Map<string, NamedEvent[]>()
   const skipped = new Map<string, string[]>()
   for (const ev of events) {
     if (ev.status === 'cancelled') continue
     const k = eventKey(ev)
-    if (forced.has(k)) { push(blocking, ev); continue }
+    if (forced.has(k)) { pushBlocking(blocking, ev); continue }
     if (freed.has(k)) continue
     // Recurring all-day instances are reminders ("Trash day"), not trips.
-    if (ev.recurringEventId) { push(skipped, ev); continue }
-    push(blocking, ev)
+    if (ev.recurringEventId) { pushSkipped(skipped, ev); continue }
+    pushBlocking(blocking, ev)
   }
   return { blocking, skipped }
 }
@@ -131,6 +160,11 @@ export interface TripAllDayStreams {
   partnerWork: GEvent[]
   mutual: boolean
   holidayCalendarIds: string[]
+  /**
+   * In "Both of us", whose each stream is (B-75): `you` for own, `partner` for
+   * the partner's two streams, `joint` for joint. Omitted = untagged.
+   */
+  owners?: { you: string; partner: string; joint: string }
 }
 
 /**
@@ -138,20 +172,26 @@ export interface TripAllDayStreams {
  * "Both of us" the partner's blocking *and* work calendars — a conference on
  * their work calendar blocks a mutual trip even though their timed work
  * doesn't (B-30). Holiday calendars are left out (their dates are days off).
- * Deduped by calendar + id, since one calendar can sit in several roles.
+ * Deduped by calendar + id, since one calendar can sit in several roles. In
+ * "Both of us" with `owners`, each event is tagged with whose it is (B-75);
+ * joint goes first there, so a joint calendar that is also yours or the
+ * partner's (joint implies partner-blocking) is labelled joint.
  */
-export function tripAllDayEvents(s: TripAllDayStreams): GEvent[] {
+export function tripAllDayEvents(s: TripAllDayStreams): OwnedEvent[] {
   const holidayIds = new Set(s.holidayCalendarIds)
   const seen = new Set<string>()
-  const out: GEvent[] = []
-  const streams = s.mutual ? [s.own, s.joint, s.partner, s.partnerWork] : [s.own, s.joint]
-  for (const stream of streams) {
+  const out: OwnedEvent[] = []
+  const o = s.mutual ? s.owners : undefined
+  const streams: [GEvent[], string | undefined][] = s.mutual
+    ? [[s.joint, o?.joint], [s.own, o?.you], [s.partner, o?.partner], [s.partnerWork, o?.partner]]
+    : [[s.own, undefined], [s.joint, undefined]]
+  for (const [stream, owner] of streams) {
     for (const ev of stream) {
       if (ev.calendarId && holidayIds.has(ev.calendarId)) continue
       const k = `${ev.calendarId}/${ev.id}`
       if (seen.has(k)) continue
       seen.add(k)
-      out.push(ev)
+      out.push(owner ? { ...ev, owner } : ev)
     }
   }
   return out
@@ -211,6 +251,13 @@ export function workOnDaysOffTitled(workEvents: GEvent[], rules: MetricRule[], h
 /** A busy interval that remembers which event it came from ('' = untitled). */
 export interface TitledInterval extends BusyInterval {
   title: string
+  /** Whose event, in "Both of us" (B-75); see NamedEvent. */
+  owner?: string
+}
+
+/** Tag labels with whose they are, for "Both of us" blockers (B-75). */
+export function ownedBy(labels: TitledInterval[], owner: string | undefined): TitledInterval[] {
+  return owner ? labels.map((l) => ({ ...l, owner })) : labels
 }
 
 /**
@@ -268,14 +315,18 @@ export function leaveDaysNeeded(start: string, end: string, holidays?: Set<strin
 
 /** Why a day isn't a trip day. */
 export type BlockReason =
-  | { date: string; kind: 'allDay'; titles: string[] }
-  /** Timed busy, grouped by event title in time order, each span kept separate (B-38). */
+  | { date: string; kind: 'allDay'; events: NamedEvent[] }
+  /** Timed busy, grouped by owner + event title in time order, each span kept separate (B-38). */
   | { date: string; kind: 'busy'; groups: BusyGroup[] }
 
 /** One event title and its separate spans on a blocked day ('' = untitled). */
 export interface BusyGroup {
   title: string
+  /** Whose event, in "Both of us" (B-75). */
+  owner?: string
   spans: BusyInterval[]
+  /** The spans cover the day's whole counted (waking) window (B-75). */
+  allDay?: boolean
 }
 
 /** A clear run shorter than asked, with the blocked days that end it. */
@@ -292,17 +343,19 @@ export interface NearMiss {
  * Why `day` fails isTripDay, or null when it's a trip day. `busy` must be
  * sorted+merged. `labels` (titledBusy / workOnDaysOffTitled) name the timed
  * events behind the blocking spans, clipped to them; a blocking span no label
- * overlaps is reported untitled.
+ * overlaps is reported untitled. Labels with different owners stay separate
+ * groups even with the same title, and a group covering the whole waking
+ * window is flagged `allDay` (B-75).
  */
 export function blockReason(
   busy: BusyInterval[],
   day: Date,
   opts: Omit<TripOpts, 'days'>,
-  allDay?: Map<string, string[]>,
+  allDay?: Map<string, NamedEvent[]>,
   labels: TitledInterval[] = [],
 ): BlockReason | null {
   const date = ymd(day)
-  if (opts.blocked?.has(date)) return { date, kind: 'allDay', titles: allDay?.get(date) ?? [] }
+  if (opts.blocked?.has(date)) return { date, kind: 'allDay', events: allDay?.get(date) ?? [] }
   const waking = opts.waking ?? DEFAULT_WAKING
   const from = atTime(day, waking.start).getTime()
   const to = atTime(day, waking.end).getTime()
@@ -316,22 +369,27 @@ export function blockReason(
     blocking.push({ start: Math.max(b.start.getTime(), from), end: Math.min(b.end.getTime(), to) })
   }
   if (!blocking.length) return null
-  const byTitle = new Map<string, BusyInterval[]>()
-  const add = (title: string, start: number, end: number) => {
-    const list = byTitle.get(title) ?? []
-    list.push({ start: new Date(start), end: new Date(end) })
-    byTitle.set(title, list)
+  const byKey = new Map<string, { title: string; owner?: string; spans: BusyInterval[] }>()
+  const add = (title: string, owner: string | undefined, start: number, end: number) => {
+    const key = `${owner ?? ''}\u0000${title}`
+    const g = byKey.get(key) ?? (owner ? { title, owner, spans: [] } : { title, spans: [] })
+    g.spans.push({ start: new Date(start), end: new Date(end) })
+    byKey.set(key, g)
   }
   for (const blk of blocking) {
     let named = false
     for (const l of labels) {
       const start = Math.max(l.start.getTime(), blk.start)
       const end = Math.min(l.end.getTime(), blk.end)
-      if (start < end) { add(l.title, start, end); named = true }
+      if (start < end) { add(l.title, l.owner, start, end); named = true }
     }
-    if (!named) add('', blk.start, blk.end)
+    if (!named) add('', undefined, blk.start, blk.end)
   }
-  const groups = [...byTitle].map(([title, spans]) => ({ title, spans: mergeIntervals(spans) }))
+  const groups: BusyGroup[] = [...byKey.values()].map((g) => {
+    const spans = mergeIntervals(g.spans)
+    const whole = spans.length === 1 && spans[0].start.getTime() <= from && spans[0].end.getTime() >= to
+    return whole ? { ...g, spans, allDay: true } : { ...g, spans }
+  })
   groups.sort((a, b) => a.spans[0].start.getTime() - b.spans[0].start.getTime())
   return { date, kind: 'busy', groups }
 }

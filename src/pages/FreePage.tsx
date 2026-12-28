@@ -27,7 +27,7 @@ import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
-import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -467,11 +467,17 @@ export default function FreePage({
     const holidaySet = holidayDates(daysOff.events ?? [])
     // Shifts on weekends/holidays cost no leave, so they do block (B-31).
     const workIds = new Set(settings.workCalendarIds)
-    const workEvents = [
-      ...rawEvents.filter((ev) => ev.calendarId && workIds.has(ev.calendarId)),
-      ...(mutual ? partnerWork.events ?? [] : []),
+    // "Both of us" blockers say whose event it is (B-75).
+    const owners = mutual ? { you: 'You', partner: partnerName, joint: 'Both' } : undefined
+    const jointIds = new Set(mutual ? settings.jointCalendarIds : [])
+    const notJoint = (evs: typeof rawEvents) => evs.filter((ev) => !ev.calendarId || !jointIds.has(ev.calendarId))
+    const shiftPieces = [
+      ...ownedBy(
+        workOnDaysOffTitled(rawEvents.filter((ev) => ev.calendarId && workIds.has(ev.calendarId)), settings.metricRules, holidaySet),
+        owners?.you,
+      ),
+      ...(mutual ? ownedBy(workOnDaysOffTitled(partnerWork.events ?? [], settings.metricRules, holidaySet), owners?.partner) : []),
     ]
-    const shiftPieces = workOnDaysOffTitled(workEvents, settings.metricRules, holidaySet)
     const shifts = mergeIntervals(shiftPieces)
     const busy = mergeIntervals([...nonWorkBusy, ...jointBusy, ...partnerOffWork, ...shifts])
     // Raw (pre-override) events from every stream, so keyword rules apply
@@ -483,6 +489,7 @@ export default function FreePage({
       partnerWork: partnerWork.events ?? [],
       mutual: !!mutual,
       holidayCalendarIds: [...settings.holidayCalendarIds, ...settings.dayOffCalendarIds],
+      owners,
     })
     const ad = allDayBlockers(allDay, settings.metricRules)
     const opts = {
@@ -500,9 +507,11 @@ export default function FreePage({
     const misses = runs.length
       ? []
       : nearMisses(busy, query.range[0], query.range[1], opts, ad, undefined, [
-          ...titledBusy(nonWorkEvents, { ...busyOpts, rules: [] }),
-          ...titledBusy(joint.events ?? [], busyOpts),
-          ...titledBusy(partnerOffWorkEvents, busyOpts),
+          // Joint calendars also sit in partner-blocking (and often yours):
+          // label their events once, as joint (B-75).
+          ...ownedBy(titledBusy(notJoint(nonWorkEvents), { ...busyOpts, rules: [] }), owners?.you),
+          ...ownedBy(titledBusy(joint.events ?? [], busyOpts), owners?.joint),
+          ...ownedBy(titledBusy(notJoint(partnerOffWorkEvents), busyOpts), owners?.partner),
           ...shiftPieces,
         ])
     // Repeating all-day events inside found trips, so a silently skipped
@@ -535,7 +544,7 @@ export default function FreePage({
     settings.workCalendarIds, settings.workLocation, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
     settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
     settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveHoursPerDay, settings.leaveWords,
-    leaveScan.events,
+    leaveScan.events, partnerName, settings.jointCalendarIds,
   ])
 
   // One-line range busyness read off the query results (VISION: defensive framing).
