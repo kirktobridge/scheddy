@@ -1,0 +1,69 @@
+# Plan 25: One word for time off — PTO
+
+**Backlog items:** B-58, B-59
+**Track:** tweak (from the 2026-12-28 UAT of B-54, issue #67)
+
+## Goal
+
+In the user's words:
+
+- "The little 'PTO' chip that shows up on the PTO day, let's have the text white
+  and the pill color match the color for 'Leave' (currently some orange). Keep
+  that color linked."
+- "We need to standardize vocab. PTO is personal time off, basically same thing
+  as vacation. Leave is basically PTO as well. Let's just call everything PTO
+  since it's short and simple."
+
+## B-58: PTO tag in the PTO colour
+
+The calendar tag (`PtoTag` in [FreeCalendar.tsx](../../src/components/FreeCalendar.tsx))
+is dark slate with white text today. The day-list chip for that kind
+(`KIND_CHIP.leave` in [dayKinds.ts](../../src/components/dayKinds.ts)) is pale
+amber with dark amber text.
+
+- Add `KIND_TAG: Record<DayKind, string>` to `dayKinds.ts`, next to `KIND_CHIP`
+  and `KIND_SHADE`, so all of one kind's colours sit in one place. The leave
+  entry is a solid amber that white text reads on: `bg-amber-600 text-white`
+  in both themes (amber-600 also stands out on the amber-300/700 window shade
+  from Show days). Add a comment saying the tag, chip and shade must keep the
+  same hue.
+- `PtoTag` uses `KIND_TAG.leave` in place of its own colours. Shape, size and
+  position don't change.
+- "Linked" means one place to change: if the leave hue moves later, the chip,
+  shade and tag move together. A test checks that `KIND_TAG.leave` and
+  `KIND_CHIP.leave` use the same colour family (both contain `amber-`, or
+  whatever the hue is), so they can't drift apart without a failing test.
+
+## B-59: Call it PTO everywhere
+
+Only text the user sees changes. Internal names (`leave*` settings keys,
+`DayKind 'leave'`, `leave.ts`) stay, so saved settings and exports keep working.
+
+Change these to say PTO:
+
+- Day-list chip: `KIND_LABEL.leave` "Leave" → "PTO".
+- Trip card stat block ([TripResults.tsx](../../src/components/TripResults.tsx)):
+  "No leave" → "No PTO"; the screen-reader text "of leave" → "of PTO";
+  "Lowest later (planned leave)" → "Lowest later (planned PTO)"; "Planned time
+  off during the trip" → "Planned PTO during the trip".
+- Settings → Availability ([AvailabilityPanel.tsx](../../src/pages/settings/AvailabilityPanel.tsx)):
+  section "Time off" → "PTO"; "Words that mark time off" → "Words that mark
+  PTO"; help texts say "PTO day" / "PTO" wherever they say "leave day", "leave"
+  (the noun) or "time off".
+- Calendars help ([CalendarsPanel.tsx](../../src/pages/settings/CalendarsPanel.tsx)):
+  "doesn't count them as leave" → "doesn't count them as PTO".
+- Any other on-screen "leave" or "time off" meaning PTO (grep `src/` for
+  `leave` and `time off` inside strings and JSX text). The verb ("Leave blank")
+  stays.
+- The default "Words that mark PTO" value stays `PTO, OOO, vacation, trip`:
+  those are words found in event titles, not app vocabulary.
+- Update tests that look for the old words.
+
+Docs: in docs/ARCHITECTURE.md and docs/VISION.md, write PTO where they describe
+what the user sees. Code comments can stay.
+
+## Out of scope
+
+- Renaming settings keys, types or files (`leave*`), which would need a
+  migration for saved settings and exports.
+- Any change to how PTO is counted.

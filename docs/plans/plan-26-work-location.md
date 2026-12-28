@@ -1,0 +1,63 @@
+# Plan 26: Work location toggle — remote, hybrid, onsite
+
+**Backlog items:** B-60
+**Track:** feature (from the 2026-12-28 UAT of B-54, issue #67)
+
+## Goal
+
+In the user's words:
+
+- "Work location: we should have a toggle between remote-hybrid-onsite. Use
+  little icons rather than a bunch of words."
+- "Home days can be back to back: this should only appear if toggle is on
+  hybrid."
+
+Today Settings → Availability → **Work location** has "Home days per week"
+(dropdown 0–5) and "Home days can be back to back" (checkbox), always shown.
+
+## Approach
+
+1. **Setting.** Add `workLocation: 'onsite' | 'hybrid' | 'remote'` to settings
+   ([src/store/settings.ts](../../src/store/settings.ts)), included in
+   export/import. When loading saved settings without it, derive it:
+   `homeDaysPerWeek > 0` → `hybrid`, else `onsite`. Default for new users:
+   `onsite` (today's default of 0 home days). Mock settings: `hybrid` (the demo
+   keeps 2 home days, not back to back).
+2. **Control.** A three-button segmented toggle in the Work location section,
+   one icon per option, left to right: onsite (office building), hybrid (house
+   and building), remote (house). Inline SVGs, same size as the other controls,
+   selected one in the accent colour. Each button has `aria-label` and a hover
+   title ("Onsite", "Hybrid", "Remote"), and the row keeps a hover explainer
+   (HelpLabel) saying what each one means for PTO. No words on the buttons.
+3. **Hybrid only.** "Home days per week" and "Home days can be back to back"
+   show only when the toggle is on Hybrid. On Hybrid, the dropdown offers 1–5
+   (0 home days is what Onsite means). Switching to Hybrid when
+   `homeDaysPerWeek` is 0 sets it to 1. The stored values stay when switching
+   away, so going back to Hybrid restores them.
+4. **What each one costs.** The leave settings passed to the engine
+   ([src/lib/leave.ts](../../src/lib/leave.ts), from
+   [FreePage.tsx](../../src/pages/FreePage.tsx)) follow the toggle:
+   - Onsite: 0 home days, so every weekday that isn't a day off costs PTO.
+   - Hybrid: today's rules, from the two settings.
+   - Remote: see "Needs you" on B-60 in the backlog. Until answered, don't
+     build the Remote option.
+
+## Example
+
+The user is hybrid with 2 home days a week, not back to back. They open
+Settings, see the toggle on Hybrid with both settings below it. Switching to
+Onsite hides both; a Wed–Sun trip card then costs 3 PTO days instead of 1.
+Switching back to Hybrid shows 2 days, not back to back, again.
+
+## Testing
+
+- Settings load: old settings with `homeDaysPerWeek: 2` load as `hybrid`; with
+  0 as `onsite`; export/import keeps `workLocation`.
+- Mock DOM test: the home-day controls show only on Hybrid; on Onsite a demo
+  trip card's PTO count equals its weekday count (minus days off).
+- Lib/engine test for whatever Remote turns out to mean.
+
+## Out of scope
+
+- Fixed home weekdays, part days (as Plans 16 and 24).
+- Any other Availability settings.
