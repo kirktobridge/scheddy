@@ -120,6 +120,12 @@ export interface OverlayLayer {
   style: 'tint' | 'ring' | 'marker' | 'hatch' | 'strike'
   /** Glyph for `marker` layers (e.g. ❤️). */
   mark?: string
+  /**
+   * Also draw on greyed next/previous-month days. Off by default: the metric
+   * layers describe the month on screen, so only a direct answer (the query
+   * ring) carries over the month edge (B-64).
+   */
+  spillover?: boolean
 }
 
 /** Vertical free/busy fill for a free day's cell: top = start of day, bottom = end. */
@@ -407,7 +413,8 @@ export default function FreeCalendar({
       const t = day.getTime()
       if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-white'
       if (isToday(day)) return 'font-bold text-emerald-700 dark:text-emerald-300'
-      if (!onShade && !isSameMonth(day, month)) return 'text-slate-300 dark:text-slate-600'
+      // B-64: faded but legible on the green free-time fill.
+      if (!onShade && !isSameMonth(day, month)) return 'bg-white/60 text-slate-500 dark:bg-slate-900/50 dark:text-slate-400'
       if (t >= todayMs && t <= maxMs) return 'bg-white/75 font-medium text-slate-700 dark:bg-slate-900/60 dark:text-slate-100'
       return 'text-slate-400 dark:text-slate-500'
     }
@@ -444,11 +451,12 @@ export default function FreeCalendar({
           const pick = freeSet.has(dateStr)
           const today = isToday(day)
           const isSel = dateStr === selected
-          // The metric overlay describes this card's month, so it stays in-month.
-          // Layers are date-based (a trip, a query hit) and also draw on visible
-          // spillover days, so a trip crossing a month edge highlights whole (B-33).
+          // The metric overlay and layers describe this card's month (the panel
+          // only counts it), so greyed spillover days draw only trip highlights:
+          // Getaway window pieces and PTO tags, plus layers flagged `spillover`
+          // (the query ring), so a range crossing the edge shows whole (B-33, B-64).
           const overlayColor = inMonth ? overlay?.get(dateStr) : undefined
-          const cellLayers = (layers ?? []).filter((l) => l.dates.has(dateStr))
+          const cellLayers = (layers ?? []).filter((l) => l.dates.has(dateStr) && (inMonth || l.spillover))
 
           // Each channel stacks independently: metric overlay + tint layers wash
           // the background; ring layers nest as inset borders; markers sit in the corner.
@@ -544,7 +552,7 @@ export default function FreeCalendar({
                   {markers.map((l) => l.mark ?? '●').join('')}
                 </span>
               )}
-              {highlightPicks && pick && !isSel && (
+              {highlightPicks && pick && inMonth && !isSel && (
                 <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-2xl leading-none text-amber-500/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:text-amber-400/80">
                   ★
                 </span>

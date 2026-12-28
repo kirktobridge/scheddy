@@ -46,6 +46,19 @@ remains.
   B-33's trip-day highlight). "Days to protect" rings and other metric overlays
   are not drawn there, because the right-hand panel only counts the month shown.
 
+**Shipped 2026-12-28.** In src/components/FreeCalendar.tsx a next/previous-month
+day's number is now `text-slate-500` / `dark:text-slate-400` on a faint pill
+(`bg-white/60` / `dark:bg-slate-900/50`): still fainter than an in-month day,
+but legible on the green fill. Those days draw no metric layers (days to
+protect, top-picks-this-week, partner-off tint, overlap rings, ❤️ date markers)
+and no ★ top-pick star. Getaway window pieces and PTO tags still draw there.
+Deviation: the plain query ring (e.g. "Custom…" range) also still draws there.
+It is a direct answer, not a metric the panel counts, and it is what B-33's
+trip highlight used to be. A new `spillover` flag on `OverlayLayer` lets a layer
+opt in, and only the query layer does. Tests in
+tests/freeCalendarSpillover.test.tsx. The existing `home-1600-*` screenshots
+show Jan 1–2 in both themes. Nothing remains.
+
 ## B-65: Getaway card PTO math pop-up opens on hover or focus only
 
 Clicking a card leaves the B-44 math pop-up open over the next card until you
