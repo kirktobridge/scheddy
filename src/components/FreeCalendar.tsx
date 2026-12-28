@@ -16,6 +16,8 @@ import {
 import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } from '../lib/availability'
 import { fmtDay, fmtTime } from '../lib/format'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import type { DayKind } from '../lib/leave'
+import { KIND_SHADE } from './dayKinds'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
@@ -76,6 +78,12 @@ interface Props {
   windowBlocks?: WindowBlock[]
   /** Colour for `windowBlocks` (hex). */
   windowColor?: string
+  /**
+   * Focused Getaway window (B-51), date → what the day costs. When set, every
+   * other cell, window piece and the header go greyscale, and the focused
+   * window's piece is shaded per day by kind instead of the getaway colour.
+   */
+  focusDays?: Map<string, DayKind>
 }
 
 export interface WindowBlock {
@@ -206,6 +214,7 @@ export default function FreeCalendar({
   queryRange,
   windowBlocks,
   windowColor = '#fbbf24',
+  focusDays,
 }: Props) {
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
@@ -453,7 +462,7 @@ export default function FreeCalendar({
                   : active
                     ? 'hover:brightness-95 dark:hover:brightness-110'
                     : ''
-              } ${highlighted ? 'z-20' : ''}`}
+              } ${highlighted ? 'z-20' : ''} ${focusDays && !focusDays.has(dateStr) ? 'grayscale' : ''}`}
             >
               {active && (
                 <DayFill
@@ -523,21 +532,46 @@ export default function FreeCalendar({
             </button>
           )
         })}
-        {pieces.map((p) => (
-          <div
-            key={p.key}
-            aria-hidden
-            data-window-piece={p.dates.join(' ')}
-            data-strong={p.strong ? 'true' : undefined}
-            className="pointer-events-none relative z-30 rounded-lg"
-            style={{
-              gridRow: p.row + 2,
-              gridColumn: `${p.col + 1} / span ${p.span}`,
-              backgroundColor: `${windowColor}${p.strong ? '73' : '40'}`,
-              border: `${p.strong ? 3 : 2}px solid ${windowColor}${p.strong ? '' : 'b3'}`,
-            }}
-          />
-        ))}
+        {pieces.map((p) => {
+          const kinds = focusDays && p.dates.every((d) => focusDays.has(d)) ? p.dates.map((d) => focusDays.get(d)!) : null
+          if (kinds) {
+            // B-51 focused window: one linked block, each day shaded by kind. The
+            // inner grid repeats the calendar's column gap; each day's shade
+            // reaches half a gap either side so the block stays continuous.
+            return (
+              <div
+                key={p.key}
+                aria-hidden
+                data-window-piece={p.dates.join(' ')}
+                data-focus="true"
+                className="pointer-events-none relative z-30 overflow-hidden rounded-lg"
+                style={{ gridRow: p.row + 2, gridColumn: `${p.col + 1} / span ${p.span}` }}
+              >
+                <div className="absolute inset-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}>
+                  {kinds.map((k, i) => (
+                    <div key={p.dates[i]} data-kind={k} data-day={p.dates[i]} className={`-mx-0.5 ${KIND_SHADE[k]}`} />
+                  ))}
+                </div>
+                <div className="absolute inset-0 rounded-lg border-3 border-slate-800 dark:border-white" />
+              </div>
+            )
+          }
+          return (
+            <div
+              key={p.key}
+              aria-hidden
+              data-window-piece={p.dates.join(' ')}
+              data-strong={p.strong ? 'true' : undefined}
+              className={`pointer-events-none relative z-30 rounded-lg ${focusDays ? 'grayscale' : ''}`}
+              style={{
+                gridRow: p.row + 2,
+                gridColumn: `${p.col + 1} / span ${p.span}`,
+                backgroundColor: `${windowColor}${p.strong ? '73' : '40'}`,
+                border: `${p.strong ? 3 : 2}px solid ${windowColor}${p.strong ? '' : 'b3'}`,
+              }}
+            />
+          )
+        })}
       </div>
     )
   }
@@ -584,9 +618,9 @@ export default function FreeCalendar({
       {/* xl and up: one month at a time with prev/next navigation. */}
       <div ref={wheelCardRef} className="hidden break-inside-avoid rounded-2xl bg-white p-3 shadow-sm xl:flex xl:min-h-0 xl:flex-1 xl:flex-col dark:bg-slate-800 dark:shadow-none">
         {headerSlot && (
-          <div className="mb-3 border-b border-slate-200 pb-3 dark:border-slate-700">{headerSlot}</div>
+          <div className={`mb-3 border-b border-slate-200 pb-3 dark:border-slate-700 ${focusDays ? 'grayscale' : ''}`}>{headerSlot}</div>
         )}
-        <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center">
+        <div className={`mb-2 grid grid-cols-[1fr_auto_1fr] items-center ${focusDays ? 'grayscale' : ''}`}>
           <button
             type="button"
             onClick={() => onSelectMonth(prevMonth)}

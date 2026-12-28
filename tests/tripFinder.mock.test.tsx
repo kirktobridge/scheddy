@@ -189,6 +189,59 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
   })
 
+  it('"Show days" greys everything but the window, shaded by kind (B-51)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
+    expect(items.length).toBeGreaterThan(1)
+    expect(document.querySelector('.grayscale')).toBeNull()
+    await user.click(within(items[1]).getByRole('button', { name: 'Show days' }))
+
+    // The calendar jumps to the window and selects its first day, as a card click does.
+    const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+    const segs = () => [...document.querySelectorAll<HTMLElement>('[data-focus] [data-kind]')]
+    await waitFor(() => expect(segs().length).toBeGreaterThan(0))
+    const windowDays = new Set(segs().map((s) => s.dataset.day!))
+    expect(windowDays.size).toBe(chips.length)
+    const selected = document.querySelector<HTMLElement>('[data-date].ring-2')!.dataset.date!
+    expect(windowDays.has(selected)).toBe(true)
+
+    // Each window day is shaded with its chip's hue; weekend now has its own (violet).
+    const hue = { leave: 'amber', home: 'sky', weekend: 'violet', holiday: 'emerald' } as const
+    for (const s of segs()) expect(s.className).toContain(`bg-${hue[s.dataset.kind as keyof typeof hue]}-`)
+    for (const c of chips) {
+      const kind = Object.entries({ Leave: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]
+      expect(c.lastElementChild!.className).toContain(`bg-${hue[kind as keyof typeof hue]}-100`)
+    }
+
+    // Window cells keep colour; every other cell, the other cards and other windows go grey.
+    const cells = [...document.querySelectorAll<HTMLElement>('[data-date]')]
+    for (const c of cells) expect(c.classList.contains('grayscale')).toBe(!windowDays.has(c.dataset.date!))
+    expect(items[1].classList.contains('grayscale')).toBe(false)
+    for (const li of items.filter((_, i) => i !== 1)) expect(li.classList.contains('grayscale')).toBe(true)
+    const others = [...document.querySelectorAll<HTMLElement>('[data-window-piece]:not([data-focus])')]
+    expect(others.length).toBeGreaterThan(0)
+    for (const p of others) expect(p.classList.contains('grayscale')).toBe(true)
+
+    // "Hide days" ends the focus.
+    await user.click(within(items[1]).getByRole('button', { name: 'Hide days' }))
+    expect(document.querySelector('.grayscale')).toBeNull()
+    expect(segs()).toHaveLength(0)
+  })
+
+  it('clearing the query ends the "Show days" focus (B-51)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
+    await waitFor(() => expect(document.querySelector('[data-focus]')).not.toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Clear query' }))
+    expect(document.querySelector('[data-focus]')).toBeNull()
+    expect(document.querySelector('.grayscale')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Getaway/ }))
+    await screen.findByRole('list', { name: 'Getaway options' })
+    expect(document.querySelector('[data-focus]')).toBeNull()
+  })
+
   it('hovering a window day shows its card stats, not free slots (B-46)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })

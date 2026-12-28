@@ -556,6 +556,17 @@ export default function FreePage({
     () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances) : []),
     [query.mode.kind, trip.runs, trip.balances],
   )
+  // B-51: the run whose "Show days" list is open. The calendar focuses that
+  // window; it ends with "Hide days", another card's days, or leaving the query.
+  const [daysOpen, setDaysOpen] = useState<string | null>(null)
+  const focusedRun = daysOpen && query.range ? listed.find((r) => r.start === daysOpen) : undefined
+  useEffect(() => {
+    if (daysOpen && (!query.range || !listed.some((r) => r.start === daysOpen))) setDaysOpen(null)
+  }, [daysOpen, query.range, listed])
+  const focusDays = useMemo(
+    () => (focusedRun ? new Map(focusedRun.best.days.map((d) => [d.date, d.kind])) : undefined),
+    [focusedRun],
+  )
   const windowBlocks = useMemo<WindowBlock[] | undefined>(() => {
     if (listed.length === 0) return undefined
     return listed.map((r) => ({
@@ -1366,6 +1377,7 @@ export default function FreePage({
             layers={ghostLayers}
             windowBlocks={windowBlocks}
             windowColor={getColor(settings, 'metric.default')}
+            focusDays={focusDays}
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
@@ -1426,6 +1438,15 @@ export default function FreePage({
                         setSelected(run.best.start)
                       }}
                       onClear={query.clear}
+                      openDays={daysOpen}
+                      onOpenDays={(run) => {
+                        setDaysOpen(run?.start ?? null)
+                        // Opening also jumps to the window, as clicking the card does.
+                        if (run) {
+                          setSelectedMonth(startOfMonth(new Date(run.best.start + 'T12:00:00')))
+                          setSelected(run.best.start)
+                        }
+                      }}
                     />
                   ) : query.active && query.range ? (
                     <QueryResults
@@ -1485,7 +1506,7 @@ export default function FreePage({
                   calendar
                 )}
               </div>
-              <aside className="w-72 shrink-0">
+              <aside className={`w-72 shrink-0 ${focusDays ? 'grayscale' : ''}`}>
                 <div className="sticky top-0 max-h-full space-y-6 overflow-y-auto px-1">
                   <DefenseRail rows={defenseRows} />
                   <LayersLegend items={legendItems} />
