@@ -15,6 +15,8 @@ const SHOTS = [
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
   { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Show days'] },
+  // B-67: the "Ignore…" link counts the repeats inside the listed trips (weekly "Trash day").
+  { name: 'getaway-ignore-1600-light', width: 1600, height: 1000, hash: '#/?trip=14', theme: 'light', expect: ['Ignore… ('] },
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1', expect: ['Robin: "Robin — work"'] },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },

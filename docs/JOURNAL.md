@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — "Ignore…" counts only what's on screen
+Refs: B-67, plan-28
+
+The Getaway "Ignore…" link now reads "Ignore… (2)" and names and counts only
+the repeating all-day events inside the trips that get a card, so a hidden
+ninth trip or a date outside every listed trip no longer adds to it.
+
 ## 2026-12-28 — PTO settings read like a pay stub
 Refs: B-68, plan-28
 

@@ -101,6 +101,19 @@ browser check hovers the bottom-right cell and the last Getaway window day at
   events from hidden trips or outside the search window.
 - With nothing to ignore, the link is hidden, as it is today.
 
+**Shipped 2026-12-28.** `TripResults` (src/components/TripResults.tsx) now
+takes the skipped-by-date map (`skipped`) instead of a ready-made `ignored`
+list, and runs `ignoredInRuns()` over its own `listedRuns()` (the eight cards),
+so the link's names and count can't drift from the cards on screen. The count
+is distinct event titles: "Ignore… (1)" for a weekly "Trash day". "Dates
+shown" is each listed run's whole clear span (the card shows both the best
+window and "Clear Jan 16 – Feb 19"); runs never pass the search window, so
+nothing outside it is counted. The near-miss view's link shows a count too.
+Tests in tests/tripResults.test.tsx (a repeat in a hidden ninth run, between
+cards and past every trip is not counted; only-hidden hides the link) and
+tests/tripFinder.mock.test.tsx; new browser check `getaway-ignore-1600-light`
+expects "Ignore… (". Nothing remains.
+
 ## B-68: PTO settings: "As of Dec 27" balance date, plain expiry, tidy home days
 
 All in Settings → Availability:

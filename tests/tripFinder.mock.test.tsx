@@ -106,8 +106,11 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(cardsIn(list).length).toBeGreaterThan(0)
     // ...and the results say it was ignored, once, not once per week (B-37).
     // B-43 turned that note into a short link; the name sits in its hover title.
-    const link = screen.getByRole('link', { name: 'Ignore…' })
+    // B-67: it counts the distinct events it means.
+    const link = screen.getByRole('link', { name: /^Ignore… \(\d+\)$/ })
     expect(link.getAttribute('title')!.match(/Trash day/g)).toHaveLength(1)
+    const n = Number(link.textContent!.match(/\((\d+)\)/)![1])
+    expect(link.getAttribute('title')!.replace(/^Repeating, so not blocking: |\. Choose.*$/g, '').split(', ')).toHaveLength(n)
     expect(screen.queryByText(/Ignored:/)).toBeNull()
   })
 
@@ -118,7 +121,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.click(screen.getByRole('button', { name: /Getaway/ }))
     const more = screen.getByRole('button', { name: 'More days' })
     for (let i = 0; i < 11; i++) await user.click(more)
-    const link = await screen.findByRole('link', { name: 'Ignore…' })
+    const link = await screen.findByRole('link', { name: /^Ignore… \(\d+\)$/ })
     expect(link.getAttribute('href')).toBe('#/settings/metrics')
     // jsdom doesn't follow hash links on click; set the hash like the browser would.
     window.location.hash = link.getAttribute('href')!

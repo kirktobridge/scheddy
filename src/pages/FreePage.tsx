@@ -27,7 +27,7 @@ import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
-import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -456,8 +456,8 @@ export default function FreePage({
   // all-day — except holiday calendars, whose dates count
   // as days off that cost no leave, and recurring reminders (B-29). With no
   // runs, the longest near misses explain what got in the way.
-  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[]; ignored: string[]; balances?: Map<string, TripBalance> }>(() => {
-    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [], ignored: [] }
+  const trip = useMemo<{ runs: TripRun[]; misses: NearMiss[]; skipped: Map<string, string[]>; balances?: Map<string, TripBalance> }>(() => {
+    if (query.mode.kind !== 'getaway' || !query.range || !rawEvents) return { runs: [], misses: [], skipped: new Map() }
     const mutual = query.bothOfUs && rel
     const partnerWorkIds = new Set(settings.partnerWorkCalendarIds)
     const partnerOffWorkEvents = mutual
@@ -514,9 +514,6 @@ export default function FreePage({
           ...ownedBy(titledBusy(notJoint(partnerOffWorkEvents), busyOpts), owners?.partner),
           ...shiftPieces,
         ])
-    // Repeating all-day events inside found trips, so a silently skipped
-    // "Out of office" is visible (B-37).
-    const ignored = ignoredInRuns(runs, ad.skipped)
     // Leave balance (B-42): planned time off from your own and joint calendars
     // (never the partner's), then each trip's before/after and any shortfall.
     let balances: Map<string, TripBalance> | undefined
@@ -537,7 +534,9 @@ export default function FreePage({
         runs.map((r) => [r.start, tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
       )
     }
-    return { runs, misses, ignored, balances }
+    // Repeating all-day events by date, so a silently skipped "Out of office"
+    // is visible (B-37); TripResults keeps those inside listed trips (B-67).
+    return { runs, misses, skipped: ad.skipped, balances }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, nonWorkEvents, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, daysOff.events, settings.holidayCalendarIds, settings.dayOffCalendarIds, settings.partnerWorkCalendarIds,
@@ -1453,7 +1452,7 @@ export default function FreePage({
                     <TripResults
                       runs={trip.runs}
                       misses={trip.misses}
-                      ignored={trip.ignored}
+                      skipped={trip.skipped}
                       balances={trip.balances}
                       days={query.tripDays}
                       knownUntil={knownUntil}

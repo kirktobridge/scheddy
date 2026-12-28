@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { addDays, format } from 'date-fns'
 import TripResults, { mathLines, reasonText, WindowStats } from '../src/components/TripResults'
 import type { NearMiss, TripRun } from '../src/lib/trips'
 import type { TripBalance } from '../src/lib/leaveBalance'
@@ -68,7 +69,8 @@ describe('TripResults empty state (B-29)', () => {
     expect(rep.textContent).toContain('Wed Jan 6: "Trash day"')
     // B-43: the long rule sentence became a short link to Settings → Metrics.
     expect(rep.textContent).not.toMatch(/Always block time/)
-    const link = within(rep).getByRole('link', { name: 'Ignore…' })
+    // B-67: the link counts the events it means.
+    const link = within(rep).getByRole('link', { name: 'Ignore… (1)' })
     expect(link.getAttribute('href')).toBe('#/settings/metrics')
   })
 
@@ -104,20 +106,61 @@ describe('TripResults ignored repeats (B-37)', () => {
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
   })
 
-  it('shows a short "Ignore…" link, not the long note, when repeats were skipped (B-43)', () => {
+  it('shows a short "Ignore… (2)" link, not the long note, when repeats were skipped (B-43, B-67)', () => {
+    const skipped = new Map([
+      ['2027-01-05', ['Trash day']],
+      ['2027-01-08', ['Pay rent', 'Trash day']],
+    ])
     const { container } = render(
-      <TripResults runs={[run]} ignored={['Trash day', 'Pay rent']} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+      <TripResults runs={[run]} skipped={skipped} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
     expect(container.textContent).not.toMatch(/Ignored:|Always block time/)
-    const link = screen.getByRole('link', { name: 'Ignore…' })
+    const link = screen.getByRole('link', { name: 'Ignore… (2)' })
     expect(link.getAttribute('href')).toBe('#/settings/metrics')
     // The names stay one hover away.
     expect(link.getAttribute('title')).toContain('Trash day, Pay rent')
   })
 
   it('shows no ignore link when nothing was skipped', () => {
-    render(<TripResults runs={[run]} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
-    expect(screen.queryByRole('link', { name: 'Ignore…' })).toBeNull()
+    render(<TripResults runs={[run]} skipped={new Map()} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    expect(screen.queryByRole('link', { name: /^Ignore…/ })).toBeNull()
+  })
+
+  // B-67: only repeats inside trips that get a card, inside the dates searched.
+  const runAt = (start: string, end: string, leaveDays: number): TripRun => ({
+    start, end, length: 3, slack: 0,
+    best: { start, end, leaveDays, days: [] },
+  })
+  // Eight cards a week apart (Feb 1–3, Feb 8–10, …, Mar 22–24) plus a ninth,
+  // costlier run that only gets "+1 more".
+  const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
+  const listed = Array.from({ length: 8 }, (_, i) => {
+    const start = addDays(new Date('2027-02-01T12:00:00'), i * 7)
+    return runAt(ymd(start), ymd(addDays(start, 2)), 1)
+  })
+  const hidden = runAt('2027-04-20', '2027-04-22', 3)
+
+  it('names and counts only repeats inside the listed trips, not hidden ones or outside them', () => {
+    const skipped = new Map([
+      ['2027-02-02', ['Trash day']], // inside the first card
+      ['2027-02-05', ['Pay rent']], // between cards
+      ['2027-04-21', ['Book club']], // inside the ninth, hidden run
+      ['2027-06-01', ['Out of office']], // past every trip
+    ])
+    render(
+      <TripResults runs={[...listed, hidden]} skipped={skipped} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+    )
+    expect(screen.getByText('+1 more')).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'Ignore… (1)' })
+    expect(link.getAttribute('title')).toContain('not blocking: Trash day.')
+    expect(link.getAttribute('title')).not.toMatch(/Pay rent|Book club|Out of office/)
+  })
+
+  it('hides the link when the only repeats sit in a hidden trip', () => {
+    render(
+      <TripResults runs={[...listed, hidden]} skipped={new Map([['2027-04-21', ['Book club']]])} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+    )
+    expect(screen.queryByRole('link', { name: /^Ignore…/ })).toBeNull()
   })
 })
 
