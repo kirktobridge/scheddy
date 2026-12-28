@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — PTO balance counts from the start of its day
+Refs: B-71, plan-28
+
+The typed PTO balance is now the balance at the start of the day it was entered,
+like Workday's "as of" balance, so a Getaway trip or planned PTO that starts
+that day costs PTO. The balance explainer says so.
+
 ## 2026-12-28 — Normal-size "Mobile layout" button
 Refs: B-62, plan-27
 

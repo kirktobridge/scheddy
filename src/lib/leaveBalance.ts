@@ -12,7 +12,11 @@ import { leaveDatesFor, type LeaveSettings } from './leave'
 export interface LeaveBalanceSettings {
   /** Balance on `balanceDate` (hours, decimals allowed). */
   balance: number
-  /** yyyy-MM-dd the balance was entered; it is the balance at the end of that day. */
+  /**
+   * yyyy-MM-dd the balance was entered; it is the balance at the start of
+   * that day (B-71), so leave that day still comes out of it. Accrual and the
+   * Jan 1 carry-over cap that day are taken as already in it.
+   */
   balanceDate: string
   /** How much of `balance` was carried over from last year (0 = none). */
   carriedOver: number
@@ -82,11 +86,11 @@ export function leaveWordMatcher(words: string): (title: string) => boolean {
 }
 
 /**
- * Every date covered by an event whose title marks time off, after `after`
- * (yyyy-MM-dd). All-day events cover start..end-exclusive; timed events
+ * Every date covered by an event whose title marks time off, on or after
+ * `from` (yyyy-MM-dd). All-day events cover start..end-exclusive; timed events
  * cover each calendar day they touch. Cancelled events are skipped.
  */
-export function plannedLeaveDates(events: GEvent[], isLeave: (title: string) => boolean, after: string): Set<string> {
+export function plannedLeaveDates(events: GEvent[], isLeave: (title: string) => boolean, from: string): Set<string> {
   const out = new Set<string>()
   for (const ev of events) {
     if (ev.status === 'cancelled' || !isLeave(ev.summary ?? '')) continue
@@ -102,7 +106,7 @@ export function plannedLeaveDates(events: GEvent[], isLeave: (title: string) => 
       last = ymd(end < new Date(ev.start.dateTime) ? new Date(ev.start.dateTime) : end)
     }
     if (!first || !last) continue
-    for (let d = parse(first); ymd(d) <= last; d = addDays(d, 1)) if (ymd(d) > after) out.add(ymd(d))
+    for (let d = parse(first); ymd(d) <= last; d = addDays(d, 1)) if (ymd(d) >= from) out.add(ymd(d))
   }
   return out
 }
@@ -139,20 +143,23 @@ const parse = (d: string) => new Date(d + 'T12:00:00')
 const round = (n: number) => Math.round(n * 100) / 100
 
 /**
- * The balance at the end of each day from the day after `cfg.balanceDate`
- * through `until`, taking `hoursPerDay` for each date in `leave` (dates on or
- * before the balance date are already reflected in it and ignored).
+ * The balance at the end of each day from `cfg.balanceDate` through `until`,
+ * taking `hoursPerDay` for each date in `leave`. The balance is as of the
+ * start of its date (B-71): leave and a carry-over expiry that day count, but
+ * accrual and the Jan 1 cap that day are taken as already in it. Dates before
+ * the balance date are ignored.
  */
 export function ledger(cfg: LeaveBalanceSettings, leave: Set<string>, until: string): LedgerDay[] {
   let carry = Math.min(Math.max(0, cfg.carriedOver), Math.max(0, cfg.balance))
   let current = cfg.balance - carry
   const anchor = cfg.accrualStart ? parse(cfg.accrualStart) : null
   const out: LedgerDay[] = []
-  for (let d = addDays(parse(cfg.balanceDate), 1); ymd(d) <= until; d = addDays(d, 1)) {
+  for (let d = parse(cfg.balanceDate); ymd(d) <= until; d = addDays(d, 1)) {
     const date = ymd(d)
+    const first = date === cfg.balanceDate
     let accrued = 0
     let forfeited = 0
-    if (date.endsWith('-01-01')) {
+    if (!first && date.endsWith('-01-01')) {
       const total = carry + current
       carry = cfg.carryLimit == null ? Math.max(0, total) : Math.max(0, Math.min(total, cfg.carryLimit))
       current = total > 0 ? 0 : total
@@ -162,7 +169,7 @@ export function ledger(cfg: LeaveBalanceSettings, leave: Set<string>, until: str
       cfg.accrualPeriod === 'month'
         ? date.endsWith('-01')
         : anchor != null && differenceInCalendarDays(d, anchor) % 14 === 0
-    if (accrues && cfg.accrualAmount > 0) { current += cfg.accrualAmount; accrued = cfg.accrualAmount }
+    if (!first && accrues && cfg.accrualAmount > 0) { current += cfg.accrualAmount; accrued = cfg.accrualAmount }
     if (leave.has(date)) {
       const h = cfg.hoursPerDay
       if (carry >= h) carry -= h
@@ -227,7 +234,7 @@ export function tripBalance(
   const dayBefore = ymd(addDays(parse(start), -1))
   const fromTrip = next.filter((r) => r.date >= start).map((r) => r.total)
   const lowest = Math.min(at(next, dayBefore), ...fromTrip)
-  const count = (s: Set<string>) => [...s].filter((d) => d > cfg.balanceDate).length
+  const count = (s: Set<string>) => [...s].filter((d) => d >= cfg.balanceDate).length
   const during = next.filter((r) => r.date >= start && r.date <= end)
   const cost = count(withTrip) - count(without)
   return {
@@ -240,6 +247,6 @@ export function tripBalance(
     lowest: Math.min(at(next, end), ...next.filter((r) => r.date > end).map((r) => r.total)),
     accrued: round(during.reduce((n, r) => n + r.accrued, 0)),
     forfeited: round(during.reduce((n, r) => n + r.forfeited, 0)),
-    plannedOff: [...without].filter((d) => d > cfg.balanceDate && d >= start && d <= end).length,
+    plannedOff: [...without].filter((d) => d >= cfg.balanceDate && d >= start && d <= end).length,
   }
 }

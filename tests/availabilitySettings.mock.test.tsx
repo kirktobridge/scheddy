@@ -56,6 +56,14 @@ describe('Availability settings — names and explainers', () => {
     expect(text).toMatch(/Words that mark PTO/)
   })
 
+  it('explains the balance is as of the start of today (B-71)', () => {
+    renderPanel()
+    const label = screen.getByText('Balance today (hours)', { selector: '[aria-describedby]' })
+    const tip = document.getElementById(label.getAttribute('aria-describedby')!)!
+    expect(tip.textContent).toMatch(/as of the start of today/)
+    expect(tip.textContent).toMatch(/PTO you take today or later comes out of it/)
+  })
+
   it('gives every setting label a help cursor and an explainer that is hidden until hover', async () => {
     renderPanel({ leaveAccrualPeriod: 'biweekly' })
     for (const name of LABELS) {
