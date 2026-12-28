@@ -67,3 +67,32 @@ button is the only addition to it.
   there, and check rules 1-3 with Playwright phone emulation (`isMobile`,
   `hasTouch`). Rule 7 can be tested by faking the width; only a real phone shows
   what its browser does.
+
+## Shipped (2026-12-28)
+
+- `src/lib/layoutChoice.ts` holds the choice (`scheddy.layout` in localStorage,
+  outside Settings and the export), decides who gets the button, and rewrites the
+  viewport tag. `src/main.tsx` applies it before the first render.
+- `src/components/LayoutSwitch.tsx` is the button, in `CornerControls` (so on the
+  canvas and in Settings). A switch stores the choice and reloads the page, so the
+  browser lays it out fresh at the new width.
+- Who gets the button: a coarse pointer with no fine one, and a screen whose long
+  side is under 1280 px. The long side keeps the answer the same when the phone
+  turns sideways.
+- Tap size: with the desktop layout on, the button is `44 × 1280 / short side`
+  px tall (about 145 px on a 390 px phone), so it stays about 44 px on the real
+  screen when held upright. Sideways it looks bigger than it needs to.
+- Rule 7's check reads `(min-width: 1280px)`, not `innerWidth`, which can follow
+  pinch zoom on iOS.
+- Tests: `tests/layoutChoice.mock.test.tsx` covers rules 1-7 with a faked device.
+  `scripts/screenshots.cjs` gains five `phone-*` shots in Playwright phone
+  emulation that check the layout width and `(min-width: 1280px)`, plus a check
+  that no computer shot shows the button.
+
+**Deviation:** in the emulated phone, Playwright's `click` couldn't hit the button
+on the shrunk desktop page (its hit test landed on the parent), so phone shots use
+`tap`. A real finger tap may behave differently, and only a real phone can show
+that. UAT case 2 asks about it.
+
+**Remains:** nothing planned. Browsers inside other apps (GitHub, mail) keep
+their own storage, so the choice has to be made once in each of them.
