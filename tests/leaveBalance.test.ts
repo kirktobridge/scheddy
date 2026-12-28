@@ -142,7 +142,7 @@ describe('tripBalance', () => {
   it('reports the balance before and after a trip', () => {
     // Mon Jan 11 – Fri Jan 15, 2027: 5 workdays.
     const r = tripBalance(c, [], '2027-01-11', '2027-01-15')
-    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0 })
+    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0, lowest: 0 })
   })
 
   it('a trip inside planned time off costs nothing more', () => {
@@ -164,6 +164,7 @@ describe('tripBalance', () => {
     const r = tripBalance(c, planned, '2027-01-12', '2027-01-14')
     expect(r.after).toBe(2)
     expect(r.shortBy).toBe(2)
+    expect(r.lowest).toBe(-2)
     expect(tripBalance(c, planned, '2027-01-12', '2027-01-12').shortBy).toBe(0)
   })
 })

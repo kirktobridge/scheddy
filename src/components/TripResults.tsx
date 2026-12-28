@@ -92,9 +92,93 @@ export function reasonText(r: BlockReason): string {
 /** 8.5, 5, -1.25: up to two decimals, no trailing zeros. */
 const daysNum = (n: number) => String(Math.round(n * 100) / 100)
 
-function leaveText(n: number): string {
-  if (n === 0) return 'No leave days'
-  return n === 1 ? '1 leave day' : `${n} leave days`
+const dayWord = (n: number) => (n === 1 ? 'day' : 'days')
+/** −3, +0.5: signed, with a real minus sign. */
+const signed = (n: number) => (n < 0 ? `−${daysNum(-n)}` : `+${daysNum(n)}`)
+
+/**
+ * B-44: the card's cost and balance change in one RPG-style stat block:
+ * `▼ 3 days` over `8.5 → 5.5`, "No leave" in green, "Short by 1.5" in rose.
+ * With no balance entered it shows the cost only.
+ */
+function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripBalance; onHover: (on: boolean) => void }) {
+  const dropped = bal && bal.after < bal.before
+  return (
+    <span
+      data-stat
+      onMouseEnter={() => onHover(true)}
+      onMouseLeave={() => onHover(false)}
+      className="flex shrink-0 flex-col items-end text-xs leading-tight tabular-nums"
+    >
+      {leaveDays === 0 ? (
+        <span className="font-medium text-emerald-600 dark:text-emerald-400">No leave</span>
+      ) : (
+        <span className="font-medium text-amber-700 dark:text-amber-300">
+          <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays} {dayWord(leaveDays)}
+          <span className="sr-only"> of leave</span>
+        </span>
+      )}
+      {bal && (
+        <span className="text-slate-500 dark:text-slate-400">
+          <span className="sr-only">Balance </span>
+          {daysNum(bal.before)} →{' '}
+          <span
+            className={
+              bal.after < 0
+                ? 'font-medium text-rose-600 dark:text-rose-400'
+                : dropped
+                  ? 'font-medium text-amber-700 dark:text-amber-300'
+                  : 'font-medium text-emerald-600 dark:text-emerald-400'
+            }
+          >
+            {daysNum(bal.after)}
+          </span>
+        </span>
+      )}
+      {bal && bal.shortBy > 0 && (
+        <span className="font-medium text-rose-600 dark:text-rose-400">Short by {daysNum(bal.shortBy)}</span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * B-44: the math behind a card's stat block, one line each: balance before the
+ * trip (accrual and planned time off up to then), the trip's cost, any change
+ * during the trip besides it, the balance after, and the lowest later balance
+ * if planned leave takes it lower.
+ */
+export function mathLines(leaveDays: number, bal: TripBalance): [string, string][] {
+  const lines: [string, string][] = [['Before the trip', daysNum(bal.before)]]
+  const planned = leaveDays - bal.cost
+  lines.push([planned > 0 ? `Trip (${daysNum(planned)} already planned off)` : 'Trip', signed(-bal.cost)])
+  const other = Math.round((bal.after - bal.before + bal.cost) * 100) / 100
+  if (other > 0) lines.push(['Accrued during the trip', signed(other)])
+  if (other < 0) lines.push(['Planned time off during the trip', signed(other)])
+  lines.push(['After', daysNum(bal.after)])
+  if (bal.lowest < bal.after) lines.push(['Lowest later (planned leave)', daysNum(bal.lowest)])
+  return lines
+}
+
+function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
+  return (
+    <div
+      id={id}
+      role="tooltip"
+      className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-60 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
+    >
+      {lines.map(([label, value]) => (
+        <div
+          key={label}
+          className={`flex justify-between gap-3 tabular-nums ${label === 'After' ? 'mt-0.5 border-t border-slate-200 pt-0.5 font-medium text-slate-800 dark:border-slate-700 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'}`}
+        >
+          <span>{label}</span>
+          <span>{value}</span>
+        </div>
+      ))}
+      <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">In leave days</p>
+    </div>
+  )
 }
 
 /**
@@ -110,6 +194,8 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
   const shown = ordered.slice(0, MAX_CARDS)
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
   const [open, setOpen] = useState<string | null>(null)
+  /** Run (by start) whose stat-block math is showing (B-44). */
+  const [math, setMath] = useState<string | null>(null)
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -145,41 +231,36 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
           {shown.map((run) => {
             const note = holidayNote?.(run.best.start) ?? holidayNote?.(run.best.end)
             const bal = balances?.get(run.start)
+            const mathId = `trip-math-${run.start}`
+            const showMath = bal && math === run.start
+            const hover = (on: boolean) => setMath(on ? run.start : (m) => (m === run.start ? null : m))
             return (
               <li key={run.start}>
-                <button
-                  type="button"
-                  onClick={() => onPick(run)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                      {fmt(run.best.start)} – {fmt(run.best.end)}
-                    </span>
-                    <span
-                      className={`shrink-0 text-xs ${run.best.leaveDays === 0 ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`}
-                    >
-                      {leaveText(run.best.leaveDays)}
-                    </span>
-                  </div>
-                  {(run.length > days || note) && (
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {run.length > days && `Clear ${short(run.start)} – ${short(run.end)} (${run.length} days)`}
-                      {run.length > days && note && ' · '}
-                      {note}
-                    </p>
-                  )}
-                  {bal && (
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Balance {daysNum(bal.before)} → {daysNum(bal.after)} days
-                      {bal.shortBy > 0 && (
-                        <span className="font-medium text-rose-600 dark:text-rose-400">
-                          {' · '}Short by {daysNum(bal.shortBy)} {bal.shortBy === 1 ? 'day' : 'days'}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => onPick(run)}
+                    onFocus={() => hover(true)}
+                    onBlur={() => hover(false)}
+                    aria-describedby={showMath ? mathId : undefined}
+                    className="flex w-full items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">
+                        {fmt(run.best.start)} – {fmt(run.best.end)}
+                      </span>
+                      {(run.length > days || note) && (
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                          {run.length > days && `Clear ${short(run.start)} – ${short(run.end)} (${run.length} days)`}
+                          {run.length > days && note && ' · '}
+                          {note}
                         </span>
                       )}
-                    </p>
-                  )}
-                </button>
+                    </span>
+                    <StatBlock leaveDays={run.best.leaveDays} bal={bal} onHover={hover} />
+                  </button>
+                  {showMath && <MathPopover id={mathId} lines={mathLines(run.best.leaveDays, bal)} />}
+                </div>
                 <button
                   type="button"
                   aria-expanded={open === run.start}

@@ -161,6 +161,8 @@ export interface TripBalance {
   cost: number
   /** How far the lowest balance from the trip on dips below zero; 0 if it never does. */
   shortBy: number
+  /** Lowest balance from the trip's last day on (later planned leave); ≤ `after` (B-44). */
+  lowest: number
 }
 
 /**
@@ -199,5 +201,6 @@ export function tripBalance(
     after: at(next, end),
     cost: count(withTrip) - count(without),
     shortBy: lowest < 0 ? round(-lowest) : 0,
+    lowest: Math.min(at(next, end), ...next.filter((r) => r.date > end).map((r) => r.total)),
   }
 }
