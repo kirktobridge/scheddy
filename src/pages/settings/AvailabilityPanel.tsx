@@ -1,10 +1,49 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
+import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
+
+/**
+ * Hover explainers for every Availability setting (B-47 / Plan 18). They hold
+ * what the grey paragraphs under each section used to say, next to the setting
+ * each sentence explains.
+ */
+const HELP = {
+  daySegmentation:
+    'Splits each day into named parts, like morning and evening. Each part counts as free or busy on its own, and the calendar, free-slot lists and metrics all use these parts.',
+  dayStarts:
+    'The earliest hour the day timeline shows. Free time before it is never shown, even if a part starts earlier.',
+  planningHorizon:
+    'How far ahead the Free view shows days: up to the last event on your horizon calendars, kept between the minimum and maximum. Mark horizon calendars in the Calendars tab.',
+  minHorizon: 'The Free view always shows at least this many days, even when your horizon calendars end sooner.',
+  maxHorizon: 'The Free view never shows more than this many days, however far ahead your horizon calendars go.',
+  howOpen:
+    'How much of a part of the day must be free for it to count as free. At 75%, an evening with a short call still counts; at 100%, any event makes it busy.',
+  allDayBlock:
+    "Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if they're marked Free (Google's default for all-day events). You can also turn it on per calendar with the \"All-day\" pill on the Calendars page, or override single events with keyword rules on the Metrics page.",
+  homeDays:
+    "Getaway counts each weekday of a trip as a leave day unless it's a holiday or a home day. Home days are picked to cost the least leave, at most this many in each Mon–Sun week.",
+  backToBack: 'Lets home days sit next to each other across a weekend, e.g. Friday and the Monday after. Holidays in between are skipped over.',
+  bankHolidays:
+    'Works out US bank holidays by date (a Sunday holiday moves to Monday; a Saturday one gives no day off). They replace your holiday calendars for the leave count.',
+  balanceToday:
+    "How many days of time off you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
+  carriedOver:
+    'How much of the balance came over from last year. Those days are used first, since they can expire.',
+  accrual: 'How many days you earn and how often: on the 1st of each month, or every two weeks on payday.',
+  payDate: 'Any one payday. Days accrue on it and every two weeks before and after it.',
+  carryLimit: 'The most unused days that move into a new year. Leave blank for no limit.',
+  carryExpiry:
+    'The date each year (MM-DD) when days carried over from last year run out. They still cover time off on that day.',
+  leaveWords:
+    "Future events on your own and joint calendars whose title has one of these words count as planned time off, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
+} as const
+
+const ROW = 'flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300'
 
 export default function AvailabilityPanel({ settings, update }: { settings: Settings; update: Update }) {
   const [newWindow, setNewWindow] = useState('')
@@ -29,12 +68,13 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-      <Section title="Time windows">
+      <Section title={<HelpLabel help={HELP.daySegmentation}>Day segmentation</HelpLabel>}>
         {windowKeys(settings.windows).map((key) => (
           <div key={key} className="flex items-center gap-2 text-sm">
             <span className="w-20 shrink-0 truncate capitalize text-slate-700 dark:text-slate-300">{key}</span>
             <input
               type="time"
+              aria-label={`${key} starts`}
               value={settings.windows[key].start}
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], start: e.target.value } } })
@@ -44,6 +84,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
             <span className="text-slate-500">–</span>
             <input
               type="time"
+              aria-label={`${key} ends`}
               value={settings.windows[key].end}
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], end: e.target.value } } })
@@ -87,7 +128,8 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
 
       <Section title="Availability window">
         <SliderField
-          label="Show availability from"
+          label={<HelpLabel help={HELP.dayStarts}>Day starts at</HelpLabel>}
+          ariaLabel="Day starts at"
           value={dayStartHour}
           min={0}
           max={24}
@@ -95,9 +137,12 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           onChange={(v) => update({ dayStart: `${String(Math.min(23, v)).padStart(2, '0')}:00` })}
         />
         <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
-          <div className="font-medium">Planning horizon</div>
+          <div className="font-medium">
+            <HelpLabel help={HELP.planningHorizon}>Planning horizon</HelpLabel>
+          </div>
           <SliderField
-            label="Minimum horizon"
+            label={<HelpLabel help={HELP.minHorizon}>Minimum horizon</HelpLabel>}
+            ariaLabel="Minimum horizon"
             value={settings.minHorizonDays}
             min={7}
             max={settings.maxHorizonDays - 1}
@@ -105,20 +150,18 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
             onChange={(v) => update({ minHorizonDays: Math.min(settings.maxHorizonDays - 1, Math.max(7, v)) })}
           />
           <SliderField
-            label="Maximum horizon"
+            label={<HelpLabel help={HELP.maxHorizon}>Maximum horizon</HelpLabel>}
+            ariaLabel="Maximum horizon"
             value={settings.maxHorizonDays}
             min={settings.minHorizonDays + 1}
             max={365}
             format={(v) => `${v} days`}
             onChange={(v) => update({ maxHorizonDays: Math.min(365, Math.max(settings.minHorizonDays + 1, v)) })}
           />
-          <p className="text-xs text-slate-500">
-            The Free view shows days up to the last event on your horizon calendars, bounded by the min and max above.
-            Mark horizon calendars in the Calendars tab.
-          </p>
         </div>
         <SliderField
-          label="How open must a window be?"
+          label={<HelpLabel help={HELP.howOpen}>How open must a window be?</HelpLabel>}
+          ariaLabel="How open must a window be?"
           value={Math.round(settings.freeThreshold * 100)}
           min={0}
           max={100}
@@ -126,60 +169,42 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           format={(v) => `${v}%`}
           onChange={(v) => update({ freeThreshold: v / 100 })}
         />
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          All-day events block time
-          <input
-            type="checkbox"
-            checked={settings.blockAllDayEvents}
-            onChange={(e) => update({ blockAllDayEvents: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
-          />
-        </label>
-        <p className="text-xs text-slate-500">
-          Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if
-          they're marked Free (Google's default for all-day events). Turn it on per calendar with the "All-day" pill on
-          the Calendars page, or override individual events with keyword rules on the Metrics page.
-        </p>
+        <CheckRow
+          label="All-day events block time"
+          help={HELP.allDayBlock}
+          checked={settings.blockAllDayEvents}
+          onChange={(v) => update({ blockAllDayEvents: v })}
+        />
       </Section>
 
-      <Section title="Leave">
+      <Section title="Work location">
         <SliderField
-          label="Home days per week"
+          label={<HelpLabel help={HELP.homeDays}>Home days per week</HelpLabel>}
+          ariaLabel="Home days per week"
           value={settings.homeDaysPerWeek}
           min={0}
           max={5}
           format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
           onChange={(v) => update({ homeDaysPerWeek: Math.min(5, Math.max(0, Math.round(v))) })}
         />
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Home days can be back to back
-          <input
-            type="checkbox"
-            checked={settings.homeDaysBackToBack}
-            onChange={(e) => update({ homeDaysBackToBack: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
-          />
-        </label>
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          US bank holidays are days off
-          <input
-            type="checkbox"
-            checked={settings.bankHolidaysOff}
-            onChange={(e) => update({ bankHolidaysOff: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
-          />
-        </label>
-        <p className="text-xs text-slate-500">
-          Getaway counts each weekday of a trip as a leave day unless it's a holiday or a home day. Home days are
-          picked to cost the least leave, at most the number above in each Mon–Sun week. Back to back counts Friday to
-          Monday and skips over holidays. Bank holidays are worked out by date (a Sunday holiday moves to Monday; a
-          Saturday one gives no day off) and replace your holiday calendars for the leave count.
-        </p>
+        <CheckRow
+          label="Home days can be back to back"
+          help={HELP.backToBack}
+          checked={settings.homeDaysBackToBack}
+          onChange={(v) => update({ homeDaysBackToBack: v })}
+        />
+        <CheckRow
+          label="US bank holidays are days off"
+          help={HELP.bankHolidays}
+          checked={settings.bankHolidaysOff}
+          onChange={(v) => update({ bankHolidaysOff: v })}
+        />
       </Section>
 
-      <Section title="Leave balance">
+      <Section title="Time off">
         <NumberRow
           label="Balance today (days)"
+          help={HELP.balanceToday}
           value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
           onChange={(v) =>
             update(
@@ -194,11 +219,12 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         )}
         <NumberRow
           label="Of which carried over from last year"
+          help={HELP.carriedOver}
           value={settings.leaveCarriedOver}
           onChange={(v) => update({ leaveCarriedOver: Number.isFinite(v) ? Math.max(0, v) : 0 })}
         />
-        <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          <span>Accrual</span>
+        <div className={ROW}>
+          <HelpLabel help={HELP.accrual}>Accrual</HelpLabel>
           <span className="flex items-center gap-2">
             <input
               type="number"
@@ -221,65 +247,103 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           </span>
         </div>
         {settings.leaveAccrualPeriod === 'biweekly' && (
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            A payday it accrues on
+          <div className={ROW}>
+            <HelpLabel help={HELP.payDate}>Pay date</HelpLabel>
             <input
               type="date"
+              aria-label="Pay date"
               value={settings.leaveAccrualStart}
               onChange={(e) => update({ leaveAccrualStart: e.target.value })}
               className={`px-2 py-1 ${INPUT}`}
             />
-          </label>
+          </div>
         )}
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Days that carry into a new year
+        <div className={ROW}>
+          <HelpLabel help={HELP.carryLimit}>Days that carry into a new year</HelpLabel>
           <input
             type="text"
             inputMode="decimal"
             placeholder="No limit"
+            aria-label="Days that carry into a new year"
             value={settings.leaveCarryLimit}
             onChange={(e) => update({ leaveCarryLimit: e.target.value })}
             className={`w-24 px-2 py-1 ${INPUT}`}
           />
-        </label>
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Carried-over days expire on
+        </div>
+        <div className={ROW}>
+          <HelpLabel help={HELP.carryExpiry}>Carryover expiration date</HelpLabel>
           <input
             type="text"
             placeholder="MM-DD, e.g. 03-31"
+            aria-label="Carryover expiration date"
             value={settings.leaveCarryExpiry}
             onChange={(e) => update({ leaveCarryExpiry: e.target.value })}
             className={`w-36 px-2 py-1 ${INPUT}`}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
-          Words that mark time off
+        </div>
+        <div className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
+          <HelpLabel help={HELP.leaveWords} className="self-start">
+            Words that mark time off
+          </HelpLabel>
           <input
             type="text"
+            aria-label="Words that mark time off"
             value={settings.leaveWords}
             onChange={(e) => update({ leaveWords: e.target.value })}
             className={`px-2 py-1 ${INPUT}`}
           />
-        </label>
-        <p className="text-xs text-slate-500">
-          Future events on your own and joint calendars whose title has one of these words count as planned time off,
-          costed with the home-day rules above. Getaway shows each trip's balance before and after, and lists trips that
-          would leave you short last. These numbers stay in this browser.
-        </p>
+        </div>
       </Section>
     </div>
   )
 }
 
+/** A checkbox row with an explained label. */
+function CheckRow({
+  label,
+  help,
+  checked,
+  onChange,
+}: {
+  label: string
+  help: string
+  checked: boolean
+  onChange: (v: boolean) => void
+}) {
+  return (
+    <div className={ROW}>
+      <HelpLabel help={help}>{label}</HelpLabel>
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 accent-emerald-500"
+      />
+    </div>
+  )
+}
+
 /** A decimal input; blank reports NaN. Keeps the typed text while editing. */
-function NumberRow({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function NumberRow({
+  label,
+  help,
+  value,
+  onChange,
+}: {
+  label: string
+  help: string
+  value: number
+  onChange: (v: number) => void
+}) {
   const [text, setText] = useState(Number.isFinite(value) ? String(value) : '')
   return (
-    <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-      {label}
+    <div className={ROW}>
+      <HelpLabel help={help}>{label}</HelpLabel>
       <input
         type="text"
         inputMode="decimal"
+        aria-label={label}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -288,6 +352,6 @@ function NumberRow({ label, value, onChange }: { label: string; value: number; o
         }}
         className={`w-24 px-2 py-1 ${INPUT}`}
       />
-    </label>
+    </div>
   )
 }
