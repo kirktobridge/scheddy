@@ -5,7 +5,7 @@ labels: [playtest, feedback]
 body:
   - type: markdown
     attributes:
-      value: Fill in whatever applies and submit. Rough notes are fine. This page is public, so leave out real calendar details.
+      value: "Fill in whatever applies and submit. Rough notes are fine. This page is public, so leave out real calendar details and use the demo data (`?mock=1`) for screenshots."
   - type: textarea
     attributes: { label: Broken, description: 'What you did, what you expected, what happened.' }
   - type: textarea
