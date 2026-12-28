@@ -379,7 +379,7 @@ export default function FreeCalendar({
     // Getaway windows (B-45): one piece per window per week row, over the days it
     // covers on this card (blanked spillover days split it). Cells and pieces are
     // placed explicitly on the grid so a piece can span cells and their gaps.
-    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[]; pto: Set<string> }[] = []
+    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[]; days: Date[]; pto: Set<string> }[] = []
     if (windowBlocks?.length) {
       let cur: (typeof pieces)[number] | null = null
       let curBlock = -1
@@ -390,14 +390,26 @@ export default function FreeCalendar({
         if (b >= 0 && cur && b === curBlock && cur.row === row) {
           cur.span++
           cur.dates.push(d)
+          cur.days.push(day)
           return
         }
         cur = null
         curBlock = b
         if (b < 0) return
-        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d], pto: new Set(windowBlocks[b].pto) }
+        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d], days: [day], pto: new Set(windowBlocks[b].pto) }
         pieces.push(cur)
       })
+    }
+    /** The day-number pill's look. Shared by the cell and the window piece that
+     *  repeats it on top of its shade (B-63). `onShade`: inside a window piece a
+     *  next-month day reads at full strength, not faded, so Jan 1–2 stay legible. */
+    const dayNumClass = (day: Date, onShade = false) => {
+      const t = day.getTime()
+      if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-white'
+      if (isToday(day)) return 'font-bold text-emerald-700 dark:text-emerald-300'
+      if (!onShade && !isSameMonth(day, month)) return 'text-slate-300 dark:text-slate-600'
+      if (t >= todayMs && t <= maxMs) return 'bg-white/75 font-medium text-slate-700 dark:bg-slate-900/60 dark:text-slate-100'
+      return 'text-slate-400 dark:text-slate-500'
     }
     const place = (i: number) => ({ gridRow: Math.floor(i / 7) + 2, gridColumn: (i % 7) + 1 })
     // fill: stretch the grid to its container's height with the weekday header row
@@ -537,19 +549,7 @@ export default function FreeCalendar({
                   ★
                 </span>
               )}
-              <span
-                className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${
-                  isSel
-                    ? 'bg-emerald-600 font-semibold text-white'
-                    : today
-                      ? 'font-bold text-emerald-700 dark:text-emerald-300'
-                      : !inMonth
-                        ? 'text-slate-300 dark:text-slate-600'
-                        : active
-                          ? 'bg-white/75 font-medium text-slate-700 dark:bg-slate-900/60 dark:text-slate-100'
-                          : 'text-slate-400 dark:text-slate-500'
-                }`}
-              >
+              <span className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}>
                 {format(day, 'd')}
               </span>
             </button>
@@ -592,34 +592,49 @@ export default function FreeCalendar({
               </div>
             )
           }
+          // B-63: an opaque card-coloured base under the shade hides the cells'
+          // gaps, borders and fills, so each week row's piece reads as one solid
+          // block. The day numbers (and PTO tags) are repeated on top at full
+          // strength, on the calendar's own columns (stretched back over the
+          // border) so each lands exactly over its cell. The picked window is a
+          // much deeper shade with a 3 px outline in the theme's strong colour;
+          // the others keep a thin, faint outline.
+          const bw = p.strong ? 3 : 1
           return (
             <div
               key={p.key}
               aria-hidden
               data-window-piece={p.dates.join(' ')}
               data-strong={p.strong ? 'true' : undefined}
-              className="pointer-events-none relative z-30 rounded-lg"
+              className={`pointer-events-none relative z-30 rounded-lg bg-white dark:bg-slate-800 ${
+                p.strong ? 'border-slate-800 dark:border-white' : ''
+              }`}
               style={{
                 gridRow: p.row + 2,
                 gridColumn: `${p.col + 1} / span ${p.span}`,
-                backgroundColor: `${windowColor}${p.strong ? '73' : '40'}`,
-                border: `${p.strong ? 3 : 2}px solid ${windowColor}${p.strong ? '' : 'b3'}`,
+                borderWidth: bw,
+                borderStyle: 'solid',
+                ...(p.strong ? {} : { borderColor: `${windowColor}80` }),
               }}
             >
-              {p.dates.some((d) => p.pto.has(d)) && (
-                // The calendar's own columns (stretched back over the border), so
-                // each tag lands on its own day.
-                <div
-                  className="absolute grid gap-1"
-                  style={{ inset: -(p.strong ? 3 : 2), gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}
-                >
-                  {p.dates.map((d) => (
-                    <div key={d} className="relative">
-                      {p.pto.has(d) && <PtoTag date={d} />}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div
+                data-window-shade
+                className="absolute inset-0 rounded-[inherit]"
+                style={{ backgroundColor: `${windowColor}${p.strong ? '94' : '33'}` }}
+              />
+              <div className="absolute grid gap-1" style={{ inset: -bw, gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}>
+                {p.days.map((day, k) => (
+                  <div key={p.dates[k]} className="relative">
+                    <span
+                      data-piece-day={p.dates[k]}
+                      className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
+                    >
+                      {format(day, 'd')}
+                    </span>
+                    {p.pto.has(p.dates[k]) && <PtoTag date={p.dates[k]} />}
+                  </div>
+                ))}
+              </div>
             </div>
           )
         })}
