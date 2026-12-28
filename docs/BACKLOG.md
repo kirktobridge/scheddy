@@ -14,6 +14,9 @@ under "Needs you" is skipped until it's answered.
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
 | B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
+| B-58 | Calendar "PTO" tag: white text on the PTO kind's amber, colour linked to it | S | [Plan 25](plans/plan-25-pto-vocab.md) | | |
+| B-59 | Say "PTO" everywhere the app says leave or time off | S | [Plan 25](plans/plan-25-pto-vocab.md) | | |
+| B-60 | Work location: remote / hybrid / onsite icon toggle; home-day settings only on hybrid | M | [Plan 26](plans/plan-26-work-location.md) | ask | When you pick Remote, should a trip cost any PTO? Home days cost none today, so Remote could mean every weekday is a home day. Example: a Mon–Fri trip on Remote costs 0 days, or 5. Options: no PTO for trips, but days you mark PTO on your calendar still count (recommended); no PTO at all, every weekday is a home day; PTO for every weekday away, same as onsite |
 
 ## Done
 
