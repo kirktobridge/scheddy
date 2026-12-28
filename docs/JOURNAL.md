@@ -20,6 +20,12 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — One timer starts Scheddy, and Biryani sets its pace
+
+The home server now runs Biryani's shared timer, so how often Scheddy starts is a
+number in Biryani's policy.json. GitHub's own timer is gone: it missed about three in
+four starts. If the home server is off, nothing restarts Scheddy after a pause.
+
 ## 2026-12-28 — Checks for holiday PTO and the demo schedule
 Refs: B-78, plan-28
 
