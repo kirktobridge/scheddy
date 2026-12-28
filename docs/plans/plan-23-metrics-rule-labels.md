@@ -23,8 +23,8 @@ fields (`blocking`, `allDay`, `cadence`) and export/import stay the same.
 
 | Today | New label | Hover explainer |
 |-------|-----------|-----------------|
-| Matching events block time (even if marked "Free") | **Always busy** | Events this rule finds count as busy, even ones Google shows as Free. |
-| All-day matches | **All-day events** | What an all-day event this rule finds does to your free time. |
+| Matching events block time (even if marked "Free") | **Always busy** | Timed events this rule finds count as busy, even ones Google shows as Free. All-day events follow the setting below. |
+| All-day matches | **All-day events** | Whether all-day events this rule finds make that day busy or leave it free. |
 | (its options) Use global setting / Always block time / Never block time | Use my all-day setting / Busy / Free | (no extra text; the label's explainer covers them) |
 | Rhythm: | **Rhythm** | How often you want this, like 3 times a week. Scheddy shows how you're doing and suggests a free time. |
 
