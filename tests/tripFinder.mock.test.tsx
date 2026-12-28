@@ -328,7 +328,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     throw new Error('no listed trip in the current month costs leave')
   })
 
-  it('"Show days" greys everything but the window, shaded by kind (B-51)', async () => {
+  it('"Show days" shades the window by kind without greying the rest (B-51, B-56)', async () => {
     const user = await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
@@ -365,14 +365,12 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(c.lastElementChild!.className).toContain(`bg-${hue[kind as keyof typeof hue]}-100`)
     }
 
-    // Window cells keep colour; every other cell, the other cards and other windows go grey.
-    const cells = [...document.querySelectorAll<HTMLElement>('[data-date]')]
-    for (const c of cells) expect(c.classList.contains('grayscale')).toBe(!windowDays.has(c.dataset.date!))
-    expect(items[1].classList.contains('grayscale')).toBe(false)
-    for (const li of items.filter((_, i) => i !== 1)) expect(li.classList.contains('grayscale')).toBe(true)
+    // B-56: nothing goes grey. Other cells, cards, windows and the rail keep colour,
+    // and the other windows keep their normal getaway shade.
+    expect(document.querySelector('.grayscale')).toBeNull()
     const others = [...document.querySelectorAll<HTMLElement>('[data-window-piece]:not([data-focus])')]
     expect(others.length).toBeGreaterThan(0)
-    for (const p of others) expect(p.classList.contains('grayscale')).toBe(true)
+    for (const p of others) expect(p.style.backgroundColor).not.toBe('')
 
     // "Hide days" ends the focus.
     await user.click(within(items[1]).getByRole('button', { name: 'Hide days' }))

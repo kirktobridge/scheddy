@@ -244,14 +244,11 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
     setLocalOpen(next?.start ?? null)
     onOpenDays?.(next)
   }
-  // B-51: while a day list is open, everything but that card goes grey.
-  const focused = open !== null && shown.some((r) => r.start === open)
-  const grey = focused ? 'grayscale' : ''
   /** Run (by start) whose stat-block math is showing (B-44). */
   const [math, setMath] = useState<string | null>(null)
   return (
     <div className="space-y-3">
-      <div className={`flex items-start justify-between gap-2 ${grey}`}>
+      <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
             {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
@@ -289,7 +286,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
             const past = !!knownUntil && run.best.end > knownUntil
             const hover = (on: boolean) => setMath(on ? run.start : (m) => (m === run.start ? null : m))
             return (
-              <li key={run.start} data-trip={run.start} className={focused && open !== run.start ? 'grayscale' : undefined}>
+              <li key={run.start} data-trip={run.start}>
                 <div className="relative">
                   <button
                     type="button"
@@ -338,12 +335,10 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
         </ul>
       )}
       {runs.length > shown.length && (
-        <p className={`text-xs text-slate-400 dark:text-slate-500 ${grey}`}>+{runs.length - shown.length} more</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
       )}
       {shown.length > 0 && ignored.length > 0 && (
-        <div className={grey}>
-          <IgnoreLink ignored={ignored} />
-        </div>
+        <IgnoreLink ignored={ignored} />
       )}
     </div>
   )

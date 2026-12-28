@@ -203,6 +203,21 @@ yellow/orange for leave, etc.)."
   started in the sandbox); the PR's screenshot check renders them.
 - Nothing remains for B-51.
 
+## B-56: "Show days" stops greying out the rest of the app
+
+The user reversed B-51's "everything else goes grey": opening "Show days" now
+changes only the focused window. Its days keep the kind shades, day numbers,
+PTO tags and single outline from B-51; nothing else gets the `grayscale` filter
+any more.
+
+**Shipped 2026-12-28.** All `grayscale` classes added for B-51 are gone: the
+calendar cells, the other windows' pieces (which keep their normal getaway
+shade), the Getaway header, the month nav, the other cards, the results
+heading, "+N more", the "Ignore…" link and the right rail. No deviations.
+The B-51 mock test now asserts that nothing carries `grayscale` while the
+window is still shaded by kind. Checked in the `getaway-focus` screenshots
+(dark and light). Nothing remains for B-56.
+
 ## Testing
 
 - Mock tests: no "Ignored:" paragraph; an "Ignore…" link goes to
