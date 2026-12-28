@@ -4,6 +4,7 @@ import { BANK_HOLIDAYS_ID } from '../src/lib/builtinCalendars'
 import {
   DEFAULT_SETTINGS,
   SETTINGS_VERSION,
+  leaveRules,
   parseSettingsImport,
   serializeSettings,
   type Settings,
@@ -263,6 +264,27 @@ describe('leave settings (B-41)', () => {
     expect(back.ok && [back.settings.homeDaysPerWeek, back.settings.homeDaysBackToBack, back.settings.dayOffCalendarIds]).toEqual([2, false, ['hol']])
     const wild = parse(JSON.stringify({ homeDaysPerWeek: 9.5 }))
     expect(wild.ok && wild.settings.homeDaysPerWeek).toBe(5)
+  })
+})
+
+describe('work location (B-60)', () => {
+  it('old settings without it load as hybrid with home days, onsite without', () => {
+    expect(parse(JSON.stringify({ settingsVersion: 5, homeDaysPerWeek: 2 }))).toMatchObject({ settings: { workLocation: 'hybrid' } })
+    expect(parse(JSON.stringify({ settingsVersion: 5, homeDaysPerWeek: 0 }))).toMatchObject({ settings: { workLocation: 'onsite' } })
+    expect(parse(JSON.stringify({ homeDaysPerWeek: 3, workLocation: 'moon' }))).toMatchObject({ settings: { workLocation: 'hybrid' } })
+  })
+  it('new users start onsite', () => {
+    expect(DEFAULT_SETTINGS.workLocation).toBe('onsite')
+  })
+  it('round-trips through export/import, keeping hidden home-day values', () => {
+    const s = { ...DEFAULT_SETTINGS, workLocation: 'remote' as const, homeDaysPerWeek: 2, homeDaysBackToBack: false }
+    expect(parse(serializeSettings(s))).toMatchObject({ settings: { workLocation: 'remote', homeDaysPerWeek: 2, homeDaysBackToBack: false } })
+  })
+  it('gives the engine home days only on hybrid', () => {
+    const base = { homeDaysPerWeek: 2, homeDaysBackToBack: false }
+    expect(leaveRules({ ...base, workLocation: 'hybrid' })).toEqual(base)
+    expect(leaveRules({ ...base, workLocation: 'onsite' }).homeDaysPerWeek).toBe(0)
+    expect(leaveRules({ ...base, workLocation: 'remote' }).homeDaysPerWeek).toBe(0)
   })
 })
 

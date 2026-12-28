@@ -121,6 +121,11 @@ export interface Settings {
   holdEventTitle: string
   /** Free-time floors the Free view defends (B-15). Protect holds use the hold settings above. */
   budgets: Budget[]
+  /**
+   * Where you work (B-60). Only hybrid uses the two home-day settings below;
+   * onsite and remote count every weekday away as PTO.
+   */
+  workLocation: WorkLocation
   /** Hybrid home days per Mon–Sun week; they cost no leave on a trip (B-41). 0 = none. */
   homeDaysPerWeek: number
   /** Whether home days may fall on consecutive workdays (Fri→Mon counts; holidays skipped). */
@@ -145,6 +150,20 @@ export interface Settings {
   leaveHoursPerDay: number
   /** Comma-separated words that mark planned time off on your own and joint calendars. */
   leaveWords: string
+}
+
+export type WorkLocation = 'onsite' | 'hybrid' | 'remote'
+export const WORK_LOCATIONS: readonly WorkLocation[] = ['onsite', 'hybrid', 'remote']
+
+/**
+ * The home-day rules the PTO engine uses (B-60): hybrid's own settings, or no
+ * home days on onsite and remote, so every weekday away costs PTO.
+ */
+export function leaveRules(s: Pick<Settings, 'workLocation' | 'homeDaysPerWeek' | 'homeDaysBackToBack'>) {
+  return {
+    homeDaysPerWeek: s.workLocation === 'hybrid' ? s.homeDaysPerWeek : 0,
+    homeDaysBackToBack: s.homeDaysBackToBack,
+  }
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
@@ -202,6 +221,7 @@ export const DEFAULT_SETTINGS: Settings = {
   holdTargetCalendarId: '',
   holdEventTitle: 'Hold',
   budgets: [],
+  workLocation: 'onsite',
   homeDaysPerWeek: 0,
   homeDaysBackToBack: true,
   leaveBalance: 0,
@@ -362,6 +382,10 @@ function normalize(parsed: Raw): Settings {
   }
   out.budgets = sanitizeBudgets(out.budgets)
   out.homeDaysPerWeek = Number.isFinite(out.homeDaysPerWeek) ? Math.min(5, Math.max(0, Math.floor(out.homeDaysPerWeek))) : 0
+  // B-60: settings saved before the toggle read as hybrid when they had home days.
+  if (!WORK_LOCATIONS.includes(raw.workLocation as WorkLocation)) {
+    out.workLocation = out.homeDaysPerWeek > 0 ? 'hybrid' : 'onsite'
+  }
   out.settingsVersion = SETTINGS_VERSION
   return out
 }

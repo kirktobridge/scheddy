@@ -75,6 +75,11 @@ const SHOTS = [
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
     expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'PTO'], columns: 3,
   },
+  // B-60: the work-location icon toggle. Demo is Hybrid (home-day rows shown);
+  // on Onsite they hide, and a 5-day trip's weekdays are all PTO (no home days).
+  { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', theme: 'light', expect: ['Where you work', 'Home days per week'] },
+  { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
+  { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, button: 'Show days', expect: ['Weekend'] },
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },

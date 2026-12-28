@@ -61,6 +61,7 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   leaveHoursPerDay: 8,
   // Hybrid office rules (B-54): 2 home days a week, never back to back, so a
   // Wed–Sun getaway reads home, PTO, home.
+  workLocation: 'hybrid',
   homeDaysPerWeek: 2,
   homeDaysBackToBack: false,
 }

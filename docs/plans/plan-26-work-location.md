@@ -63,6 +63,24 @@ Switching back to Hybrid shows 2 days, not back to back, again.
 - Mock DOM test: on Remote the home-day controls are hidden and a demo trip
   card's PTO count matches Onsite's.
 
+## Shipped (2026-12-28)
+
+B-60 shipped as planned. `workLocation` lives in settings; `normalize` fills
+it in for saved settings and imports that lack it (or have a bad value), so no
+settings-version bump. `leaveRules(settings)` in
+[src/store/settings.ts](../../src/store/settings.ts) is the one place that
+turns the toggle into the engine's home-day rules (0 home days unless Hybrid);
+FreePage passes it to the trip search and the balance ledger. The toggle row
+is labelled "Where you work", and its explainer says what each choice means
+for PTO. On Hybrid the dropdown offers 1–5; a stored 0 still shows as its own
+option, but Hybrid with 0 home days only comes from a hand-edited import.
+
+Tests: settings load/derive/export and `leaveRules` in
+`tests/settingsPortability.test.ts`; the toggle, hiding and restore in
+`tests/availabilitySettings.mock.test.tsx`; Onsite/Remote trip costs in
+`tests/tripFinder.mock.test.tsx`. Browser check adds the toggle in both themes
+and an Onsite 5-day trip. Nothing remains.
+
 ## Out of scope
 
 - Fixed home weekdays, part days (as Plans 16 and 24).

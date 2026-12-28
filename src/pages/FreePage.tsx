@@ -6,7 +6,7 @@ import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
 import type { OverlayLayer, WindowBlock } from '../components/FreeCalendar'
 import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
-import { useSettings } from '../store/settings'
+import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { mixColors } from '../lib/colorMix'
 import { createEvent } from '../api/calendar'
@@ -490,7 +490,8 @@ export default function FreePage({
       blocked: new Set(ad.blocking.keys()),
       // Leave counting (B-41): Day off calendars' dates cost no leave.
       holidays: holidaySet,
-      leave: { homeDaysPerWeek: settings.homeDaysPerWeek, homeDaysBackToBack: settings.homeDaysBackToBack },
+      // Work location (B-60): only hybrid has home days.
+      leave: leaveRules(settings),
     }
     const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
     // Near misses name each timed blocker by title and span (B-38): the same
@@ -531,7 +532,7 @@ export default function FreePage({
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, nonWorkEvents, jointBusy,
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, daysOff.events, settings.holidayCalendarIds, settings.dayOffCalendarIds, settings.partnerWorkCalendarIds,
-    settings.workCalendarIds, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
+    settings.workCalendarIds, settings.workLocation, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
     settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
     settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveHoursPerDay, settings.leaveWords,
     leaveScan.events,

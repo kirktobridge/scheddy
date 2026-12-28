@@ -245,6 +245,37 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (const d of days) expect(d.textContent).toMatch(/(PTO|Home day|Weekend|Holiday)$/)
   })
 
+  it('Onsite and Remote cost PTO for every weekday away, whatever the stored home days (B-60)', async () => {
+    const leaveOf = (list: HTMLElement) =>
+      cardsIn(list).map((c) => {
+        const m = c.textContent!.match(/▼ (\d+) days? of PTO|No PTO/)!
+        return m[1] ? Number(m[1]) : 0
+      })
+    const costs: Record<string, number[]> = {}
+    for (const workLocation of ['hybrid', 'onsite', 'remote'] as const) {
+      await openGetaway({ workLocation, homeDaysPerWeek: 2 })
+      costs[workLocation] = leaveOf(await screen.findByRole('list', { name: 'Getaway options' }))
+      cleanupDom()
+    }
+    await openGetaway({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
+    const noHomeDays = leaveOf(await screen.findByRole('list', { name: 'Getaway options' }))
+    expect(costs.onsite).toEqual(noHomeDays)
+    expect(costs.remote).toEqual(costs.onsite)
+    const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+    expect(sum(costs.hybrid)).toBeLessThan(sum(costs.onsite))
+  })
+
+  it('on Onsite every weekday of a trip is PTO unless it is a day off (B-60)', async () => {
+    const user = await openGetaway({ workLocation: 'onsite', homeDaysPerWeek: 2 })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
+    const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+    for (const d of days) expect(d.textContent).not.toMatch(/Home day$/)
+    const pto = days.filter((d) => d.textContent!.endsWith('PTO')).length
+    const card = cardsIn(list)[0].textContent!
+    expect(card).toMatch(pto ? new RegExp(`▼ ${pto} days? of PTO`) : /No PTO/)
+  })
+
   it('the demo follows office rules: home days, never back to back (B-54)', async () => {
     // Demo defaults: 2 home days a week, not back to back. A 5-day trip spans
     // at least 3 weekdays, yet home days cover some of them.
