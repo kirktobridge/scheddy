@@ -498,6 +498,31 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('clicking a card does not leave its math open; keyboard focus shows it (B-65)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const [first] = cardsIn(list)
+    // A click focuses the card, but that is not keyboard focus: no pop-up.
+    await user.click(first)
+    expect(document.activeElement).toBe(cardsIn(list)[0])
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    // Hovering the stat block still shows it, and leaving closes it, focus or not.
+    const stat = cardsIn(list)[0].querySelector('[data-stat]')!
+    await user.hover(stat)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    await user.unhover(stat)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    // Tabbing onto a card is keyboard focus: the pop-up shows and names that card.
+    ;(document.activeElement as HTMLElement).blur()
+    for (let i = 0; i < 200 && document.activeElement !== cardsIn(list)[0]; i++) await user.tab()
+    expect(document.activeElement).toBe(cardsIn(list)[0])
+    const tip = screen.getByRole('tooltip')
+    expect(cardsIn(list)[0].getAttribute('aria-describedby')).toBe(tip.id)
+    // Tabbing away closes it.
+    await user.tab()
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
     // 8 hours (1 day), no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
     await openGetaway({ leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0, homeDaysPerWeek: 0 })

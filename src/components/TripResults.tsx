@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { DayKind } from '../lib/leave'
 import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
 import type { TripBalance } from '../lib/leaveBalance'
@@ -246,6 +246,8 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
   }
   /** Run (by start) whose stat-block math is showing (B-44). */
   const [math, setMath] = useState<string | null>(null)
+  /** B-65: a pointer press is about to focus a card, so that focus is not keyboard focus. */
+  const pointerFocus = useRef(false)
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
@@ -290,8 +292,17 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => onPick(run)}
-                    onFocus={() => hover(true)}
+                    onPointerDown={() => (pointerFocus.current = true)}
+                    onClick={() => {
+                      pointerFocus.current = false
+                      onPick(run)
+                    }}
+                    onFocus={() => {
+                      // B-65: only keyboard focus opens the math (like :focus-visible);
+                      // focus from a click doesn't, so it can't stay open over the next card.
+                      if (!pointerFocus.current) hover(true)
+                      pointerFocus.current = false
+                    }}
                     onBlur={() => hover(false)}
                     aria-describedby={showMath ? mathId : undefined}
                     className="flex w-full items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500"
