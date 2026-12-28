@@ -1,4 +1,5 @@
 import { isMockMode } from '../api/mock'
+import LayoutSwitch from './LayoutSwitch'
 
 /**
  * The app's only chrome (B-27): a quiet icon cluster in the top-right corner.
@@ -33,6 +34,7 @@ export default function CornerControls({
           demo data
         </span>
       )}
+      <LayoutSwitch />
       {!settingsOpen && (
         <button
           type="button"

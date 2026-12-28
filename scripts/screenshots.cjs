@@ -93,6 +93,14 @@ const SHOTS = [
     hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("Always busy")',
     expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
   },
+  // B-61: a phone (touch, 390px) starts on the mobile layout with a "Desktop layout"
+  // button; tapping it reloads at 1280px wide (min-width: 1280px matches), and the
+  // choice survives a reload, turning sideways, Settings and ?mock=0.
+  { name: 'phone-mobile-dark', phone: true, width: 390, height: 844, expect: ['Desktop layout'], layoutWidth: 390 },
+  { name: 'phone-desktop-dark', phone: true, width: 390, height: 844, button: 'Desktop layout', expect: ['Mobile layout', 'Top picks'], layoutWidth: 1280 },
+  { name: 'phone-desktop-sideways-dark', phone: true, width: 844, height: 390, layout: 'desktop', expect: ['Mobile layout'], layoutWidth: 1280 },
+  { name: 'phone-desktop-settings-light', phone: true, width: 390, height: 844, layout: 'desktop', theme: 'light', hash: '#/settings', expect: ['Mobile layout', 'Availability'], layoutWidth: 1280 },
+  { name: 'phone-back-to-mobile-dark', phone: true, width: 390, height: 844, layout: 'desktop', button: 'Mobile layout', expect: ['Desktop layout'], layoutWidth: 390 },
 ]
 
 ;(async () => {
@@ -101,20 +109,23 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [], columns } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
+      // B-61: phone emulation honours the viewport meta tag and reports touch input.
+      ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3, screen: { width, height } } : {}),
     })
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
     await page.goto(`${base}/?mock=1${hash}`)
-    if (theme || patch) {
+    if (theme || patch || layout) {
       // Turning demo mode on replaces saved settings, so set these after that.
-      await page.evaluate((p) => {
+      await page.evaluate(({ p, layout }) => {
         const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
         localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
-      }, { ...patch, ...(theme ? { theme } : {}) })
+        if (layout) localStorage.setItem('scheddy.layout', layout)
+      }, { p: { ...patch, ...(theme ? { theme } : {}) }, layout })
       await page.reload()
     }
     await page.waitForTimeout(2500) // mock data + first paint
@@ -125,7 +136,9 @@ const SHOTS = [
     }
     // Open something inside the view (first matching button).
     if (button) {
-      await page.getByRole('button', { name: button }).first().click()
+      // A phone page shrunk to fit confuses click's hit test; tap like a finger.
+      const target = page.getByRole('button', { name: button }).first()
+      await (phone ? target.tap({ force: true }) : target.click())
       await page.waitForTimeout(300)
     }
     // Click something by CSS selector (the nth match, default first).
@@ -144,6 +157,17 @@ const SHOTS = [
       const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
       await page.locator(`[data-date="${date}"]`).hover()
       await page.waitForTimeout(300)
+    }
+    // B-61: computers never get the layout switch; phones are laid out at layoutWidth.
+    if (!phone && (await page.getByRole('button', { name: /^(Desktop|Mobile) layout$/ }).count())) {
+      errors.push(`${name}: a layout switch shows on a computer`)
+    }
+    if (layoutWidth) {
+      await page.waitForTimeout(phone && button ? 2500 : 0) // the switch reloads the page
+      const w = await page.evaluate(() => document.documentElement.clientWidth)
+      const xl = await page.evaluate(() => matchMedia('(min-width: 1280px)').matches)
+      if (w !== layoutWidth) errors.push(`${name}: laid out ${w}px wide, wanted ${layoutWidth}`)
+      if (xl !== layoutWidth >= 1280) errors.push(`${name}: (min-width: 1280px) is ${xl}`)
     }
     for (const wanted of expect) {
       const shown = await page.getByText(wanted).filter({ visible: true }).count()
