@@ -41,7 +41,7 @@ describe('TripResults empty state (B-29)', () => {
 
   it('names near misses, their blockers, and skipped repeats with the rule hint', () => {
     render(
-      <TripResults runs={[]} misses={misses} days={7} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+      <TripResults runs={[]} misses={misses} days={7} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
     expect(screen.getByText(/No 7 clear days in a row/)).toBeTruthy()
     const list = screen.getByRole('list', { name: 'Near misses' })
@@ -59,7 +59,7 @@ describe('TripResults empty state (B-29)', () => {
   })
 
   it('shows no near-miss section without misses', () => {
-    render(<TripResults runs={[]} days={7} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient onPick={() => {}} onClear={() => {}} />)
+    render(<TripResults runs={[]} days={7} bothOfUs={false} lenient onPick={() => {}} onClear={() => {}} />)
     expect(screen.queryByRole('list', { name: 'Near misses' })).toBeNull()
   })
 })
@@ -80,7 +80,7 @@ describe('TripResults ignored repeats (B-37)', () => {
   }
 
   it('opens a card to each day marked leave or home (B-41)', async () => {
-    render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    render(<TripResults runs={[run]} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     expect(screen.getByRole('button', { name: /^Mon, Jan 4 – .*\D2 days ?of leave$/ })).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show days' }))
@@ -92,7 +92,7 @@ describe('TripResults ignored repeats (B-37)', () => {
 
   it('shows a short "Ignore…" link, not the long note, when repeats were skipped (B-43)', () => {
     const { container } = render(
-      <TripResults runs={[run]} ignored={['Trash day', 'Pay rent']} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+      <TripResults runs={[run]} ignored={['Trash day', 'Pay rent']} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
     expect(container.textContent).not.toMatch(/Ignored:|Always block time/)
     const link = screen.getByRole('link', { name: 'Ignore…' })
@@ -102,7 +102,7 @@ describe('TripResults ignored repeats (B-37)', () => {
   })
 
   it('shows no ignore link when nothing was skipped', () => {
-    render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    render(<TripResults runs={[run]} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     expect(screen.queryByRole('link', { name: 'Ignore…' })).toBeNull()
   })
 })
@@ -126,7 +126,7 @@ describe('TripResults leave balance (B-42)', () => {
       [b.start, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 }],
       [c.start, { ...NONE, before: 4, after: 3, cost: 1, shortBy: 0, lowest: 3 }],
     ])
-    render(<TripResults runs={[a, b, c]} balances={balances} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
+    render(<TripResults runs={[a, b, c]} balances={balances} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     const cards = cardsOf()
     expect(cards.map((el) => el.textContent!.match(/Balance (\S+) → (-?[\d.]+)/)!.slice(1).join('>'))).toEqual(['8.5>5.5', '4>3', '2>0.5'])
     expect(cards[2].textContent).toMatch(/Short by 1\.5$/)
@@ -147,7 +147,7 @@ describe('TripResults stat block (B-44)', () => {
   })
   const renderOne = (leaveDays: number, bal?: TripBalance) =>
     render(
-      <TripResults runs={[mk(leaveDays)]} balances={bal && new Map([['2027-01-04', bal]])} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+      <TripResults runs={[mk(leaveDays)]} balances={bal && new Map([['2027-01-04', bal]])} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
 
   it('puts cost and before → after in one block on the right', () => {

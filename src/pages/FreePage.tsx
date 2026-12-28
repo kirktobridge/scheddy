@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
-import { blockedDates, findFreeSlots, freeHours, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
+import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
@@ -139,7 +139,7 @@ export default function FreePage({
   // "Platform scope (desktop-first)".
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   // Free view horizon: clamp(minHorizonDays, last horizon-calendar event, maxHorizonDays).
-  const { lookahead } = useHorizon(nowMs)
+  const { lookahead: baseLookahead, anchor: horizonAnchor } = useHorizon(nowMs)
   // Scarcity countdown (B-21): free Saturdays left this season/year.
   const countdown = useCountdown(nowMs)
   // Closed-month metric history (B-21): closes last month on open; feeds trends.
@@ -159,18 +159,32 @@ export default function FreePage({
     return yearReview(history.records, last, keys)
   }, [history.records, nowMs, settings.metricRules])
   const startMs = startOfDay(new Date(nowMs)).getTime()
+  // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
+  // Its ranges clamp to the normal horizon, except Getaway's Search ahead (B-52).
+  const query = useQueryMode(
+    nowMs,
+    addDays(new Date(startMs), baseLookahead).getTime(),
+    settings.windows,
+    onQueryParamsChange ? { params: queryParams ?? '', onChange: onQueryParamsChange } : undefined,
+  )
+  // B-52: a Getaway search past the horizon widens the canvas (months, fetch) to
+  // match while Getaway is open; a shorter one leaves the canvas as it is.
+  const getawayAhead = query.mode.kind === 'getaway' ? (query.searchAhead ?? 0) : 0
+  const lookahead = Math.max(baseLookahead, getawayAhead)
   // Fetch one day past the lookahead so next-day warnings work on the last slot,
   // plus the isolation window so forward spacing is accurate at the end of the span.
   const endMs = addDays(new Date(startMs), lookahead + settings.isolationWindowDays + 1).getTime()
   // Last selectable/queryable day on the canvas (the visible horizon).
   const maxDateMs = addDays(new Date(startMs), lookahead).getTime()
-  // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
-  const query = useQueryMode(
-    nowMs,
-    maxDateMs,
-    settings.windows,
-    onQueryParamsChange ? { params: queryParams ?? '', onChange: onQueryParamsChange } : undefined,
-  )
+  // B-52: the last day of known schedule (latest event on the Horizon
+  // calendars), so Getaway cards past it can say so. useHorizon only looks to
+  // Maximum horizon; a longer search scans the Horizon calendars that far too.
+  const longScan = lookahead > settings.maxHorizonDays
+  const scheduleScan = useEvents(startMs, endMs, longScan ? settings.horizonCalendarIds : [])
+  const knownUntil = useMemo(() => {
+    const last = longScan ? (scheduleScan.events ? lastEventDate(scheduleScan.events) : null) : horizonAnchor
+    return last ? format(last, 'yyyy-MM-dd') : undefined
+  }, [longScan, scheduleScan.events, horizonAnchor])
 
   const { events: rawEvents, loading, error, stale, authRequired, needsSetup, refresh } = useEvents(startMs, endMs)
   const handleSignIn = useReauth(refresh)
@@ -1429,7 +1443,7 @@ export default function FreePage({
                       ignored={trip.ignored}
                       balances={trip.balances}
                       days={query.tripDays}
-                      until={query.range[1]}
+                      knownUntil={knownUntil}
                       bothOfUs={query.bothOfUs && rel}
                       lenient={query.lenient}
                       holidayNote={(d) => holidayNote(holidays.events ?? [], d, 1)}

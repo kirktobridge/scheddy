@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addDays,
   addMonths,
+  differenceInCalendarDays,
   endOfDay,
   endOfMonth,
   format,
@@ -13,9 +14,9 @@ import {
   startOfMonth,
 } from 'date-fns'
 import { windowKeys, type WindowKey, type Windows } from '../lib/availability'
-import { parseQueryParams, serializeQueryParams, TRIP_MAX, TRIP_MIN, type Preset, type QueryParams } from '../lib/hashRoute'
+import { parseQueryParams, SEARCH_AHEAD, serializeQueryParams, TRIP_MAX, TRIP_MIN, type Preset, type QueryParams } from '../lib/hashRoute'
 
-export { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type Preset } from '../lib/hashRoute'
+export { QUERY_PRESETS, SEARCH_AHEAD, TRIP_MAX, TRIP_MIN, type Preset } from '../lib/hashRoute'
 
 export type QueryMode =
   | { kind: 'idle' }
@@ -86,6 +87,13 @@ export interface QueryState {
   tripDays: number
   /** Getaway: short (< 1 h) events don't block a day. */
   lenient: boolean
+  /**
+   * Getaway "Search ahead" (B-52): days from today the trip search runs to, one
+   * of SEARCH_AHEAD; null = the canvas horizon ("Calendar").
+   */
+  searchAhead: number | null
+  /** Search ahead choices, "Calendar" (value null) first, each naming its end date. */
+  aheadOptions: { value: number | null; label: string }[]
   setPreset: (preset: Preset) => void
   setMonth: (iso: string) => void
   setCustom: () => void
@@ -94,6 +102,7 @@ export interface QueryState {
   setGetaway: () => void
   setTripDays: (n: number) => void
   setLenient: (v: boolean) => void
+  setSearchAhead: (days: number | null) => void
   toggleWindow: (key: WindowKey) => void
   setBothOfUs: (v: boolean) => void
   clear: () => void
@@ -121,6 +130,15 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
   const [bothOfUs, setBothOfUs] = useState(() => !!initial.both)
   const [tripDays, setTripDaysRaw] = useState(() => initial.trip ?? 3)
   const [lenient, setLenient] = useState(() => !!initial.lenient)
+  const [searchAhead, setSearchAhead] = useState<number | null>(() => initial.ahead ?? null)
+  const aheadOptions = useMemo(() => {
+    const to = (n: number) => format(addDays(startOfDay(now), n), 'MMM d')
+    const horizonDays = differenceInCalendarDays(new Date(maxMs), startOfDay(now))
+    return [
+      { value: null, label: `Calendar (${horizonDays} days, to ${to(horizonDays)})` },
+      ...SEARCH_AHEAD.map((n) => ({ value: n, label: `${n} days (to ${to(n)})` })),
+    ]
+  }, [now, maxMs])
 
   // Keep the window filter consistent as the configured windows change.
   useEffect(() => {
@@ -152,6 +170,9 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     } else if (mode.kind === 'getaway') {
       // Today is already under way, so trips start tomorrow at the earliest.
       start = startOfDay(addDays(now, 1))
+      // B-52: a Search ahead choice replaces the canvas horizon, and may pass it
+      // (the page widens the canvas and its fetch to match).
+      if (searchAhead) return [start, addDays(startOfDay(now), searchAhead)]
       end = new Date(maxMs)
     } else {
       start = startOfDay(new Date(customStart + 'T12:00:00'))
@@ -163,7 +184,7 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     const cs = new Date(Math.max(start.getTime(), lo))
     const ce = new Date(Math.min(end.getTime(), maxMs))
     return ce.getTime() < cs.getTime() ? [cs, endOfDay(cs)] : [cs, ce]
-  }, [mode, customStart, customEnd, now, maxMs])
+  }, [mode, customStart, customEnd, now, maxMs, searchAhead])
 
   // URL sync (B-03). `synced` is the last params string the state and URL agreed
   // on, so each side only reacts to a change that came from the other.
@@ -179,8 +200,9 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
         both: bothOfUs || undefined,
         trip: mode.kind === 'getaway' ? tripDays : undefined,
         lenient: (mode.kind === 'getaway' && lenient) || undefined,
+        ahead: (mode.kind === 'getaway' && searchAhead) || undefined,
       }),
-    [mode, customStart, customEnd, windowFilter, winKeys, bothOfUs, tripDays, lenient],
+    [mode, customStart, customEnd, windowFilter, winKeys, bothOfUs, tripDays, lenient, searchAhead],
   )
   const urlParams = url?.params
   const onUrlChange = url?.onChange
@@ -199,6 +221,7 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     if (p.trip) {
       setTripDaysRaw(p.trip)
       setLenient(!!p.lenient)
+      setSearchAhead(p.ahead ?? null)
     }
     // winKeys is read, not watched: a settings change shouldn't re-apply the URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,6 +264,8 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     monthOptions,
     tripDays,
     lenient,
+    searchAhead,
+    aheadOptions,
     setPreset,
     setMonth,
     setCustom,
@@ -249,6 +274,7 @@ export function useQueryMode(nowMs: number, maxMs: number, windows: Windows, url
     setGetaway,
     setTripDays,
     setLenient,
+    setSearchAhead,
     toggleWindow,
     setBothOfUs,
     clear,

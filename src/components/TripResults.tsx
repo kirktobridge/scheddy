@@ -31,8 +31,11 @@ interface Props {
   balances?: Map<string, TripBalance>
   /** Trip length searched for. */
   days: number
-  /** Searched until (inclusive). */
-  until: Date
+  /**
+   * Last day of known schedule (yyyy-MM-dd: latest event on the Horizon
+   * calendars). Cards whose window ends after it get a note (B-52).
+   */
+  knownUntil?: string
   bothOfUs: boolean
   lenient: boolean
   /** Holiday context for a date ("day before Labor Day"), if any. */
@@ -225,7 +228,7 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], ignored = [], balances, days, until, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
+export default function TripResults({ runs, misses = [], ignored = [], balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
   const shown = listedRuns(runs, balances)
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
   const [localOpen, setLocalOpen] = useState<string | null>(null)
@@ -248,8 +251,8 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
             {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Through {format(until, 'MMM d, yyyy')}. One-off all-day events count as busy; repeating
-            ones don’t{lenient ? '; nor do events under an hour.' : '.'}
+            One-off all-day events count as busy; repeating ones don’t
+            {lenient ? '; nor do events under an hour.' : '.'}
           </p>
         </div>
         <button
@@ -265,7 +268,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
       {shown.length === 0 ? (
         <div className="space-y-2">
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            No {days} clear days in a row before then.
+            No {days} clear days in a row in that time.
             {!lenient && ' Try ignoring short events, or a shorter trip.'}
           </p>
           {misses.length > 0 && <NearMisses misses={misses} />}
@@ -277,6 +280,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
             const bal = balances?.get(run.start)
             const mathId = `trip-math-${run.start}`
             const showMath = bal && math === run.start
+            const past = !!knownUntil && run.best.end > knownUntil
             const hover = (on: boolean) => setMath(on ? run.start : (m) => (m === run.start ? null : m))
             return (
               <li key={run.start} data-trip={run.start} className={focused && open !== run.start ? 'grayscale' : undefined}>
@@ -298,6 +302,14 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
                           {run.length > days && `Clear ${short(run.start)} – ${short(run.end)} (${run.length} days)`}
                           {run.length > days && note && ' · '}
                           {note}
+                        </span>
+                      )}
+                      {past && (
+                        <span
+                          className="mt-0.5 block text-xs text-slate-400 dark:text-slate-500"
+                          title={`Your Horizon calendars have nothing after ${short(knownUntil!)}, so days past it look clear but may not be.`}
+                        >
+                          Past your known schedule
                         </span>
                       )}
                     </span>
