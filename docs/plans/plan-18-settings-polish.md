@@ -62,7 +62,10 @@ hours.
   no longer toggles its checkbox. `Section` titles and `SliderField` labels now accept
   rich content (`SliderField` gains `ariaLabel`, and its range input is named).
 - Tests: [tests/availabilitySettings.mock.test.tsx](../../tests/availabilitySettings.mock.test.tsx);
-  browser-check shots `settings-availability-help-*` show an explainer open.
+  browser-check shots `settings-availability-help-*` show an explainer open. The
+  Settings page also renders a hidden narrow-layout copy first, so those shots hover
+  the first `:visible` label; browser-check hovers now time out after 10s instead of
+  hanging.
 - Remains: B-48 (layout + dropdowns).
 
 ## B-48: layout and dropdowns
