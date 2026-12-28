@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — PTO tags on Getaway windows
+Refs: B-55
+
+Each day a listed Getaway window would cost leave now carries a small "PTO"
+tag on the calendar, so which days need time off reads at a glance without
+opening Show days; the tag stays on the kind-shaded days when Show days is open.
+
 ## 2026-12-28 — PTO follows the office rules
 Refs: B-54, plan-24
 
