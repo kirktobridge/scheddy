@@ -62,6 +62,17 @@ Change these to say PTO:
 Docs: in docs/ARCHITECTURE.md and docs/VISION.md, write PTO where they describe
 what the user sees. Code comments can stay.
 
+## Status
+
+- **B-58 shipped 2026-12-28.** `KIND_TAG` added to `dayKinds.ts` with
+  `leave: 'bg-amber-600 text-white'`; `PtoTag` uses it. Small extension: the
+  other kinds got tag entries too (sky/violet/emerald-600, white text) so the
+  record is complete and the hue test (`tests/dayKinds.test.ts`) checks tag,
+  chip *and* shade share one hue for every kind, not just leave. Only the
+  leave tag is drawn today. The B-55 DOM test also asserts the tag carries
+  `KIND_TAG.leave`.
+- **Remaining:** B-59 (vocabulary).
+
 ## Out of scope
 
 - Renaming settings keys, types or files (`leave*`), which would need a

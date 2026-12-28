@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — PTO tag in the PTO colour
+Refs: B-58, plan-25
+
+The calendar's "PTO" tag is now white on the PTO kind's amber instead of
+dark slate, and its colour lives in `KIND_TAG` beside the chip and shade
+colours, with a test that keeps all three on one hue per kind.
+
 ## 2026-12-28 — US bank holidays as a built-in calendar
 Refs: B-50, plan-20
 

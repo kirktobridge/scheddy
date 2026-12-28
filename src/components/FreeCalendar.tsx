@@ -17,7 +17,7 @@ import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } fr
 import { fmtDay, fmtTime } from '../lib/format'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
-import { KIND_SHADE } from './dayKinds'
+import { KIND_SHADE, KIND_TAG } from './dayKinds'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
@@ -100,7 +100,7 @@ function PtoTag({ date }: { date: string }) {
   return (
     <span
       data-pto={date}
-      className="absolute bottom-1 left-1.5 rounded bg-slate-900/80 px-1 text-[9px] font-semibold uppercase leading-tight tracking-wide text-white dark:bg-white/85 dark:text-slate-900"
+      className={`absolute bottom-1 left-1.5 rounded px-1 text-[9px] font-semibold uppercase leading-tight tracking-wide ${KIND_TAG.leave}`}
     >
       PTO
     </span>

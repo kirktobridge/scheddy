@@ -22,3 +22,16 @@ export const KIND_SHADE: Record<DayKind, string> = {
   weekend: 'bg-violet-300 dark:bg-violet-700',
   holiday: 'bg-emerald-300 dark:bg-emerald-700',
 }
+
+/**
+ * Solid calendar tag per kind (B-58): the "PTO" tag on each day a Getaway
+ * window costs PTO. White text on the kind's hue, a step darker than the shade
+ * so it still stands out on Show days. Tag, chip and shade must keep the same
+ * hue per kind (a test checks it), so changing a kind's colour moves all three.
+ */
+export const KIND_TAG: Record<DayKind, string> = {
+  leave: 'bg-amber-600 text-white',
+  home: 'bg-sky-600 text-white',
+  weekend: 'bg-violet-600 text-white',
+  holiday: 'bg-emerald-600 text-white',
+}
