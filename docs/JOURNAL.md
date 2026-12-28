@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Availability panels line up; dropdowns replace sliders
+Refs: B-48, plan-18
+
+Settings → Availability panels now share one fixed width and fill as many
+columns as fit (two at 1280px, three at ~1680px), each row one height, after
+the playtest called them uneven and too wide. The five sliders became dropdowns
+with the same values, so settings take less space and nothing stored changes.
+
 ## 2026-12-28 — Metrics rule labels in plain words
 Refs: B-53, plan-23
 

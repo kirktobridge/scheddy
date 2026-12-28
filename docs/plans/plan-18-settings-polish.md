@@ -87,6 +87,26 @@ hours.
 - `SliderField` stays for any other page that uses it; only Availability moves
   off it.
 
+### Shipped (B-48, 2026-12-28)
+
+- The four panels sit in a `repeat(auto-fill, minmax(min(100%, 27rem), 27rem))`
+  grid: one width, left-aligned, two columns at 1280px and three at 1680px. Grid
+  rows stretch by default, so panels in a row share a height (`items-start` is gone).
+- Day starts at, Minimum/Maximum horizon, How open must a window be? and Home days
+  per week are `<select>`s (a local `SelectRow` with the same `HelpLabel`), with the
+  values listed above and the same stored values. Minimum lists only values below
+  the maximum and vice versa; a saved value off the list shows as its own option.
+- Deviation: **27rem, not 28rem.** The Settings pane at 1680px is ~1360px wide;
+  three 28rem panels plus gaps need 1384px, so 28rem gave only two columns. 27rem
+  is the widest that fits three.
+- `SliderField` is untouched; Metrics and Budgets still use it.
+- Tests: the dropdown and layout cases in
+  [tests/availabilitySettings.mock.test.tsx](../../tests/availabilitySettings.mock.test.tsx).
+  Browser check: new shot `settings-availability-1680-dark`; that shot and
+  `settings-availability-help-1280-light` now assert the panel column count (3 and
+  2) and that all panels have one width (`columns` in `scripts/screenshots.cjs`).
+- Remains: nothing for this plan.
+
 ## Testing
 
 - Mock DOM test: new labels render; hovering or focusing a label shows its
