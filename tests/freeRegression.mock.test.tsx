@@ -120,19 +120,41 @@ describe('Free page regression — desktop', () => {
 
     // The idle rail also lists "Xh free" picks, so scope to the portaled popover.
     const popover = () => document.querySelector('.fixed.z-50') as HTMLElement | null
-    cell.getBoundingClientRect = () =>
-      ({ top: 688, bottom: 700, left: 100, right: 140, width: 40, height: 12, x: 100, y: 688, toJSON: () => ({}) }) as DOMRect
-    fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
-    await waitFor(() => expect(popover()).toBeTruthy())
-    expect(popover()!.getAttribute('style')).toContain('translateY(-100%)')
-    fireEvent.pointerLeave(cell)
-    await waitFor(() => expect(popover()).toBeNull())
+    // jsdom has no layout: give the portaled card a measured size (B-66).
+    const realRect = HTMLElement.prototype.getBoundingClientRect
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.hasAttribute('data-hover-preview'))
+        return { top: 0, bottom: 120, left: 0, right: 200, width: 200, height: 120, x: 0, y: 0, toJSON: () => ({}) } as DOMRect
+      return realRect.call(this)
+    }
+    try {
+      const vh = window.innerHeight
+      const vw = window.innerWidth
+      cell.getBoundingClientRect = () =>
+        ({ top: vh - 80, bottom: vh - 68, left: 100, right: 140, width: 40, height: 12, x: 100, y: vh - 80, toJSON: () => ({}) }) as DOMRect
+      fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
+      await waitFor(() => expect(popover()?.dataset.placement).toBe('above'))
+      expect(parseFloat(popover()!.style.top) + 120).toBeLessThanOrEqual(vh - 80)
+      fireEvent.pointerLeave(cell)
+      await waitFor(() => expect(popover()).toBeNull())
 
-    cell.getBoundingClientRect = () =>
-      ({ top: 80, bottom: 100, left: 100, right: 140, width: 40, height: 12, x: 100, y: 80, toJSON: () => ({}) }) as DOMRect
-    fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
-    await waitFor(() => expect(popover()).toBeTruthy())
-    expect(popover()!.getAttribute('style')).not.toContain('translateY(-100%)')
+      cell.getBoundingClientRect = () =>
+        ({ top: 80, bottom: 100, left: 100, right: 140, width: 40, height: 12, x: 100, y: 80, toJSON: () => ({}) }) as DOMRect
+      fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
+      await waitFor(() => expect(popover()?.dataset.placement).toBe('below'))
+      expect(popover()!.style.top).toBe('108px')
+      fireEvent.pointerLeave(cell)
+      await waitFor(() => expect(popover()).toBeNull())
+
+      // Right-edge cell: the card shifts left so it stays on screen.
+      cell.getBoundingClientRect = () =>
+        ({ top: 80, bottom: 100, left: vw - 30, right: vw - 2, width: 28, height: 12, x: vw - 30, y: 80, toJSON: () => ({}) }) as DOMRect
+      fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
+      await waitFor(() => expect(popover()?.dataset.placement).toBe('below'))
+      expect(parseFloat(popover()!.style.left) + 200).toBeLessThanOrEqual(vw - 8)
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = realRect
+    }
   })
 
   it('does not deselect when paging away; the metrics panel reverts when no day is in view', async () => {
