@@ -22,6 +22,7 @@ const LABELS = [
   'Maximum horizon',
   'How open must a window be?',
   'All-day events block time',
+  'Where you work',
   'Home days per week',
   'Home days can be back to back',
   'Balance today (hours)',
@@ -135,6 +136,60 @@ describe('Availability settings — time off in hours', () => {
   })
 })
 
+// B-60 / Plan 26: remote / hybrid / onsite icon toggle.
+describe('Availability settings — work location toggle', () => {
+  const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
+  const btn = (name: string) => screen.getByRole('button', { name })
+
+  it('has three icon buttons, onsite / hybrid / remote, with no words on them', () => {
+    renderPanel({ workLocation: 'hybrid' })
+    const group = screen.getByRole('group', { name: 'Where you work' })
+    const buttons = Array.from(group.querySelectorAll('button'))
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Onsite', 'Hybrid', 'Remote'])
+    expect(buttons.map((b) => b.title)).toEqual(['Onsite', 'Hybrid', 'Remote'])
+    for (const b of buttons) {
+      expect(b.textContent).toBe('')
+      expect(b.querySelector('svg')).toBeTruthy()
+    }
+    expect(btn('Hybrid').getAttribute('aria-pressed')).toBe('true')
+    expect(btn('Onsite').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('shows the home-day settings only on Hybrid, keeping their values across switches', async () => {
+    const user = userEvent.setup()
+    renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
+    expect(screen.getByRole('combobox', { name: 'Home days per week' })).toBeTruthy()
+    expect(screen.getByRole('checkbox', { name: 'Home days can be back to back' })).toBeTruthy()
+
+    for (const other of ['Onsite', 'Remote']) {
+      await user.click(btn(other))
+      expect(stored().workLocation).toBe(other.toLowerCase())
+      expect(screen.queryByRole('combobox', { name: 'Home days per week' })).toBeNull()
+      expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
+    }
+
+    await user.click(btn('Hybrid'))
+    expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).value).toBe('2')
+    expect((screen.getByRole('checkbox', { name: 'Home days can be back to back' }) as HTMLInputElement).checked).toBe(false)
+    expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
+  })
+
+  it('switching to Hybrid with no home days sets one', async () => {
+    const user = userEvent.setup()
+    renderPanel({ workLocation: 'onsite', homeDaysPerWeek: 0 })
+    await user.click(btn('Hybrid'))
+    expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 1 })
+  })
+
+  it('explains what each one means for PTO', () => {
+    renderPanel()
+    const label = screen.getByText('Where you work', { selector: '[aria-describedby]' })
+    const tip = document.getElementById(label.getAttribute('aria-describedby')!)!
+    expect(tip.textContent).toMatch(/Onsite and Remote count every weekday away as a PTO day/)
+    expect(tip.textContent).toMatch(/Hybrid doesn't count your home days/)
+  })
+})
+
 // B-48 / Plan 18: dropdowns replace sliders; panels share one width.
 describe('Availability settings — dropdowns and layout', () => {
   const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
@@ -148,7 +203,7 @@ describe('Availability settings — dropdowns and layout', () => {
 
   it('offers the planned values and stores the same values the sliders did', async () => {
     const user = userEvent.setup()
-    renderPanel({ dayStart: '08:00', minHorizonDays: 45, maxHorizonDays: 90, freeThreshold: 0.75, homeDaysPerWeek: 0 })
+    renderPanel({ dayStart: '08:00', minHorizonDays: 45, maxHorizonDays: 90, freeThreshold: 0.75, workLocation: 'hybrid', homeDaysPerWeek: 1 })
 
     expect(select('Day starts at').options).toHaveLength(24)
     expect(optionTexts('Day starts at')[0]).toBe('00:00')
@@ -161,7 +216,8 @@ describe('Availability settings — dropdowns and layout', () => {
     await user.selectOptions(select('How open must a window be?'), '50')
     expect(stored().freeThreshold).toBe(0.5)
 
-    expect(optionTexts('Home days per week')).toEqual(['None', '1 day', '2 days', '3 days', '4 days', '5 days'])
+    // B-60: 0 home days is what Onsite means, so Hybrid offers 1–5.
+    expect(optionTexts('Home days per week')).toEqual(['1 day', '2 days', '3 days', '4 days', '5 days'])
     await user.selectOptions(select('Home days per week'), '2')
     expect(stored().homeDaysPerWeek).toBe(2)
   })
