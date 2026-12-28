@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-78 | Automatic checks for bank holiday PTO, named trip blockers, demo work schedule | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 
 ## Done
 
@@ -78,6 +77,7 @@ under "Needs you" is skipped until it's answered.
 | B-60 | Work location: remote / hybrid / onsite icon toggle; home-day settings only on hybrid; remote costs PTO like onsite | [Plan 26](plans/plan-26-work-location.md) | ✅ 2026-12-28 |
 | B-61 | Phone: a button switches to the full desktop layout and remembers it, so UATs work there | [Plan 27](plans/plan-27-desktop-on-phone.md) | ✅ 2026-12-28 |
 | B-62 | Phone, desktop layout: "Mobile layout" button is normal size, like the "demo data" chip | [Plan 27](plans/plan-27-desktop-on-phone.md) | ✅ 2026-12-28 |
+| B-78 | Automatic checks for bank holiday PTO, named trip blockers, demo work schedule | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-71 | A Getaway trip starting on the PTO balance date costs PTO that day | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-72 | Date nights come only from the rule picked in Settings, with a "None" choice | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-77 | Demo mode always says "Robin"; Robin never works during the family visit | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |

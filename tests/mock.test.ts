@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addDays, format, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, format, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
 import { mockCreateEvent, mockEventsMulti, partnerShiftDays, shiftsThisWeek } from '../src/api/mock'
 import { matchRule } from '../src/lib/metrics'
 import { eventDates } from '../src/lib/format'
@@ -50,6 +50,23 @@ describe('mock data — work schedules (B-35)', () => {
     expect(work.some((e) => e.start!.dateTime!.startsWith(holiday?.start?.date ?? 'none'))).toBe(false)
   })
 
+  it('my work covers every weekday except the holiday and US bank holidays (B-78)', () => {
+    // Today is Thu Dec 17 2026; the seeded work runs 56 days, through Feb 10.
+    const today = startOfDay(new Date())
+    const end = addDays(today, 56)
+    const work = mockEventsMulti(['mock-work'], today, end).filter((e) => e.summary === 'Work')
+    const days = work.map((e) => e.start!.dateTime!.slice(0, 10))
+    expect(new Set(days).size).toBe(days.length) // one shift a day
+    const bank = ['2026-12-25', '2027-01-01', '2027-01-18'] // Christmas, New Year, MLK Day
+    for (const b of bank) expect(days).not.toContain(b)
+    const holiday = mockEventsMulti(['mock-holidays'], today, end)[0].start!.date!
+    for (let d = today; d < end; d = addDays(d, 1)) {
+      const day = format(d, 'yyyy-MM-dd')
+      const weekday = d.getDay() >= 1 && d.getDay() <= 5
+      expect(days.includes(day), day).toBe(weekday && day !== holiday && !bank.includes(day))
+    }
+  })
+
   it('the partner works three 12-hour shifts a week, on days that vary', () => {
     const { from, to } = range()
     const shifts = mockEventsMulti(['mock-partner'], from, to).filter((e) => e.start?.dateTime)
@@ -57,6 +74,7 @@ describe('mock data — work schedules (B-35)', () => {
     for (const e of shifts) {
       const s = new Date(e.start!.dateTime!)
       expect(new Date(e.end!.dateTime!).getTime() - s.getTime()).toBe(12 * 3600000)
+      expect([s.getHours(), new Date(e.end!.dateTime!).getHours()]).toEqual([7, 19]) // 7am–7pm (B-78)
       const w = Math.floor((s.getTime() - from.getTime()) / (7 * 86400000))
       byWeek.set(w, [...(byWeek.get(w) ?? []), s.getDay()])
     }

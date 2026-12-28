@@ -3,6 +3,8 @@ import { leaveDatesFor } from '../src/lib/leave'
 import {
   balanceAsOf, balanceConfig, clearsCarryOver, expiryLabel, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
 } from '../src/lib/leaveBalance'
+import { BANK_HOLIDAYS_ID, builtinEvents } from '../src/lib/builtinCalendars'
+import { holidayDates } from '../src/lib/trips'
 
 describe('leaveScanRange', () => {
   const horizonEnd = new Date('2027-02-15T00:00:00').getTime()
@@ -317,5 +319,45 @@ describe('settings labels (B-68)', () => {
     expect(balanceAsOf('2026-12-27', '2026-12-28')).toBe('Dec 27')
     expect(balanceAsOf('2025-12-27', '2026-01-02')).toBe('Dec 27, 2025')
     expect(balanceAsOf('', '2026-12-28')).toBeNull()
+  })
+})
+
+describe('bank holidays cost no PTO (B-78)', () => {
+  // The built-in US bank holidays calendar as the Day off calendar, fetched
+  // over the leave scan the way FreePage does.
+  const scanHolidays = (balanceDate: string, horizonEnd: string) => {
+    const [from, to] = leaveScanRange(balanceDate, new Date(horizonEnd + 'T00:00:00').getTime())!
+    return holidayDates(builtinEvents(BANK_HOLIDAYS_ID, new Date(from), new Date(to)))
+  }
+  const flat = (over: Partial<LeaveBalanceSettings> = {}) => cfg({ balance: 160, accrualAmount: 0, hoursPerDay: 8, ...over })
+
+  it('a trip over Christmas skips the holiday: Thu Dec 24 – Mon Dec 28, 2026 costs 2 days, not 3', () => {
+    const hol = scanHolidays('2026-12-17', '2027-02-15')
+    const b = tripBalance(flat(), [], '2026-12-24', '2026-12-28', hol)
+    expect(b.cost).toBe(2)
+    expect(b.costHours).toBe(16)
+    expect(b.after).toBe(144)
+    expect(tripBalance(flat(), [], '2026-12-24', '2026-12-28').cost).toBe(3)
+  })
+
+  it('a holiday inside planned PTO before the search window still costs nothing', () => {
+    // Balance as of Fri Nov 20; a Thanksgiving week off (Nov 23–27) is planned
+    // before today (Dec 17). The scan reaches back to Nov 20, so Thanksgiving
+    // (Thu Nov 26) is a day off: 4 days, not 5, come out before a January trip.
+    const c = flat({ balanceDate: '2026-11-20' })
+    const planned = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']
+    const hol = scanHolidays('2026-11-20', '2027-02-15')
+    expect(hol.has('2026-11-26')).toBe(true)
+    expect(tripBalance(c, planned, '2027-01-12', '2027-01-14', hol).before).toBe(160 - 4 * 8)
+    // Holidays from the search window alone (today on) would miss it.
+    const windowOnly = holidayDates(builtinEvents(BANK_HOLIDAYS_ID, new Date('2026-12-17T00:00:00'), new Date('2027-02-15T00:00:00')))
+    expect(tripBalance(c, planned, '2027-01-12', '2027-01-14', windowOnly).before).toBe(160 - 5 * 8)
+  })
+
+  it('a holiday on the balance date itself is counted', () => {
+    // Balance as of Thu Nov 26 (Thanksgiving), with Thu–Fri planned off: only Friday costs.
+    const c = flat({ balanceDate: '2026-11-26' })
+    const hol = scanHolidays('2026-11-26', '2027-02-15')
+    expect(tripBalance(c, ['2026-11-26', '2026-11-27'], '2027-01-12', '2027-01-14', hol).before).toBe(152)
   })
 })
