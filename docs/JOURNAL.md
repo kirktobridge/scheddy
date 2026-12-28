@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Monochrome accent
+Refs: B-57
+
+The green accent is gone. Free-time bars, primary buttons, checkboxes, rings and
+accent text are now white in the dark theme and dark grey in the light one. Status
+colours (budget green, amber, red) and the Getaway holiday days keep their hues.
+
 ## 2026-12-28 — Next-month days: readable, trip highlights only
 Refs: B-64, plan-28
 

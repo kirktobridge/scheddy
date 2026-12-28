@@ -6,9 +6,50 @@
  * Dark theme is neutral gray, not blue-tinted slate (B-34). Components use
  * `slate-*` utilities throughout; in dark mode the slate scale is remapped to
  * Tailwind's neutral values so every surface, border and text gray follows.
- * Unlayered, so it wins over the theme layer's :root definitions. Colors that
- * carry meaning (emerald free time, calendar colors) are untouched.
+ * Unlayered, so it wins over the theme layer's :root definitions. Calendar
+ * colors and status hues (amber, rose, the Getaway day kinds) are untouched.
  */
+
+/*
+ * The accent is monochrome (B-57): dark grey in the light theme, white in the
+ * dark theme. Components still spell it `emerald-*` (free-time bars, primary
+ * buttons, rings, accent text), so the emerald scale is remapped here, the same
+ * way B-34 remapped slate. Nothing that must stay green may use `emerald-*`
+ * (Getaway holidays use `green-*`).
+ *
+ * `emerald-950` is only ever used as text on an `emerald-500`/`-600` fill, so it
+ * is the "on accent" color: white in light, near-black in dark. A custom
+ * Primary accent (Settings → Appearance) overrides `--color-emerald-500` inline
+ * on :root and so applies in both themes.
+ */
+:root {
+  --color-emerald-50: oklch(98.5% 0 0);
+  --color-emerald-100: oklch(95% 0 0);
+  --color-emerald-200: oklch(90% 0 0);
+  --color-emerald-300: oklch(82% 0 0);
+  --color-emerald-400: oklch(50% 0 0);
+  --color-emerald-500: oklch(37% 0 0);
+  --color-emerald-600: oklch(30% 0 0);
+  --color-emerald-700: oklch(27% 0 0);
+  --color-emerald-800: oklch(22% 0 0);
+  --color-emerald-900: oklch(18% 0 0);
+  --color-emerald-950: oklch(100% 0 0);
+}
+
+.dark {
+  --color-emerald-50: oklch(98.5% 0 0);
+  --color-emerald-100: oklch(97% 0 0);
+  --color-emerald-200: oklch(100% 0 0);
+  --color-emerald-300: oklch(100% 0 0);
+  --color-emerald-400: oklch(97% 0 0);
+  --color-emerald-500: oklch(95% 0 0);
+  --color-emerald-600: oklch(95% 0 0);
+  --color-emerald-700: oklch(90% 0 0);
+  --color-emerald-800: oklch(85% 0 0);
+  --color-emerald-900: oklch(30% 0 0);
+  --color-emerald-950: oklch(14.5% 0 0);
+}
+
 .dark {
   --color-slate-50: oklch(98.5% 0 0);
   --color-slate-100: oklch(97% 0 0);

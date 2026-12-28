@@ -54,7 +54,7 @@ function ActionButton({ action }: { action: DefenseAction }) {
 
 function Meter({ meter, accent }: { meter: DefenseMeter; accent?: string }) {
   const frac = meter.max > 0 ? Math.min(1, Math.max(0, meter.value / meter.max)) : 0
-  const fill = meter.warn ? '#f43f5e' : accent ?? '#10b981'
+  const fill = meter.warn ? '#f43f5e' : accent ?? 'var(--color-emerald-500)'
   return (
     <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
       <div className="h-full rounded-full" style={{ width: `${frac * 100}%`, backgroundColor: fill }} />
