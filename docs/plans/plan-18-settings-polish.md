@@ -46,6 +46,28 @@ say today is dropped; it moves next to the setting it explains.
 Fields in the Time off section keep "days" wording until B-49 switches them to
 hours.
 
+### Shipped (B-47, 2026-12-28)
+
+- All renames above. `HelpLabel` ([src/components/HelpLabel.tsx](../../src/components/HelpLabel.tsx)):
+  dotted underline, `cursor-help`, focusable, popover (`role="tooltip"`, linked by
+  `aria-describedby`) on hover and on focus, Escape closes it.
+- Every setting label in the four sections has one, including the section title
+  "Day segmentation" (it has no per-row settings to explain) and the "Planning
+  horizon" subheading. The grey paragraphs are gone; each sentence lives in the
+  explainer of the setting it describes. The "As of …" note under the balance stays,
+  since it's a status, not an explanation.
+- Deviation: labels are no longer `<label>` wrappers. The label text is a separate
+  focusable `HelpLabel` and each control gets an `aria-label` with the same name, so
+  the explainer never becomes part of the control's accessible name. Clicking a label
+  no longer toggles its checkbox. `Section` titles and `SliderField` labels now accept
+  rich content (`SliderField` gains `ariaLabel`, and its range input is named).
+- Tests: [tests/availabilitySettings.mock.test.tsx](../../tests/availabilitySettings.mock.test.tsx);
+  browser-check shots `settings-availability-help-*` show an explainer open. The
+  Settings page also renders a hidden narrow-layout copy first, so those shots hover
+  the first `:visible` label; browser-check hovers now time out after 10s instead of
+  hanging.
+- Remains: B-48 (layout + dropdowns).
+
 ## B-48: layout and dropdowns
 
 - **Same size:** every panel in Settings → Availability has the same width, and

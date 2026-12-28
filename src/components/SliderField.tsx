@@ -6,8 +6,11 @@ export default function SliderField({
   step = 1,
   format,
   onChange,
+  ariaLabel,
 }: {
-  label: string
+  label: React.ReactNode
+  /** Accessible name for the range input when `label` isn't plain text. */
+  ariaLabel?: string
   value: number
   min: number
   max: number
@@ -30,6 +33,7 @@ export default function SliderField({
           max={max}
           step={step}
           value={value}
+          aria-label={ariaLabel ?? (typeof label === 'string' && label ? label : undefined)}
           onChange={(e) => onChange(Number(e.target.value))}
           className="mt-1 w-full accent-emerald-500"
         />
