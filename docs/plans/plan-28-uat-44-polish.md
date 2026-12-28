@@ -1,0 +1,163 @@
+# Plan 28: Fixes and polish from UAT #44
+
+The user ticked all of these on issue #44 (2026-12-28). Each section is one
+backlog item that ships by itself. Most are small. Where the user wrote a
+comment, it is quoted.
+
+## B-63: Getaway windows: readable day numbers, one solid block, clear pick
+
+On the calendar, the window shading (`[data-window-piece]`, B-45) is drawn on
+top of the cells, so it dims the day numbers. Jan 1–2 are hard to read in dark
+mode. Thin lines still split a block, and the clicked window looks almost the
+same as the others.
+
+- Day numbers sit above the shade at full strength, the same as the B-51
+  focused piece, which already repeats each number on top.
+- No cell borders or lines show inside a window piece, so each week row's piece
+  reads as one solid rounded block.
+- The picked window clearly stands out. Make it noticeably deeper (around 55–60%
+  vs 20% for the others) with a solid 3 px outline in the theme's strong colour
+  (slate-800 light, white dark), and the other windows' outlines thinner and
+  fainter. Check that the pick stands out in both themes.
+- Feedback **ask**: whether it looks right is the user's call.
+
+## B-64: Greyed next-month days: readable numbers, only trip highlights
+
+- The day numbers on next-month days (for example Jan 1–2 in the December view)
+  stay readable on the green free-time fill. Keep the faded look but darken the
+  number (light theme) or lighten it (dark theme) until it is clearly legible.
+- **Answered (issue #44, question 5):** "Only highlight trip days there." On
+  next-month days, keep only Getaway trip highlights (window pieces, PTO tags,
+  B-33's trip-day highlight). "Days to protect" rings and other metric overlays
+  are not drawn there, because the right-hand panel only counts the month shown.
+
+## B-65: Getaway card PTO math pop-up opens on hover or focus only
+
+Clicking a card leaves the B-44 math pop-up open over the next card until you
+click somewhere else. The pop-up should show only while the pointer is over the
+stat block or while it has keyboard focus (`:focus-visible`, not focus from a
+mouse click). Moving away closes it.
+
+## B-66: Calendar hover card stays on screen
+
+On the lower rows, a tall hover card (a long free stretch plus a holiday note,
+or B-46 window stats) can run off the bottom of the window. Measure the card
+after it renders. If it would pass the bottom of the viewport, open it above the
+cell, or shift it up so it fits. Do the same at the right edge.
+
+## B-67: "Ignore…" link shows a count and names only trips on screen
+
+- The link reads "Ignore… (2)", with the number of events it means.
+- The events it lists (and counts) are only the ignored repeats that touch the
+  listed trips (`listedRuns()`) inside the dates shown. It no longer lists
+  events from hidden trips or outside the search window.
+- With nothing to ignore, the link is hidden, as it is today.
+
+## B-68: PTO settings: "As of Dec 27" balance date, plain expiry, tidy home days
+
+All in Settings → Availability:
+- The balance field's label is "PTO balance (hours)" instead of "Balance today
+  (hours)". Under it, a short "As of Dec 27" note shows `leaveBalanceDate` as a
+  short date. Show the year too ("As of Dec 27, 2025") when it is not this year.
+- The carry-over expiration picker shows only month and day: "Mar 31, every
+  year". It still opens a calendar to pick. Stored as before; only the display
+  changes.
+- "Home days can be back to back" is hidden when home days per week is None.
+
+## B-69: Carried-over hours clear when a new year's balance is entered
+
+**Answered (issue #44, question 2):** "Clear it when the year has changed."
+When the user types a new PTO balance and the old `leaveBalanceDate` is in an
+earlier year than today, set `leaveCarriedOver` to 0 together with the new
+balance and date. Show a one-line note by the field ("Carried-over hours
+cleared for the new year") so the change is visible. Editing the balance within
+the same year leaves it alone.
+
+## B-70: Trip cards say when carry-over hours were lost at New Year
+
+When a trip's balance math crosses Jan 1 and the carry limit drops hours, the
+card's math pop-up (and the B-46 hover stats) gets a line like "−8 h at New
+Year (carry-over limit 40 h)". The stat block's numbers stay the same; only the
+explanation is new. Do the same for hours lost at the carry-over expiry date if
+the engine already tracks it.
+
+## B-71: A trip starting on the balance date costs PTO
+
+**Answered (issue #44, question 4):** "Yes, my balance is from the start of the
+day." User: "right now my company uses Workday, so I'd use whatever basis sounds
+right as far as what day PTO is as-of." Treat the typed balance as the balance
+at the start of `leaveBalanceDate`. A trip that starts that day spends PTO that
+day. Accruals are handled as they are today. Update the hover-explainer wording on the balance field to match.
+Workday shows a balance "as of" a date, so this matches what the user reads
+there.
+
+## B-72: Date nights come only from the rule you pick
+
+"Call mom, every 3 weeks" shows as "N days overdue for a date", because
+`resolveDateRule` (src/lib/relationship.ts) falls back to the first rule when
+none looks date-related. User: "The date night recognition/matching should be
+configurable in the appropriate settings section."
+
+- Drop the first-rule fallback. Keep the name/keyword "date" guess only for
+  settings that never picked a rule (a migration that writes the guess into
+  `dateRuleId` once is fine).
+- The "'Date' events come from" picker (Settings → Metrics → Date picking)
+  gets a "None" option. With None, nothing counts as a date: no date row, no
+  overdue nudge, and no date ranking.
+- Move the picker to the top of Date picking and give it a hover explainer like
+  the other Metrics labels (B-53): "Which rule's events count as dates. Its
+  keyword and calendars decide what matches (edit them under Metric keywords)."
+- In Metric keywords, the chosen rule's row shows a small "Date nights" tag, so
+  the link between the rule and date nights shows where the keyword is edited.
+
+## B-73: Rhythm number box: clearable, capped at the maximum
+
+In the rule Rhythm field (src/pages/settings/MetricsPanel.tsx), deleting "3" to
+type "5" gives "35", because an empty box snaps back. Let the box be empty while
+typing (keep a local text state) and save on a valid number. Values above the
+max (52 weeks / 365 days, 10 per week for quotas) are clamped to the max on
+blur. An empty box on blur goes back to the last saved value.
+
+## B-74: Rhythm rows on the right-side panel fit on one or two lines
+
+At 1600px, the wide "1 of 3" value squeezes the Gym row's text into a
+five-line column. Let the label take the room and the value stay narrow (no
+wrap, `shrink-0`). Shorten the value if needed. Check in a 1600px screenshot.
+
+## B-75: "Both of us" trip blockers say whose event; full days read "all day"
+
+- In "Both of us" mode, each Getaway blocker names its owner: "You: Work shift,
+  Sat 9–12" and "Robin: Work shift, Sun 7–7". Two people's events with the same
+  name are no longer merged.
+- A timed event that covers the whole counted day (the 8:00–22:00 window the
+  trip finder uses) reads "Conference, all day" instead of "8:00–22:00".
+
+## B-76: Neutral grey for pending budget bars and the what-if hatch
+
+The pending part of budget bars and the what-if hatch still use blue-tinted
+slate colours. Switch them to the neutral greys B-34 uses for the dark theme,
+and the light theme's equivalents.
+
+## B-77: Demo mode always says "Robin"; Robin is off during the family visit
+
+- A browser that was in demo mode before B-36 still shows "Ana" in places,
+  because saved mock settings keep the old partner name. With `?mock=1`, always
+  use the mock partner name, whatever is saved.
+- Demo shifts never land on the days of the demo's family visit (the days
+  Robin is away). Generate Robin's shifts around those days.
+
+## B-78: Tests for bank holiday PTO, named blockers, demo schedule
+
+Add automatic checks:
+- Bank holidays cost no PTO on a trip, and the holiday calendar is counted back
+  to the balance date.
+- Getaway blockers name the event and each time span (B-38) and, after B-75,
+  the owner.
+- The demo work schedule: you work 9–5 weekdays, Robin works three 12-hour
+  shifts a week, never on family-visit days.
+
+## Out of scope
+
+- Mobile layouts (frozen).
+- Rewriting git history to remove the partner's real name. **Answered (issue
+  #44, question 3):** leave it, the project is private.
