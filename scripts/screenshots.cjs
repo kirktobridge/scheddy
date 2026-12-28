@@ -48,6 +48,9 @@ const SHOTS = [
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
   { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true },
   { name: 'getaway-hover-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', hoverWindow: true },
+  // B-66: hover cards near the bottom/right edge stay on screen.
+  { name: 'home-hover-corner-1280-dark', width: 1280, height: 800, hoverCorner: 'cell' },
+  { name: 'getaway-hover-last-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', hoverCorner: 'window' },
   // B-51: a card's "Show days" open, so the rest goes grey and its window is shaded by kind.
   { name: 'getaway-focus-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
   { name: 'getaway-focus-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
@@ -119,7 +122,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, hoverCorner, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -178,6 +181,29 @@ const SHOTS = [
       const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
       await page.locator(`[data-date="${date}"]`).hover()
       await page.waitForTimeout(300)
+    }
+    // B-66: hover the bottom-right day cell (or the last Getaway window day) and
+    // check the hover card stays wholly on screen.
+    if (hoverCorner) {
+      const cells = page.locator(hoverCorner === 'window' ? '[data-window-piece]' : '[data-date]:visible')
+      const pick = await cells.evaluateAll((els, kind) => {
+        if (kind === 'window') return els.at(-1).getAttribute('data-window-piece').split(' ').at(-1)
+        let best = null
+        for (const e of els) {
+          const r = e.getBoundingClientRect()
+          if (!best || r.bottom > best.b + 1 || (Math.abs(r.bottom - best.b) <= 1 && r.right > best.r)) best = { d: e.getAttribute('data-date'), b: r.bottom, r: r.right }
+        }
+        return best && best.d
+      }, hoverCorner)
+      await page.locator(`[data-date="${pick}"]`).first().hover()
+      await page.waitForTimeout(300)
+      const box = await page.locator('[data-hover-preview]').first().evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { top: r.top, left: r.left, bottom: r.bottom, right: r.right, vw: innerWidth, vh: innerHeight }
+      }, null, { timeout: 5000 }).catch(() => null)
+      if (!box) errors.push(`${name}: no hover card on ${pick}`)
+      else if (box.top < 0 || box.left < 0 || box.bottom > box.vh || box.right > box.vw)
+        errors.push(`${name}: hover card on ${pick} runs off screen ${JSON.stringify(box)}`)
     }
     // B-61: computers never get the layout switch; phones are laid out at layoutWidth.
     if (!phone && (await page.getByRole('button', { name: /^(Desktop|Mobile) layout$/ }).count())) {

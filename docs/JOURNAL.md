@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Calendar hover card stays on screen
+Refs: B-66, plan-28
+
+The calendar's hover card is now measured after it draws, so a tall one (a
+long free stretch, or a Getaway window's stats) opens above a low cell, or
+shifts up to fit, and slides left at the right edge instead of running off.
+
 ## 2026-12-28 — Demo partner is always Robin, off on the family visit
 Refs: B-77, plan-28
 
