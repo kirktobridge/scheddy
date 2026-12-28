@@ -64,6 +64,20 @@ interface Props {
   queryRange?: { start: number; end: number } | null
   /** Opens the year-in-review (B-21); shows a "Year" control beside the month title. */
   onOpenYear?: () => void
+  /**
+   * Getaway windows (B-45): each is shaded and outlined as one block per week
+   * row, bridging the gaps between cells. `strong` = the picked window.
+   */
+  windowBlocks?: WindowBlock[]
+  /** Colour for `windowBlocks` (hex). */
+  windowColor?: string
+}
+
+export interface WindowBlock {
+  /** First and last day, yyyy-MM-dd (inclusive). */
+  start: string
+  end: string
+  strong?: boolean
 }
 
 export interface OverlayLayer {
@@ -174,6 +188,8 @@ export default function FreeCalendar({
   onOpenYear,
   headerSlot,
   queryRange,
+  windowBlocks,
+  windowColor = '#fbbf24',
 }: Props) {
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
@@ -311,6 +327,31 @@ export default function FreeCalendar({
     // Always show the whole month; past days render inactive (greyed, unselectable).
     const gridStart = startOfWeek(startOfMonth(month))
     const gridDays = eachDayOfInterval({ start: gridStart, end: endOfWeek(endOfMonth(month)) })
+    const isBlank = (day: Date) => blankSpillover && !isSameMonth(day, month) && monthKeys.has(format(day, 'yyyy-MM'))
+    // Getaway windows (B-45): one piece per window per week row, over the days it
+    // covers on this card (blanked spillover days split it). Cells and pieces are
+    // placed explicitly on the grid so a piece can span cells and their gaps.
+    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[] }[] = []
+    if (windowBlocks?.length) {
+      let cur: (typeof pieces)[number] | null = null
+      let curBlock = -1
+      gridDays.forEach((day, i) => {
+        const d = format(day, 'yyyy-MM-dd')
+        const b = isBlank(day) ? -1 : windowBlocks.findIndex((w) => d >= w.start && d <= w.end)
+        const row = Math.floor(i / 7)
+        if (b >= 0 && cur && b === curBlock && cur.row === row) {
+          cur.span++
+          cur.dates.push(d)
+          return
+        }
+        cur = null
+        curBlock = b
+        if (b < 0) return
+        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d] }
+        pieces.push(cur)
+      })
+    }
+    const place = (i: number) => ({ gridRow: Math.floor(i / 7) + 2, gridColumn: (i % 7) + 1 })
     // fill: stretch the grid to its container's height with the weekday header row
     // auto-sized and the week rows sharing the remaining height equally.
     return (
@@ -321,17 +362,17 @@ export default function FreeCalendar({
           fill ? ' min-h-0 flex-1 [grid-auto-rows:1fr] [grid-template-rows:auto]' : ''
         }`}
       >
-        {WEEKDAYS.map((d) => (
-          <div key={d} className="pb-1 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">
+        {WEEKDAYS.map((d, i) => (
+          <div key={d} style={{ gridRow: 1, gridColumn: i + 1 }} className="pb-1 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">
             {d}
           </div>
         ))}
-        {gridDays.map((day) => {
+        {gridDays.map((day, i) => {
           const dateStr = format(day, 'yyyy-MM-dd')
           const inMonth = isSameMonth(day, month)
           // Spillover day shown on its own month's card — blank it here.
-          if (blankSpillover && !inMonth && monthKeys.has(format(day, 'yyyy-MM'))) {
-            return <div key={dateStr} className={fill ? '' : 'h-12 xl:h-24'} />
+          if (isBlank(day)) {
+            return <div key={dateStr} style={place(i)} className={fill ? '' : 'h-12 xl:h-24'} />
           }
           // `active` = within the data range [today, maxDate]; drives the
           // availability fill, hover preview, and interactive background. Cells
@@ -369,6 +410,7 @@ export default function FreeCalendar({
             <button
               key={dateStr}
               type="button"
+              style={place(i)}
               aria-current={today ? 'date' : undefined}
               data-date={fill ? dateStr : undefined}
               tabIndex={fill ? (dateStr === rovingDate ? 0 : -1) : undefined}
@@ -465,6 +507,21 @@ export default function FreeCalendar({
             </button>
           )
         })}
+        {pieces.map((p) => (
+          <div
+            key={p.key}
+            aria-hidden
+            data-window-piece={p.dates.join(' ')}
+            data-strong={p.strong ? 'true' : undefined}
+            className="pointer-events-none relative z-30 rounded-lg"
+            style={{
+              gridRow: p.row + 2,
+              gridColumn: `${p.col + 1} / span ${p.span}`,
+              backgroundColor: `${windowColor}${p.strong ? '73' : '40'}`,
+              border: `${p.strong ? 3 : 2}px solid ${windowColor}${p.strong ? '' : 'b3'}`,
+            }}
+          />
+        ))}
       </div>
     )
   }

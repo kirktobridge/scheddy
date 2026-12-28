@@ -4,7 +4,7 @@ import { blockedDates, findFreeSlots, freeHours, mergeIntervals, rankFreeDays, w
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
-import type { OverlayLayer } from '../components/FreeCalendar'
+import type { OverlayLayer, WindowBlock } from '../components/FreeCalendar'
 import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
@@ -542,18 +542,24 @@ export default function FreePage({
   // The metric/relationship layers plus, in query mode, a ring on days that have a
   // matching free slot — so the answer is visible on the canvas, not just the rail.
   const canvasLayers = useMemo<OverlayLayer[]>(() => {
-    if (query.mode.kind === 'getaway') {
-      // Ring the best window of each listed run (the rail shows the top 8).
-      const dates = new Set<string>()
-      for (const run of trip.runs.slice(0, 8)) {
-        for (const d of datesInRange(new Date(run.best.start + 'T12:00:00'), new Date(run.best.end + 'T12:00:00'))) dates.add(d)
-      }
-      return dates.size ? [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }] : layers
-    }
+    // Getaway windows draw as shaded blocks instead (`windowBlocks`, B-45).
+    if (query.mode.kind === 'getaway') return layers
     if (!query.active || querySlots.length === 0) return layers
     const dates = new Set(querySlots.map((s) => s.date))
     return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }]
-  }, [layers, query.active, query.mode.kind, querySlots, trip.runs, settings])
+  }, [layers, query.active, query.mode.kind, querySlots, settings])
+
+  // Getaway (B-45): the best window of each listed run (the rail shows the top
+  // 8), each shaded and outlined as one block. The window holding the selected
+  // day (picking a card selects its first day) is the picked one, drawn stronger.
+  const windowBlocks = useMemo<WindowBlock[] | undefined>(() => {
+    if (query.mode.kind !== 'getaway' || trip.runs.length === 0) return undefined
+    return trip.runs.slice(0, 8).map((r) => ({
+      start: r.best.start,
+      end: r.best.end,
+      strong: !!selected && selected >= r.best.start && selected <= r.best.end,
+    }))
+  }, [query.mode.kind, trip.runs, selected])
 
   // What-if (B-22): one tentative event, simulated through the same engines and
   // diffed against the live state. Desktop only; nothing is ever written. The
@@ -1342,6 +1348,8 @@ export default function FreePage({
             slotsForDate={slotsForDate}
             overlay={metricOverlay}
             layers={ghostLayers}
+            windowBlocks={windowBlocks}
+            windowColor={getColor(settings, 'metric.default')}
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
