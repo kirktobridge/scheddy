@@ -93,6 +93,15 @@ const SHOTS = [
     hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("Always busy")',
     expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
   },
+  // B-72: the date-rule picker at the top of Date picking, its explainer open,
+  // and the "Date nights" tag on the chosen rule's row.
+  {
+    name: 'settings-metrics-daterule-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true,
+    hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("\\"Date\\" events come from")',
+    expect: ['Which rule\'s events count as dates', 'Date nights'],
+  },
+  // B-72: "None" picked: no date row on the rail and no "Date Options" layer.
+  { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, expect: ['Top picks'] },
   // B-61: a phone (touch, 390px) starts on the mobile layout with a "Desktop layout"
   // button; tapping it reloads at 1280px wide (min-width: 1280px matches), shrunk to
   // fit. A stored choice holds on a fresh load sideways, and through a reload on

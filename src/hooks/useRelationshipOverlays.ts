@@ -19,13 +19,13 @@ export function useRelationshipOverlays(
   busy: OverlayBusy,
   partnerWorkEvents: GEvent[] | null,
   dateMatches: GEvent[],
-  range: { startMs: number; lookahead: number; selectedMonth: Date },
+  range: { startMs: number; lookahead: number; selectedMonth: Date; noDateRule?: boolean },
 ): RelationshipOverlays & { partnerWorkBusy: ReturnType<typeof buildBusy> } {
   const [settings] = useSettings()
   const rel = settings.relationshipMode
   const partnerName = settings.partnerName || 'Partner'
   const { busyOpts, jointBusy, partnerBusy, combinedBusy, workBusy } = busy
-  const { startMs, lookahead, selectedMonth } = range
+  const { startMs, lookahead, selectedMonth, noDateRule } = range
 
   const partnerWorkBusy = useMemo(
     () => (rel ? buildBusy(partnerWorkEvents ?? [], busyOpts) : []),
@@ -35,7 +35,7 @@ export function useRelationshipOverlays(
   return useMemo(() => {
     if (!rel) return { ...emptyOverlays(), partnerWorkBusy }
     const out = computeRelationshipOverlays(
-      { combinedBusy, workBusy, jointBusy, partnerBusy, partnerWorkBusy, dateMatches, startMs, lookahead, month: selectedMonth },
+      { combinedBusy, workBusy, jointBusy, partnerBusy, partnerWorkBusy, dateMatches, startMs, lookahead, month: selectedMonth, noDateRule },
       settings,
       partnerName,
     )
@@ -53,5 +53,6 @@ export function useRelationshipOverlays(
     startMs,
     lookahead,
     selectedMonth,
+    noDateRule,
   ])
 }

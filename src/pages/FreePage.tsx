@@ -397,7 +397,7 @@ export default function FreePage({
     { busyOpts, jointBusy, partnerBusy, combinedBusy, workBusy },
     partnerWork.events,
     dateMatches,
-    { startMs, lookahead, selectedMonth },
+    { startMs, lookahead, selectedMonth, noDateRule: !dateRule },
   )
 
   // Days the overlap highlight covers = union of whichever subset cards are on.
@@ -645,6 +645,7 @@ export default function FreePage({
                 startMs,
                 lookahead,
                 month,
+                noDateRule: !dateRule,
               },
               settings,
               partnerName,
@@ -654,7 +655,7 @@ export default function FreePage({
     return simulateWhatIf(ctx, hypo)
   }, [
     whatIfHypo, events, nonWorkBusy, workBusy, combinedBusy, jointBusy, partnerBusy, relationship.partnerWorkBusy,
-    dateMatches, settings, nowMs, startMs, lookahead, endMs, rankOpts, rel, partnerName, budgetPast,
+    dateMatches, settings, nowMs, startMs, lookahead, endMs, rankOpts, rel, partnerName, budgetPast, dateRule,
   ])
   const whatIfLines = useMemo(() => (whatIfDiff ? describeWhatIf(whatIfDiff) : null), [whatIfDiff])
 
@@ -703,7 +704,8 @@ export default function FreePage({
   // Cadence nudge: how long since the last date and when the next one is, from
   // the dedicated date scan (spans a year back through the lookahead).
   const dateNudge = useMemo(() => {
-    if (!rel) return null
+    // No date rule picked ("None", B-72): no date row and no overdue nudge.
+    if (!rel || !dateRule) return null
     const now = new Date(nowMs)
     const last = lastDateEvent(dateMatches, now)
     const next = nextDateEvent(dateMatches, now)
@@ -718,7 +720,7 @@ export default function FreePage({
     // Days until the next date is due (null when already overdue).
     const dueIn = everyDays > 0 && daysSince !== null && !overdue ? everyDays - daysSince : null
     return { last, next, overdue, daysSince, dueIn, everyDays }
-  }, [rel, nowMs, dateMatches, dateCadence])
+  }, [rel, nowMs, dateMatches, dateCadence, dateRule])
 
   // relativeDayLabel only phrases future dates; add past phrasing for "last date".
   const relDayLabel = useCallback(
@@ -1032,22 +1034,24 @@ export default function FreePage({
             { key: 'ov-bothoff', label: 'Both off', count: relationship.bothOffSet.size, color: overlapColor, active: showOverlapOffDays, onToggle: () => setShowOverlapOffDays((v) => !v) },
           ],
         },
-        {
+      )
+      // No date rule ("None", B-72): no date candidates, so no legend entry.
+      if (dateRule)
+        items.push({
           key: 'dates',
           label: '❤️ Date Options',
           count: relationship.dateSet.size,
           color: dateColor,
           active: showDates,
           onToggle: () => setShowDates((v) => !v),
-        },
-      )
+        })
     }
     return items
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     topPicksCount, highlightPicks, weekPicks.size, showWeekPicks, metrics, settings.metricColors, settings.freeSlotCountWeek,
     settings.budgets.length, budgetDays.size, showBudgetDays, rel, partnerName, relationship, partnerOffColor, overlapColor, dateColor,
-    showNotWorking, showOverlap, showOverlapWeekends, showOverlapWeeknights, showOverlapOffDays, showDates,
+    showNotWorking, showOverlap, showOverlapWeekends, showOverlapWeeknights, showOverlapOffDays, showDates, dateRule,
   ])
 
   // Denominators for the ambient scarcity meters: how many weekend days / total
