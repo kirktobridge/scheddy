@@ -1,4 +1,6 @@
 {
+  "name": "Scheddy",
+  "auto_update": true,
   "node": 24,
   "setup": [
     "npm ci",

@@ -13,6 +13,8 @@ covers what a run does, your part in it, and the diagram of the whole loop.
   then hands over to Biryani for the review and the merge.
 - [biryani.json](../.github/biryani.json) is what Biryani needs to know about Scheddy:
   how to install and test it, and what must never be merged.
+- The issue types in `.github/ISSUE_TEMPLATE/`, and the marked part at the end of
+  [CLAUDE.md](../CLAUDE.md), belong to Biryani. Changes to them here get replaced.
 
 ## The live site
 
@@ -25,7 +27,7 @@ for the demo data and `?mock=0` to go back to your real calendars.
 
 - **You can say it in two sentences:**
   [the form](https://github.com/kirktobridge/scheddy/issues/new?template=feedback.yml).
-- **It's big or vague:** [talk it through](https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy.%20First%20read%20plugins%2Floop%2Fskills%2Finterview%2FSKILL.md%20in%20the%20biryani%20repo%2C%20and%20follow%20it.%0A%0AMy%20idea%3A%20). Bookmark
+- **It's big or vague:** [talk it through](https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy%2C%20the%20way%20%22New%20ideas%22%20in%20CLAUDE.md%20says.%0A%0AMy%20idea%3A%20). Bookmark
   that link. The chat ends with your OK, and the loop takes it from there.
 
 ## Switches
@@ -40,8 +42,11 @@ for the demo data and `?mock=0` to go back to your real calendars.
 - **Merge everything yourself:** in `pr.yml`, add `auto_merge: false` under `with:`.
 - **By hand:** Actions → Build next backlog item → Run workflow. You can name an item,
   such as `B-17`, or give it fewer minutes.
-- **A newer version of Biryani:** change what comes after the `@` in `build-next.yml`
-  and `pr.yml` to the new version or commit. Keep both the same.
+- **A newer version of Biryani:** nothing to do. Scheddy follows `v1`, which moves when you
+  press Release in Biryani, and each run first updates Biryani's files here. To stop
+  that, set `auto_update` to `false` in `biryani.json`; you then get an issue instead.
+- **Go back to an earlier Biryani:** press Release there and fill in the version, such as
+  `v1.0`.
 
 ## Good to know
 
