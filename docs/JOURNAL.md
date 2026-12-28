@@ -137,6 +137,9 @@ Whether an item is worth building, and whether it needs feedback, is now decided
 ## 2026-12-27 — Playtests become a short Q&A
 Claude now checks the reviewer's notes itself and only asks what needs a decision, as tick boxes with a recommendation. Questions about a plan arrive before it is built, and a form takes ideas at any time. An arrow key press on the calendar no longer gets lost when the page refreshes at the same moment.
 
+## 2026-12-27 — Playtests start when you say so
+The playtest list went out of date while it waited, because building went on. Now an issue with a Start box waits instead, and Claude writes the Q&A when it's ticked. The app holds still until the playtest is closed.
+
 ## 2026-12-27 — The loop moves out to Biryani
 The build loop that grew up here is now its own project, [Biryani](https://github.com/kirktobridge/biryani), so other projects can use it too. Scheddy keeps its backlog, its checks and one settings file, and follows a numbered version of the loop.
 
