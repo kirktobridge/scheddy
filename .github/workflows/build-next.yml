@@ -25,7 +25,7 @@ on:
 
 jobs:
   loop:
-    uses: kirktobridge/biryani/.github/workflows/build.yml@1fd49495d03177c78c23566d0b4e039e9ca96e98 # v0
+    uses: kirktobridge/biryani/.github/workflows/build.yml@d2e24fcebe0021a6a3d4bb7ce646526aaa3ad35f # v0
     permissions:
       contents: write
       pull-requests: write

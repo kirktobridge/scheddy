@@ -21,6 +21,13 @@ covers what a run does, your part in it, and the diagram of the whole loop.
 update, because the first load can still show the previous version. Add `?mock=1`
 for the demo data and `?mock=0` to go back to your real calendars.
 
+## Got an idea?
+
+- **You can say it in two sentences:**
+  [the form](https://github.com/kirktobridge/scheddy/issues/new?template=feedback.yml).
+- **It's big or vague:** [talk it through](https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy.%20First%20read%20plugins%2Floop%2Fskills%2Finterview%2FSKILL.md%20in%20the%20biryani%20repo%2C%20and%20follow%20it.%0A%0AMy%20idea%3A%20). Bookmark
+  that link. The chat ends with your OK, and the loop takes it from there.
+
 ## Switches
 
 - **Usage limit, back to back, pausing Scheddy:** in Biryani's
