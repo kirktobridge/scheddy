@@ -55,6 +55,10 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   leaveCarriedOver: 16,
   leaveCarryLimit: '40',
   leaveHoursPerDay: 8,
+  // Hybrid office rules (B-54): 2 home days a week, never back to back, so a
+  // Wed–Sun getaway reads home, PTO, home.
+  homeDaysPerWeek: 2,
+  homeDaysBackToBack: false,
 }
 
 /** MOCK_SETTINGS with the leave balance dated today and a Mar 31 carry-over expiry (call when applying them). */

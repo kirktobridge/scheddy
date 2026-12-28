@@ -33,6 +33,22 @@ describe('leaveBreakdown', () => {
     ])
   })
 
+  it('a holiday is an office day: Fri–Tue over a Monday holiday costs 0 (B-54)', () => {
+    const b = leaveBreakdown('2027-01-08', '2027-01-12', new Set(['2027-01-11']), {
+      homeDaysPerWeek: 2,
+      homeDaysBackToBack: false,
+    })
+    expect(b.leave).toBe(0)
+    expect(kinds(b)).toEqual(['01-08 home', '01-09 weekend', '01-10 weekend', '01-11 holiday', '01-12 home'])
+  })
+
+  it("the user's Wed–Sun example: home, PTO, home costs 1 (B-54)", () => {
+    // Wed Jan 6 – Sun Jan 10, 2027; 2 home days, not back to back.
+    const b = leaveBreakdown('2027-01-06', '2027-01-10', undefined, { homeDaysPerWeek: 2, homeDaysBackToBack: false })
+    expect(b.leave).toBe(1)
+    expect(kinds(b)).toEqual(['01-06 home', '01-07 leave', '01-08 home', '01-09 weekend', '01-10 weekend'])
+  })
+
   it('back to back off treats Fri→Mon as adjacent', () => {
     // Fri Jan 8 – Mon Jan 11: two workdays in different weeks, adjacent.
     const off = leaveBreakdown('2027-01-08', '2027-01-11', undefined, { homeDaysPerWeek: 1, homeDaysBackToBack: false })
