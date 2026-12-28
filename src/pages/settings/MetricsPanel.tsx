@@ -1,4 +1,5 @@
 import type { GCalendar } from '../../api/calendar'
+import { useState } from 'react'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
@@ -297,20 +298,41 @@ type RhythmMode = 'none' | 'perWeek' | 'everyWeeks' | 'everyDays'
 const rhythmMode = (c: Cadence | undefined): RhythmMode =>
   !c ? 'none' : c.count !== undefined && c.unit === 'weeks' ? 'perWeek' : c.unit === 'weeks' ? 'everyWeeks' : 'everyDays'
 
-const toCadence = (mode: RhythmMode, n: number): Cadence | undefined =>
-  mode === 'none'
-    ? undefined
-    : mode === 'perWeek'
-      ? { every: 1, unit: 'weeks', count: n }
-      : { every: n, unit: mode === 'everyWeeks' ? 'weeks' : 'days' }
+/** Largest number each rhythm mode accepts (B-73): 10 a week, 52 weeks, 365 days. */
+const RHYTHM_MAX: Record<Exclude<RhythmMode, 'none'>, number> = { perWeek: 10, everyWeeks: 52, everyDays: 365 }
+
+const toCadence = (mode: RhythmMode, n: number): Cadence | undefined => {
+  if (mode === 'none') return undefined
+  const v = Math.min(RHYTHM_MAX[mode], Math.max(1, n))
+  return mode === 'perWeek' ? { every: 1, unit: 'weeks', count: v } : { every: v, unit: mode === 'everyWeeks' ? 'weeks' : 'days' }
+}
+
+/** Whole number ≥ 1 from the box's text, or null when empty or not a number. */
+const parseRhythm = (text: string): number | null => {
+  if (text.trim() === '') return null
+  const v = Math.floor(Number(text))
+  return Number.isFinite(v) && v >= 1 ? v : null
+}
 
 /**
  * Per-rule rhythm (B-20): "3 times a week" first, or "every N weeks/days".
  * Shows a soft "1 of 3 this week" row on the Free view — never a streak.
+ * The number box keeps its own text while typing so it can be emptied (B-73):
+ * a valid number saves at once, a too-big one caps at the max on blur, and an
+ * empty box on blur goes back to the saved value.
  */
 function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadence | undefined) => void }) {
   const mode = rhythmMode(rule.cadence)
   const n = rule.cadence ? (mode === 'perWeek' ? rule.cadence.count! : rule.cadence.every) : 3
+  const max = mode === 'none' ? 1 : RHYTHM_MAX[mode]
+  // null = not editing, so the box shows the saved number.
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => {
+    if (draft === null) return
+    const v = parseRhythm(draft)
+    if (v !== null && v !== n) onChange(toCadence(mode, v))
+    setDraft(null)
+  }
   return (
     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
       <HelpLabel help={RULE_HELP.rhythm}>Rhythm</HelpLabel>
@@ -318,12 +340,17 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
         <input
           type="number"
           min={1}
-          max={mode === 'everyDays' ? 365 : 52}
-          value={n}
+          max={max}
+          value={draft ?? String(n)}
           aria-label={`${rule.name || 'Rule'} rhythm number`}
           onChange={(e) => {
-            const v = Math.floor(Number(e.target.value))
-            if (Number.isFinite(v) && v >= 1) onChange(toCadence(mode, v))
+            setDraft(e.target.value)
+            const v = parseRhythm(e.target.value)
+            if (v !== null && v <= max) onChange(toCadence(mode, v))
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit()
           }}
           className="w-12 rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
         />
@@ -331,7 +358,10 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
       <select
         value={mode}
         aria-label={`${rule.name || 'Rule'} rhythm`}
-        onChange={(e) => onChange(toCadence(e.target.value as RhythmMode, n))}
+        onChange={(e) => {
+          setDraft(null)
+          onChange(toCadence(e.target.value as RhythmMode, n))
+        }}
         className="rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
       >
         <option value="none">none</option>

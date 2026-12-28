@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Rhythm number box can be cleared
+Refs: B-73, plan-28
+
+Deleting the "3" in a rule's Rhythm box to type "5" used to give "35", because
+an empty box snapped back. Now the box can be empty while you type, too-big
+numbers cap at the max (10 a week, 52 weeks, 365 days) when you leave it, and
+an empty box goes back to the saved value.
+
 ## 2026-12-28 — Trip card math no longer sticks open
 Refs: B-65, plan-28
 
