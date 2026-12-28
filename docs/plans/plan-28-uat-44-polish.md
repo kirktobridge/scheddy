@@ -21,6 +21,21 @@ same as the others.
   fainter. Check that the pick stands out in both themes.
 - Feedback **ask**: whether it looks right is the user's call.
 
+**Shipped 2026-12-28.** Each window piece (src/components/FreeCalendar.tsx)
+now has an opaque card-coloured base (`bg-white` / `dark:bg-slate-800`) under a
+translucent shade (`[data-window-shade]`: 20%, the pick 58%), and repeats every
+day number on top on the calendar's own columns, styled by the same
+`dayNumClass()` as the cell. The pick has a 3 px `border-slate-800` /
+`dark:border-white` outline; the others a 1 px outline in the window colour at
+half strength. Deviations: the opaque base means a window hides each day's
+free/busy fill, rings and markers (the only way to hide the gaps between
+cells; hovering still shows the window's stats). Next-month days inside a
+window get a full-strength number, not the faded one, since the Jan 1–2 case
+was the complaint; the faded cell outside a window is left to B-64. Tests in
+tests/freeCalendarWindows.test.tsx; the existing `getaway-picked-1600-*`
+screenshots show the pick in both themes. UAT in docs/uat/B-63.md. Nothing
+remains.
+
 ## B-64: Greyed next-month days: readable numbers, only trip highlights
 
 - The day numbers on next-month days (for example Jan 1–2 in the December view)

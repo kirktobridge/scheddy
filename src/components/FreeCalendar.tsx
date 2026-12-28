@@ -401,12 +401,13 @@ export default function FreeCalendar({
       })
     }
     /** The day-number pill's look. Shared by the cell and the window piece that
-     *  repeats it on top of its shade (B-63), so both read the same. */
-    const dayNumClass = (day: Date) => {
+     *  repeats it on top of its shade (B-63). `onShade`: inside a window piece a
+     *  next-month day reads at full strength, not faded, so Jan 1–2 stay legible. */
+    const dayNumClass = (day: Date, onShade = false) => {
       const t = day.getTime()
       if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-white'
       if (isToday(day)) return 'font-bold text-emerald-700 dark:text-emerald-300'
-      if (!isSameMonth(day, month)) return 'text-slate-300 dark:text-slate-600'
+      if (!onShade && !isSameMonth(day, month)) return 'text-slate-300 dark:text-slate-600'
       if (t >= todayMs && t <= maxMs) return 'bg-white/75 font-medium text-slate-700 dark:bg-slate-900/60 dark:text-slate-100'
       return 'text-slate-400 dark:text-slate-500'
     }
@@ -626,7 +627,7 @@ export default function FreeCalendar({
                   <div key={p.dates[k]} className="relative">
                     <span
                       data-piece-day={p.dates[k]}
-                      className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}
+                      className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
                     >
                       {format(day, 'd')}
                     </span>

@@ -73,6 +73,17 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(nums.map(col)).toEqual([0, 1, 2])
   })
 
+  it('next-month days inside a window keep a full-strength number', () => {
+    // Sun Jan 31 – Tue Feb 2 2027: Feb 1–2 are greyed spillover on the January card.
+    const { container } = renderJan([{ start: '2027-01-31', end: '2027-02-02' }])
+    const card = singleCard(container)
+    const num = card.querySelector<HTMLElement>('[data-piece-day="2027-02-01"]')!
+    expect(num.className).not.toMatch(/text-slate-300/)
+    expect(num.className).toMatch(/text-slate-700/)
+    // The cell itself stays faded (B-64 owns the cell's look).
+    expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] span:last-child')!.className).toMatch(/text-slate-300/)
+  })
+
   it('draws each piece as one solid block: an opaque base under a translucent shade', () => {
     const { container } = renderJan([{ start: '2027-01-07', end: '2027-01-09' }])
     const piece = singleCard(container).querySelector<HTMLElement>('[data-window-piece]')!

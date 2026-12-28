@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway windows read as solid blocks
+Refs: B-63, plan-28
+
+Getaway windows on the calendar used to dim the day numbers and show thin
+lines between cells, and the picked window barely stood out. Now each window
+row is one solid block with its day numbers on top, and the picked one is a
+much deeper shade with a strong outline.
+
 ## 2026-12-28 — Rhythm number box can be cleared
 Refs: B-73, plan-28
 
