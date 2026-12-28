@@ -13,6 +13,8 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-79 | Calendar settings table: shaded alternate rows, highlight under the mouse, lines visible in dark theme | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
+| B-80 | Dark theme: time-of-day filters that are off still look like buttons | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
 
 ## Done
 
