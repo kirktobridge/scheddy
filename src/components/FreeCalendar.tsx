@@ -38,6 +38,11 @@ interface Props {
   onSelectDay: (date: string) => void
   /** Free slots for any day — powers the desktop hover preview. Omit to disable. */
   slotsForDate?: (date: string) => Slot[]
+  /**
+   * Replaces the free-time hover preview for a day when it returns content
+   * (B-46: a Getaway window's card stats). `undefined` keeps the usual preview.
+   */
+  hoverContent?: (date: string) => ReactNode | undefined
   /** Lit metric-overlay cells: yyyy-MM-dd → highlight color (blended if several metrics overlap). */
   overlay?: Map<string, string> | null
   /**
@@ -142,28 +147,38 @@ function DayFill({
   )
 }
 
-/** Lightweight free-time summary shown on cell hover (desktop). Fixed-positioned
- *  and portaled to body so the cell's overflow-hidden can't clip it. */
-function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect: DOMRect }) {
-  const hours = freeHours(slots)
-  const ranges = slots.slice(0, 2).map((s) => `${fmtTime(s.freeFrom)}–${fmtTime(s.freeTo)}`)
+/** Fixed-positioned popover anchored to a cell, portaled to body so the
+ *  cell's overflow-hidden can't clip it. */
+function HoverShell({ rect, className, children }: { rect: DOMRect; className: string; children: ReactNode }) {
   const placeAbove = rect.bottom + 140 > window.innerHeight
   const left = Math.min(Math.max(rect.left + rect.width / 2, 8), window.innerWidth - 8)
   return createPortal(
     <div
       aria-hidden
-      className="pointer-events-none fixed z-50 w-max max-w-[16rem] rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-lg dark:bg-slate-700"
+      data-hover-preview
+      className={`pointer-events-none fixed z-50 w-max max-w-[18rem] rounded-lg px-3 py-2 text-xs shadow-lg ${className}`}
       style={{
         left,
         top: placeAbove ? rect.top - 8 : rect.bottom + 8,
         transform: `translateX(-50%)${placeAbove ? ' translateY(-100%)' : ''}`,
       }}
     >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+/** Lightweight free-time summary shown on cell hover (desktop). */
+function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect: DOMRect }) {
+  const hours = freeHours(slots)
+  const ranges = slots.slice(0, 2).map((s) => `${fmtTime(s.freeFrom)}–${fmtTime(s.freeTo)}`)
+  return (
+    <HoverShell rect={rect} className="bg-slate-900 text-white dark:bg-slate-700">
       <p className="font-semibold">{fmtDay(date)}</p>
       <p className="mt-0.5 text-emerald-300">{slots.length === 0 ? 'Fully booked' : `${hours}h free`}</p>
       {ranges.length > 0 && <p className="mt-0.5 text-slate-300">{ranges.join('  ·  ')}</p>}
-    </div>,
-    document.body,
+    </HoverShell>
   )
 }
 
@@ -178,6 +193,7 @@ export default function FreeCalendar({
   selected,
   onSelectDay,
   slotsForDate,
+  hoverContent,
   overlay,
   layers,
   overlapBusy,
@@ -608,7 +624,19 @@ export default function FreeCalendar({
         {renderMonth(viewMonth, false, true)}
       </div>
 
-      {hover && slotsForDate && <HoverPreview date={hover.date} slots={slotsForDate(hover.date)} rect={hover.rect} />}
+      {hover && slotsForDate && (() => {
+        const custom = hoverContent?.(hover.date)
+        return custom ? (
+          <HoverShell
+            rect={hover.rect}
+            className="border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            {custom}
+          </HoverShell>
+        ) : (
+          <HoverPreview date={hover.date} slots={slotsForDate(hover.date)} rect={hover.rect} />
+        )
+      })()}
     </div>
   )
 }

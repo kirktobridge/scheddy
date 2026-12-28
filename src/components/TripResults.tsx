@@ -49,6 +49,17 @@ interface Props {
 }
 
 const MAX_CARDS = 8
+
+/**
+ * The runs that get a card, in card order: trips that would leave the balance
+ * short sort after all others (B-42), then the top 8. The calendar's window
+ * blocks and hover stats (B-45/B-46) use the same list.
+ */
+export function listedRuns(runs: TripRun[], balances?: Map<string, TripBalance>): TripRun[] {
+  const isShort = (r: TripRun) => (balances?.get(r.start)?.shortBy ?? 0) > 0
+  const ordered = balances ? [...runs].sort((a, b) => Number(isShort(a)) - Number(isShort(b))) : runs
+  return ordered.slice(0, MAX_CARDS)
+}
 /**
  * B-43: a short link to Settings → Metrics, where keyword rules decide which
  * all-day events block, instead of a sentence telling the user what to pick.
@@ -101,13 +112,13 @@ const signed = (n: number) => (n < 0 ? `−${daysNum(-n)}` : `+${daysNum(n)}`)
  * `▼ 3 days` over `8.5 → 5.5`, "No leave" in green, "Short by 1.5" in rose.
  * With no balance entered it shows the cost only.
  */
-function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripBalance; onHover: (on: boolean) => void }) {
+function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripBalance; onHover?: (on: boolean) => void }) {
   const dropped = bal && bal.after < bal.before
   return (
     <span
       data-stat
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
+      onMouseEnter={onHover && (() => onHover(true))}
+      onMouseLeave={onHover && (() => onHover(false))}
       className="flex shrink-0 flex-col items-end text-xs leading-tight tabular-nums"
     >
       {leaveDays === 0 ? (
@@ -186,16 +197,36 @@ function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
 }
 
 /**
+ * B-46: a window's card stats for the calendar hover, mirroring its card:
+ * dates, the longer clear run and holiday note if any, and the B-44 stat block.
+ */
+export function WindowStats({ run, days, bal, note }: { run: TripRun; days: number; bal?: TripBalance; note?: string }) {
+  return (
+    <div data-window-stats className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="font-semibold">
+          {fmt(run.best.start)} – {fmt(run.best.end)}
+        </p>
+        {run.length > days && (
+          <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+            Clear {short(run.start)} – {short(run.end)} ({run.length} days)
+          </p>
+        )}
+        {note && <p className="mt-0.5 text-slate-500 dark:text-slate-400">{note}</p>}
+      </div>
+      <StatBlock leaveDays={run.best.leaveDays} bal={bal} />
+    </div>
+  )
+}
+
+/**
  * Left-rail results for the Getaway query (B-17 / Plan 8): one card per clear
  * run, best first (fewest leave days, then most breathing room, then soonest).
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
 export default function TripResults({ runs, misses = [], ignored = [], balances, days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
-  // Trips that would leave the balance short sort after all others (B-42).
-  const isShort = (r: TripRun) => (balances?.get(r.start)?.shortBy ?? 0) > 0
-  const ordered = balances ? [...runs].sort((a, b) => Number(isShort(a)) - Number(isShort(b))) : runs
-  const shown = ordered.slice(0, MAX_CARDS)
+  const shown = listedRuns(runs, balances)
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
   const [open, setOpen] = useState<string | null>(null)
   /** Run (by start) whose stat-block math is showing (B-44). */

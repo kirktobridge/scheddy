@@ -120,6 +120,22 @@ message that is shown today."
   balance before → after, short by), and the holiday note if any.
 - Days outside windows keep today's hover preview.
 
+**Shipped 2026-12-28.** As planned, built this way:
+- `FreeCalendar` takes `hoverContent(date)`; when it returns content, the hover
+  popover shows that in a light card (same look as the B-44 math popover)
+  instead of the dark free-time preview. Both share one positioning shell.
+- `WindowStats` (in `TripResults.tsx`) mirrors the card: dates, "Clear … (N
+  days)" when the run is longer, the holiday note, and the same `StatBlock`
+  (cost, before → after, short by). The math lines are not repeated; they stay
+  on the card's own hover.
+- Fix found on the way: the calendar shaded `trip.runs.slice(0, 8)`, but the
+  cards sort short trips last before taking 8, so with a short trip the
+  calendar could shade a window that had no card. `listedRuns()` is now the
+  one list for cards, window blocks and hover stats.
+- The screenshot script gained a `hoverWindow` option and `getaway-hover`
+  shots in dark and light.
+- Nothing remains for B-46.
+
 ## B-51: "Show days" focuses the calendar on that window
 
 User (issue #38, building on the #40 highlight feedback above): "when 'show days'

@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Hovering a Getaway window shows its card stats
+Refs: B-46, plan-21
+
+In Getaway mode, hovering a calendar day inside a listed window now shows that
+window's dates, holiday note and the cost/balance stat block from its card,
+instead of the day's free slots. Days outside the windows keep the usual
+free-time preview.
+
 ## 2026-12-28 — Getaway windows show as shaded blocks on the calendar
 Refs: B-45, plan-21
 
