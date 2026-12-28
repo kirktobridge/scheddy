@@ -341,6 +341,27 @@ Add automatic checks:
 - The demo work schedule: you work 9–5 weekdays, Robin works three 12-hour
   shifts a week, never on family-visit days.
 
+**Shipped 2026-12-28.** Tests only; no app code changed. Much of this was
+already covered by earlier items (B-38/B-75 blocker text in tests/trips.test.ts
+and tests/tripResults.test.tsx, the demo shifts and family visit in
+tests/mock.test.ts), so this filled the gaps:
+- tests/leaveBalance.test.ts: with the built-in bank holidays fetched over
+  `leaveScanRange`, a Thu Dec 24 – Mon Dec 28 trip costs 2 days, not 3;
+  Thanksgiving inside a week off taken after the balance date (before the
+  search window) costs nothing, which holidays from the search window alone
+  would miss; a holiday on the balance date itself counts.
+- New tests/holidayPto.mock.test.tsx: end to end in the demo, moving the
+  balance date back over a Thanksgiving week off lowers the first card's
+  "before" by 32 h (4 days), and by 40 h once the bank holidays are no
+  longer a Day off calendar. Its own file because it adds a demo event.
+- tests/tripFinder.mock.test.tsx: the 14-day "Both of us" no-trips view
+  names a blocker with owner, event and span: `Robin: "Robin — work"
+  8:00–19:00` (the 7am–7pm shift clipped to the 8:00–22:00 window).
+- tests/mock.test.ts: your 9–5 work falls on every weekday except the demo
+  holiday and US bank holidays (Dec 25, Jan 1, MLK Day); Robin's shifts run
+  7am–7pm.
+Nothing remains.
+
 ## Out of scope
 
 - Mobile layouts (frozen).

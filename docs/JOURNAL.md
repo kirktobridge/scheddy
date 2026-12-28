@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Checks for holiday PTO and the demo schedule
+Refs: B-78, plan-28
+
+New automatic checks prove that bank holidays cost no PTO, even inside time
+off taken before the search window but after the balance date, that "Both of
+us" blockers read owner, event and time end to end, and that the demo's work
+week skips bank holidays.
+
 ## 2026-12-28 — Neutral grey for "not decided yet"
 Refs: B-76, plan-28
 

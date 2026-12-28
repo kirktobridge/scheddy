@@ -231,6 +231,9 @@ describe('Getaway query (B-17, mock mode)', () => {
     const list = screen.getByRole('list', { name: 'Near misses' })
     expect(within(list).getAllByText(/Robin: "Robin — work"/).length).toBeGreaterThan(0)
     expect(list.textContent).not.toMatch(/You: "Robin — work"/)
+    // B-78: end to end, a blocker names owner, event and time span. Robin's
+    // 7am–7pm shift is clipped to the 8:00–22:00 window the search counts.
+    expect(list.textContent).toMatch(/\w{3} \w{3} \d+: (.*; )?Robin: "Robin — work" 8:00–19:00/)
   })
 
   it('home days cut the leave count and a card opens to its days (B-41)', async () => {
