@@ -142,6 +142,24 @@ Year (carry-over limit 40 h)". The stat block's numbers stay the same; only the
 explanation is new. Do the same for hours lost at the carry-over expiry date if
 the engine already tracks it.
 
+**Shipped 2026-12-28.** `ledger()` (src/lib/leaveBalance.ts) now splits each
+day's `forfeited` into `capped` (Jan 1 limit) and `expired`, and
+`TripBalance.losses` lists each loss from the balance date through the trip's
+last day, marked as before or during the trip. In the math pop-up
+(`mathLines`, src/components/TripResults.tsx) a loss during the trip replaces
+the old "Carry-over forfeited" line with "Lost at New Year (carry-over limit
+40 h)" or "Lost when carry-over expired Mar 31", with its hours in the sum. A
+loss before the trip is already inside "Before the trip", so it shows as an
+indented note under it with no number: "Includes −24 h lost at New Year
+(carry-over limit 40 h)". The B-46 calendar hover lists every loss in amber
+under the dates. Expiry losses are covered too (the engine tracked them).
+Deviation: losses before the trip are included, not only ones the trip
+crosses, since otherwise a February trip's "Before" would hide the cut. The
+demo data shows it (64 h balance, 40 h limit). Tests in
+tests/leaveBalance.test.ts, tests/tripResults.test.tsx and
+tests/tripFinder.mock.test.tsx; the `getaway-math-1600-dark` and
+`getaway-hover-1600-dark` browser checks expect the new text. Nothing remains.
+
 ## B-71: A trip starting on the balance date costs PTO
 
 **Answered (issue #44, question 4):** "Yes, my balance is from the start of the

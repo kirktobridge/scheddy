@@ -35,7 +35,7 @@ const SHOTS = [
     patch: { leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0 }, expect: ['Short by'],
   },
   // B-44: the first card's stat block hovered, so its math popover shows (B-49: in hours, "× 8 h").
-  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]', expect: ['In hours', '× 8 h'] },
+  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]', expect: ['In hours', '× 8 h', 'lost at New Year (carry-over limit 40 h)'] },
   // B-45: windows shaded as blocks, the second card picked so its window is drawn stronger.
   {
     name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
@@ -48,7 +48,8 @@ const SHOTS = [
   // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
   { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', clickCard: true, expect: ['In hours'] },
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
-  { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true },
+  // B-70: the demo balance meets its 40 h carry limit on Jan 1; the hover names it.
+  { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true, expect: ['lost at New Year'] },
   { name: 'getaway-hover-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', hoverWindow: true },
   // B-66: hover cards near the bottom/right edge stay on screen.
   { name: 'home-hover-corner-1280-dark', width: 1280, height: 800, hoverCorner: 'cell' },
