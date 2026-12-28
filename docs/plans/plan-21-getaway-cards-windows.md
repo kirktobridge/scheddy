@@ -59,10 +59,15 @@ should be an on-hover tooltip or something that concisely shows the math."
 - The math popover (`role="tooltip"`, linked by `aria-describedby`) opens when
   you hover the stat block or focus the card. Its lines: *Before the trip*;
   *Trip* −cost (named "(N already planned off)" when the window overlaps
-  planned leave, since only the extra days cost anything); then *Accrued during
-  the trip* or *Planned time off during the trip* for any other change; then
-  *After*; and *Lowest later (planned leave)* when that is lower.
-  `TripBalance` gained `lowest` for that last line. With no balance entered
+  planned leave, since only the extra days cost anything); then, each only when
+  nonzero, *Accrued during the trip*, *Carry-over forfeited* (the Jan 1 carry
+  limit or the carry-over expiry), and *Planned time off during the trip*; any
+  change those don't explain shows as a neutral *Other changes* so the lines
+  still add up; then *After*; and *Lowest later (planned leave)* when that is
+  lower. `TripBalance` gained `lowest` for that last line, and `accrued`,
+  `forfeited` and `plannedOff` (summed from the ledger over the trip's days) so
+  the popover never nets a year-end forfeit into "planned time off" (review of
+  #51). With no balance entered
   there is no popover, because there is no math to show.
 - The screenshot script gained a `hover` option and a `getaway-math` shot.
 - Nothing remains for B-44.

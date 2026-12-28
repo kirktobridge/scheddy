@@ -114,6 +114,10 @@ export interface LedgerDay {
   date: string
   /** Total at the end of the day. */
   total: number
+  /** Days accrued that day. */
+  accrued: number
+  /** Days lost that day to the Jan 1 carry-over cap or the carry-over expiry. */
+  forfeited: number
 }
 
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
@@ -132,22 +136,25 @@ export function ledger(cfg: LeaveBalanceSettings, leave: Set<string>, until: str
   const out: LedgerDay[] = []
   for (let d = addDays(parse(cfg.balanceDate), 1); ymd(d) <= until; d = addDays(d, 1)) {
     const date = ymd(d)
+    let accrued = 0
+    let forfeited = 0
     if (date.endsWith('-01-01')) {
       const total = carry + current
       carry = cfg.carryLimit == null ? Math.max(0, total) : Math.max(0, Math.min(total, cfg.carryLimit))
       current = total > 0 ? 0 : total
+      forfeited += total - (carry + current)
     }
     const accrues =
       cfg.accrualPeriod === 'month'
         ? date.endsWith('-01')
         : anchor != null && differenceInCalendarDays(d, anchor) % 14 === 0
-    if (accrues && cfg.accrualAmount > 0) current += cfg.accrualAmount
+    if (accrues && cfg.accrualAmount > 0) { current += cfg.accrualAmount; accrued = cfg.accrualAmount }
     if (leave.has(date)) {
       if (carry >= 1) carry -= 1
       else { current -= 1 - carry; carry = 0 }
     }
-    if (cfg.carryExpiry && date.slice(5) === cfg.carryExpiry) carry = 0
-    out.push({ date, total: round(carry + current) })
+    if (cfg.carryExpiry && date.slice(5) === cfg.carryExpiry) { forfeited += carry; carry = 0 }
+    out.push({ date, total: round(carry + current), accrued, forfeited: round(forfeited) })
   }
   return out
 }
@@ -163,6 +170,12 @@ export interface TripBalance {
   shortBy: number
   /** Lowest balance from the trip's last day on (later planned leave); ≤ `after` (B-44). */
   lowest: number
+  /** Days accrued from the trip's first day through its last (B-44 math). */
+  accrued: number
+  /** Days forfeited during the trip (Jan 1 carry-over cap, carry-over expiry). */
+  forfeited: number
+  /** Planned leave days (without the trip) that fall inside the trip. */
+  plannedOff: number
 }
 
 /**
@@ -196,11 +209,15 @@ export function tripBalance(
   const fromTrip = next.filter((r) => r.date >= start).map((r) => r.total)
   const lowest = Math.min(at(next, dayBefore), ...fromTrip)
   const count = (s: Set<string>) => [...s].filter((d) => d > cfg.balanceDate).length
+  const during = next.filter((r) => r.date >= start && r.date <= end)
   return {
     before: at(base, dayBefore),
     after: at(next, end),
     cost: count(withTrip) - count(without),
     shortBy: lowest < 0 ? round(-lowest) : 0,
     lowest: Math.min(at(next, end), ...next.filter((r) => r.date > end).map((r) => r.total)),
+    accrued: round(during.reduce((n, r) => n + r.accrued, 0)),
+    forfeited: round(during.reduce((n, r) => n + r.forfeited, 0)),
+    plannedOff: [...without].filter((d) => d > cfg.balanceDate && d >= start && d <= end).length,
   }
 }

@@ -107,6 +107,9 @@ describe('TripResults ignored repeats (B-37)', () => {
   })
 })
 
+/** No accrual, forfeits or planned leave inside the trip. */
+const NONE = { accrued: 0, forfeited: 0, plannedOff: 0 }
+
 describe('TripResults leave balance (B-42)', () => {
   afterEach(cleanup)
   const mk = (start: string, end: string): TripRun => ({
@@ -119,9 +122,9 @@ describe('TripResults leave balance (B-42)', () => {
 
   it('shows before → after and lists trips that run short last', () => {
     const balances = new Map([
-      [a.start, { before: 2, after: 0.5, cost: 1.5, shortBy: 1.5, lowest: -1.5 }],
-      [b.start, { before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 }],
-      [c.start, { before: 4, after: 3, cost: 1, shortBy: 0, lowest: 3 }],
+      [a.start, { ...NONE, before: 2, after: 0.5, cost: 1.5, shortBy: 1.5, lowest: -1.5 }],
+      [b.start, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 }],
+      [c.start, { ...NONE, before: 4, after: 3, cost: 1, shortBy: 0, lowest: 3 }],
     ])
     render(<TripResults runs={[a, b, c]} balances={balances} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     const cards = cardsOf()
@@ -148,7 +151,7 @@ describe('TripResults stat block (B-44)', () => {
     )
 
   it('puts cost and before → after in one block on the right', () => {
-    const { container } = renderOne(3, { before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 })
+    const { container } = renderOne(3, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 })
     const stat = container.querySelector('[data-stat]')!
     expect(stat.textContent).toBe('▼ 3 days of leaveBalance 8.5 → 5.5')
     // The date range keeps its own column; no separate balance line.
@@ -163,7 +166,7 @@ describe('TripResults stat block (B-44)', () => {
   })
 
   it('hovering or focusing the card shows the math', () => {
-    const { container } = renderOne(3, { before: 2, after: -0.5, cost: 3, shortBy: 3.5, lowest: -3.5 })
+    const { container } = renderOne(3, { ...NONE, accrued: 0.5, before: 2, after: -0.5, cost: 3, shortBy: 3.5, lowest: -3.5 })
     expect(screen.queryByRole('tooltip')).toBeNull()
     fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
@@ -180,11 +183,26 @@ describe('TripResults stat block (B-44)', () => {
 
   it('names leave already planned inside the trip and planned time off during it', () => {
     // Inside planned time off: costs nothing more, but planned days still come off.
-    expect(mathLines(3, { before: 4, after: 2, cost: 1, shortBy: 0, lowest: 2 })).toEqual([
+    expect(mathLines(3, { ...NONE, plannedOff: 2, before: 4, after: 2, cost: 1, shortBy: 0, lowest: 2 })).toEqual([
       ['Before the trip', '4'],
       ['Trip (2 already planned off)', '−1'],
       ['Planned time off during the trip', '−1'],
       ['After', '2'],
     ])
+  })
+
+  it('names carry-over forfeited at Jan 1 separately from accrual', () => {
+    // Review of #51: Dec 31 – Jan 2 with a 5-day carry limit: 8 → 5.25, cost 2.
+    expect(mathLines(2, { ...NONE, accrued: 1.25, forfeited: 2, before: 8, after: 5.25, cost: 2, shortBy: 0, lowest: 5.25 })).toEqual([
+      ['Before the trip', '8'],
+      ['Trip', '−2'],
+      ['Accrued during the trip', '+1.25'],
+      ['Carry-over forfeited', '−2'],
+      ['After', '5.25'],
+    ])
+  })
+
+  it('never calls an unexplained change planned time off when none is planned', () => {
+    expect(mathLines(1, { ...NONE, before: 4, after: 2.5, cost: 1, shortBy: 0, lowest: 2.5 })).toContainEqual(['Other changes', '−0.5'])
   })
 })

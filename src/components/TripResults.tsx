@@ -144,17 +144,21 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
 
 /**
  * B-44: the math behind a card's stat block, one line each: balance before the
- * trip (accrual and planned time off up to then), the trip's cost, any change
- * during the trip besides it, the balance after, and the lowest later balance
- * if planned leave takes it lower.
+ * trip (accrual and planned time off up to then), the trip's cost, what else
+ * moves it during the trip (accrual, forfeited carry-over, planned time off),
+ * the balance after, and the lowest later balance if planned leave takes it lower.
  */
 export function mathLines(leaveDays: number, bal: TripBalance): [string, string][] {
   const lines: [string, string][] = [['Before the trip', daysNum(bal.before)]]
   const planned = leaveDays - bal.cost
   lines.push([planned > 0 ? `Trip (${daysNum(planned)} already planned off)` : 'Trip', signed(-bal.cost)])
-  const other = Math.round((bal.after - bal.before + bal.cost) * 100) / 100
-  if (other > 0) lines.push(['Accrued during the trip', signed(other)])
-  if (other < 0) lines.push(['Planned time off during the trip', signed(other)])
+  if (bal.accrued > 0) lines.push(['Accrued during the trip', signed(bal.accrued)])
+  if (bal.forfeited > 0) lines.push(['Carry-over forfeited', signed(-bal.forfeited)])
+  // Whatever the cost, accrual and forfeits don't explain: planned leave inside
+  // the trip, else a neutral line (e.g. home-day cap shifts) so the sum still adds up.
+  const rest = Math.round((bal.after - bal.before + bal.cost - bal.accrued + bal.forfeited) * 100) / 100
+  if (rest < 0 && bal.plannedOff > 0) lines.push(['Planned time off during the trip', signed(rest)])
+  else if (rest !== 0) lines.push(['Other changes', signed(rest)])
   lines.push(['After', daysNum(bal.after)])
   if (bal.lowest < bal.after) lines.push(['Lowest later (planned leave)', daysNum(bal.lowest)])
   return lines
