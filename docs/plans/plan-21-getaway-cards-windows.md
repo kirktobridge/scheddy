@@ -1,8 +1,9 @@
 # Plan 21: Getaway cards and windows
 
 **Backlog items:** B-43 (ignore link), B-44 (card stats), B-45 (window
-highlight), B-46 (window hover)
-**Track:** polish (from the 2026-12-27 playtest of B-42, issue #40)
+highlight), B-46 (window hover), B-51 (Show days focus)
+**Track:** polish (from the 2026-12-27 playtests of B-42, issue #40, and B-41,
+issue #38)
 
 ## B-43: "Ignore…" link instead of the Ignored note
 
@@ -80,6 +81,39 @@ message that is shown today."
   balance before → after, short by), and the holiday note if any.
 - Days outside windows keep today's hover preview.
 
+## B-51: "Show days" focuses the calendar on that window
+
+User (issue #38, building on the #40 highlight feedback above): "when 'show days'
+is active for a getaway card, all color in the interface should go to b&w, EXCEPT
+for the days in the getaway card window- each day should be linked, shaded
+according to the color code already being used (e.g. green for holidays,
+yellow/orange for leave, etc.)."
+
+- **When:** while a card's "Show days" list is open. Opening it also does what
+  clicking the card does (jumps the calendar to the window and selects its first
+  day), so the focused days are on screen. "Hide days", opening another card's
+  days, clearing the query (✕ / Esc) or leaving Getaway ends the focus.
+- **Everything else goes grey:** the rest of the interface (calendar cells
+  outside the window, the rail, metric overlays, other cards, nav) is shown in
+  greyscale (`grayscale` filter). A CSS filter on an ancestor can't be undone on
+  a child, so apply it per element (each non-window calendar cell, each other
+  rail section) rather than on the app root.
+- **The window keeps colour, one kind per day:** each window day is shaded with
+  the colour its chip has in the day list: Holiday green (emerald), Leave
+  amber, Home day sky. Weekend chips are slate today, which would vanish among
+  the grey, so Weekend gets its own colour (violet) in both the chip and the
+  calendar. Shading is solid enough to read at a glance (around the strength of
+  the chips' light background, deeper in dark theme).
+- **Linked:** the days are drawn as one connected block with B-45's single
+  continuous outline (shade bridges the gaps between cells; each week row's
+  piece outlined on its own). This replaces B-45's single getaway shade for the
+  focused window only; other listed windows go grey with everything else.
+  (Asked under "Needs you": the user may instead have meant each day-list row
+  links to its calendar day. Update this bullet with the answer.)
+- **Stays in colour:** the open card itself and its day list, since the chips are
+  the key to the calendar's colours.
+- Builds on B-45 (continuous outline); ship after it.
+
 ## Testing
 
 - Mock tests: no "Ignored:" paragraph; an "Ignore…" link goes to
@@ -89,6 +123,11 @@ message that is shown today."
 - FreeCalendar test: a window's middle cell has no left/right outline edge, its
   first cell has a left edge; picked window has the strong style.
 - Mock test: hovering a window day shows the card stats instead of the free slots.
+- Mock test (B-51): with "Show days" open, cells outside the window and the other
+  cards carry the greyscale class; window cells carry their kind's colour class
+  (a holiday cell emerald, a leave cell amber); "Hide days" removes both.
+- Screenshot check (B-51) in light and dark theme with a window that has a
+  holiday, a leave day and a weekend.
 - Screenshot check (`getaway`, `getaway-short`).
 
 ## Out of scope
