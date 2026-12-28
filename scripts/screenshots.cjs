@@ -64,6 +64,12 @@ const SHOTS = [
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
+  // B-53: plain rule labels, the first rule's "Always busy" explainer open.
+  {
+    name: 'settings-metrics-help-1280-light', width: 1280, height: 800, hash: '#/settings/metrics', theme: 'light',
+    hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("Always busy")',
+    expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
+  },
 ]
 
 ;(async () => {

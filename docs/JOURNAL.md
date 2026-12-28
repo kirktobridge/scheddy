@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Metrics rule labels in plain words
+Refs: B-53, plan-23
+
+Each keyword rule in Settings → Metrics now says Always busy, All-day events
+(Use my all-day setting / Busy / Free) and Rhythm, each with a hover or focus
+explainer, replacing labels the playtest found unclear. What the settings store
+and do is unchanged.
+
 ## 2026-12-28 — Availability settings get plain names and explainers
 Refs: B-47, plan-18
 

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-53 | Metrics rules: plain labels with hover explainers for Always busy, All-day events, Rhythm | S | [Plan 23](plans/plan-23-metrics-rule-labels.md) | | |
 | B-48 | Availability settings: equal-size, narrower panels; dropdowns replace sliders | M | [Plan 18](plans/plan-18-settings-polish.md) | | |
 | B-49 | Time off balance in hours; carryover expiration picked on a calendar | M | [Plan 19](plans/plan-19-time-off-hours.md) | | |
 | B-50 | US bank holidays as a built-in calendar with a "Day off" column, replacing the checkbox | M | [Plan 20](plans/plan-20-holiday-calendar.md) | | |
@@ -69,5 +68,6 @@ under "Needs you" is skipped until it's answered.
 | B-51 | Getaway "Show days": rest of the app goes grey, window days coloured by kind | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-28 |
 | B-52 | Getaway panel shows and sets how far ahead it searches | [Plan 22](plans/plan-22-getaway-search-range.md) | ✅ 2026-12-28 |
 | B-47 | Availability settings: clearer names (Time off, Pay date, …) and hover explainers | [Plan 18](plans/plan-18-settings-polish.md) | ✅ 2026-12-28 |
+| B-53 | Metrics rules: plain labels with hover explainers for Always busy, All-day events, Rhythm | [Plan 23](plans/plan-23-metrics-rule-labels.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |
