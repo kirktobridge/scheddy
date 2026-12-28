@@ -50,6 +50,15 @@ const SHOTS = [
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
+  // B-47: renamed Availability labels, the first one's hover explainer open.
+  {
+    name: 'settings-availability-help-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
+    hover: 'span[aria-describedby][tabindex="0"]', expect: ['Day segmentation', 'Day starts at', 'Work location', 'Time off', 'Splits each day'],
+  },
+  {
+    name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
+    hover: 'span[aria-describedby][tabindex="0"]', expect: ['Splits each day'],
+  },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.

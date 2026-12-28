@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Availability settings get plain names and explainers
+Refs: B-47, plan-18
+
+Settings → Availability renames its terms (Day segmentation, Day starts at, Work
+location, Time off, Pay date, Carryover expiration date) and every setting label
+gets a dotted underline, the help cursor and an explainer on hover or keyboard
+focus. The long grey paragraphs under each section moved into those explainers,
+so the panels are shorter; saved settings keys are unchanged.
+
 ## 2026-12-28 — Getaway shows and sets how far ahead it searches
 Refs: B-52, plan-22
 
