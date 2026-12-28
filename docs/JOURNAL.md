@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Normal-size "Mobile layout" button
+Refs: B-62, plan-27
+
+On a phone showing the desktop layout, the "Mobile layout" button is now the
+size of the "demo data" chip beside it instead of a huge box, as the B-61 UAT
+asked. The "Desktop layout" button in the mobile layout is unchanged.
+
 ## 2026-12-28 — Desktop layout on a phone
 Refs: B-61, plan-27
 
