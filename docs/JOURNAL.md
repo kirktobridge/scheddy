@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — PTO follows the office rules
+Refs: B-54, plan-24
+
+Holidays now count as office days, so one between two home days breaks a
+back-to-back run (Fri home, Mon holiday, Tue home is allowed), as the user's
+office rules say. The demo now uses 2 home days a week, never back to back, so
+a 5-day getaway reads home, PTO, home instead of all PTO.
+
 ## 2026-12-28 — Time off is kept in hours
 Refs: B-49, plan-19
 

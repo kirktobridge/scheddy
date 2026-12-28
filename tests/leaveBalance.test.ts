@@ -96,9 +96,11 @@ describe('leaveDatesFor', () => {
     const s = { homeDaysPerWeek: 2, homeDaysBackToBack: false }
     expect(leaveDatesFor(['2027-01-04', '2027-01-06'], undefined, s).size).toBe(0)
     expect(leaveDatesFor(['2027-01-04', '2027-01-05'], undefined, s).size).toBe(1)
-    // Fri → Mon is adjacent; a holiday Monday makes Fri → Tue adjacent too.
+    // Fri → Mon is adjacent; a holiday Monday is an office day (B-54), so Fri → Tue is not.
     expect(leaveDatesFor(['2027-01-08', '2027-01-11'], undefined, s).size).toBe(1)
-    expect(leaveDatesFor(['2027-01-08', '2027-01-12'], new Set(['2027-01-11']), s).size).toBe(1)
+    expect(leaveDatesFor(['2027-01-08', '2027-01-12'], new Set(['2027-01-11']), s).size).toBe(0)
+    // Same when the holiday is itself among the days off.
+    expect(leaveDatesFor(['2027-01-08', '2027-01-11', '2027-01-12'], new Set(['2027-01-11']), s).size).toBe(0)
   })
 })
 

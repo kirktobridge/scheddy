@@ -8,7 +8,11 @@ import { addDays, format, getDay, isWeekend, lastDayOfMonth, startOfISOWeek } fr
 export interface LeaveSettings {
   /** Home (remote) days allowed per Mon–Sun week; they cost no leave. 0 = none. */
   homeDaysPerWeek: number
-  /** Whether two home days may fall on consecutive workdays (Fri→Mon counts, holidays skipped). */
+  /**
+   * Whether two home days may fall on consecutive workdays (Fri→Mon counts).
+   * Holidays and leave days count as office days, so one between two home
+   * days breaks the run (B-54).
+   */
   homeDaysBackToBack: boolean
 }
 
@@ -26,8 +30,8 @@ const parse = (d: string) => new Date(d + 'T12:00:00')
  * Each day of [start, end] (inclusive) as weekend, holiday, home or leave,
  * choosing home days to minimise leave: at most `homeDaysPerWeek` per calendar
  * week (counted inside the trip only), and — unless back to back is allowed —
- * never on two consecutive workdays. A small DP over the workdays: state is
- * (home days used this week, was the previous workday home).
+ * never on two consecutive workdays. A holiday counts as an office day, so it
+ * breaks a run of home days (B-54): Fri home, Mon holiday, Tue home is fine.
  */
 export function leaveBreakdown(
   start: string,
@@ -38,15 +42,20 @@ export function leaveBreakdown(
   const cap = Math.max(0, Math.floor(settings?.homeDaysPerWeek ?? 0))
   const backToBack = settings?.homeDaysBackToBack ?? true
   const days: LeaveBreakdown['days'] = []
-  const work: { i: number; week: string }[] = []
+  const work: { i: number; week: string; adjacent: boolean }[] = []
+  let holidaySince = false
   for (let d = parse(start); d <= parse(end); d = addDays(d, 1)) {
     const date = ymd(d)
     const kind: DayKind = isWeekend(d) ? 'weekend' : holidays?.has(date) ? 'holiday' : 'leave'
-    if (kind === 'leave') work.push({ i: days.length, week: ymd(startOfISOWeek(d)) })
+    if (kind === 'holiday') holidaySince = true
+    if (kind === 'leave') {
+      work.push({ i: days.length, week: ymd(startOfISOWeek(d)), adjacent: !holidaySince })
+      holidaySince = false
+    }
     days.push({ date, kind })
   }
 
-  const home = pickHome(work.map((w) => ({ week: w.week, adjacent: true })), cap, backToBack)
+  const home = pickHome(work, cap, backToBack)
   home.forEach((h, k) => { if (h) days[work[k].i].kind = 'home' })
 
   return { days, leave: days.filter((d) => d.kind === 'leave').length }
@@ -104,7 +113,8 @@ function pickHome(work: { week: string; adjacent: boolean }[], cap: number, back
  * The days that cost leave when a whole set of days off is taken together
  * (B-42): dates are merged so overlaps count once, and costed as one set so
  * days off in the same week share that week's home days. Two days off are
- * back to back only when no workday lies between them.
+ * back to back only when nothing but a weekend lies between them: a workday
+ * or a holiday (an office day, B-54) breaks the run.
  */
 export function leaveDatesFor(
   dates: Iterable<string>,
@@ -118,9 +128,9 @@ export function leaveDatesFor(
   const items = work.map((s, k) => {
     let adjacent = false
     if (k > 0) {
-      // Previous workday before s; adjacent if it is the previous day off.
+      // Step back over the weekend only; adjacent if that lands on the previous day off.
       let d = addDays(parse(s), -1)
-      while (!isWork(d) && ymd(d) > work[k - 1]) d = addDays(d, -1)
+      while (isWeekend(d) && ymd(d) > work[k - 1]) d = addDays(d, -1)
       adjacent = ymd(d) === work[k - 1]
     }
     return { week: ymd(startOfISOWeek(parse(s))), adjacent }

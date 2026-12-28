@@ -79,3 +79,26 @@ Kept as they are, reworded to the user's model:
 - Fixed home weekdays and part days (still as Plan 16).
 - How the built-in bank holiday calendar is chosen (B-50, Plan 20); it feeds the
   same holiday set.
+
+## Shipped (2026-12-28)
+
+All of the above shipped as planned:
+
+- `leaveBreakdown` marks a workday that follows a holiday (inside the trip) as
+  not adjacent to the previous workday, so the holiday breaks the run.
+  `leaveDatesFor` steps back over weekends only, so a holiday between two days
+  off (listed or not) breaks the run.
+- Demo settings: `homeDaysPerWeek: 2`, `homeDaysBackToBack: false`. The browser
+  check shot `getaway-days-1600-dark` now uses the demo defaults and expects
+  "Home day".
+- Help text for Home days per week, back to back, and Hours in a workday
+  reworded to the office rules.
+- Tests: two new `leaveBreakdown` cases (the Wed–Sun example; Fri–Tue over a
+  Monday holiday costs 0), the updated `leaveDatesFor` case, and a mock test
+  that a 5-day demo card has Home day chips, costs fewer PTO days than
+  workdays, and never puts two home days on neighbouring workdays.
+
+**Deviation:** the mock tests about balance math (B-42, B-49) now set
+`homeDaysPerWeek: 0`, because their numbers assume every weekday is PTO.
+
+**Remains:** nothing for B-54. The out-of-scope items above are still out.

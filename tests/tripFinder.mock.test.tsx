@@ -232,7 +232,7 @@ describe('Getaway query (B-17, mock mode)', () => {
         const m = c.textContent!.match(/▼ (\d+) days? of leave|No leave/)!
         return m[1] ? Number(m[1]) : 0
       })
-    await openGetaway()
+    await openGetaway({ homeDaysPerWeek: 0 })
     const before = leaveOf(await screen.findByRole('list', { name: 'Getaway options' }))
     cleanupDom()
     const user = await openGetaway({ homeDaysPerWeek: 2 })
@@ -243,6 +243,31 @@ describe('Getaway query (B-17, mock mode)', () => {
     const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
     expect(days).toHaveLength(3)
     for (const d of days) expect(d.textContent).toMatch(/Leave|Home day|Weekend|Holiday$/)
+  })
+
+  it('the demo follows office rules: home days, never back to back (B-54)', async () => {
+    // Demo defaults: 2 home days a week, not back to back. A 5-day trip spans
+    // at least 3 weekdays, yet home days cover some of them.
+    const user = await openGetaway()
+    await user.click(screen.getByRole('button', { name: 'More days' }))
+    await user.click(screen.getByRole('button', { name: 'More days' }))
+    expect(await screen.findByText('When can I get away for 5 days?')).toBeTruthy()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await waitFor(() => expect(cardsIn(list).length).toBeGreaterThan(0))
+    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
+    const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+    const kinds = chips.map((c) => (c.textContent!.endsWith('Home day') ? 'home' : c.textContent!.endsWith('Leave') ? 'leave' : 'off'))
+    expect(kinds).toHaveLength(5)
+    expect(kinds).toContain('home')
+    const workdays = kinds.filter((k) => k !== 'off')
+    expect(kinds.filter((k) => k === 'leave').length).toBeLessThan(workdays.length)
+    // Never two home days on consecutive workdays (weekends and holidays aside, which
+    // only break runs): within the trip, no two neighbouring workdays are both home.
+    const seq = chips
+      .map((c, i) => ({ k: kinds[i], weekend: c.textContent!.endsWith('Weekend') }))
+      .filter((d) => !d.weekend)
+      .map((d) => d.k)
+    for (let i = 1; i < seq.length; i++) expect(seq[i - 1] === 'home' && seq[i] === 'home').toBe(false)
   })
 
   it('listed windows are shaded blocks; the picked one is drawn stronger (B-45)', async () => {
@@ -381,7 +406,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       })
       return d
     }
-    const opts = { leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '', leaveBalance: 400 }
+    const opts = { leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '', leaveBalance: 400, homeDaysPerWeek: 0 }
     await openGetaway({ ...opts, leaveHoursPerDay: 8 })
     expect(await drop()).toBe(8)
     cleanupDom()
@@ -405,7 +430,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
     // 8 hours (1 day), no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
-    await openGetaway({ leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    await openGetaway({ leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0, homeDaysPerWeek: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ h/)
   })
@@ -413,7 +438,8 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('planned leave past the search horizon still marks trips short (B-42)', async () => {
     // 56 hours (7 days), no accrual: Tokyo (≤4) plus any 3-day trip (≤3) fits, so only the
     // mock's "Summer vacation" at today+200 — far past the horizon — can overdraw it.
-    await openGetaway({ leaveBalance: 56, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    // Home days off, so every weekday is leave and the numbers above hold.
+    await openGetaway({ leaveBalance: 56, leaveAccrualAmount: 0, leaveCarriedOver: 0, homeDaysPerWeek: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     await waitFor(() => {
       for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
@@ -432,7 +458,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       return v
     }
     // No carry limit, so the New Year cap can't hide the difference.
-    const opts = { leaveBalance: 160, leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '' }
+    const opts = { leaveBalance: 160, leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '', homeDaysPerWeek: 0 }
     await openGetaway({ ...opts, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') })
     const fromToday = await before()
     cleanupDom()

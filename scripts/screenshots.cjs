@@ -18,10 +18,11 @@ const SHOTS = [
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
-  // B-41: 2 home days a week, first trip card opened to its per-day breakdown.
+  // B-41 / B-54: the demo's 2 home days a week (not back to back), first 5-day
+  // card opened to its per-day breakdown: home days between PTO days.
   {
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
-    patch: { homeDaysPerWeek: 2, homeDaysBackToBack: false }, button: 'Show days',
+    button: 'Show days', expect: ['Home day'],
   },
   // B-42: an 8-hour (1-day) balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by … h".
   {
