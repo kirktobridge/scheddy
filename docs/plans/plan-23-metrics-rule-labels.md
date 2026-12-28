@@ -47,3 +47,18 @@ The Date picking paragraph that says "How often you'd like a date is that rule's
 - Other Metrics sections (Top picks, Overlap, Date picking) and other settings
   tabs; the feedback named these three labels.
 - Changing what the settings do.
+
+## Shipped (2026-12-28)
+
+B-53 shipped as planned: the three labels, the new option names and the
+explainers in [MetricsPanel.tsx](../../src/pages/settings/MetricsPanel.tsx),
+covered by [tests/metricsRuleLabels.mock.test.tsx](../../tests/metricsRuleLabels.mock.test.tsx)
+and a `settings-metrics-help-1280-light` browser-check shot with the "Always
+busy" explainer open.
+
+One small deviation: the `<label>` wrappers became plain rows (as B-47's
+`CheckRow` does), with the checkbox and select named by `aria-label`
+("Gym: Always busy", "Gym: All-day events"). A `<label>` around the
+`HelpLabel` would put the explainer text into the control's name and make
+clicking the label toggle the box. So clicking the words no longer ticks the
+box; the box itself does. Nothing remains.
