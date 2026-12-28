@@ -51,6 +51,55 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     expect(screen.queryAllByRole('spinbutton', { name: 'Gym rhythm number' })).toHaveLength(0)
   })
 
+  it('B-73: the rhythm box can be emptied to type a new number, and caps at the max', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />)
+    await user.click(screen.getAllByRole('button', { name: /Metrics/ }).at(-1)!)
+    const gym = () => getSettings().metricRules.find((r) => r.id === 'gym')!
+    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1) as HTMLSelectElement
+    const num = () => screen.getAllByRole('spinbutton', { name: 'Gym rhythm number' }).at(-1) as HTMLInputElement
+    expect(num().value).toBe('3')
+
+    // Delete "3", type "5": the box stays empty in between and ends at 5, not 35.
+    await user.clear(num())
+    expect(num().value).toBe('')
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 3 })
+    await user.type(num(), '5')
+    expect(num().value).toBe('5')
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 5 })
+
+    // Emptied and left: goes back to the saved value.
+    await user.clear(num())
+    await user.tab()
+    expect(num().value).toBe('5')
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 5 })
+
+    // Too many a week: capped at 10 on blur.
+    await user.clear(num())
+    await user.type(num(), '35')
+    await user.tab()
+    expect(num().value).toBe('10')
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 10 })
+
+    // Every … weeks caps at 52, every … days at 365.
+    await user.selectOptions(mode(), 'everyWeeks')
+    await user.clear(num())
+    await user.type(num(), '99')
+    await user.tab()
+    expect(gym().cadence).toEqual({ every: 52, unit: 'weeks' })
+    await user.selectOptions(mode(), 'everyDays')
+    await user.clear(num())
+    await user.type(num(), '1000')
+    await user.tab()
+    expect(num().value).toBe('365')
+    expect(gym().cadence).toEqual({ every: 365, unit: 'days' })
+
+    // Switching to a smaller max caps the carried-over number too.
+    await user.selectOptions(mode(), 'perWeek')
+    expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 10 })
+    expect(num().value).toBe('10')
+  })
+
   it('relationship mode: the date rule (14-day rhythm) has only its date row, no ritual row', async () => {
     renderMock(<FreePage />)
     const r = await rail()

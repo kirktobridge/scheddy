@@ -156,6 +156,15 @@ typing (keep a local text state) and save on a valid number. Values above the
 max (52 weeks / 365 days, 10 per week for quotas) are clamped to the max on
 blur. An empty box on blur goes back to the last saved value.
 
+**Shipped 2026-12-28.** `RuleRhythm` (src/pages/settings/MetricsPanel.tsx)
+keeps the box's text in local state while editing. A whole number from 1 to
+the max saves as you type; on blur (or Enter) a bigger one saves as the max and
+an empty or invalid box shows the saved number again. Small addition: switching
+the mode also caps the carried-over number, so "every 30 days" turned into
+"times a week" becomes 10, not 30. Test in tests/rituals.mock.test.tsx (clear
+then type 5, empty blur, 35 → 10, 99 weeks → 52, 1000 days → 365). No browser
+check added: nothing visual changed. Nothing remains.
+
 ## B-74: Rhythm rows on the right-side panel fit on one or two lines
 
 At 1600px, the wide "1 of 3" value squeezes the Gym row's text into a
