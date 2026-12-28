@@ -119,28 +119,30 @@ export interface Settings {
   homeDaysBackToBack: boolean
   /** Use US bank holidays (worked out by date) as days off for leave, instead of the holiday calendars. */
   bankHolidaysOff: boolean
-  /** Leave balance in days on `leaveBalanceDate` (B-42). */
+  /** Time off balance in hours on `leaveBalanceDate` (B-42; hours since B-49). */
   leaveBalance: number
   /** yyyy-MM-dd the balance was entered; blank = balance tracking off. */
   leaveBalanceDate: string
-  /** How much of the balance was carried over from last year. */
+  /** Hours of the balance carried over from last year. */
   leaveCarriedOver: number
-  /** Days accrued each period. */
+  /** Hours accrued each period. */
   leaveAccrualAmount: number
   /** 'month' (on the 1st) or 'biweekly' (every 14 days from leaveAccrualStart). */
   leaveAccrualPeriod: string
   /** yyyy-MM-dd of one biweekly accrual. */
   leaveAccrualStart: string
-  /** Most days that carry into a new year, as typed; blank = no limit. */
+  /** Most hours that carry into a new year, as typed; blank = no limit. */
   leaveCarryLimit: string
-  /** MM-dd carried-over days expire; blank = never. */
+  /** yyyy-MM-dd picked for the carry-over expiry; only its month and day count (repeats yearly). Blank = never. */
   leaveCarryExpiry: string
+  /** Hours one leave day on a trip takes (B-49). */
+  leaveHoursPerDay: number
   /** Comma-separated words that mark planned time off on your own and joint calendars. */
   leaveWords: string
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 3
+export const SETTINGS_VERSION = 4
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -204,6 +206,7 @@ export const DEFAULT_SETTINGS: Settings = {
   leaveAccrualStart: '',
   leaveCarryLimit: '',
   leaveCarryExpiry: '',
+  leaveHoursPerDay: 8,
   leaveWords: 'PTO, OOO, vacation, trip',
 }
 
@@ -228,7 +231,30 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   // v2 → v3: the date-rhythm number (`dateCadenceDays`, B-20 stage 2) becomes
   // the date rule's own cadence, so dates share the rituals rhythm model.
   foldDateCadence,
+  // v3 → v4 (B-49): time off is kept in hours, and the carry-over expiry is a
+  // picked date rather than MM-DD.
+  leaveDaysToHours,
 ]
+
+/** Hours in a workday that a B-42 balance in days converts at (the new setting's default). */
+const LEGACY_HOURS_PER_DAY = 8
+
+function leaveDaysToHours(raw: Raw): Raw {
+  const out = { ...raw }
+  const times = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * LEGACY_HOURS_PER_DAY * 100) / 100 : v)
+  out.leaveBalance = times(raw.leaveBalance)
+  out.leaveCarriedOver = times(raw.leaveCarriedOver)
+  out.leaveAccrualAmount = times(raw.leaveAccrualAmount)
+  if (typeof raw.leaveCarryLimit === 'string' && raw.leaveCarryLimit.trim() !== '') {
+    const n = Number(raw.leaveCarryLimit)
+    if (Number.isFinite(n)) out.leaveCarryLimit = String(times(n))
+  }
+  if (typeof raw.leaveCarryExpiry === 'string' && /^\d{2}-\d{2}$/.test(raw.leaveCarryExpiry.trim())) {
+    out.leaveCarryExpiry = `${new Date().getFullYear()}-${raw.leaveCarryExpiry.trim()}`
+  }
+  for (const k of ['leaveBalance', 'leaveCarriedOver', 'leaveAccrualAmount'] as const) if (out[k] === undefined) delete out[k]
+  return out
+}
 
 /** `dateCadenceDays` default before v3: a stored blob without the key meant 14. */
 const LEGACY_DATE_CADENCE_DAYS = 14

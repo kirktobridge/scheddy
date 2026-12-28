@@ -109,10 +109,13 @@ const daysNum = (n: number) => String(Math.round(n * 100) / 100)
 const dayWord = (n: number) => (n === 1 ? 'day' : 'days')
 /** −3, +0.5: signed, with a real minus sign. */
 const signed = (n: number) => (n < 0 ? `−${daysNum(-n)}` : `+${daysNum(n)}`)
+/** 68 h, −1.5 h: a balance in hours (B-49). */
+const hrs = (n: number) => `${daysNum(n)} h`
 
 /**
  * B-44: the card's cost and balance change in one RPG-style stat block:
- * `▼ 3 days` over `8.5 → 5.5`, "No leave" in green, "Short by 1.5" in rose.
+ * `▼ 3 days` over `68 h → 44 h`, "No leave" in green, "Short by 12 h" in rose.
+ * The balance is in hours (B-49); the trip's cost stays in leave days.
  * With no balance entered it shows the cost only.
  */
 function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripBalance; onHover?: (on: boolean) => void }) {
@@ -135,7 +138,7 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
       {bal && (
         <span className="text-slate-500 dark:text-slate-400">
           <span className="sr-only">Balance </span>
-          {daysNum(bal.before)} →{' '}
+          {hrs(bal.before)} →{' '}
           <span
             className={
               bal.after < 0
@@ -145,12 +148,12 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
                   : 'font-medium text-emerald-600 dark:text-emerald-400'
             }
           >
-            {daysNum(bal.after)}
+            {hrs(bal.after)}
           </span>
         </span>
       )}
       {bal && bal.shortBy > 0 && (
-        <span className="font-medium text-rose-600 dark:text-rose-400">Short by {daysNum(bal.shortBy)}</span>
+        <span className="font-medium text-rose-600 dark:text-rose-400">Short by {hrs(bal.shortBy)}</span>
       )}
     </span>
   )
@@ -165,12 +168,15 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
 export function mathLines(leaveDays: number, bal: TripBalance): [string, string][] {
   const lines: [string, string][] = [['Before the trip', daysNum(bal.before)]]
   const planned = leaveDays - bal.cost
-  lines.push([planned > 0 ? `Trip (${daysNum(planned)} already planned off)` : 'Trip', signed(-bal.cost)])
+  // B-49: the trip line shows the day → hour conversion, e.g. "3 days × 8 h".
+  const conv = `${daysNum(bal.cost)} ${dayWord(bal.cost)} × ${daysNum(bal.hoursPerDay)} h`
+  const tripLabel = planned > 0 ? `Trip, ${conv} (${daysNum(planned)} already planned off)` : `Trip, ${conv}`
+  lines.push([tripLabel, signed(-bal.costHours)])
   if (bal.accrued > 0) lines.push(['Accrued during the trip', signed(bal.accrued)])
   if (bal.forfeited > 0) lines.push(['Carry-over forfeited', signed(-bal.forfeited)])
   // Whatever the cost, accrual and forfeits don't explain: planned leave inside
   // the trip, else a neutral line (e.g. home-day cap shifts) so the sum still adds up.
-  const rest = Math.round((bal.after - bal.before + bal.cost - bal.accrued + bal.forfeited) * 100) / 100
+  const rest = Math.round((bal.after - bal.before + bal.costHours - bal.accrued + bal.forfeited) * 100) / 100
   if (rest < 0 && bal.plannedOff > 0) lines.push(['Planned time off during the trip', signed(rest)])
   else if (rest !== 0) lines.push(['Other changes', signed(rest)])
   lines.push(['After', daysNum(bal.after)])
@@ -183,7 +189,7 @@ function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
     <div
       id={id}
       role="tooltip"
-      className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-60 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
+      className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
     >
       {lines.map(([label, value]) => (
         <div
@@ -194,7 +200,7 @@ function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
           <span>{value}</span>
         </div>
       ))}
-      <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">In leave days</p>
+      <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">In hours</p>
     </div>
   )
 }

@@ -30,14 +30,15 @@ const HELP = {
   bankHolidays:
     'Works out US bank holidays by date (a Sunday holiday moves to Monday; a Saturday one gives no day off). They replace your holiday calendars for the leave count.',
   balanceToday:
-    "How many days of time off you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
+    "How many hours of time off you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
+  hoursPerDay: 'How many hours of time off one leave day on a trip takes.',
   carriedOver:
-    'How much of the balance came over from last year. Those days are used first, since they can expire.',
-  accrual: 'How many days you earn and how often: on the 1st of each month, or every two weeks on payday.',
-  payDate: 'Any one payday. Days accrue on it and every two weeks before and after it.',
-  carryLimit: 'The most unused days that move into a new year. Leave blank for no limit.',
+    'How many hours of the balance came over from last year. Those hours are used first, since they can expire.',
+  accrual: 'How many hours you earn and how often: on the 1st of each month, or every two weeks on payday.',
+  payDate: 'Any one payday. Hours accrue on it and every two weeks before and after it.',
+  carryLimit: 'The most unused hours that move into a new year. Leave blank for no limit.',
   carryExpiry:
-    'The date each year (MM-DD) when days carried over from last year run out. They still cover time off on that day.',
+    'When hours carried over from last year run out. Only the month and day count: it repeats every year. They still cover time off on that day.',
   leaveWords:
     "Future events on your own and joint calendars whose title has one of these words count as planned time off, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
 } as const
@@ -210,7 +211,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
 
       <Section title="Time off">
         <NumberRow
-          label="Balance today (days)"
+          label="Balance today (hours)"
           help={HELP.balanceToday}
           value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
           onChange={(v) =>
@@ -225,7 +226,13 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           <p className="text-xs text-slate-500">As of {settings.leaveBalanceDate}. Leave blank to turn tracking off.</p>
         )}
         <NumberRow
-          label="Of which carried over from last year"
+          label="Hours in a workday"
+          help={HELP.hoursPerDay}
+          value={settings.leaveHoursPerDay}
+          onChange={(v) => update({ leaveHoursPerDay: Number.isFinite(v) && v > 0 ? Math.min(24, v) : 8 })}
+        />
+        <NumberRow
+          label="Hours carried over from last year"
           help={HELP.carriedOver}
           value={settings.leaveCarriedOver}
           onChange={(v) => update({ leaveCarriedOver: Number.isFinite(v) ? Math.max(0, v) : 0 })}
@@ -237,7 +244,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               type="number"
               step="0.01"
               min={0}
-              aria-label="Days accrued each period"
+              aria-label="Hours accrued each period"
               value={settings.leaveAccrualAmount}
               onChange={(e) => update({ leaveAccrualAmount: Math.max(0, Number(e.target.value) || 0) })}
               className={`w-20 px-2 py-1 ${INPUT}`}
@@ -266,12 +273,12 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           </div>
         )}
         <div className={ROW}>
-          <HelpLabel help={HELP.carryLimit}>Days that carry into a new year</HelpLabel>
+          <HelpLabel help={HELP.carryLimit}>Hours that carry into a new year</HelpLabel>
           <input
             type="text"
             inputMode="decimal"
             placeholder="No limit"
-            aria-label="Days that carry into a new year"
+            aria-label="Hours that carry into a new year"
             value={settings.leaveCarryLimit}
             onChange={(e) => update({ leaveCarryLimit: e.target.value })}
             className={`w-24 px-2 py-1 ${INPUT}`}
@@ -280,12 +287,11 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         <div className={ROW}>
           <HelpLabel help={HELP.carryExpiry}>Carryover expiration date</HelpLabel>
           <input
-            type="text"
-            placeholder="MM-DD, e.g. 03-31"
+            type="date"
             aria-label="Carryover expiration date"
             value={settings.leaveCarryExpiry}
             onChange={(e) => update({ leaveCarryExpiry: e.target.value })}
-            className={`w-36 px-2 py-1 ${INPUT}`}
+            className={`px-2 py-1 ${INPUT}`}
           />
         </div>
         <div className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">

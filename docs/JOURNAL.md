@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Time off is kept in hours
+Refs: B-49, plan-19
+
+The time off balance, carry-over, accrual and carry limit are now entered in
+hours, with a new "Hours in a workday" setting (default 8) for what one leave
+day costs, as the playtest asked; Getaway cards read `68 h → 44 h` and the math
+shows "3 days × 8 h". The carryover expiration is picked on a calendar, and
+saved day-based settings and exports convert ×8 once so nobody's numbers shrink.
+
 ## 2026-12-28 — Availability panels line up; dropdowns replace sliders
 Refs: B-48, plan-18
 

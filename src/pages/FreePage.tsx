@@ -535,7 +535,7 @@ export default function FreePage({
     busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
     settings.workCalendarIds, settings.bankHolidaysOff, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
     settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
-    settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveWords,
+    settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveHoursPerDay, settings.leaveWords,
     leaveScan.events,
   ])
 

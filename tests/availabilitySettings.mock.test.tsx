@@ -25,11 +25,12 @@ const LABELS = [
   'Home days per week',
   'Home days can be back to back',
   'US bank holidays are days off',
-  'Balance today (days)',
-  'Of which carried over from last year',
+  'Balance today (hours)',
+  'Hours in a workday',
+  'Hours carried over from last year',
   'Accrual',
   'Pay date',
-  'Days that carry into a new year',
+  'Hours that carry into a new year',
   'Carryover expiration date',
   'Words that mark time off',
 ]
@@ -93,12 +94,35 @@ describe('Availability settings — names and explainers', () => {
     await user.click(box)
     expect(box.checked).toBe(true)
 
-    const expiry = screen.getByRole('textbox', { name: 'Carryover expiration date' }) as HTMLInputElement
-    await user.clear(expiry)
-    await user.type(expiry, '04-15')
-    expect(expiry.value).toBe('04-15')
     expect(screen.getByLabelText('Pay date')).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Day starts at' })).toBeTruthy()
+  })
+})
+
+// B-49 / Plan 19: time off in hours; carry-over expiry is a date picker.
+describe('Availability settings — time off in hours', () => {
+  const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
+
+  it('picks the carryover expiration on a calendar, like Pay date', () => {
+    renderPanel({ leaveCarryExpiry: '2026-03-31' })
+    const expiry = screen.getByLabelText('Carryover expiration date') as HTMLInputElement
+    expect(expiry.type).toBe('date')
+    expect(expiry.value).toBe('2026-03-31')
+    fireEvent.change(expiry, { target: { value: '2027-04-15' } })
+    expect(stored().leaveCarryExpiry).toBe('2027-04-15')
+    const tip = document.getElementById(screen.getByText('Carryover expiration date', { selector: '[aria-describedby]' }).getAttribute('aria-describedby')!)!
+    expect(tip.textContent).toMatch(/repeats every year/)
+  })
+
+  it('stores hours in a workday, defaulting to 8', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const input = screen.getByRole('textbox', { name: 'Hours in a workday' }) as HTMLInputElement
+    expect(input.value).toBe('8')
+    await user.clear(input)
+    await user.type(input, '6')
+    expect(stored().leaveHoursPerDay).toBe(6)
+    expect(screen.getByRole('spinbutton', { name: 'Hours accrued each period' })).toBeTruthy()
   })
 })
 
