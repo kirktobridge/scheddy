@@ -16,7 +16,7 @@ const SHOTS = [
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
   { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Show days'] },
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
-  { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
+  { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1', expect: ['Robin: "Robin — work"'] },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
   // B-41 / B-54: the demo's 2 home days a week (not back to back), first 5-day
   // card opened to its per-day breakdown. Which kinds show depends on today's

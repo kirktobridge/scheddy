@@ -207,6 +207,20 @@ wrap, `shrink-0`). Shorten the value if needed. Check in a 1600px screenshot.
 - A timed event that covers the whole counted day (the 8:00–22:00 window the
   trip finder uses) reads "Conference, all day" instead of "8:00–22:00".
 
+**Shipped 2026-12-28.** `tripAllDayEvents` takes `owners` and tags each event
+with its stream's owner ("You", the partner's name, or "Both" for joint);
+timed labels get theirs through the new `ownedBy`. `blockReason` groups by
+owner + title, and flags a group that covers the whole waking window as
+`allDay`. `reasonText` (TripResults) puts the owner first. The allDay
+`BlockReason` now carries `events: { title, owner? }[]` instead of `titles`.
+Deviations: the text keeps the existing quoted style, so it reads
+`Robin: "Work shift" 9:00–12:00` and `"Conference" all day` (no comma), and
+joint events are labelled "Both", which the plan didn't cover. Repeating
+events that were skipped are still listed without an owner. Tests in
+tests/trips.test.ts, tests/tripResults.test.tsx and
+tests/tripFinder.mock.test.tsx. The no-trips screenshot checks for the owner
+prefix. Nothing remains.
+
 ## B-76: Neutral grey for pending budget bars and the what-if hatch
 
 The pending part of budget bars and the what-if hatch still use blue-tinted

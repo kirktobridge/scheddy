@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeIntervals, type BusyInterval } from '../src/lib/availability'
 import { addDays, format } from 'date-fns'
-import { allDayBlockers, allDayDates, blockReason, findFreeRuns, ignoredInRuns, nearMisses, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, titledBusy, tripAllDayEvents, workOnDaysOff, workOnDaysOffTitled } from '../src/lib/trips'
+import { allDayBlockers, allDayDates, blockReason, findFreeRuns, ignoredInRuns, nearMisses, ownedBy, holidayDates, isTripDay, leaveDaysNeeded, LENIENT_MS, titledBusy, tripAllDayEvents, workOnDaysOff, workOnDaysOffTitled } from '../src/lib/trips'
 import type { GEvent } from '../src/api/calendar'
 import type { MetricRule } from '../src/store/settings'
 
@@ -203,7 +203,7 @@ describe('B-29 — block rules and near-miss reasons', () => {
       ['2026-06-24', '2026-06-28'],
       ['2026-06-21', '2026-06-22'],
     ])
-    expect(misses[0].blockers).toEqual([{ date: '2026-06-20', kind: 'allDay', titles: ['Family visit'] }])
+    expect(misses[0].blockers).toEqual([{ date: '2026-06-20', kind: 'allDay', events: [{ title: 'Family visit' }] }])
     expect(misses[0].skipped).toEqual([{ date: '2026-06-17', titles: ['Trash day'] }])
     const timed = misses[1].blockers[0]
     expect(timed.kind).toBe('busy')
@@ -360,6 +360,64 @@ describe('named timed blockers (B-38)', () => {
     const r = misses.flatMap((m) => m.blockers).find((b) => b.date === '2026-06-20')
     if (r?.kind !== 'busy') throw new Error('expected busy')
     expect(r.groups.map((g) => [g.title, ...hm(g.spans)])).toEqual([['Night shift', '19:00–22:00']])
+  })
+})
+
+describe('"Both of us" blockers name whose event (B-75)', () => {
+  const ev = (id: string, summary: string, s: string, e: string): GEvent =>
+    ({ id, calendarId: 'c', summary, start: { dateTime: s }, end: { dateTime: e } }) as GEvent
+  const sat = d('2026-06-20T00:00')
+
+  it('keeps two people’s same-named events as separate, owned groups', () => {
+    const labels = [
+      ...ownedBy(workOnDaysOffTitled([ev('a', 'Work shift', '2026-06-20T09:00', '2026-06-20T12:00')], []), 'You'),
+      ...ownedBy(workOnDaysOffTitled([ev('b', 'Work shift', '2026-06-20T07:00', '2026-06-20T19:00')], []), 'Robin'),
+    ]
+    const r = blockReason(mergeIntervals(labels), sat, {}, undefined, labels)
+    if (r?.kind !== 'busy') throw new Error('expected busy')
+    expect(r.groups.map((g) => [g.owner, g.title, g.allDay ?? false])).toEqual([
+      ['Robin', 'Work shift', false],
+      ['You', 'Work shift', false],
+    ])
+  })
+
+  it('ownedBy leaves labels untagged without an owner', () => {
+    const labels = titledBusy([ev('a', 'X', '2026-06-20T09:00', '2026-06-20T10:00')])
+    expect(ownedBy(labels, undefined)).toBe(labels)
+  })
+
+  it('flags a timed event covering the whole waking window as all day', () => {
+    const labels = titledBusy([ev('c', 'Conference', '2026-06-20T07:00', '2026-06-20T23:00')])
+    const r = blockReason(mergeIntervals(labels), sat, {}, undefined, labels)
+    if (r?.kind !== 'busy') throw new Error('expected busy')
+    expect(r.groups).toHaveLength(1)
+    expect(r.groups[0].allDay).toBe(true)
+    // 8:00–21:00 leaves part of the window, so it keeps its times.
+    const part = titledBusy([ev('p', 'Conference', '2026-06-20T08:00', '2026-06-20T21:00')])
+    const r2 = blockReason(mergeIntervals(part), sat, {}, undefined, part)
+    if (r2?.kind !== 'busy') throw new Error('expected busy')
+    expect(r2.groups[0].allDay).toBeUndefined()
+  })
+
+  it('tags all-day events by stream in "Both of us", only then', () => {
+    const day = (calendarId: string, id: string, summary: string): GEvent =>
+      ({ id, calendarId, summary, start: { date: '2027-01-12' }, end: { date: '2027-01-13' } })
+    const streams = {
+      own: [day('me', '1', 'Conference')],
+      joint: [day('us', '2', 'Wedding')],
+      partner: [],
+      partnerWork: [day('robin-work', '3', 'Conference')],
+      holidayCalendarIds: [],
+      owners: { you: 'You', partner: 'Robin', joint: 'Both' },
+    }
+    const ad = allDayBlockers(tripAllDayEvents({ ...streams, mutual: true }))
+    expect(ad.blocking.get('2027-01-12')).toEqual([
+      { title: 'Conference', owner: 'You' },
+      { title: 'Wedding', owner: 'Both' },
+      { title: 'Conference', owner: 'Robin' },
+    ])
+    const solo = allDayBlockers(tripAllDayEvents({ ...streams, mutual: false }))
+    expect(solo.blocking.get('2027-01-12')).toEqual([{ title: 'Conference' }, { title: 'Wedding' }])
   })
 })
 

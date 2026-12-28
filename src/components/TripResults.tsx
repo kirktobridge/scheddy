@@ -88,16 +88,21 @@ const MAX_GROUPS = 3
 /**
  * `Sat Jan 9: "Family visit" (all-day)` or
  * `Sat Jan 9: "Work shift" 9:00–12:00 and 14:00–17:00; busy 18:00–19:00`.
+ * In "Both of us" each event names its owner (B-75):
+ * `Sat Jan 9: You: "Work shift" 9:00–12:00; Robin: "Conference" all day`.
  */
 export function reasonText(r: BlockReason): string {
   const when = format(day(r.date), 'EEE MMM d')
+  const who = (owner?: string) => (owner ? `${owner}: ` : '')
   if (r.kind === 'allDay') {
-    const titles = r.titles.length ? r.titles.map((t) => `"${t}"`).join(', ') : 'an all-day event'
+    const titles = r.events.length ? r.events.map((e) => `${who(e.owner)}"${e.title}"`).join(', ') : 'an all-day event'
     return `${when}: ${titles} (all-day)`
   }
   const parts = r.groups.slice(0, MAX_GROUPS).map((g) => {
-    const spans = g.spans.map((s) => `${format(s.start, 'H:mm')}–${format(s.end, 'H:mm')}`).join(' and ')
-    return `${g.title ? `"${g.title}"` : 'busy'} ${spans}`
+    const spans = g.allDay
+      ? 'all day'
+      : g.spans.map((s) => `${format(s.start, 'H:mm')}–${format(s.end, 'H:mm')}`).join(' and ')
+    return `${who(g.owner)}${g.title ? `"${g.title}"` : 'busy'} ${spans}`
   })
   const more = r.groups.length - MAX_GROUPS
   return `${when}: ${parts.join('; ')}${more > 0 ? ` +${more} more` : ''}`

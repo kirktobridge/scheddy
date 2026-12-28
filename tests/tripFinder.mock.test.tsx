@@ -224,6 +224,10 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(screen.queryByRole('list', { name: 'Getaway options' })).toBeNull()
     expect(screen.getByText('What got in the way')).toBeTruthy()
     expect(screen.getAllByText(/"Robin — work"/).length).toBeGreaterThan(0)
+    // Each named blocker says whose it is (B-75).
+    const list = screen.getByRole('list', { name: 'Near misses' })
+    expect(within(list).getAllByText(/Robin: "Robin — work"/).length).toBeGreaterThan(0)
+    expect(list.textContent).not.toMatch(/You: "Robin — work"/)
   })
 
   it('home days cut the leave count and a card opens to its days (B-41)', async () => {

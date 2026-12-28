@@ -11,7 +11,7 @@ const misses: NearMiss[] = [
   {
     start: '2027-01-04', end: '2027-01-08', length: 5,
     blockers: [
-      { date: '2027-01-09', kind: 'allDay', titles: ['Family visit'] },
+      { date: '2027-01-09', kind: 'allDay', events: [{ title: 'Family visit' }] },
       {
         date: '2027-01-03', kind: 'busy',
         groups: [{ title: 'Work shift', spans: [span('2027-01-03T09:00', '2027-01-03T12:00'), span('2027-01-03T14:00', '2027-01-03T17:00')] }],
@@ -28,6 +28,20 @@ describe('TripResults empty state (B-29)', () => {
     expect(reasonText(misses[0].blockers[0])).toBe('Sat Jan 9: "Family visit" (all-day)')
     expect(reasonText(misses[0].blockers[1])).toBe('Sun Jan 3: "Work shift" 9:00–12:00 and 14:00–17:00')
     expect(reasonText(misses[1].blockers[0])).toBe('Mon Jan 11: busy 9:00–17:00')
+  })
+
+  it('"Both of us" blockers name whose event; full days read "all day" (B-75)', () => {
+    expect(reasonText({
+      date: '2027-01-09', kind: 'allDay',
+      events: [{ title: 'Conference', owner: 'Robin' }, { title: 'Family visit', owner: 'Both' }],
+    })).toBe('Sat Jan 9: Robin: "Conference", Both: "Family visit" (all-day)')
+    expect(reasonText({
+      date: '2027-01-02', kind: 'busy',
+      groups: [
+        { title: 'Work shift', owner: 'You', spans: [span('2027-01-02T09:00', '2027-01-02T12:00')] },
+        { title: 'Work shift', owner: 'Robin', spans: [span('2027-01-02T08:00', '2027-01-02T22:00')], allDay: true },
+      ],
+    })).toBe('Sat Jan 2: You: "Work shift" 9:00–12:00; Robin: "Work shift" all day')
   })
 
   it('names the first three events on a busy day, then "+N more" (B-38)', () => {
