@@ -20,6 +20,16 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway cards show cost and balance as one stat block
+Refs: B-44, plan-21
+
+Each trip card now has one stat block on the right: "▼ 3 days" of leave over
+"8.5 → 5.5", "No leave" in green, and "Short by 1.5" in rose when the balance
+runs out. Hovering the block (or focusing the card) shows the math line by line:
+the balance before, the trip's cost, any accrual or planned time off during the
+trip, the balance after, and the lowest later balance when planned leave takes
+it lower.
+
 ## 2026-12-27 — Getaway's "Ignored" note becomes a short link
 Refs: B-43, plan-21
 

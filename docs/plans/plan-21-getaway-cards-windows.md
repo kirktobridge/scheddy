@@ -52,6 +52,21 @@ should be an on-hover tooltip or something that concisely shows the math."
   stays below it.
 - Units: days until B-49 ships, then hours.
 
+**Shipped 2026-12-28.** As planned, with these details:
+- The cost line reads "▼ 3 days" (screen readers hear "3 days of leave"). The
+  after value is amber when it drops, rose below zero, and green otherwise.
+  "Short by 1.5" leaves out the unit, as the plan's example does.
+- The math popover (`role="tooltip"`, linked by `aria-describedby`) opens when
+  you hover the stat block or focus the card. Its lines: *Before the trip*;
+  *Trip* −cost (named "(N already planned off)" when the window overlaps
+  planned leave, since only the extra days cost anything); then *Accrued during
+  the trip* or *Planned time off during the trip* for any other change; then
+  *After*; and *Lowest later (planned leave)* when that is lower.
+  `TripBalance` gained `lowest` for that last line. With no balance entered
+  there is no popover, because there is no math to show.
+- The screenshot script gained a `hover` option and a `getaway-math` shot.
+- Nothing remains for B-44.
+
 ## B-45: windows are easy to see on the calendar
 
 User: "When clicking the getaway cards to see the windows highlighted, they're not
