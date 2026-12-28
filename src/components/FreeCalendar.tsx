@@ -457,7 +457,7 @@ export default function FreeCalendar({
               } ${
                 active ? 'bg-slate-200 dark:bg-slate-600' : ''
               } ${
-                isSel
+                isSel && !focusDays?.has(dateStr)
                   ? 'z-10 shadow-md ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-800'
                   : active
                     ? 'hover:brightness-95 dark:hover:brightness-110'
@@ -537,7 +537,9 @@ export default function FreeCalendar({
           if (kinds) {
             // B-51 focused window: one linked block, each day shaded by kind. The
             // inner grid repeats the calendar's column gap; each day's shade
-            // reaches half a gap either side so the block stays continuous.
+            // reaches half a gap either side so the block stays continuous. The
+            // shade is opaque over the cell, so it repeats the day number (the
+            // selected day keeps its emerald pill in place of the cell's ring).
             return (
               <div
                 key={p.key}
@@ -549,7 +551,17 @@ export default function FreeCalendar({
               >
                 <div className="absolute inset-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}>
                   {kinds.map((k, i) => (
-                    <div key={p.dates[i]} data-kind={k} data-day={p.dates[i]} className={`-mx-0.5 ${KIND_SHADE[k]}`} />
+                    <div key={p.dates[i]} data-kind={k} data-day={p.dates[i]} className={`relative -mx-0.5 ${KIND_SHADE[k]}`}>
+                      <span
+                        className={`absolute left-1.5 top-1 rounded px-0.5 text-[10px] leading-tight ${
+                          p.dates[i] === selected
+                            ? 'bg-emerald-600 font-semibold text-white'
+                            : 'bg-white/75 font-medium text-slate-800 dark:bg-slate-900/60 dark:text-slate-100'
+                        }`}
+                      >
+                        {Number(p.dates[i].slice(8))}
+                      </span>
+                    </div>
                   ))}
                 </div>
                 <div className="absolute inset-0 rounded-lg border-3 border-slate-800 dark:border-white" />

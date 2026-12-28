@@ -180,7 +180,12 @@ yellow/orange for leave, etc.)."
   `grayscale`; the focused window's piece (`data-focus`) is an inner grid
   using the calendar's own gap, one shade per day (`data-kind`, each reaching
   half a gap either side so the block stays joined), under one 3 px outline
-  (slate-800, white in dark theme). Shades are `*-300/75`, `*-600/75` in dark.
+  (slate-800, white in dark theme). Shades are opaque `*-300`, `*-700` in
+  dark: the first cut used `/75` alpha, and the cell's green free-day fill
+  showed through and shifted hues (Weekend read as Home-day blue, Leave as
+  Holiday green), caught in PR review. Because the shade now hides the cell,
+  each shade repeats its day number, and the selected day's emerald ring
+  (which stuck out past the outline) gives way to an emerald number pill.
 - Kind colours live in `src/components/dayKinds.ts` (chip and calendar shade
   side by side). Weekend is violet in both.
 - Rail: the other cards, the results heading, "+N more" and the "Ignore…"

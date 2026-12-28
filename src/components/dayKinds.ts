@@ -12,12 +12,13 @@ export const KIND_CHIP: Record<DayKind, string> = {
 }
 
 /**
- * Calendar shade per kind for the focused window (B-51): the chip's hue, solid
- * enough to read at a glance over the availability fill, deeper in dark theme.
+ * Calendar shade per kind for the focused window (B-51): the chip's hue, fully
+ * opaque so the cell's own availability fill can't mix into it and shift the
+ * hue toward another kind's (green free fill + amber read as Holiday green).
  */
 export const KIND_SHADE: Record<DayKind, string> = {
-  leave: 'bg-amber-300/75 dark:bg-amber-600/75',
-  home: 'bg-sky-300/75 dark:bg-sky-600/75',
-  weekend: 'bg-violet-300/75 dark:bg-violet-600/75',
-  holiday: 'bg-emerald-300/75 dark:bg-emerald-600/75',
+  leave: 'bg-amber-300 dark:bg-amber-700',
+  home: 'bg-sky-300 dark:bg-sky-700',
+  weekend: 'bg-violet-300 dark:bg-violet-700',
+  holiday: 'bg-emerald-300 dark:bg-emerald-700',
 }

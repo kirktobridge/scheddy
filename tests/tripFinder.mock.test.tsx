@@ -203,12 +203,23 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(segs().length).toBeGreaterThan(0))
     const windowDays = new Set(segs().map((s) => s.dataset.day!))
     expect(windowDays.size).toBe(chips.length)
-    const selected = document.querySelector<HTMLElement>('[data-date].ring-2')!.dataset.date!
-    expect(windowDays.has(selected)).toBe(true)
+    // The selected day's ring would poke out past the window outline, so inside
+    // the focus it is marked by the emerald day-number pill on its shade instead.
+    expect(document.querySelector('[data-date].ring-2')).toBeNull()
+    const selDays = new Set(segs().filter((s) => s.querySelector('span.bg-emerald-600')).map((s) => s.dataset.day!))
+    expect(selDays.size).toBe(1)
+    expect(windowDays.has([...selDays][0])).toBe(true)
 
     // Each window day is shaded with its chip's hue; weekend now has its own (violet).
+    // The shade is opaque (no /alpha) so the green free fill under it can't shift
+    // the hue toward another kind's, and it repeats the day number it covers.
     const hue = { leave: 'amber', home: 'sky', weekend: 'violet', holiday: 'emerald' } as const
-    for (const s of segs()) expect(s.className).toContain(`bg-${hue[s.dataset.kind as keyof typeof hue]}-`)
+    for (const s of segs()) {
+      const bg = s.className.split(' ').filter((c) => /^(dark:)?bg-/.test(c))
+      expect(bg.length).toBeGreaterThan(0)
+      for (const c of bg) expect(c).toMatch(new RegExp(`bg-${hue[s.dataset.kind as keyof typeof hue]}-\\d+$`))
+      expect(s.textContent).toBe(String(Number(s.dataset.day!.slice(8))))
+    }
     for (const c of chips) {
       const kind = Object.entries({ Leave: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]
       expect(c.lastElementChild!.className).toContain(`bg-${hue[kind as keyof typeof hue]}-100`)
