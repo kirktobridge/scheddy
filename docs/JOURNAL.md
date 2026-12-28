@@ -224,6 +224,9 @@ Whether an item is worth building, and whether it needs feedback, is now decided
 ## 2026-12-27 — Playtests become a short Q&A
 Claude now checks the reviewer's notes itself and only asks what needs a decision, as tick boxes with a recommendation. Questions about a plan arrive before it is built, and a form takes ideas at any time. An arrow key press on the calendar no longer gets lost when the page refreshes at the same moment.
 
+## 2026-12-27 — Talk an idea through
+Big or vague ideas can now start as a live chat: Claude asks a few short rounds of questions, plays back what it understood, and adds the result to the backlog. The link is on the New issue page.
+
 ## 2026-12-27 — UAT for what only a person can judge
 Big changes now come with a few short cases to judge, instead of an open "try it". Whatever a machine can check has to be an automatic check, so Claude can now drive the app in a headless browser while it builds.
 

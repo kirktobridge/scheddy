@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Talk through an idea
+    about: Opens a chat with Claude for anything big or vague. Add your idea and press send.
+    url: https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy.%20First%20read%20plugins%2Floop%2Fskills%2Finterview%2FSKILL.md%20in%20the%20biryani%20repo%2C%20and%20follow%20it.%0A%0AMy%20idea%3A%20
