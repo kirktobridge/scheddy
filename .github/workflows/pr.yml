@@ -50,7 +50,7 @@ jobs:
   loop:
     needs: checks
     if: ${{ !cancelled() }}
-    uses: kirktobridge/biryani/.github/workflows/review.yml@b6dae923ea12155656b86219cda605c47fbcbb5d # v0
+    uses: kirktobridge/biryani/.github/workflows/review.yml@55a5e8e1d69441ee2bb883b30b3c4d969d3625ab # v0
     permissions:
       contents: write
       pull-requests: write
