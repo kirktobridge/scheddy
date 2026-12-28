@@ -411,7 +411,7 @@ export default function FreeCalendar({
      *  next-month day reads at full strength, not faded, so Jan 1–2 stay legible. */
     const dayNumClass = (day: Date, onShade = false) => {
       const t = day.getTime()
-      if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-white'
+      if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-emerald-950'
       if (isToday(day)) return 'font-bold text-emerald-700 dark:text-emerald-300'
       // B-64: faded but legible on the green free-time fill.
       if (!onShade && !isSameMonth(day, month)) return 'bg-white/60 text-slate-500 dark:bg-slate-900/50 dark:text-slate-400'
@@ -586,7 +586,7 @@ export default function FreeCalendar({
                       <span
                         className={`absolute left-1.5 top-1 rounded px-0.5 text-[10px] leading-tight ${
                           p.dates[i] === selected
-                            ? 'bg-emerald-600 font-semibold text-white'
+                            ? 'bg-emerald-600 font-semibold text-emerald-950'
                             : 'bg-white/75 font-medium text-slate-800 dark:bg-slate-900/60 dark:text-slate-100'
                         }`}
                       >

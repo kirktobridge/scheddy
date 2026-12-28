@@ -374,7 +374,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const windowDays = new Set(segs().map((s) => s.dataset.day!))
     expect(windowDays.size).toBe(chips.length)
     // The selected day's ring would poke out past the window outline, so inside
-    // the focus it is marked by the emerald day-number pill on its shade instead.
+    // the focus it is marked by the accent day-number pill on its shade instead.
     expect(document.querySelector('[data-date].ring-2')).toBeNull()
     const selDays = new Set(segs().filter((s) => s.querySelector('span.bg-emerald-600')).map((s) => s.dataset.day!))
     expect(selDays.size).toBe(1)
@@ -383,7 +383,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // Each window day is shaded with its chip's hue; weekend now has its own (violet).
     // The shade is opaque (no /alpha) so the green free fill under it can't shift
     // the hue toward another kind's, and it repeats the day number it covers.
-    const hue = { leave: 'amber', home: 'sky', weekend: 'violet', holiday: 'emerald' } as const
+    const hue = { leave: 'amber', home: 'sky', weekend: 'violet', holiday: 'green' } as const
     for (const s of segs()) {
       const bg = s.className.split(' ').filter((c) => /^(dark:)?bg-/.test(c))
       expect(bg.length).toBeGreaterThan(0)

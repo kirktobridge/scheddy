@@ -8,7 +8,8 @@ export const KIND_CHIP: Record<DayKind, string> = {
   leave: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
   home: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200',
   weekend: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200',
-  holiday: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+  // `green`, not `emerald`: emerald is the remapped monochrome accent (B-57).
+  holiday: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200',
 }
 
 /**
@@ -20,7 +21,7 @@ export const KIND_SHADE: Record<DayKind, string> = {
   leave: 'bg-amber-300 dark:bg-amber-700',
   home: 'bg-sky-300 dark:bg-sky-700',
   weekend: 'bg-violet-300 dark:bg-violet-700',
-  holiday: 'bg-emerald-300 dark:bg-emerald-700',
+  holiday: 'bg-green-300 dark:bg-green-700',
 }
 
 /**
@@ -33,5 +34,5 @@ export const KIND_TAG: Record<DayKind, string> = {
   leave: 'bg-amber-600 text-white',
   home: 'bg-sky-600 text-white',
   weekend: 'bg-violet-600 text-white',
-  holiday: 'bg-emerald-600 text-white',
+  holiday: 'bg-green-600 text-white',
 }

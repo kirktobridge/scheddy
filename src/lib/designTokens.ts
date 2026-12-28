@@ -80,7 +80,11 @@ export const TOKEN_GROUPS: TokenGroup[] = [
         key: 'accent.primary',
         label: 'Primary accent',
         type: 'color',
-        default: '#10b981',
+        // B-57: the built-in accent is monochrome, dark grey (this value) in the
+        // light theme and white in the dark theme (see index.css). A custom color
+        // applies to both themes.
+        default: '#404040',
+        description: 'Built in: dark grey in the light theme, white in the dark theme. A custom color applies to both.',
         // Tailwind v4 compiles `emerald-500` (and its /10, /20 opacity variants)
         // to var(--color-emerald-500), so overriding this retints the accent app-wide.
         cssVars: ['--color-emerald-500'],
