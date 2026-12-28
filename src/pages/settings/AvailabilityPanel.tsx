@@ -3,7 +3,7 @@ import { format } from 'date-fns'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
-import type { Settings } from '../../store/settings'
+import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
 /**
@@ -24,6 +24,8 @@ const HELP = {
     'How much of a part of the day must be free for it to count as free. At 75%, an evening with a short call still counts; at 100%, any event makes it busy.',
   allDayBlock:
     "Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if they're marked Free (Google's default for all-day events). You can also turn it on per calendar with the \"All-day\" pill on the Calendars page, or override single events with keyword rules on the Metrics page.",
+  workLocation:
+    "Onsite (office), Hybrid (home and office) or Remote (home). Onsite and Remote count every weekday away as a PTO day, unless it's a day off. Hybrid doesn't count your home days, set below.",
   homeDays:
     "Getaway counts each weekday of a trip as a PTO day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least PTO, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
   backToBack:
@@ -46,7 +48,40 @@ const HELP = {
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const HORIZON_DAYS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365]
 const PERCENTS = Array.from({ length: 21 }, (_, i) => i * 5)
-const HOME_DAYS = [0, 1, 2, 3, 4, 5]
+/** On Hybrid there's at least one home day: 0 is what Onsite means (B-60). */
+const HOME_DAYS = [1, 2, 3, 4, 5]
+
+const LOCATION_NAMES: Record<WorkLocation, string> = { onsite: 'Onsite', hybrid: 'Hybrid', remote: 'Remote' }
+
+/** 16px line icons for the work-location toggle: office, house + office, house. */
+function LocationIcon({ loc }: { loc: WorkLocation }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {loc === 'onsite' && (
+        <>
+          <rect x="5" y="3" width="14" height="18" rx="1" />
+          <path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4" />
+        </>
+      )}
+      {loc === 'hybrid' && (
+        <>
+          <rect x="12" y="3" width="9" height="18" rx="1" />
+          <path d="M15 7h3M15 11h3M15 15h3M2 21v-7l4.5-4 4.5 4v7z" />
+        </>
+      )}
+      {loc === 'remote' && <path d="M4 21v-9l8-7 8 7v9zM10 21v-5h4v5" />}
+    </svg>
+  )
+}
 
 /**
  * Panels share one fixed width and fill as many columns as fit, left-aligned;
@@ -186,20 +221,55 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
       </Section>
 
       <Section title="Work location">
-        <SelectRow
-          label="Home days per week"
-          help={HELP.homeDays}
-          value={settings.homeDaysPerWeek}
-          options={HOME_DAYS}
-          format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
-          onChange={(v) => update({ homeDaysPerWeek: v })}
-        />
-        <CheckRow
-          label="Home days can be back to back"
-          help={HELP.backToBack}
-          checked={settings.homeDaysBackToBack}
-          onChange={(v) => update({ homeDaysBackToBack: v })}
-        />
+        <div className={ROW}>
+          <HelpLabel help={HELP.workLocation}>Where you work</HelpLabel>
+          <div role="group" aria-label="Where you work" className="flex overflow-hidden rounded-lg border border-slate-300 dark:border-slate-600">
+            {WORK_LOCATIONS.map((loc) => {
+              const on = settings.workLocation === loc
+              return (
+                <button
+                  key={loc}
+                  type="button"
+                  aria-label={LOCATION_NAMES[loc]}
+                  title={LOCATION_NAMES[loc]}
+                  aria-pressed={on}
+                  onClick={() =>
+                    update(
+                      loc === 'hybrid' && settings.homeDaysPerWeek === 0
+                        ? { workLocation: loc, homeDaysPerWeek: 1 }
+                        : { workLocation: loc },
+                    )
+                  }
+                  className={`px-2.5 py-1 transition ${
+                    on
+                      ? 'bg-emerald-500 text-emerald-950'
+                      : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <LocationIcon loc={loc} />
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        {settings.workLocation === 'hybrid' && (
+          <>
+            <SelectRow
+              label="Home days per week"
+              help={HELP.homeDays}
+              value={settings.homeDaysPerWeek}
+              options={HOME_DAYS}
+              format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
+              onChange={(v) => update({ homeDaysPerWeek: v })}
+            />
+            <CheckRow
+              label="Home days can be back to back"
+              help={HELP.backToBack}
+              checked={settings.homeDaysBackToBack}
+              onChange={(v) => update({ homeDaysBackToBack: v })}
+            />
+          </>
+        )}
       </Section>
 
       <Section title="PTO">
