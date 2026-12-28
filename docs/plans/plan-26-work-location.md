@@ -39,8 +39,13 @@ Today Settings → Availability → **Work location** has "Home days per week"
    [FreePage.tsx](../../src/pages/FreePage.tsx)) follow the toggle:
    - Onsite: 0 home days, so every weekday that isn't a day off costs PTO.
    - Hybrid: today's rules, from the two settings.
-   - Remote: see "Needs you" on B-60 in the backlog. Until answered, don't
-     build the Remote option.
+   - Remote: same as Onsite. The user answered (issue #73): "PTO for every
+     weekday away, same as onsite". So a Mon–Fri trip on Remote costs 5 days
+     (minus days off), and the engine gets 0 home days, as for Onsite. Remote
+     still hides the two home-day settings and keeps their stored values.
+
+   The hover explainer says this plainly: Onsite and Remote count every
+   weekday away as PTO; Hybrid doesn't count your home days.
 
 ## Example
 
@@ -55,7 +60,8 @@ Switching back to Hybrid shows 2 days, not back to back, again.
   0 as `onsite`; export/import keeps `workLocation`.
 - Mock DOM test: the home-day controls show only on Hybrid; on Onsite a demo
   trip card's PTO count equals its weekday count (minus days off).
-- Lib/engine test for whatever Remote turns out to mean.
+- Mock DOM test: on Remote the home-day controls are hidden and a demo trip
+  card's PTO count matches Onsite's.
 
 ## Out of scope
 
