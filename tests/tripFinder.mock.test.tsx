@@ -47,7 +47,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(hi < 10 || lo > 14, text).toBe(true)
     }
     // Every card says what it costs in leave.
-    for (const card of cards) expect(card.textContent).toMatch(/leave day/i)
+    for (const card of cards) expect(card.textContent).toMatch(/days? of leave|No leave/)
   })
 
   it('stepper changes the trip length and stays within 2–14', async () => {
@@ -155,7 +155,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('home days cut the leave count and a card opens to its days (B-41)', async () => {
     const leaveOf = (list: HTMLElement) =>
       cardsIn(list).map((c) => {
-        const m = c.textContent!.match(/(\d+) leave days?|No leave days/)!
+        const m = c.textContent!.match(/▼ (\d+) days? of leave|No leave/)!
         return m[1] ? Number(m[1]) : 0
       })
     await openGetaway()
@@ -174,14 +174,28 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('cards show the leave balance before and after (B-42)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ → -?[\d.]+ days/)
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ → -?[\d.]+/)
+  })
+
+  it('hovering a card\'s stat block shows the balance math (B-44)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const card = cardsIn(list)[0]
+    await user.hover(card.querySelector('[data-stat]')!)
+    const tip = screen.getByRole('tooltip')
+    expect(tip.textContent).toMatch(/^Before the trip-?[\d.]+Trip.*After-?[\d.]+/)
+    const [, before, after] = card.textContent!.match(/Balance (-?[\d.]+) → (-?[\d.]+)/)!
+    expect(tip.textContent).toContain(`Before the trip${before}`)
+    expect(tip.textContent).toContain(`After${after}`)
+    await user.unhover(card.querySelector('[data-stat]')!)
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
     // 1 day, no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
     await openGetaway({ leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ days?/)
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
   })
 
   it('planned leave past the search horizon still marks trips short (B-42)', async () => {
@@ -190,7 +204,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await openGetaway({ leaveBalance: 7, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     await waitFor(() => {
-      for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ days?/)
+      for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
     })
   })
 

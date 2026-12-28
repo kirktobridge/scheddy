@@ -16,6 +16,8 @@ describe('leaveScanRange', () => {
   })
 })
 
+const round2 = (n: number) => Math.round(n * 100) / 100
+
 const cfg = (over: Partial<LeaveBalanceSettings> = {}): LeaveBalanceSettings => ({
   balance: 10,
   balanceDate: '2026-12-17',
@@ -142,7 +144,26 @@ describe('tripBalance', () => {
   it('reports the balance before and after a trip', () => {
     // Mon Jan 11 – Fri Jan 15, 2027: 5 workdays.
     const r = tripBalance(c, [], '2027-01-11', '2027-01-15')
-    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0 })
+    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0, lowest: 0, accrued: 0, forfeited: 0, plannedOff: 0 })
+  })
+
+  it('splits a trip across Jan 1 into accrual and forfeited carry-over', () => {
+    // Balance 8 on Dec 17, 1.25/month, 5-day carry limit. Thu Dec 31 – Sat Jan 2:
+    // Dec 31 and Jan 1 are leave (no holidays passed), Jan 1 forfeits and accrues.
+    const r = tripBalance(cfg({ balance: 8, carryLimit: 5 }), [], '2026-12-31', '2027-01-02')
+    expect(r.before).toBe(8)
+    expect(r.cost).toBe(2)
+    expect(r.accrued).toBe(1.25)
+    expect(r.forfeited).toBe(2)
+    expect(r.plannedOff).toBe(0)
+    expect(r.after).toBe(round2(r.before - r.cost + r.accrued - r.forfeited))
+  })
+
+  it('counts carried days lost on the expiry date as forfeited', () => {
+    const c = cfg({ balance: 10, carriedOver: 3, accrualAmount: 0, carryExpiry: '03-31', balanceDate: '2027-03-01' })
+    const r = tripBalance(c, ['2027-03-30'], '2027-03-30', '2027-04-01')
+    expect(r.forfeited).toBe(1)
+    expect(r.plannedOff).toBe(1)
   })
 
   it('a trip inside planned time off costs nothing more', () => {
@@ -164,6 +185,7 @@ describe('tripBalance', () => {
     const r = tripBalance(c, planned, '2027-01-12', '2027-01-14')
     expect(r.after).toBe(2)
     expect(r.shortBy).toBe(2)
+    expect(r.lowest).toBe(-2)
     expect(tripBalance(c, planned, '2027-01-12', '2027-01-12').shortBy).toBe(0)
   })
 })

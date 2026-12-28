@@ -26,6 +26,8 @@ const SHOTS = [
     name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
     patch: { leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 },
   },
+  // B-44: the first card's stat block hovered, so its math popover shows.
+  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]' },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
@@ -38,7 +40,7 @@ const SHOTS = [
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button, full = false } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, hover, full = false } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -63,6 +65,11 @@ const SHOTS = [
     // Open something inside the view (first matching button).
     if (button) {
       await page.getByRole('button', { name: button }).first().click()
+      await page.waitForTimeout(300)
+    }
+    // Hover something (first match of a CSS selector), e.g. to show a popover.
+    if (hover) {
+      await page.locator(hover).first().hover()
       await page.waitForTimeout(300)
     }
     const text = await page.locator('#root').innerText()

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import TripResults, { reasonText } from '../src/components/TripResults'
+import TripResults, { mathLines, reasonText } from '../src/components/TripResults'
 import type { NearMiss, TripRun } from '../src/lib/trips'
+import type { TripBalance } from '../src/lib/leaveBalance'
 
 const span = (s: string, e: string) => ({ start: new Date(s), end: new Date(e) })
 
@@ -80,7 +81,7 @@ describe('TripResults ignored repeats (B-37)', () => {
 
   it('opens a card to each day marked leave or home (B-41)', async () => {
     render(<TripResults runs={[run]} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
-    expect(screen.getByText('2 leave days')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Mon, Jan 4 – .*\D2 days ?of leave$/ })).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show days' }))
     const items = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
@@ -106,6 +107,9 @@ describe('TripResults ignored repeats (B-37)', () => {
   })
 })
 
+/** No accrual, forfeits or planned leave inside the trip. */
+const NONE = { accrued: 0, forfeited: 0, plannedOff: 0 }
+
 describe('TripResults leave balance (B-42)', () => {
   afterEach(cleanup)
   const mk = (start: string, end: string): TripRun => ({
@@ -118,16 +122,87 @@ describe('TripResults leave balance (B-42)', () => {
 
   it('shows before → after and lists trips that run short last', () => {
     const balances = new Map([
-      [a.start, { before: 2, after: 0.5, cost: 1.5, shortBy: 1.5 }],
-      [b.start, { before: 8.5, after: 5.5, cost: 3, shortBy: 0 }],
-      [c.start, { before: 4, after: 3, cost: 1, shortBy: 0 }],
+      [a.start, { ...NONE, before: 2, after: 0.5, cost: 1.5, shortBy: 1.5, lowest: -1.5 }],
+      [b.start, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 }],
+      [c.start, { ...NONE, before: 4, after: 3, cost: 1, shortBy: 0, lowest: 3 }],
     ])
     render(<TripResults runs={[a, b, c]} balances={balances} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
-    const cards = within(screen.getByRole('list', { name: 'Getaway options' }))
-      .getAllByRole('button')
-      .filter((el) => !el.hasAttribute('aria-expanded'))
-    expect(cards.map((el) => el.textContent!.match(/Balance (\S+) → (\S+) days/)!.slice(1).join('>'))).toEqual(['8.5>5.5', '4>3', '2>0.5'])
-    expect(cards[2].textContent).toMatch(/Short by 1\.5 days/)
+    const cards = cardsOf()
+    expect(cards.map((el) => el.textContent!.match(/Balance (\S+) → (-?[\d.]+)/)!.slice(1).join('>'))).toEqual(['8.5>5.5', '4>3', '2>0.5'])
+    expect(cards[2].textContent).toMatch(/Short by 1\.5$/)
     expect(cards[0].textContent).not.toMatch(/Short by/)
+  })
+})
+
+const cardsOf = () =>
+  within(screen.getByRole('list', { name: 'Getaway options' }))
+    .getAllByRole('button')
+    .filter((el) => !el.hasAttribute('aria-expanded'))
+
+describe('TripResults stat block (B-44)', () => {
+  afterEach(cleanup)
+  const mk = (leaveDays: number): TripRun => ({
+    start: '2027-01-04', end: '2027-01-06', length: 3, slack: 0,
+    best: { start: '2027-01-04', end: '2027-01-06', leaveDays, days: [] },
+  })
+  const renderOne = (leaveDays: number, bal?: TripBalance) =>
+    render(
+      <TripResults runs={[mk(leaveDays)]} balances={bal && new Map([['2027-01-04', bal]])} days={3} until={new Date('2027-02-10T12:00')} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+    )
+
+  it('puts cost and before → after in one block on the right', () => {
+    const { container } = renderOne(3, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 })
+    const stat = container.querySelector('[data-stat]')!
+    expect(stat.textContent).toBe('▼ 3 days of leaveBalance 8.5 → 5.5')
+    // The date range keeps its own column; no separate balance line.
+    expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6▼/)
+  })
+
+  it('says "No leave" with no arrow, and shows the cost only without a balance', () => {
+    const { container } = renderOne(0)
+    expect(container.querySelector('[data-stat]')!.textContent).toBe('No leave')
+    fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('hovering or focusing the card shows the math', () => {
+    const { container } = renderOne(3, { ...NONE, accrued: 0.5, before: 2, after: -0.5, cost: 3, shortBy: 3.5, lowest: -3.5 })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
+    const tip = screen.getByRole('tooltip')
+    const lines = [...tip.querySelectorAll('div')].map((d) => d.textContent)
+    expect(lines).toEqual(['Before the trip2', 'Trip−3', 'Accrued during the trip+0.5', 'After-0.5', 'Lowest later (planned leave)-3.5'])
+    expect(cardsOf()[0].getAttribute('aria-describedby')).toBe(tip.id)
+    fireEvent.mouseLeave(container.querySelector('[data-stat]')!)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.focus(cardsOf()[0])
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    fireEvent.blur(cardsOf()[0])
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('names leave already planned inside the trip and planned time off during it', () => {
+    // Inside planned time off: costs nothing more, but planned days still come off.
+    expect(mathLines(3, { ...NONE, plannedOff: 2, before: 4, after: 2, cost: 1, shortBy: 0, lowest: 2 })).toEqual([
+      ['Before the trip', '4'],
+      ['Trip (2 already planned off)', '−1'],
+      ['Planned time off during the trip', '−1'],
+      ['After', '2'],
+    ])
+  })
+
+  it('names carry-over forfeited at Jan 1 separately from accrual', () => {
+    // Review of #51: Dec 31 – Jan 2 with a 5-day carry limit: 8 → 5.25, cost 2.
+    expect(mathLines(2, { ...NONE, accrued: 1.25, forfeited: 2, before: 8, after: 5.25, cost: 2, shortBy: 0, lowest: 5.25 })).toEqual([
+      ['Before the trip', '8'],
+      ['Trip', '−2'],
+      ['Accrued during the trip', '+1.25'],
+      ['Carry-over forfeited', '−2'],
+      ['After', '5.25'],
+    ])
+  })
+
+  it('never calls an unexplained change planned time off when none is planned', () => {
+    expect(mathLines(1, { ...NONE, before: 4, after: 2.5, cost: 1, shortBy: 0, lowest: 2.5 })).toContainEqual(['Other changes', '−0.5'])
   })
 })
