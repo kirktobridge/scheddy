@@ -63,3 +63,31 @@ describe('leaving mock mode', () => {
     window.history.replaceState(null, '', '/')
   })
 })
+
+describe('staying in mock mode (B-77)', () => {
+  it('a saved mock partner name from before B-36 becomes "Robin", with or without ?mock=1', async () => {
+    for (const url of ['/?mock=1', '/']) {
+      localStorage.setItem('scheddy.mock', '1')
+      localStorage.setItem('scheddy.settings', JSON.stringify({ settingsVersion: 1, relationshipMode: true, partnerName: 'Ana' }))
+      vi.resetModules()
+      const mock = await import('../src/api/mock')
+      const store = await import('../src/store/settings')
+      window.history.replaceState(null, '', url)
+      mock.initMockMode()
+      expect(store.getSettings().partnerName).toBe('Robin')
+      expect(mock.isMockMode()).toBe(true)
+    }
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('outside mock mode, a plain load leaves the partner name alone', async () => {
+    localStorage.setItem('scheddy.settings', JSON.stringify({ settingsVersion: 1, partnerName: 'Ana' }))
+    vi.resetModules()
+    const mock = await import('../src/api/mock')
+    const store = await import('../src/store/settings')
+    window.history.replaceState(null, '', '/')
+    mock.initMockMode()
+    expect(store.getSettings().partnerName).toBe('Ana')
+    expect(mock.isMockMode()).toBe(false)
+  })
+})

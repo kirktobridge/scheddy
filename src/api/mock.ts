@@ -89,14 +89,17 @@ export function isMockMode(): boolean {
 export function initMockMode(): void {
   if (typeof window === 'undefined') return
   const param = new URLSearchParams(window.location.search).get('mock')
-  if (param === null) return
-  const want = param !== '0' && param !== 'false'
   const active = isMockMode()
+  const want = param === null ? active : param !== '0' && param !== 'false'
   try {
     if (want && !active) {
       localStorage.setItem(BACKUP, localStorage.getItem(STORAGE_KEY) ?? JSON.stringify(getSettings()))
       localStorage.setItem(FLAG, '1')
       updateSettings({ ...DEFAULT_SETTINGS, ...mockSettings() })
+    } else if (want && active) {
+      // Already in demo mode: saved mock settings can predate a rename ("Ana"
+      // before B-36), so the demo partner name always wins (B-77).
+      if (getSettings().partnerName !== MOCK_SETTINGS.partnerName) updateSettings({ partnerName: MOCK_SETTINGS.partnerName })
     } else if (!want && active) {
       localStorage.setItem(FLAG, '0')
       const backup = localStorage.getItem(BACKUP)
@@ -130,6 +133,26 @@ export function partnerShiftDays(day: Date): number[] {
   const sunday = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate() - day.getDay())
   const week = Math.round(sunday / (7 * 86400000))
   return SHIFT_PATTERNS[((week % SHIFT_PATTERNS.length) + SHIFT_PATTERNS.length) % SHIFT_PATTERNS.length]
+}
+
+/**
+ * The partner's shift days (0 = Sunday) for `day`'s week, with any shift on an
+ * `away` day (yyyy-MM-dd) moved to the nearest day that week that is neither a
+ * shift nor away.
+ */
+export function shiftsThisWeek(day: Date, away: Set<string>): number[] {
+  const sunday = addDays(startOfDay(day), -day.getDay())
+  const isAway = (dow: number) => away.has(ymd(addDays(sunday, dow)))
+  const pattern = partnerShiftDays(day)
+  const days = pattern.filter((dow) => !isAway(dow))
+  for (const dow of pattern) {
+    if (!isAway(dow)) continue
+    const moved = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]
+      .map((k) => dow + k)
+      .find((d) => d >= 0 && d <= 6 && !days.includes(d) && !isAway(d))
+    if (moved !== undefined) days.push(moved)
+  }
+  return days.sort((a, b) => a - b)
 }
 
 /** Seeded events anchored to "today" so they always land in the visible range. */
@@ -181,11 +204,15 @@ function buildEvents(): GEvent[] {
 
   // Robin works like a nurse: three 12-hour shifts a week (7am–7pm) on days that
   // change week to week, weekends included — plus a weekend away.
+  // Shifts never land on the family visit (B-77): a clashing shift moves to a
+  // free day in the same week, so the week still has three.
+  const visit = addDays(today, 24)
+  const away = new Set([ymd(visit), ymd(addDays(visit, 1))])
   for (let d = -21; d < 56; d++) {
     const day = addDays(today, d)
-    if (partnerShiftDays(day).includes(day.getDay())) timed('mock-partner', 'Robin — work', day, 7, 19)
+    if (shiftsThisWeek(day, away).includes(day.getDay())) timed('mock-partner', 'Robin — work', day, 7, 19)
   }
-  allDay('mock-partner', 'Robin — visiting family', addDays(today, 24), 2)
+  allDay('mock-partner', 'Robin — visiting family', visit, 2)
   // A one-off conference on Robin's work calendar: it blocks a "Both of us"
   // getaway even though weekday work doesn't (B-30, B-40).
   allDay('mock-partner', 'Robin — conference', addDays(today, 33), 3)

@@ -164,6 +164,14 @@ and the light theme's equivalents.
 - Demo shifts never land on the days of the demo's family visit (the days
   Robin is away). Generate Robin's shifts around those days.
 
+**Shipped 2026-12-28.** `initMockMode` (src/api/mock.ts) now also runs when
+demo mode is already on, with or without `?mock=1`, and resets a saved partner
+name that isn't the demo's "Robin". Only the name is forced; other saved mock
+settings are left as they are. New `shiftsThisWeek(day, away)` moves a shift
+that lands on a family-visit day to the nearest free day that week, so the
+week keeps three shifts. Tests in tests/mock.test.ts and
+tests/settingsLoad.test.ts. Nothing remains.
+
 ## B-78: Tests for bank holiday PTO, named blockers, demo schedule
 
 Add automatic checks:

@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Demo partner is always Robin, off on the family visit
+Refs: B-77, plan-28
+
+A browser that was already in demo mode no longer shows the old partner name:
+loading demo mode resets it to "Robin". Robin's demo shifts move off the
+family-visit days, so the week of the visit still has three shifts.
+
 ## 2026-12-28 — Date nights only from the rule you pick
 Refs: B-72, plan-28
 
