@@ -25,11 +25,9 @@ const HELP = {
   allDayBlock:
     "Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if they're marked Free (Google's default for all-day events). You can also turn it on per calendar with the \"All-day\" pill on the Calendars page, or override single events with keyword rules on the Metrics page.",
   homeDays:
-    "Getaway counts each weekday of a trip as a leave day unless it's a holiday or a home day. Home days are picked to cost the least leave, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
+    "Getaway counts each weekday of a trip as a leave day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least leave, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
   backToBack:
     'Off: never two home days in a row, Friday to Monday included. A holiday or PTO day between them breaks the run, so Wednesday home, Thursday PTO, Friday home is fine.',
-  bankHolidays:
-    'Works out US bank holidays by date (a Sunday holiday moves to Monday; a Saturday one gives no day off). They replace your holiday calendars for the leave count.',
   balanceToday:
     "How many hours of time off you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
   hoursPerDay: 'How many hours of time off it takes to cover one whole workday away.',
@@ -201,12 +199,6 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           help={HELP.backToBack}
           checked={settings.homeDaysBackToBack}
           onChange={(v) => update({ homeDaysBackToBack: v })}
-        />
-        <CheckRow
-          label="US bank holidays are days off"
-          help={HELP.bankHolidays}
-          checked={settings.bankHolidaysOff}
-          onChange={(v) => update({ bankHolidaysOff: v })}
         />
       </Section>
 

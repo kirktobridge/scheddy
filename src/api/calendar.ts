@@ -1,6 +1,7 @@
 import { getAccessToken, clearToken } from '../auth/google'
 import { isMockMode, mockCreateEvent, mockEventsMulti, MOCK_CALENDARS } from './mock'
 import { cacheKey, dedupe, evictCalendar, getCached, isStale, store } from './eventCache'
+import { builtinEvents, isBuiltinCalendar } from '../lib/builtinCalendars'
 
 const BASE = 'https://www.googleapis.com/calendar/v3'
 
@@ -96,10 +97,18 @@ function listEventsCached(calendarId: string, timeMin: Date, timeMax: Date): Pro
   })
 }
 
+/** Split built-in (local, B-50) calendar ids from Google ones, with the built-ins' events. */
+function splitBuiltin(calendarIds: string[], timeMin: Date, timeMax: Date): { google: string[]; local: GEvent[] } {
+  const google = calendarIds.filter((id) => !isBuiltinCalendar(id))
+  const local = calendarIds.filter(isBuiltinCalendar).flatMap((id) => builtinEvents(id, timeMin, timeMax))
+  return { google, local }
+}
+
 export async function listEventsMulti(calendarIds: string[], timeMin: Date, timeMax: Date): Promise<GEvent[]> {
-  if (isMockMode()) return mockEventsMulti(calendarIds, timeMin, timeMax)
-  const results = await Promise.all(calendarIds.map((id) => listEventsCached(id, timeMin, timeMax)))
-  return results.flat()
+  const { google, local } = splitBuiltin(calendarIds, timeMin, timeMax)
+  if (isMockMode()) return [...mockEventsMulti(google, timeMin, timeMax), ...local]
+  const results = await Promise.all(google.map((id) => listEventsCached(id, timeMin, timeMax)))
+  return [...results.flat(), ...local]
 }
 
 /**
@@ -114,10 +123,11 @@ export function getCachedEventsMulti(
   timeMax: Date,
 ): { events: GEvent[]; stale: boolean } | null {
   if (isMockMode() || calendarIds.length === 0) return null
+  const { google, local } = splitBuiltin(calendarIds, timeMin, timeMax)
   const now = Date.now()
-  const out: GEvent[] = []
+  const out: GEvent[] = [...local]
   let stale = false
-  for (const id of calendarIds) {
+  for (const id of google) {
     const entry = getCached(cacheKey(id, timeMin, timeMax))
     if (!entry) return null
     out.push(...entry.events)
@@ -141,6 +151,7 @@ export interface NewEvent {
  * existing events or calendars, only add new ones.
  */
 export async function createEvent(calendarId: string, event: NewEvent): Promise<GEvent> {
+  if (isBuiltinCalendar(calendarId)) throw new Error('Built-in calendars are read-only.')
   if (isMockMode()) return mockCreateEvent(calendarId, event)
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await getAccessToken()

@@ -26,7 +26,6 @@ import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
 import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
-import { bankHolidaysBetween } from '../lib/leave'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
 import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
@@ -210,6 +209,9 @@ export default function FreePage({
     [rawEvents, settings.metricRules],
   )
   const holidays = useEvents(startMs, endMs, settings.holidayCalendarIds)
+  // Day off calendars (B-50): their all-day events are days you don't work —
+  // no leave on a trip, and shifts on them block (B-31). May be built-in.
+  const daysOff = useEvents(startMs, endMs, settings.dayOffCalendarIds)
 
   // Raw events (no rule overrides) for the selected-day schedule, scoped to the
   // "Show events" calendars. Empty selection stays idle. Calendar colors drive
@@ -261,7 +263,7 @@ export default function FreePage({
   // Leave balance (B-42) gets its own scan too: planned leave is counted from
   // the balance date (leave already taken since then must still be
   // subtracted) through a year past the horizon (later planned leave decides
-  // whether a trip leaves you short). Own + joint calendars, plus the holiday
+  // whether a trip leaves you short). Own + joint calendars, plus the Day off
   // calendars so days off out there cost no leave. Idle until a balance is
   // entered and Getaway is open.
   const leaveRange = leaveScanRange(settings.leaveBalanceDate, endMs)
@@ -273,11 +275,11 @@ export default function FreePage({
             ...new Set([
               ...settings.blockingCalendarIds,
               ...(rel ? settings.jointCalendarIds : []),
-              ...settings.holidayCalendarIds,
+              ...settings.dayOffCalendarIds,
             ]),
           ]
         : [],
-    [scanLeave, rel, settings.blockingCalendarIds, settings.jointCalendarIds, settings.holidayCalendarIds],
+    [scanLeave, rel, settings.blockingCalendarIds, settings.jointCalendarIds, settings.dayOffCalendarIds],
   )
   const leaveScan = useEvents(leaveRange?.[0] ?? startMs, leaveRange?.[1] ?? endMs, leaveScanIds)
 
@@ -462,7 +464,7 @@ export default function FreePage({
       ? (partner.events ?? []).filter((ev) => !ev.calendarId || !partnerWorkIds.has(ev.calendarId))
       : []
     const partnerOffWork = buildBusy(partnerOffWorkEvents, busyOpts)
-    const holidaySet = holidayDates(holidays.events ?? [])
+    const holidaySet = holidayDates(daysOff.events ?? [])
     // Shifts on weekends/holidays cost no leave, so they do block (B-31).
     const workIds = new Set(settings.workCalendarIds)
     const workEvents = [
@@ -480,15 +482,14 @@ export default function FreePage({
       partner: partner.events ?? [],
       partnerWork: partnerWork.events ?? [],
       mutual: !!mutual,
-      holidayCalendarIds: settings.holidayCalendarIds,
+      holidayCalendarIds: [...settings.holidayCalendarIds, ...settings.dayOffCalendarIds],
     })
     const ad = allDayBlockers(allDay, settings.metricRules)
     const opts = {
       ignoreUnderMs: query.lenient ? LENIENT_MS : 0,
       blocked: new Set(ad.blocking.keys()),
-      // Leave counting (B-41): bank holidays replace the holiday calendars
-      // for leave only; shifts above still use the calendars.
-      holidays: settings.bankHolidaysOff ? bankHolidaysBetween(query.range[0], query.range[1]) : holidaySet,
+      // Leave counting (B-41): Day off calendars' dates cost no leave.
+      holidays: holidaySet,
       leave: { homeDaysPerWeek: settings.homeDaysPerWeek, homeDaysBackToBack: settings.homeDaysBackToBack },
     }
     const runs = findFreeRuns(busy, query.range[0], query.range[1], { ...opts, days: query.tripDays })
@@ -513,7 +514,7 @@ export default function FreePage({
     // Planned leave comes from the leave scan (balance date → a year past the
     // horizon), not the search-window streams; no balance until it loads.
     if (cfg && runs.length && leaveScan.events) {
-      const holidayIds = new Set(settings.holidayCalendarIds)
+      const holidayIds = new Set(settings.dayOffCalendarIds)
       const isHoliday = (ev: { calendarId?: string }) => !!ev.calendarId && holidayIds.has(ev.calendarId)
       const scanned = leaveScan.events
       const planned = plannedLeaveDates(
@@ -521,10 +522,7 @@ export default function FreePage({
         leaveWordMatcher(settings.leaveWords),
         cfg.balanceDate,
       )
-      const lastPlanned = [...planned].sort().at(-1)
-      const leaveHolidays = settings.bankHolidaysOff
-        ? bankHolidaysBetween(query.range[0], lastPlanned && lastPlanned > format(query.range[1], 'yyyy-MM-dd') ? new Date(lastPlanned + 'T12:00:00') : query.range[1])
-        : new Set([...holidaySet, ...holidayDates(scanned.filter(isHoliday))])
+      const leaveHolidays = new Set([...holidaySet, ...holidayDates(scanned.filter(isHoliday))])
       balances = new Map(
         runs.map((r) => [r.start, tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
       )
@@ -532,8 +530,8 @@ export default function FreePage({
     return { runs, misses, ignored, balances }
   }, [
     query.mode.kind, query.range, query.bothOfUs, query.tripDays, query.lenient, rel, rawEvents, nonWorkBusy, nonWorkEvents, jointBusy,
-    busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, holidays.events, settings.holidayCalendarIds, settings.partnerWorkCalendarIds,
-    settings.workCalendarIds, settings.bankHolidaysOff, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
+    busyOpts, settings.metricRules, joint.events, partner.events, partnerWork.events, daysOff.events, settings.holidayCalendarIds, settings.dayOffCalendarIds, settings.partnerWorkCalendarIds,
+    settings.workCalendarIds, settings.homeDaysPerWeek, settings.homeDaysBackToBack,
     settings.leaveBalance, settings.leaveBalanceDate, settings.leaveCarriedOver, settings.leaveAccrualAmount,
     settings.leaveAccrualPeriod, settings.leaveAccrualStart, settings.leaveCarryLimit, settings.leaveCarryExpiry, settings.leaveHoursPerDay, settings.leaveWords,
     leaveScan.events,

@@ -152,39 +152,39 @@ function nthWeekday(year: number, month: number, dow: number, n: number): Date {
 }
 
 /**
- * US bank holidays (the Federal Reserve schedule) for `year`, as weekdays off:
- * a holiday on a Sunday is taken the Monday after; one on a Saturday gives no
- * weekday off (banks stay open the Friday before).
+ * US bank holidays (the Federal Reserve schedule) for `year`, as named
+ * weekdays off: a holiday on a Sunday is taken the Monday after; one on a
+ * Saturday gives no weekday off (banks stay open the Friday before). Sorted by
+ * date. Feeds the built-in "US bank holidays" calendar (B-50).
  */
-export function bankHolidays(year: number): Set<string> {
-  const fixed = [
-    [0, 1], // New Year's Day
-    [5, 19], // Juneteenth
-    [6, 4], // Independence Day
-    [10, 11], // Veterans Day
-    [11, 25], // Christmas
-  ].map(([m, d]) => new Date(year, m, d, 12))
-  const floating = [
-    nthWeekday(year, 0, 1, 3), // MLK Day
-    nthWeekday(year, 1, 1, 3), // Presidents Day
-    nthWeekday(year, 4, 1, -1), // Memorial Day
-    nthWeekday(year, 8, 1, 1), // Labor Day
-    nthWeekday(year, 9, 1, 2), // Columbus Day
-    nthWeekday(year, 10, 4, 4), // Thanksgiving
+export function bankHolidayList(year: number): { date: string; name: string }[] {
+  const fixed: [number, number, string][] = [
+    [0, 1, 'New Year’s Day'],
+    [5, 19, 'Juneteenth'],
+    [6, 4, 'Independence Day'],
+    [10, 11, 'Veterans Day'],
+    [11, 25, 'Christmas Day'],
   ]
-  const out = new Set<string>()
-  for (const d of fixed) {
+  const floating: [Date, string][] = [
+    [nthWeekday(year, 0, 1, 3), 'Martin Luther King Jr. Day'],
+    [nthWeekday(year, 1, 1, 3), 'Presidents’ Day'],
+    [nthWeekday(year, 4, 1, -1), 'Memorial Day'],
+    [nthWeekday(year, 8, 1, 1), 'Labor Day'],
+    [nthWeekday(year, 9, 1, 2), 'Columbus Day'],
+    [nthWeekday(year, 10, 4, 4), 'Thanksgiving Day'],
+  ]
+  const out: { date: string; name: string }[] = []
+  for (const [m, day, name] of fixed) {
+    const d = new Date(year, m, day, 12)
     const dow = getDay(d)
     if (dow === 6) continue
-    out.add(ymd(dow === 0 ? addDays(d, 1) : d))
+    out.push({ date: ymd(dow === 0 ? addDays(d, 1) : d), name: dow === 0 ? `${name} (observed)` : name })
   }
-  for (const d of floating) out.add(ymd(d))
-  return out
+  for (const [d, name] of floating) out.push({ date: ymd(d), name })
+  return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
-/** bankHolidays for every year touching [from, to]. */
-export function bankHolidaysBetween(from: Date, to: Date): Set<string> {
-  const out = new Set<string>()
-  for (let y = from.getFullYear(); y <= to.getFullYear(); y++) for (const d of bankHolidays(y)) out.add(d)
-  return out
+/** bankHolidayList's dates for `year`. */
+export function bankHolidays(year: number): Set<string> {
+  return new Set(bankHolidayList(year).map((h) => h.date))
 }

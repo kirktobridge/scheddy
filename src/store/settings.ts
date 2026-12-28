@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
 import type { Budget } from '../lib/budgets'
+import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
 import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
 
 export interface MetricRule {
@@ -39,7 +40,14 @@ export interface Settings {
   blockingCalendarIds: string[]
   /** Subset of blocking calendars treated as "work" — see FreePage / adjustForWork. */
   workCalendarIds: string[]
+  /** Calendars whose events give notes like "2 days before Memorial Day" (notes only since B-50). */
   holidayCalendarIds: string[]
+  /**
+   * Calendars whose all-day events are days you don't work (B-50): those
+   * weekdays cost no leave on a trip, and work shifts on them block (B-31).
+   * May include the built-in BANK_HOLIDAYS_ID.
+   */
+  dayOffCalendarIds: string[]
   /** Calendars whose events are listed in the selected-day schedule on the Free view (empty = none). */
   dayEventCalendarIds: string[]
   theme: 'dark' | 'light'
@@ -117,8 +125,6 @@ export interface Settings {
   homeDaysPerWeek: number
   /** Whether home days may fall on consecutive workdays (Fri→Mon counts; holidays skipped). */
   homeDaysBackToBack: boolean
-  /** Use US bank holidays (worked out by date) as days off for leave, instead of the holiday calendars. */
-  bankHolidaysOff: boolean
   /** Time off balance in hours on `leaveBalanceDate` (B-42; hours since B-49). */
   leaveBalance: number
   /** yyyy-MM-dd the balance was entered; blank = balance tracking off. */
@@ -142,7 +148,7 @@ export interface Settings {
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 4
+export const SETTINGS_VERSION = 5
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -150,6 +156,7 @@ export const DEFAULT_SETTINGS: Settings = {
   blockingCalendarIds: [],
   workCalendarIds: [],
   holidayCalendarIds: [],
+  dayOffCalendarIds: [BANK_HOLIDAYS_ID],
   dayEventCalendarIds: [],
   theme: 'dark',
   windows: DEFAULT_WINDOWS,
@@ -197,7 +204,6 @@ export const DEFAULT_SETTINGS: Settings = {
   budgets: [],
   homeDaysPerWeek: 0,
   homeDaysBackToBack: true,
-  bankHolidaysOff: false,
   leaveBalance: 0,
   leaveBalanceDate: '',
   leaveCarriedOver: 0,
@@ -234,7 +240,18 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   // v3 → v4 (B-49): time off is kept in hours, and the carry-over expiry is a
   // picked date rather than MM-DD.
   leaveDaysToHours,
+  // v4 → v5 (B-50): "Holiday" calendars stop meaning day off; that moves to
+  // the Day off column, and the bank-holidays checkbox becomes the built-in calendar.
+  splitDayOff,
 ]
+
+function splitDayOff({ bankHolidaysOff, ...rest }: Raw): Raw {
+  const holidays = Array.isArray(rest.holidayCalendarIds)
+    ? rest.holidayCalendarIds.filter((id): id is string => typeof id === 'string')
+    : []
+  // The checkbox replaced the holiday calendars for leave, so it alone carries over.
+  return { ...rest, dayOffCalendarIds: bankHolidaysOff === true ? [BANK_HOLIDAYS_ID] : holidays }
+}
 
 /** Hours in a workday that a B-42 balance in days converts at (the new setting's default). */
 const LEGACY_HOURS_PER_DAY = 8

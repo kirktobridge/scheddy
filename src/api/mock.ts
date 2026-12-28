@@ -1,6 +1,7 @@
 import { addDays, format, set, startOfDay, startOfMonth, subMonths } from 'date-fns'
 import type { DailySnapshot, MonthlyRecord } from '../lib/snapshots'
 import type { GCalendar, GEvent } from './calendar'
+import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
 import { DEFAULT_SETTINGS, getSettings, importSettings, updateSettings, type Settings } from '../store/settings'
 
 // Mock mode lets the app run with seeded fake calendar data instead of Google —
@@ -22,6 +23,8 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   blockingCalendarIds: ['mock-personal', 'mock-work'],
   workCalendarIds: ['mock-work'],
   holidayCalendarIds: ['mock-holidays'],
+  // Day off (B-50): the mock holiday plus the built-in US bank holidays.
+  dayOffCalendarIds: ['mock-holidays', BANK_HOLIDAYS_ID],
   dayEventCalendarIds: ['mock-personal', 'mock-work', 'mock-us', 'mock-partner'],
   // Work events run ~55 days out, anchoring the Free view horizon past the floor.
   horizonCalendarIds: ['mock-work'],
