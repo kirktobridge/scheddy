@@ -11,6 +11,30 @@ import { renderMock } from './helpers/mockApp'
 const cardsIn = (list: HTMLElement) =>
   within(list).getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'))
 
+/** Each card's best window as [first, last] day offsets from today. */
+function bestWindows(): [number, number][] {
+  const today = startOfDay(new Date())
+  const byLabel = new Map<string, number>()
+  for (let n = 0; n < 400; n++) byLabel.set(format(addDays(today, n), 'EEE, MMM d'), n)
+  const list = screen.getByRole('list', { name: 'Getaway options' })
+  return cardsIn(list).map((card) => {
+    const [a, b] = card.querySelector('span > span')!.textContent!.split(' – ')
+    return [byLabel.get(a.trim())!, byLabel.get(b.trim())!]
+  })
+}
+
+/** How many months past this one the desktop calendar's "Next month" reaches. */
+async function monthsAhead(user: ReturnType<typeof userEvent.setup>) {
+  let n = 0
+  for (; n < 15; n++) {
+    const next = screen.getByTitle('Next month') as HTMLButtonElement
+    if (next.disabled) break
+    await user.click(next)
+  }
+  for (let i = 0; i < n; i++) await user.click(screen.getByTitle('Previous month'))
+  return n
+}
+
 async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
   const user = userEvent.setup()
   renderMock(<FreePage />, overrides)
@@ -105,6 +129,56 @@ describe('Getaway query (B-17, mock mode)', () => {
     // Picking another tab rewrites the hash in place.
     await user.click(within(nav.parentElement!).getByRole('button', { name: /Budgets/ }))
     expect(window.location.hash).toBe('#/settings/budgets')
+  })
+
+  it('shows how far ahead it searches, not a "Through" sentence (B-52)', async () => {
+    await openGetaway()
+    const ahead = screen.getByRole('combobox', { name: 'Search ahead' }) as HTMLSelectElement
+    const horizonEnd = format(addDays(startOfDay(new Date()), 55), 'MMM d')
+    expect(ahead.selectedOptions[0].textContent).toMatch(/^Calendar \(\d+ days, to \w{3} \d+\)$/)
+    expect(ahead.selectedOptions[0].textContent).toContain(`55 days, to ${horizonEnd}`)
+    const labels = [...ahead.options].map((o) => o.textContent)
+    expect(labels).toContain(`180 days (to ${format(addDays(startOfDay(new Date()), 180), 'MMM d')})`)
+    expect(screen.queryByText(/^Through /)).toBeNull()
+    expect(screen.getByText(/^One-off all-day events count as busy/)).toBeTruthy()
+    // Inside the known schedule, no card carries the note.
+    expect(screen.queryByText(/past your known schedule/i)).toBeNull()
+  })
+
+  it('180 days finds trips past the horizon, in the URL; leaving restores it (B-52)', async () => {
+    const user = userEvent.setup()
+    renderMock(<App />)
+    await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: /Getaway/ }))
+    const before = await monthsAhead(user)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Search ahead' }), '180')
+    await waitFor(() => expect(window.location.hash).toContain('ahead=180'))
+    // The demo's work events (the known schedule) run 55 days out.
+    await waitFor(() => {
+      const windows = bestWindows()
+      expect(windows.some(([lo]) => lo > 55), JSON.stringify(windows)).toBe(true)
+    })
+    // Exactly the cards ending past the last work event say so.
+    const list = screen.getByRole('list', { name: 'Getaway options' })
+    const cards = cardsIn(list)
+    const windows = bestWindows()
+    cards.forEach((card, i) => expect(/Past your known schedule/.test(card.textContent!), card.textContent!).toBe(windows[i][1] > 55))
+    expect(await monthsAhead(user)).toBeGreaterThan(before)
+    await user.click(screen.getByRole('button', { name: 'Clear query' }))
+    await waitFor(() => expect(window.location.hash).not.toContain('ahead'))
+    expect(await monthsAhead(user)).toBe(before)
+  }, 20000)
+
+  it('a shorter search only shortens the trip search (B-52)', async () => {
+    window.history.replaceState(null, '', '/#/?trip=3&ahead=30')
+    renderMock(<App />)
+    expect(await screen.findByText('When can I get away for 3 days?', undefined, { timeout: 3000 })).toBeTruthy()
+    const windows = bestWindows()
+    expect(windows.length).toBeGreaterThan(0)
+    for (const [, hi] of windows) expect(hi).toBeLessThanOrEqual(30)
+    expect((screen.getByRole('combobox', { name: 'Search ahead' }) as HTMLSelectElement).value).toBe('30')
+    // The calendar keeps its normal months (to Feb) rather than shrinking to Jan.
+    expect(await monthsAhead(userEvent.setup())).toBe(2)
   })
 
   it('clearing returns the rail to idle', async () => {

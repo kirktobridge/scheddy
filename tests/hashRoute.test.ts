@@ -90,4 +90,12 @@ describe('parseQueryParams / serializeQueryParams', () => {
     expect(parseQueryParams('lenient=1')).toEqual({})
     expect(parseQueryParams('trip=3&month=2027-01')).toEqual({ month: '2027-01' })
   })
+
+  it('round-trips the Getaway search length (B-52), only listed choices', () => {
+    expect(parseQueryParams('trip=3&ahead=180')).toEqual({ trip: 3, ahead: 180 })
+    expect(serializeQueryParams({ trip: 3, lenient: true, ahead: 180 })).toBe('trip=3&lenient=1&ahead=180')
+    expect(parseQueryParams('trip=3&ahead=45')).toEqual({ trip: 3 })
+    // Search ahead means nothing without a trip.
+    expect(parseQueryParams('ahead=90')).toEqual({})
+  })
 })

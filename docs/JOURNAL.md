@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway shows and sets how far ahead it searches
+Refs: B-52, plan-22
+
+The Getaway controls gain a Search ahead dropdown (the calendar's own horizon by
+default, or 30 to 365 days), each option naming its end date, and the choice
+lives in the URL. A longer search stretches the calendar and its fetch while
+Getaway is open, and cards past the last event on the Horizon calendars say
+"Past your known schedule", since an unpublished rota looks clear.
+
 ## 2026-12-28 — Getaway "Show days" focuses the calendar on that window
 Refs: B-51, plan-21
 

@@ -11,6 +11,7 @@
  *   #/?preset=weekend
  *   #/?month=2027-01
  *   #/?from=2026-12-20&to=2026-12-27
+ *   #/?trip=3&lenient=1&ahead=180
  *   ...&windows=morning,evening&both=1
  *
  * Everything here is pure so it tests without a DOM; useHashRoute wires it to
@@ -91,10 +92,14 @@ export interface QueryParams {
   trip?: number
   /** Getaway lenient mode: short events don't block a day. */
   lenient?: boolean
+  /** Getaway search length in days (B-52), one of SEARCH_AHEAD; absent = the canvas horizon. */
+  ahead?: number
 }
 
 export const TRIP_MIN = 2
 export const TRIP_MAX = 14
+/** Getaway "Search ahead" choices in days (B-52), besides the canvas horizon. */
+export const SEARCH_AHEAD = [30, 60, 90, 180, 365] as const
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
@@ -122,6 +127,8 @@ export function parseQueryParams(qs: string): QueryParams {
     if (Number.isInteger(trip) && trip >= TRIP_MIN && trip <= TRIP_MAX) {
       out.trip = trip
       if (sp.get('lenient') === '1') out.lenient = true
+      const ahead = Number(sp.get('ahead'))
+      if ((SEARCH_AHEAD as readonly number[]).includes(ahead)) out.ahead = ahead
     }
   }
   const windows = sp.get('windows')
@@ -144,6 +151,7 @@ export function serializeQueryParams(p: QueryParams): string {
   } else if (p.trip) {
     sp.set('trip', String(p.trip))
     if (p.lenient) sp.set('lenient', '1')
+    if (p.ahead) sp.set('ahead', String(p.ahead))
   }
   if (p.windows?.length) sp.set('windows', p.windows.join(','))
   if (p.both) sp.set('both', '1')

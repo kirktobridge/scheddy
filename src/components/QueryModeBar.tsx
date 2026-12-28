@@ -145,6 +145,24 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           >
             Ignore short events
           </button>
+          <label
+            className="flex items-center gap-1.5"
+            title="Calendar searches as far as the calendar shows. Past the last event on your Horizon calendars (a shift rota not out yet), days look clear but may not be."
+          >
+            <span className="text-slate-500 dark:text-slate-400">Search ahead:</span>
+            <select
+              value={query.searchAhead ?? ''}
+              onChange={(e) => query.setSearchAhead(e.target.value ? Number(e.target.value) : null)}
+              aria-label="Search ahead"
+              className="rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {query.aheadOptions.map((o) => (
+                <option key={o.value ?? 'calendar'} value={o.value ?? ''}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       )}
 
