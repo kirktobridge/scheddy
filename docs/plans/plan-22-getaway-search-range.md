@@ -53,6 +53,29 @@ they can control it."
   leaving Getaway restores the normal canvas end.
 - Mock test: a card past the last work event shows "past your known schedule".
 
+## Shipped (2026-12-28)
+
+All of the approach above. The dropdown sits after "Ignore short events"; each
+option names its end date (`Calendar (55 days, to Feb 10)`, `180 days (to Jun
+25)`), and the choice is `ahead=` in the URL next to `trip=`. The query hook
+returns the Getaway range from the choice; FreePage takes the canvas lookahead
+as `max(horizon, choice)` only while Getaway is open, so months, the main fetch
+and the other streams widen with it and snap back on leaving.
+
+Deviations and details:
+
+- **Known schedule:** `useHorizon` only fetches the Horizon calendars out to
+  Maximum horizon, so a search past that scans them over the wider range too
+  before cards can be marked; until that scan loads, no card is marked.
+- **Empty result** reads "No N clear days in a row in that time." now that the
+  date is no longer in the sentence.
+- The "past your known schedule" note is on the cards only, not the calendar
+  hover stats (B-46).
+
+Remains: nothing. While a longer range's events are still loading, the old
+data stays on screen (stale-while-revalidate), so trips past it can show
+briefly before the fetch lands.
+
 ## Out of scope
 
 - Changing Settings → Minimum/Maximum horizon or the Horizon calendars (B-48

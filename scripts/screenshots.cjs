@@ -45,6 +45,9 @@ const SHOTS = [
   // B-51: a card's "Show days" open, so the rest goes grey and its window is shaded by kind.
   { name: 'getaway-focus-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
   { name: 'getaway-focus-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
+  // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
+  { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['Search ahead:', 'Past your known schedule'] },
+  { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
