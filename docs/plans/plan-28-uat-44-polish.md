@@ -302,6 +302,19 @@ The pending part of budget bars and the what-if hatch still use blue-tinted
 slate colours. Switch them to the neutral greys B-34 uses for the dark theme,
 and the light theme's equivalents.
 
+**Shipped 2026-12-28.** Both were inline hex (`#94a3b8` pending budget accent
+and meter fill, `#64748b` what-if hatch), which the B-34 CSS remap of the
+`slate-*` utilities never reaches. They now come from the new
+src/lib/statusColors.ts: `BUDGET_COLORS` (moved out of FreePage) with
+`pending: '#a3a3a3'` (Tailwind neutral-400) and `WHATIF_HATCH = '#737373'`
+(neutral-500). Deviation: one zero-chroma grey serves both themes rather
+than a per-theme pair, since inline hex can't follow the theme and a neutral
+grey already reads on both backgrounds. Out of scope: calendar fallback
+colours (`#94a3b8` bank holidays, `#64748b` calendar fallback) are calendar
+colours, not status greys. Tests in tests/statusColors.test.ts and
+tests/whatIf.mock.test.tsx (the hatch's inline style); new browser checks
+`home-whatif-1600-dark` / `-light`. Nothing remains.
+
 ## B-77: Demo mode always says "Robin"; Robin is off during the family visit
 
 - A browser that was in demo mode before B-36 still shows "Ana" in places,
