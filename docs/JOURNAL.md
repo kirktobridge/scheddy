@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Next-month days: readable, trip highlights only
+Refs: B-64, plan-28
+
+The greyed next-month days on the calendar (like Jan 1–2 in December) had day
+numbers you could barely read on the green fill. They are now faded but clear.
+Those days also stop showing the month's metric rings and markers, since the
+side panel only counts the month on screen. Trip highlights still show there.
+
 ## 2026-12-28 — Getaway windows read as solid blocks
 Refs: B-63, plan-28
 

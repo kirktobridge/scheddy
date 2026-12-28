@@ -559,7 +559,7 @@ export default function FreePage({
     if (query.mode.kind === 'getaway') return layers
     if (!query.active || querySlots.length === 0) return layers
     const dates = new Set(querySlots.map((s) => s.date))
-    return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring' }]
+    return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring', spillover: true }]
   }, [layers, query.active, query.mode.kind, querySlots, settings])
 
   // Getaway (B-45): the best window of each listed run (the rail shows the top
