@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { hasEverSignedIn, signIn, signOut } from '../auth/google'
 import { listCalendars, type GCalendar } from '../api/calendar'
+import { isMockMode } from '../api/mock'
 import { useSettings } from '../store/settings'
 import { ErrorBanner } from '../components/Banner'
 import AccountPanel from './settings/AccountPanel'
@@ -51,9 +52,14 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
     }
   }
 
+  // Demo data needs no Google account, so the calendar matrix shows its mock
+  // calendars (and the built-in one, B-50) without signing in.
+  const mock = isMockMode()
+  const hasCalendars = signedIn || mock
+
   useEffect(() => {
-    if (signedIn) void loadCalendars()
-  }, [signedIn])
+    if (hasCalendars) void loadCalendars()
+  }, [hasCalendars])
 
   const handleSignIn = async () => {
     setBusy(true)
@@ -93,7 +99,7 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
         return <AppearancePanel settings={settings} update={update} />
       case 'calendars':
         return (
-          <CalendarsPanel signedIn={signedIn} calendars={calendars} settings={settings} update={update} />
+          <CalendarsPanel signedIn={hasCalendars} calendars={calendars} settings={settings} update={update} />
         )
       case 'availability':
         return <AvailabilityPanel settings={settings} update={update} />

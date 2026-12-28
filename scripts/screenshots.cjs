@@ -19,10 +19,12 @@ const SHOTS = [
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
   // B-41 / B-54: the demo's 2 home days a week (not back to back), first 5-day
-  // card opened to its per-day breakdown: home days between PTO days.
+  // card opened to its per-day breakdown. Which kinds show depends on today's
+  // date: since B-50 a bank holiday in the window can make it cost no PTO at all
+  // (the getaway-pto shots below still check the PTO tag).
   {
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
-    button: 'Show days', expect: ['Home day', 'PTO'],
+    button: 'Show days', expect: ['Home day', 'Weekend'],
   },
   // B-55: without Show days, each window day that costs leave carries a "PTO" tag.
   { name: 'getaway-pto-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', expect: ['PTO'] },
@@ -73,6 +75,9 @@ const SHOTS = [
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
     expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'Time off'], columns: 3,
   },
+  // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
+  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
+  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
