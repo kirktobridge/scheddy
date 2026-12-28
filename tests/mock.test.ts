@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { addDays, startOfMonth, startOfWeek } from 'date-fns'
-import { mockCreateEvent, mockEventsMulti, partnerShiftDays } from '../src/api/mock'
+import { addDays, format, startOfMonth, startOfWeek } from 'date-fns'
+import { mockCreateEvent, mockEventsMulti, partnerShiftDays, shiftsThisWeek } from '../src/api/mock'
 import { matchRule } from '../src/lib/metrics'
 import { eventDates } from '../src/lib/format'
 
@@ -63,6 +63,29 @@ describe('mock data — work schedules (B-35)', () => {
     expect(byWeek.size).toBe(weeks)
     for (const days of byWeek.values()) expect(days).toHaveLength(3)
     expect(new Set([...byWeek.values()].map((d) => d.join())).size).toBeGreaterThan(1)
+  })
+
+  it('the partner never works on the family-visit days, and that week still has three shifts (B-77)', () => {
+    const all = mockEventsMulti(['mock-partner'], addDays(new Date(), -21), addDays(new Date(), 56))
+    const visit = all.find((e) => e.summary === 'Robin — visiting family')!
+    const away = eventDates(visit)
+    expect(away).toHaveLength(2)
+    const shiftDays = all.filter((e) => e.start?.dateTime).map((e) => format(new Date(e.start!.dateTime!), 'yyyy-MM-dd'))
+    for (const d of away) expect(shiftDays).not.toContain(d)
+    const sunday = startOfWeek(new Date(`${away[0]}T12:00`))
+    const week = shiftDays.filter((d) => d >= format(sunday, 'yyyy-MM-dd') && d < format(addDays(sunday, 7), 'yyyy-MM-dd'))
+    expect(week).toHaveLength(3)
+  })
+
+  it('a shift on an away day moves to a free day that week', () => {
+    // Jan 3 2027 is a Sunday; take that week's first shift day as the away day.
+    const sunday = new Date(2027, 0, 3)
+    const pattern = partnerShiftDays(sunday)
+    const awayDay = format(addDays(sunday, pattern[0]), 'yyyy-MM-dd')
+    const moved = shiftsThisWeek(sunday, new Set([awayDay]))
+    expect(moved).toHaveLength(3)
+    expect(moved).not.toContain(pattern[0])
+    expect(shiftsThisWeek(sunday, new Set())).toEqual(pattern)
   })
 
   it('shift days depend on the date, not on when the app loads', () => {
