@@ -46,7 +46,7 @@ jobs:
   loop:
     needs: checks
     if: ${{ !cancelled() }}
-    uses: kirktobridge/biryani/.github/workflows/review.yml@d2e24fcebe0021a6a3d4bb7ce646526aaa3ad35f # v0
+    uses: kirktobridge/biryani/.github/workflows/review.yml@v1
     permissions:
       contents: write
       pull-requests: write

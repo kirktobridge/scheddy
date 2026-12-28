@@ -20,6 +20,12 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Scheddy keeps itself up to date with Biryani
+
+Scheddy now follows Biryani's `v1` instead of one exact commit, and each run first
+updates the files Biryani owns here (the issue types and a marked part of CLAUDE.md).
+Improvements to the loop arrive with one press of Release, without a change here.
+
 ## 2026-12-28 — PTO tag in the PTO colour
 Refs: B-58, plan-25
 
