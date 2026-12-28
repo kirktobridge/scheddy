@@ -31,11 +31,14 @@ they can control it."
   default, meaning today's behaviour (the canvas horizon). A non-default choice
   goes into the URL like the trip length (`trip=`), so a reload or a shared link
   keeps it; it is not a saved setting.
-- **What a choice changes:** see "Needs you" on B-52 in the backlog. The plan
-  assumes the recommended answer, Getaway only: the trip search, the events it
-  fetches, and the calendar's visible months extend to the chosen end while
-  Getaway is open; leaving Getaway puts the canvas back to its normal horizon.
-  Settings stay as they are.
+- **What a choice changes (answered 2026-12-28, issue #48: Getaway only):** the
+  trip search, the events it fetches, and the calendar's visible months extend
+  to the chosen end while Getaway is open; leaving Getaway puts the canvas back
+  to its normal horizon. Settings stay as they are, and the choice may go past
+  Settings → Maximum horizon (that limit is for the everyday canvas).
+- **Shorter than the calendar:** a choice shorter than the canvas horizon (e.g.
+  30 days when the calendar runs 55) only shortens the trip search; the calendar
+  keeps its normal months rather than shrinking.
 - **Unknown schedule:** a choice past the last event on the Horizon calendars
   (shift rota not published yet) makes those days look clear. Cards whose window
   ends after that day get a small grey "past your known schedule" note, and the
