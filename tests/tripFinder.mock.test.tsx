@@ -494,7 +494,10 @@ describe('Getaway query (B-17, mock mode)', () => {
     const card = cardsIn(list)[0]
     await user.hover(card.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
-    expect(tip.textContent).toMatch(/^Before the trip-?[\d.]+Trip.*After-?[\d.]+/)
+    expect(tip.textContent).toMatch(/^Before the trip-?[\d.]+(Includes .*?)?Trip.*After-?[\d.]+/)
+    // B-70: the demo's 64 h balance meets its 40 h carry limit on Jan 1, so a
+    // January trip's math says where those hours went.
+    expect(tip.textContent).toMatch(/lost at New Year \(carry-over limit 40 h\)/)
     const [, before, after] = card.textContent!.match(/Balance (-?[\d.]+) h → (-?[\d.]+) h/)!
     expect(tip.textContent).toContain(`Before the trip${before}`)
     expect(tip.textContent).toContain(`After${after}`)
