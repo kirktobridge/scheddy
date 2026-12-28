@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { useRef, useState } from 'react'
 import type { DayKind } from '../lib/leave'
-import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
+import { ignoredInRuns, type BlockReason, type NearMiss, type TripRun } from '../lib/trips'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 
@@ -25,8 +25,11 @@ interface Props {
   runs: TripRun[]
   /** With no runs: the longest shorter runs and what ended them (B-29). */
   misses?: NearMiss[]
-  /** With runs: titles of repeating all-day events skipped inside them (B-37). */
-  ignored?: string[]
+  /**
+   * Repeating all-day events skipped, by date (B-37). The "Ignore…" link
+   * names and counts only those inside the listed cards' runs (B-67).
+   */
+  skipped?: Map<string, string[]>
   /** Leave balance per run (by start) when a balance is entered (B-42). */
   balances?: Map<string, TripBalance>
   /** Trip length searched for. */
@@ -66,6 +69,7 @@ export function listedRuns(runs: TripRun[], balances?: Map<string, TripBalance>)
 /**
  * B-43: a short link to Settings → Metrics, where keyword rules decide which
  * all-day events block, instead of a sentence telling the user what to pick.
+ * B-67: it says how many events it means, e.g. "Ignore… (2)".
  */
 function IgnoreLink({ ignored }: { ignored: string[] }) {
   return (
@@ -74,7 +78,7 @@ function IgnoreLink({ ignored }: { ignored: string[] }) {
       title={`Repeating, so not blocking: ${ignored.join(', ')}. Choose which all-day events block in Settings → Metrics.`}
       className="text-xs text-slate-500 underline decoration-dotted underline-offset-2 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
     >
-      Ignore…
+      Ignore… ({ignored.length})
     </a>
   )
 }
@@ -269,8 +273,10 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], ignored = [], balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
+export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
   const shown = listedRuns(runs, balances)
+  // B-67: name and count only repeats inside trips that get a card.
+  const ignored = skipped ? ignoredInRuns(shown, skipped) : []
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
   const [localOpen, setLocalOpen] = useState<string | null>(null)
   const open = openDays !== undefined ? openDays : localOpen
