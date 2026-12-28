@@ -128,8 +128,8 @@ yellow/orange for leave, etc.)."
   continuous outline (shade bridges the gaps between cells; each week row's
   piece outlined on its own). This replaces B-45's single getaway shade for the
   focused window only; other listed windows go grey with everything else.
-  (Asked under "Needs you": the user may instead have meant each day-list row
-  links to its calendar day. Update this bullet with the answer.)
+  **Answered 2026-12-28 (issue #48):** "linked" means joined into one block, as
+  above. Day-list rows do not link to calendar days.
 - **Stays in colour:** the open card itself and its day list, since the chips are
   the key to the calendar's colours.
 - Builds on B-45 (continuous outline); ship after it.
