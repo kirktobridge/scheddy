@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — New-year balance clears carried-over hours
+Refs: B-69, plan-28
+
+Typing a PTO balance when the old one was dated last year now resets "Hours
+carried over from last year" to 0, since the new number already includes them,
+and says so with a one-line note. Edits within the same year leave it alone.
+
 ## 2026-12-28 — Getaway blockers say whose event
 Refs: B-75, plan-28
 

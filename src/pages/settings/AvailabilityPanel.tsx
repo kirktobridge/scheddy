@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { format } from 'date-fns'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
+import { clearsCarryOver } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
@@ -95,6 +96,27 @@ const ROW ='flex items-center justify-between gap-2 text-sm text-slate-700 dark:
 
 export default function AvailabilityPanel({ settings, update }: { settings: Settings; update: Update }) {
   const [newWindow, setNewWindow] = useState('')
+  // B-69: the balance date before this edit, kept across a blanked field so
+  // select-all-and-retype still sees last year's date.
+  const lastBalanceDate = useRef(settings.leaveBalanceDate)
+  const [carryCleared, setCarryCleared] = useState(0)
+
+  const setBalance = (v: number) => {
+    const prev = settings.leaveBalanceDate || lastBalanceDate.current
+    if (!Number.isFinite(v)) {
+      lastBalanceDate.current = prev
+      update({ leaveBalanceDate: '' })
+      return
+    }
+    const today = format(new Date(), 'yyyy-MM-dd')
+    lastBalanceDate.current = today
+    if (clearsCarryOver(prev, today, settings.leaveCarriedOver)) {
+      update({ leaveBalance: v, leaveBalanceDate: today, leaveCarriedOver: 0 })
+      setCarryCleared((n) => n + 1)
+    } else {
+      update({ leaveBalance: v, leaveBalanceDate: today })
+    }
+  }
 
   const dayStartHour = Number(settings.dayStart.split(':')[0]) || 0
 
@@ -277,14 +299,13 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           label="Balance today (hours)"
           help={HELP.balanceToday}
           value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
-          onChange={(v) =>
-            update(
-              Number.isFinite(v)
-                ? { leaveBalance: v, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') }
-                : { leaveBalanceDate: '' },
-            )
-          }
+          onChange={setBalance}
         />
+        {carryCleared > 0 && (
+          <p role="status" className="text-xs text-slate-500">
+            Carried-over hours cleared for the new year.
+          </p>
+        )}
         {settings.leaveBalanceDate && (
           <p className="text-xs text-slate-500">As of {settings.leaveBalanceDate}. Leave blank to turn tracking off.</p>
         )}
@@ -295,6 +316,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           onChange={(v) => update({ leaveHoursPerDay: Number.isFinite(v) && v > 0 ? Math.min(24, v) : 8 })}
         />
         <NumberRow
+          key={`carried-${carryCleared}`}
           label="Hours carried over from last year"
           help={HELP.carriedOver}
           value={settings.leaveCarriedOver}

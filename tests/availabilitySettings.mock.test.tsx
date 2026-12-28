@@ -144,6 +144,48 @@ describe('Availability settings — time off in hours', () => {
   })
 })
 
+// B-69 / Plan 28: a balance typed in a new year clears last year's carry-over.
+describe('Availability settings — new-year balance clears carry-over', () => {
+  const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
+  const NOTE = /Carried-over hours cleared for the new year/
+
+  it('clears carried-over hours when the old balance is from last year, even after blanking the box', async () => {
+    const user = userEvent.setup()
+    renderPanel({ leaveBalance: 120, leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 })
+    const balance = screen.getByRole('textbox', { name: 'Balance today (hours)' })
+    const carried = () => screen.getByRole('textbox', { name: 'Hours carried over from last year' }) as HTMLInputElement
+    expect(carried().value).toBe('16')
+    expect(screen.queryByText(NOTE)).toBeNull()
+    await user.clear(balance)
+    await user.type(balance, '40')
+    const s = stored()
+    expect(s.leaveBalance).toBe(40)
+    expect(s.leaveBalanceDate).toBe('2026-12-17')
+    expect(s.leaveCarriedOver).toBe(0)
+    expect(carried().value).toBe('0')
+    expect(screen.getByRole('status').textContent).toMatch(NOTE)
+  })
+
+  it('leaves carried-over hours alone when the balance is edited within the same year', async () => {
+    const user = userEvent.setup()
+    renderPanel({ leaveBalance: 120, leaveBalanceDate: '2026-03-01', leaveCarriedOver: 16 })
+    const balance = screen.getByRole('textbox', { name: 'Balance today (hours)' })
+    await user.clear(balance)
+    await user.type(balance, '40')
+    expect(stored().leaveBalance).toBe(40)
+    expect(stored().leaveCarriedOver).toBe(16)
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+
+  it('shows no note when there were no carried-over hours to clear', async () => {
+    const user = userEvent.setup()
+    renderPanel({ leaveBalance: 120, leaveBalanceDate: '2025-12-27', leaveCarriedOver: 0 })
+    await user.type(screen.getByRole('textbox', { name: 'Balance today (hours)' }), '5')
+    expect(stored().leaveBalance).toBe(1205)
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+})
+
 // B-60 / Plan 26: remote / hybrid / onsite icon toggle.
 describe('Availability settings — work location toggle', () => {
   const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-69 | Carried-over PTO hours clear when a balance is entered in a new year | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-70 | Trip cards say when carried-over hours were lost at New Year | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-68 | PTO settings: "As of Dec 27" balance date, "Mar 31, every year" expiry, home-day toggle hidden at None | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-67 | "Ignore…" link shows a count, e.g. "Ignore… (2)", and names only events from trips on screen | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
@@ -94,5 +93,6 @@ under "Needs you" is skipped until it's answered.
 | B-65 | Getaway card PTO math pop-up opens only on hover or keyboard focus | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-57 | White accent (free-time bars, buttons, rings) in dark theme, dark grey in light | | ✅ 2026-12-28 |
 | B-75 | "Both of us" trip blockers name whose event; day-filling events read "all day" | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
+| B-69 | Carried-over PTO hours clear when a balance is entered in a new year | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |
