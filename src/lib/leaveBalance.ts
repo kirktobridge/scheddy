@@ -74,6 +74,19 @@ export function expiryMonthDay(v: string): string | null {
 }
 
 /**
+ * B-69: typing a new balance when the previous one was dated in an earlier
+ * year means last year's carry-over is already folded into it, so the
+ * carried-over hours should be cleared. True only when there is something to
+ * clear. `prevDate` is the last balance date seen ('' when none).
+ */
+export function clearsCarryOver(prevDate: string, today: string, carried: number): boolean {
+  if (!(carried > 0)) return false
+  const prev = /^(\d{4})-\d{2}-\d{2}$/.exec(prevDate)
+  const now = /^(\d{4})-\d{2}-\d{2}$/.exec(today)
+  return !!prev && !!now && Number(prev[1]) < Number(now[1])
+}
+
+/**
  * Words that mark planned time off, as a matcher over event titles:
  * comma-separated, case-insensitive, whole words.
  */

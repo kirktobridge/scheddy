@@ -121,6 +121,19 @@ balance and date. Show a one-line note by the field ("Carried-over hours
 cleared for the new year") so the change is visible. Editing the balance within
 the same year leaves it alone.
 
+**Shipped 2026-12-28.** The rule is the pure `clearsCarryOver(prevDate, today,
+carried)` (src/lib/leaveBalance.ts); the balance box in
+src/pages/settings/AvailabilityPanel.tsx calls it on each edit and saves
+`leaveCarriedOver: 0` with the new balance and date. The note ("Carried-over
+hours cleared for the new year.") shows under the box for the rest of the
+visit, and the carried-over box redraws to show 0. Small additions: the panel
+remembers the last balance date across a blanked box, so select-all-and-retype
+(which briefly turns tracking off) still clears; and with 0 hours carried over
+there is nothing to clear, so no note. Tests in tests/leaveBalance.test.ts and
+tests/availabilitySettings.mock.test.tsx; browser check
+`settings-balance-newyear-1600-dark` (new `fill` step in
+scripts/screenshots.cjs). Nothing remains.
+
 ## B-70: Trip cards say when carry-over hours were lost at New Year
 
 When a trip's balance math crosses Jan 1 and the carry limit drops hours, the

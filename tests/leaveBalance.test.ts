@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { leaveDatesFor } from '../src/lib/leave'
 import {
-  balanceConfig, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
+  balanceConfig, clearsCarryOver, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
 } from '../src/lib/leaveBalance'
 
 describe('leaveScanRange', () => {
@@ -264,5 +264,20 @@ describe('tripBalance', () => {
     expect(r.shortBy).toBe(2)
     expect(r.lowest).toBe(-2)
     expect(tripBalance(c, planned, '2027-01-12', '2027-01-12').shortBy).toBe(0)
+  })
+})
+
+// B-69: a balance typed in a new year clears last year's carried-over hours.
+describe('clearsCarryOver', () => {
+  it('clears when the old balance date is in an earlier year', () => {
+    expect(clearsCarryOver('2025-12-27', '2026-01-03', 16)).toBe(true)
+    expect(clearsCarryOver('2024-06-01', '2026-12-17', 8)).toBe(true)
+  })
+  it('leaves it alone within the same year', () => {
+    expect(clearsCarryOver('2026-01-02', '2026-12-17', 16)).toBe(false)
+  })
+  it('has nothing to clear at 0 hours or with no earlier date', () => {
+    expect(clearsCarryOver('2025-12-27', '2026-01-03', 0)).toBe(false)
+    expect(clearsCarryOver('', '2026-01-03', 16)).toBe(false)
   })
 })

@@ -65,6 +65,12 @@ const SHOTS = [
     name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
     expect: ['Balance today (hours)', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
   },
+  // B-69: a balance dated last year, retyped: carried-over hours clear, with a note.
+  {
+    name: 'settings-balance-newyear-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
+    patch: { leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 }, fill: { label: 'Balance today (hours)', text: '40' },
+    expect: ['Carried-over hours cleared for the new year'],
+  },
   // B-47: renamed Availability labels, the first one's hover explainer open.
   // :visible skips the copy in the hidden narrow layout, which renders first.
   {
@@ -124,7 +130,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, hoverCorner, clickCard, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -176,6 +182,11 @@ const SHOTS = [
     if (hover) {
       // Playwright waits forever by default outside its test runner; fail instead.
       await page.locator(hover).first().hover({ timeout: 10000 }).catch((e) => errors.push(`${name}: hover failed: ${e.message.split('\n').slice(0, 12).join(' | ')}`))
+      await page.waitForTimeout(300)
+    }
+    // Type into a text box found by its accessible name (B-69), e.g. { label, text }.
+    if (fill) {
+      await page.getByRole('textbox', { name: fill.label }).filter({ visible: true }).first().fill(fill.text)
       await page.waitForTimeout(300)
     }
     // Hover the first day of the first Getaway window on the calendar (B-46).
