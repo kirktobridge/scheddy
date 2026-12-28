@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Trip card math no longer sticks open
+Refs: B-65, plan-28
+
+Clicking a Getaway card used to leave its PTO math pop-up open over the next
+card. Now the pop-up shows only while the pointer is on the stat block or the
+card has keyboard focus.
+
 ## 2026-12-28 — Calendar hover card stays on screen
 Refs: B-66, plan-28
 

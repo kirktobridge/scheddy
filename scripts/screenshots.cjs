@@ -45,6 +45,8 @@ const SHOTS = [
     name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
     tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
   },
+  // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
+  { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', clickCard: true, expect: ['In hours'] },
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
   { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true },
   { name: 'getaway-hover-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', hoverWindow: true },
@@ -122,7 +124,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, hoverCorner, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, hoverCorner, clickCard, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -204,6 +206,20 @@ const SHOTS = [
       if (!box) errors.push(`${name}: no hover card on ${pick}`)
       else if (box.top < 0 || box.left < 0 || box.bottom > box.vh || box.right > box.vw)
         errors.push(`${name}: hover card on ${pick} runs off screen ${JSON.stringify(box)}`)
+    }
+    // B-65: click the first Getaway card, move the pointer away: its math pop-up
+    // must not stay open. Then Shift+Tab, Tab back onto it (keyboard focus): it shows.
+    if (clickCard) {
+      const card = page.locator('[data-trip] button:not([aria-expanded])').first()
+      const box = await card.boundingBox()
+      await page.mouse.click(box.x + 20, box.y + box.height / 2)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height + 300)
+      await page.waitForTimeout(300)
+      if (await page.locator('[role="tooltip"]:visible').count()) errors.push(`${name}: the math pop-up stays open after a click`)
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await page.waitForTimeout(300)
+      if (!(await page.locator('[role="tooltip"]:visible').count())) errors.push(`${name}: keyboard focus does not show the math pop-up`)
     }
     // B-61: computers never get the layout switch; phones are laid out at layoutWidth.
     if (!phone && (await page.getByRole('button', { name: /^(Desktop|Mobile) layout$/ }).count())) {

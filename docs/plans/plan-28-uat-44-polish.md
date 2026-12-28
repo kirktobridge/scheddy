@@ -38,6 +38,16 @@ click somewhere else. The pop-up should show only while the pointer is over the
 stat block or while it has keyboard focus (`:focus-visible`, not focus from a
 mouse click). Moving away closes it.
 
+**Shipped 2026-12-28.** Deviation: the card button doesn't test
+`:focus-visible` itself (jsdom always answers false, so a test couldn't prove
+it). Instead a pointer press on the card marks the focus that follows as mouse
+focus, which doesn't open the math; Tab focus still does, and the flag clears
+on click so a browser that doesn't focus buttons on click (Safari) can't leave
+it set. Hovering the stat block works as before. Tests in
+tests/tripFinder.mock.test.tsx; the browser check clicks the first card, moves
+away, fails if the pop-up stays, then Shift+Tab/Tab back and expects it
+(`getaway-math-keyboard-1600-light`). Nothing remains.
+
 ## B-66: Calendar hover card stays on screen
 
 On the lower rows, a tall hover card (a long free stretch plus a holiday note,
