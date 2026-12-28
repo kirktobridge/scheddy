@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
-import SliderField from '../../components/SliderField'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
@@ -43,7 +42,21 @@ const HELP = {
     "Future events on your own and joint calendars whose title has one of these words count as planned time off, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
 } as const
 
-const ROW = 'flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300'
+/** Dropdown choices (B-48): the same values the sliders used to give. */
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const HORIZON_DAYS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365]
+const PERCENTS = Array.from({ length: 21 }, (_, i) => i * 5)
+const HOME_DAYS = [0, 1, 2, 3, 4, 5]
+
+/**
+ * Panels share one fixed width and fill as many columns as fit, left-aligned;
+ * panels in a row stretch to the same height (grid default). 27rem is the
+ * widest that gives three columns in the ~1360px Settings pane at 1680px
+ * (two at 1280px).
+ */
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,27rem),27rem))] gap-5'
+
+const ROW ='flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300'
 
 export default function AvailabilityPanel({ settings, update }: { settings: Settings; update: Update }) {
   const [newWindow, setNewWindow] = useState('')
@@ -67,7 +80,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
   const canAddWindow = newWindow.trim() !== '' && !settings.windows[newWindow.trim()]
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div data-testid="availability-panels" className={GRID}>
       <Section title={<HelpLabel help={HELP.daySegmentation}>Day segmentation</HelpLabel>}>
         {windowKeys(settings.windows).map((key) => (
           <div key={key} className="flex items-center gap-2 text-sm">
@@ -127,45 +140,40 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
       </Section>
 
       <Section title="Availability window">
-        <SliderField
-          label={<HelpLabel help={HELP.dayStarts}>Day starts at</HelpLabel>}
-          ariaLabel="Day starts at"
+        <SelectRow
+          label="Day starts at"
+          help={HELP.dayStarts}
           value={dayStartHour}
-          min={0}
-          max={24}
+          options={HOURS}
           format={(v) => `${String(v).padStart(2, '0')}:00`}
-          onChange={(v) => update({ dayStart: `${String(Math.min(23, v)).padStart(2, '0')}:00` })}
+          onChange={(v) => update({ dayStart: `${String(v).padStart(2, '0')}:00` })}
         />
         <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
           <div className="font-medium">
             <HelpLabel help={HELP.planningHorizon}>Planning horizon</HelpLabel>
           </div>
-          <SliderField
-            label={<HelpLabel help={HELP.minHorizon}>Minimum horizon</HelpLabel>}
-            ariaLabel="Minimum horizon"
+          <SelectRow
+            label="Minimum horizon"
+            help={HELP.minHorizon}
             value={settings.minHorizonDays}
-            min={7}
-            max={settings.maxHorizonDays - 1}
+            options={HORIZON_DAYS.filter((d) => d < settings.maxHorizonDays)}
             format={(v) => `${v} days`}
-            onChange={(v) => update({ minHorizonDays: Math.min(settings.maxHorizonDays - 1, Math.max(7, v)) })}
+            onChange={(v) => update({ minHorizonDays: v })}
           />
-          <SliderField
-            label={<HelpLabel help={HELP.maxHorizon}>Maximum horizon</HelpLabel>}
-            ariaLabel="Maximum horizon"
+          <SelectRow
+            label="Maximum horizon"
+            help={HELP.maxHorizon}
             value={settings.maxHorizonDays}
-            min={settings.minHorizonDays + 1}
-            max={365}
+            options={HORIZON_DAYS.filter((d) => d > settings.minHorizonDays)}
             format={(v) => `${v} days`}
-            onChange={(v) => update({ maxHorizonDays: Math.min(365, Math.max(settings.minHorizonDays + 1, v)) })}
+            onChange={(v) => update({ maxHorizonDays: v })}
           />
         </div>
-        <SliderField
-          label={<HelpLabel help={HELP.howOpen}>How open must a window be?</HelpLabel>}
-          ariaLabel="How open must a window be?"
+        <SelectRow
+          label="How open must a window be?"
+          help={HELP.howOpen}
           value={Math.round(settings.freeThreshold * 100)}
-          min={0}
-          max={100}
-          step={5}
+          options={PERCENTS}
           format={(v) => `${v}%`}
           onChange={(v) => update({ freeThreshold: v / 100 })}
         />
@@ -178,14 +186,13 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
       </Section>
 
       <Section title="Work location">
-        <SliderField
-          label={<HelpLabel help={HELP.homeDays}>Home days per week</HelpLabel>}
-          ariaLabel="Home days per week"
+        <SelectRow
+          label="Home days per week"
+          help={HELP.homeDays}
           value={settings.homeDaysPerWeek}
-          min={0}
-          max={5}
+          options={HOME_DAYS}
           format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
-          onChange={(v) => update({ homeDaysPerWeek: Math.min(5, Math.max(0, Math.round(v))) })}
+          onChange={(v) => update({ homeDaysPerWeek: v })}
         />
         <CheckRow
           label="Home days can be back to back"
@@ -294,6 +301,45 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           />
         </div>
       </Section>
+    </div>
+  )
+}
+
+/**
+ * A dropdown row with an explained label. A saved value that isn't one of the
+ * options still shows as its own option, so nothing jumps.
+ */
+function SelectRow({
+  label,
+  help,
+  value,
+  options,
+  format,
+  onChange,
+}: {
+  label: string
+  help: string
+  value: number
+  options: number[]
+  format: (v: number) => string
+  onChange: (v: number) => void
+}) {
+  const all = options.includes(value) ? options : [...options, value].sort((a, b) => a - b)
+  return (
+    <div className={ROW}>
+      <HelpLabel help={help}>{label}</HelpLabel>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className={`px-2 py-1 tabular-nums ${INPUT}`}
+      >
+        {all.map((v) => (
+          <option key={v} value={v}>
+            {format(v)}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
