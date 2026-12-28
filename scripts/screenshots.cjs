@@ -23,13 +23,13 @@ const SHOTS = [
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
     patch: { homeDaysPerWeek: 2, homeDaysBackToBack: false }, button: 'Show days',
   },
-  // B-42: a 1-day balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by".
+  // B-42: an 8-hour (1-day) balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by … h".
   {
     name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
-    patch: { leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 },
+    patch: { leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0 }, expect: ['Short by'],
   },
-  // B-44: the first card's stat block hovered, so its math popover shows.
-  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]' },
+  // B-44: the first card's stat block hovered, so its math popover shows (B-49: in hours, "× 8 h").
+  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]', expect: ['In hours', '× 8 h'] },
   // B-45: windows shaded as blocks, the second card picked so its window is drawn stronger.
   {
     name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
@@ -49,7 +49,11 @@ const SHOTS = [
   { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['Search ahead:', 'Past your known schedule'] },
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
-  { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
+  // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
+  {
+    name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
+    expect: ['Balance today (hours)', 'Hours in a workday', 'Hours that carry into a new year'],
+  },
   // B-47: renamed Availability labels, the first one's hover explainer open.
   // :visible skips the copy in the hidden narrow layout, which renders first.
   {

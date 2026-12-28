@@ -44,3 +44,33 @@ In the user's words:
 
 - Half days or partial-day time off (still a whole day per matching event).
 - Different hours per weekday.
+
+## Shipped (2026-12-28)
+
+- `LeaveBalanceSettings.hoursPerDay` (from the new `leaveHoursPerDay`
+  setting, default 8; 0 or blank falls back to 8): the ledger takes that many
+  hours per leave day, carried-over hours first. `TripBalance` gains
+  `costHours` and `hoursPerDay`; `cost` stays in leave days.
+- Getaway stat block: `▼ 3 days` over `68 h → 44 h`, "Short by 12 h". The hover
+  math's trip line reads "Trip, 3 days × 8 h  −24" and the footer says "In
+  hours". The popover widened (w-60 → w-72) to fit the longer trip line.
+- Settings → Availability → Time off: "Balance today (hours)", new "Hours in a
+  workday", "Hours carried over from last year", "Hours accrued each period",
+  "Hours that carry into a new year", and the expiry is `<input type="date">`
+  whose explainer says it repeats every year.
+- Settings v4 migration (`leaveDaysToHours`): balance, carried over, accrual and
+  a numeric carry limit ×8; an `MM-DD` expiry becomes that date in the current
+  year. Runs on load and on importing an older export. `expiryMonthDay` still
+  accepts a bare `MM-DD`, so an unmigrated value behaves the same.
+- Mock data: 64 h, 10 h a month, 16 h carried, 40 h carry limit, expiry Mar 31
+  this year.
+- Tests: ledger and trip cost in hours, a 6-hour workday, partial-day
+  carry-over, a picked-date expiry matching `MM-DD`; the v3 → v4 migration; the
+  date picker and hours setting in the panel; mock cards in hours, with a 6-hour
+  day lowering each card's per-day drop. Browser-check shots assert the hour
+  labels and the math.
+
+**Deviation:** the mock balance is 64 h (the old 8 days) rather than the plan's
+example 80 h, so the existing "Short by" and knock-on demo cases hold unchanged.
+
+Nothing remains.
