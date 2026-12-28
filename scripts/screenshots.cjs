@@ -51,13 +51,14 @@ const SHOTS = [
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-47: renamed Availability labels, the first one's hover explainer open.
+  // :visible skips the copy in the hidden narrow layout, which renders first.
   {
     name: 'settings-availability-help-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
-    hover: 'span[aria-describedby][tabindex="0"]', expect: ['Day segmentation', 'Day starts at', 'Work location', 'Time off', 'Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Work location', 'Time off', 'Splits each day'],
   },
   {
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
-    hover: 'span[aria-describedby][tabindex="0"]', expect: ['Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Splits each day'],
   },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
@@ -69,7 +70,9 @@ const SHOTS = [
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [] } of SHOTS) {
+  // SHOTS_ONLY=help runs just the shots whose name contains "help".
+  const only = process.env.SHOTS_ONLY
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [] } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -103,7 +106,8 @@ const SHOTS = [
     }
     // Hover something (first match of a CSS selector), e.g. to show a popover.
     if (hover) {
-      await page.locator(hover).first().hover()
+      // Playwright waits forever by default outside its test runner; fail instead.
+      await page.locator(hover).first().hover({ timeout: 10000 }).catch((e) => errors.push(`${name}: hover failed: ${e.message.split('\n').slice(0, 12).join(' | ')}`))
       await page.waitForTimeout(300)
     }
     // Hover the first day of the first Getaway window on the calendar (B-46).
