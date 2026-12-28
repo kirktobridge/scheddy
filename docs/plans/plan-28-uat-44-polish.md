@@ -91,6 +91,14 @@ day. Accruals are handled as they are today. Update the hover-explainer wording 
 Workday shows a balance "as of" a date, so this matches what the user reads
 there.
 
+**Shipped 2026-12-28.** `ledger()` (src/lib/leaveBalance.ts) now starts on the
+balance date itself, and `plannedLeaveDates` / `tripBalance` count leave on or
+after it. On the balance date only leave and a carry-over expiry apply; that
+day's accrual and the Jan 1 carry-over cap are taken as already in the typed
+number (accruals unchanged, as asked). The "Balance today (hours)" explainer
+now says "as of the start of today, like the 'as of' balance Workday shows".
+Nothing remains.
+
 ## B-72: Date nights come only from the rule you pick
 
 "Call mom, every 3 weeks" shows as "N days overdue for a date", because

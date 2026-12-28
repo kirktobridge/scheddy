@@ -45,8 +45,8 @@ describe('ledger', () => {
   it('accrues every two weeks from the first date', () => {
     const rows = ledger(cfg({ accrualPeriod: 'biweekly', accrualStart: '2026-12-04', accrualAmount: 0.5 }), new Set(), '2027-01-01')
     expect(totalOn(rows, '2026-12-18')).toBe(10.5)
-    expect(rows.find((r) => r.date === '2026-12-17')).toBeUndefined()
-    expect(totalOn(rows, '2026-12-18')).toBe(10.5)
+    // The balance date is the first row, with nothing accrued (already in it).
+    expect(rows[0]).toEqual({ date: '2026-12-17', total: 10, accrued: 0, forfeited: 0 })
     expect(totalOn(rows, '2026-12-31')).toBe(10.5)
     expect(totalOn(rows, '2027-01-01')).toBe(11)
   })
@@ -72,9 +72,23 @@ describe('ledger', () => {
     expect(totalOn(ledger(c, new Set(), '2027-04-01'), '2027-04-01')).toBe(7)
   })
 
-  it('ignores leave on or before the balance date', () => {
-    const rows = ledger(cfg({ accrualAmount: 0 }), new Set(['2026-12-17', '2026-12-18']), '2026-12-18')
+  it('ignores leave before the balance date', () => {
+    const rows = ledger(cfg({ accrualAmount: 0 }), new Set(['2026-12-16', '2026-12-18']), '2026-12-18')
     expect(totalOn(rows, '2026-12-18')).toBe(9)
+  })
+
+  // B-71: the balance is as of the start of its date.
+  it('takes leave on the balance date itself', () => {
+    const rows = ledger(cfg({ accrualAmount: 0 }), new Set(['2026-12-17', '2026-12-18']), '2026-12-18')
+    expect(totalOn(rows, '2026-12-17')).toBe(9)
+    expect(totalOn(rows, '2026-12-18')).toBe(8)
+  })
+
+  it('treats accrual and the Jan 1 cap on the balance date as already in it', () => {
+    const rows = ledger(cfg({ balanceDate: '2027-01-01', carryLimit: 5 }), new Set(['2027-01-01']), '2027-01-02')
+    expect(totalOn(rows, '2027-01-01')).toBe(9)
+    expect(rows[0].accrued).toBe(0)
+    expect(rows[0].forfeited).toBe(0)
   })
 })
 
@@ -114,7 +128,7 @@ describe('settings → planned time off', () => {
     expect(leaveWordMatcher(' , ')('PTO')).toBe(false)
   })
 
-  it('lists dates covered by matching events after a date', () => {
+  it('lists dates covered by matching events from a date on', () => {
     const m = leaveWordMatcher('PTO')
     const dates = plannedLeaveDates(
       [
@@ -126,7 +140,7 @@ describe('settings → planned time off', () => {
       m,
       '2026-12-17',
     )
-    expect([...dates].sort()).toEqual(['2026-12-18', '2026-12-19', '2027-01-05'])
+    expect([...dates].sort()).toEqual(['2026-12-17', '2026-12-18', '2026-12-19', '2027-01-05'])
   })
 
   it('builds a ledger config only once a balance date is set', () => {
@@ -217,6 +231,16 @@ describe('tripBalance', () => {
     const r = tripBalance(c, ['2027-03-30'], '2027-03-30', '2027-04-01')
     expect(r.forfeited).toBe(1)
     expect(r.plannedOff).toBe(1)
+  })
+
+  it('a trip starting on the balance date costs PTO that day (B-71)', () => {
+    // Thu Dec 17 – Fri Dec 18, 2026, balance 5 as of the start of Dec 17.
+    const r = tripBalance(c, [], '2026-12-17', '2026-12-18')
+    expect(r.before).toBe(5)
+    expect(r.cost).toBe(2)
+    expect(r.after).toBe(3)
+    // Planned leave on the balance date counts too.
+    expect(tripBalance(c, ['2026-12-17'], '2026-12-17', '2026-12-18')).toMatchObject({ cost: 1, after: 3, plannedOff: 1 })
   })
 
   it('a trip inside planned time off costs nothing more', () => {

@@ -31,7 +31,7 @@ const HELP = {
   backToBack:
     'Off: never two home days in a row, Friday to Monday included. A holiday or PTO day between them breaks the run, so Wednesday home, Thursday PTO, Friday home is fine.',
   balanceToday:
-    "How many hours of PTO you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
+    "How many hours of PTO you have as of the start of today, like the \"as of\" balance Workday shows. It's saved with today's date: PTO you take today or later comes out of it, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
   hoursPerDay: 'How many hours of PTO it takes to cover one whole workday away.',
   carriedOver:
     'How many hours of the balance came over from last year. Those hours are used first, since they can expire.',
