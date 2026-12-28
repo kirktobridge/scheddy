@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Rhythm rows fit on two lines
+Refs: B-74, plan-28
+
+The right-side panel's Gym row no longer squeezes into a five-line column: the
+value reads "1/3" at a smaller size and never wraps, and the detail is shorter
+("1 booked · next Sat 1/2"), so the row's text fits on two lines.
+
 ## 2026-12-28 — "Ignore…" counts only what's on screen
 Refs: B-67, plan-28
 

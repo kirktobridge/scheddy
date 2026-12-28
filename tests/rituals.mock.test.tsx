@@ -27,8 +27,12 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     const r = await rail()
     // The mock Gym rule is 3× a week; "Morning gym" is booked tomorrow (Fri 12/18).
     const row = rowOf(await within(r).findByText('🏋️ gym this week'))
-    expect(within(row).getByText('1 of 3')).toBeTruthy()
-    expect(within(row).getByText('1 booked ahead · next free: Sat 12/19')).toBeTruthy()
+    const value = within(row).getByText('1/3')
+    // B-74: the short detail, and a wide value that can't wrap or squeeze the label.
+    expect(within(row).getByText('1 booked · next Sat 12/19')).toBeTruthy()
+    expect(value.className).toContain('whitespace-nowrap')
+    expect(value.className).toContain('shrink-0')
+    expect(value.className).toContain('text-xl')
     // Planning selects the suggested day: the panel opens its day card.
     await userEvent.click(within(row).getByRole('button', { name: 'Plan' }))
     expect(await screen.findByText('Sat, Dec 19')).toBeTruthy()
