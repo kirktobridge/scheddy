@@ -570,8 +570,8 @@ export default function FreePage({
     () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances) : []),
     [query.mode.kind, trip.runs, trip.balances],
   )
-  // B-51: the run whose "Show days" list is open. The calendar focuses that
-  // window; it ends with "Hide days", another card's days, or leaving the query.
+  // B-51: the run whose "Show days" list is open. The calendar shades that
+  // window's days by kind (B-56: nothing else goes grey); it ends with "Hide days", another card's days, or leaving the query.
   const [daysOpen, setDaysOpen] = useState<string | null>(null)
   const focusedRun = daysOpen && query.range ? listed.find((r) => r.start === daysOpen) : undefined
   useEffect(() => {
@@ -1521,7 +1521,7 @@ export default function FreePage({
                   calendar
                 )}
               </div>
-              <aside className={`w-72 shrink-0 ${focusDays ? 'grayscale' : ''}`}>
+              <aside className="w-72 shrink-0">
                 <div className="sticky top-0 max-h-full space-y-6 overflow-y-auto px-1">
                   <DefenseRail rows={defenseRows} />
                   <LayersLegend items={legendItems} />

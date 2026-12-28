@@ -476,7 +476,7 @@ export default function FreeCalendar({
                   : active
                     ? 'hover:brightness-95 dark:hover:brightness-110'
                     : ''
-              } ${highlighted ? 'z-20' : ''} ${focusDays && !focusDays.has(dateStr) ? 'grayscale' : ''}`}
+              } ${highlighted ? 'z-20' : ''}`}
             >
               {active && (
                 <DayFill
@@ -589,7 +589,7 @@ export default function FreeCalendar({
               aria-hidden
               data-window-piece={p.dates.join(' ')}
               data-strong={p.strong ? 'true' : undefined}
-              className={`pointer-events-none relative z-30 rounded-lg ${focusDays ? 'grayscale' : ''}`}
+              className="pointer-events-none relative z-30 rounded-lg"
               style={{
                 gridRow: p.row + 2,
                 gridColumn: `${p.col + 1} / span ${p.span}`,
@@ -660,9 +660,9 @@ export default function FreeCalendar({
       {/* xl and up: one month at a time with prev/next navigation. */}
       <div ref={wheelCardRef} className="hidden break-inside-avoid rounded-2xl bg-white p-3 shadow-sm xl:flex xl:min-h-0 xl:flex-1 xl:flex-col dark:bg-slate-800 dark:shadow-none">
         {headerSlot && (
-          <div className={`mb-3 border-b border-slate-200 pb-3 dark:border-slate-700 ${focusDays ? 'grayscale' : ''}`}>{headerSlot}</div>
+          <div className="mb-3 border-b border-slate-200 pb-3 dark:border-slate-700">{headerSlot}</div>
         )}
-        <div className={`mb-2 grid grid-cols-[1fr_auto_1fr] items-center ${focusDays ? 'grayscale' : ''}`}>
+        <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center">
           <button
             type="button"
             onClick={() => onSelectMonth(prevMonth)}

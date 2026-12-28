@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Show days stops greying the app
+Refs: B-56, plan-21
+
+Opening a Getaway card's "Show days" no longer turns the rest of the app
+black and white; only the window changes, its days shaded by kind (holiday,
+leave, home day, weekend) under one outline, so the focus reads without
+draining every other screen element of colour.
+
 ## 2026-12-28 — PTO tags on Getaway windows
 Refs: B-55
 
