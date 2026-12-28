@@ -288,6 +288,46 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
   })
 
+  it('tags every leave day "PTO" on the calendar, with or without Show days (B-55)', async () => {
+    // No home days, so every weekday of a trip costs leave (the demo's home days
+    // cover all of a 3-day trip's weekdays).
+    const user = await openGetaway({ homeDaysPerWeek: 0 })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    // The single-month card only (the hidden multi-month grid repeats the windows).
+    const card = () => document.querySelector<HTMLElement>('[data-date]')!.parentElement!
+    const tags = () => [...card().querySelectorAll<HTMLElement>('[data-pto]')]
+
+    // With Show days: the tags match exactly the days the card lists as Leave.
+    const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
+    for (const item of items) {
+      await user.click(within(item).getByRole('button', { name: 'Show days' }))
+      const segs = await waitFor(() => {
+        const s = [...card().querySelectorAll<HTMLElement>('[data-focus] [data-kind]')]
+        expect(s.length).toBeGreaterThan(0)
+        return s
+      })
+      const leaveDays = segs.filter((s) => s.dataset.kind === 'leave').map((s) => s.dataset.day!)
+      const focusTags = [...card().querySelectorAll<HTMLElement>('[data-focus] [data-pto]')].map((t) => t.dataset.pto!)
+      expect(focusTags).toEqual(leaveDays)
+      const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
+      expect(chips.filter((c) => c.textContent!.endsWith('Leave')).length).toBe(leaveDays.length)
+      if (leaveDays.length > 0) {
+        await user.click(within(item).getByRole('button', { name: 'Hide days' }))
+        // Without Show days the same days stay tagged, each inside its window's piece.
+        expect(card().querySelector('[data-focus]')).toBeNull()
+        const shown = new Set(tags().map((t) => t.dataset.pto!))
+        for (const d of leaveDays) expect(shown.has(d)).toBe(true)
+        for (const t of tags()) {
+          expect(t.textContent).toBe('PTO')
+          expect(t.closest<HTMLElement>('[data-window-piece]')!.dataset.windowPiece!.split(' ')).toContain(t.dataset.pto)
+        }
+        return
+      }
+      await user.click(within(item).getByRole('button', { name: 'Hide days' }))
+    }
+    throw new Error('no listed trip in the current month costs leave')
+  })
+
   it('"Show days" greys everything but the window, shaded by kind (B-51)', async () => {
     const user = await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
@@ -317,7 +357,8 @@ describe('Getaway query (B-17, mock mode)', () => {
       const bg = s.className.split(' ').filter((c) => /^(dark:)?bg-/.test(c))
       expect(bg.length).toBeGreaterThan(0)
       for (const c of bg) expect(c).toMatch(new RegExp(`bg-${hue[s.dataset.kind as keyof typeof hue]}-\\d+$`))
-      expect(s.textContent).toBe(String(Number(s.dataset.day!.slice(8))))
+      // (plus the "PTO" tag on leave days, B-55)
+      expect(s.textContent).toBe(String(Number(s.dataset.day!.slice(8))) + (s.dataset.kind === 'leave' ? 'PTO' : ''))
     }
     for (const c of chips) {
       const kind = Object.entries({ Leave: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]

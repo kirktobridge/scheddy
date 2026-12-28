@@ -91,6 +91,20 @@ export interface WindowBlock {
   start: string
   end: string
   strong?: boolean
+  /** Days of the window that cost leave (B-55): each gets a "PTO" tag. */
+  pto?: string[]
+}
+
+/** The "PTO" tag on a window day that costs leave (B-55). */
+function PtoTag({ date }: { date: string }) {
+  return (
+    <span
+      data-pto={date}
+      className="absolute bottom-1 left-1.5 rounded bg-slate-900/80 px-1 text-[9px] font-semibold uppercase leading-tight tracking-wide text-white dark:bg-white/85 dark:text-slate-900"
+    >
+      PTO
+    </span>
+  )
 }
 
 export interface OverlayLayer {
@@ -356,7 +370,7 @@ export default function FreeCalendar({
     // Getaway windows (B-45): one piece per window per week row, over the days it
     // covers on this card (blanked spillover days split it). Cells and pieces are
     // placed explicitly on the grid so a piece can span cells and their gaps.
-    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[] }[] = []
+    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[]; pto: Set<string> }[] = []
     if (windowBlocks?.length) {
       let cur: (typeof pieces)[number] | null = null
       let curBlock = -1
@@ -372,7 +386,7 @@ export default function FreeCalendar({
         cur = null
         curBlock = b
         if (b < 0) return
-        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d] }
+        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d], pto: new Set(windowBlocks[b].pto) }
         pieces.push(cur)
       })
     }
@@ -561,6 +575,7 @@ export default function FreeCalendar({
                       >
                         {Number(p.dates[i].slice(8))}
                       </span>
+                      {p.pto.has(p.dates[i]) && <PtoTag date={p.dates[i]} />}
                     </div>
                   ))}
                 </div>
@@ -581,7 +596,22 @@ export default function FreeCalendar({
                 backgroundColor: `${windowColor}${p.strong ? '73' : '40'}`,
                 border: `${p.strong ? 3 : 2}px solid ${windowColor}${p.strong ? '' : 'b3'}`,
               }}
-            />
+            >
+              {p.dates.some((d) => p.pto.has(d)) && (
+                // The calendar's own columns (stretched back over the border), so
+                // each tag lands on its own day.
+                <div
+                  className="absolute grid gap-1"
+                  style={{ inset: -(p.strong ? 3 : 2), gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}
+                >
+                  {p.dates.map((d) => (
+                    <div key={d} className="relative">
+                      {p.pto.has(d) && <PtoTag date={d} />}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )
         })}
       </div>
