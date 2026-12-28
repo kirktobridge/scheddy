@@ -25,7 +25,7 @@ import { type DayInfo, type SlotInfo } from '../components/SlotList'
 import FreeCalendar from '../components/FreeCalendar'
 import QueryModeBar from '../components/QueryModeBar'
 import QueryResults from '../components/QueryResults'
-import TripResults from '../components/TripResults'
+import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
 import { bankHolidaysBetween } from '../lib/leave'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
 import { allDayBlockers, findFreeRuns, ignoredInRuns, holidayDates, LENIENT_MS, nearMisses, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
@@ -552,14 +552,29 @@ export default function FreePage({
   // Getaway (B-45): the best window of each listed run (the rail shows the top
   // 8), each shaded and outlined as one block. The window holding the selected
   // day (picking a card selects its first day) is the picked one, drawn stronger.
+  const listed = useMemo(
+    () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances) : []),
+    [query.mode.kind, trip.runs, trip.balances],
+  )
   const windowBlocks = useMemo<WindowBlock[] | undefined>(() => {
-    if (query.mode.kind !== 'getaway' || trip.runs.length === 0) return undefined
-    return trip.runs.slice(0, 8).map((r) => ({
+    if (listed.length === 0) return undefined
+    return listed.map((r) => ({
       start: r.best.start,
       end: r.best.end,
       strong: !!selected && selected >= r.best.start && selected <= r.best.end,
     }))
-  }, [query.mode.kind, trip.runs, selected])
+  }, [listed, selected])
+  // B-46: hovering a day inside a listed window shows that window's card stats
+  // instead of the day's free slots. Windows don't overlap, so at most one matches.
+  const windowHover = useMemo(() => {
+    if (listed.length === 0) return undefined
+    return (date: string) => {
+      const run = listed.find((r) => date >= r.best.start && date <= r.best.end)
+      if (!run) return undefined
+      const note = holidayNote(holidays.events ?? [], run.best.start, 1) ?? holidayNote(holidays.events ?? [], run.best.end, 1)
+      return <WindowStats run={run} days={query.tripDays} bal={trip.balances?.get(run.start)} note={note} />
+    }
+  }, [listed, holidays.events, query.tripDays, trip.balances])
 
   // What-if (B-22): one tentative event, simulated through the same engines and
   // diffed against the live state. Desktop only; nothing is ever written. The
@@ -1346,6 +1361,7 @@ export default function FreePage({
               if (whatIf && d >= todayKey && d <= maxDateKey) setWhatIf({ ...whatIf, date: d })
             }}
             slotsForDate={slotsForDate}
+            hoverContent={windowHover}
             overlay={metricOverlay}
             layers={ghostLayers}
             windowBlocks={windowBlocks}
