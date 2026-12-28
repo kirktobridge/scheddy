@@ -87,7 +87,17 @@ button is the only addition to it.
 - Tests: `tests/layoutChoice.mock.test.tsx` covers rules 1-7 with a faked device.
   `scripts/screenshots.cjs` gains five `phone-*` shots in Playwright phone
   emulation that check the layout width and `(min-width: 1280px)`, plus a check
-  that no computer shot shows the button.
+  that no computer shot shows the button. Phone shots also check that the page
+  fits the screen: `visualViewport.width` is the layout width and the whole
+  button is inside the visual viewport.
+- The phone shots store a desktop choice before the first load, the way a phone
+  that chose it earlier opens a link. Storing it on a page already shown at the
+  phone layout and then reloading brought back that page's 100% zoom in Chromium
+  (a reload keeps the old zoom), which left two shots zoomed in. Real phones
+  don't reach that state, because the button changes the viewport before its own
+  reload. So the viewport tag still has no fixed `initial-scale`. A fixed one
+  would be wrong after turning sideways, because it would make the layout
+  `screen width / scale` wide.
 
 **Deviation:** in the emulated phone, Playwright's `click` couldn't hit the button
 on the shrunk desktop page (its hit test landed on the parent), so phone shots use

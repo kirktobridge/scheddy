@@ -94,8 +94,9 @@ const SHOTS = [
     expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
   },
   // B-61: a phone (touch, 390px) starts on the mobile layout with a "Desktop layout"
-  // button; tapping it reloads at 1280px wide (min-width: 1280px matches), and the
-  // choice survives a reload, turning sideways, Settings and ?mock=0.
+  // button; tapping it reloads at 1280px wide (min-width: 1280px matches), shrunk to
+  // fit. A stored choice holds on a fresh load sideways, and through a reload on
+  // Settings (the light shot reloads to apply its theme).
   { name: 'phone-mobile-dark', phone: true, width: 390, height: 844, expect: ['Desktop layout'], layoutWidth: 390 },
   { name: 'phone-desktop-dark', phone: true, width: 390, height: 844, button: 'Desktop layout', expect: ['Mobile layout', 'Top picks'], layoutWidth: 1280 },
   { name: 'phone-desktop-sideways-dark', phone: true, width: 844, height: 390, layout: 'desktop', expect: ['Mobile layout'], layoutWidth: 1280 },
@@ -116,16 +117,27 @@ const SHOTS = [
       // B-61: phone emulation honours the viewport meta tag and reports touch input.
       ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3, screen: { width, height } } : {}),
     })
+    // B-61: a stored layout choice is in place before the first load, like a phone
+    // that chose it earlier and now opens a link. Storing it on a page already shown
+    // at the phone layout and then reloading brings back that page's 100% zoom, a
+    // state no real phone reaches (the button changes the viewport before its own
+    // reload). Only once per tab, so "Mobile layout" can clear it.
+    if (layout) {
+      await context.addInitScript((layout) => {
+        if (sessionStorage.getItem('shots.seeded')) return
+        sessionStorage.setItem('shots.seeded', '1')
+        localStorage.setItem('scheddy.layout', layout)
+      }, layout)
+    }
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
     await page.goto(`${base}/?mock=1${hash}`)
-    if (theme || patch || layout) {
+    if (theme || patch) {
       // Turning demo mode on replaces saved settings, so set these after that.
-      await page.evaluate(({ p, layout }) => {
+      await page.evaluate((p) => {
         const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
         localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
-        if (layout) localStorage.setItem('scheddy.layout', layout)
-      }, { p: { ...patch, ...(theme ? { theme } : {}) }, layout })
+      }, { ...patch, ...(theme ? { theme } : {}) })
       await page.reload()
     }
     await page.waitForTimeout(2500) // mock data + first paint
@@ -168,6 +180,18 @@ const SHOTS = [
       const xl = await page.evaluate(() => matchMedia('(min-width: 1280px)').matches)
       if (w !== layoutWidth) errors.push(`${name}: laid out ${w}px wide, wanted ${layoutWidth}`)
       if (xl !== layoutWidth >= 1280) errors.push(`${name}: (min-width: 1280px) is ${xl}`)
+      // Plan 27 rule 2: the whole width fits the screen, not zoomed in on part of it.
+      const shown = await page.evaluate(() => Math.round(visualViewport.width))
+      if (Math.abs(shown - layoutWidth) > 2) errors.push(`${name}: zoomed in, shows ${shown}px of the ${w}px page`)
+      // And the whole layout button is on screen (filter({ visible }) also counts
+      // things scrolled or zoomed off it).
+      const onScreen = await page.locator('[data-layout-switch]').first().evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const v = visualViewport
+        return r.left >= v.offsetLeft - 1 && r.right <= v.offsetLeft + v.width + 1 &&
+          r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1
+      }, null, { timeout: 5000 }).catch(() => false)
+      if (!onScreen) errors.push(`${name}: the layout button is not wholly on screen`)
     }
     for (const wanted of expect) {
       const shown = await page.getByText(wanted).filter({ visible: true }).count()
