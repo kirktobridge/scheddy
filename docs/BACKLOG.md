@@ -13,7 +13,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
+| B-57 | Default accent (free-time bars, buttons, rings) instead of green: white in dark theme, dark grey in light theme | S | | | |
 
 ## Done
 
