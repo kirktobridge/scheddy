@@ -50,7 +50,55 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(ps[0].dataset.strong).toBeUndefined()
     expect(ps[1].dataset.strong).toBe('true')
     expect(ps[1].style.borderWidth).toBe('3px')
-    expect(ps[0].style.borderWidth).toBe('2px')
+    expect(ps[0].style.borderWidth).toBe('1px')
+  })
+
+  // B-63: readable day numbers, one solid block, a clearly deeper pick.
+  it('repeats each day number on top of the shade, styled like the cell', () => {
+    const { container } = renderJan([{ start: '2027-01-07', end: '2027-01-09' }])
+    const card = singleCard(container)
+    const piece = card.querySelector<HTMLElement>('[data-window-piece]')!
+    const nums = [...piece.querySelectorAll<HTMLElement>('[data-piece-day]')]
+    expect(nums.map((n) => n.dataset.pieceDay)).toEqual(['2027-01-07', '2027-01-08', '2027-01-09'])
+    expect(nums.map((n) => n.textContent)).toEqual(['7', '8', '9'])
+    // The number is painted after (so above) the shade.
+    const shade = piece.querySelector<HTMLElement>('[data-window-shade]')!
+    expect(shade.compareDocumentPosition(nums[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Same look as the cell's own number, in the cell's column.
+    for (const n of nums) {
+      const cellNum = card.querySelector<HTMLElement>(`[data-date="${n.dataset.pieceDay}"] span:last-child`)!
+      expect(n.className).toBe(cellNum.className)
+    }
+    const col = (n: HTMLElement) => [...n.parentElement!.parentElement!.children].indexOf(n.parentElement!)
+    expect(nums.map(col)).toEqual([0, 1, 2])
+  })
+
+  it('draws each piece as one solid block: an opaque base under a translucent shade', () => {
+    const { container } = renderJan([{ start: '2027-01-07', end: '2027-01-09' }])
+    const piece = singleCard(container).querySelector<HTMLElement>('[data-window-piece]')!
+    for (const c of ['bg-white', 'dark:bg-slate-800']) expect(piece.classList).toContain(c)
+  })
+
+  it('makes the pick much deeper, with a 3 px outline in the strong theme colour', () => {
+    const { container } = renderJan([
+      { start: '2027-01-12', end: '2027-01-14' },
+      { start: '2027-01-19', end: '2027-01-21', strong: true },
+    ])
+    const [other, pick] = [...singleCard(container).querySelectorAll<HTMLElement>('[data-window-piece]')]
+    const alpha = (p: HTMLElement) => {
+      const bg = p.querySelector<HTMLElement>('[data-window-shade]')!.style.backgroundColor
+      const m = bg.match(/rgba?\(([^)]+)\)/)
+      if (m) return Number(m[1].split(',')[3] ?? 1)
+      return parseInt(bg.slice(7, 9), 16) / 255
+    }
+    expect(alpha(other)).toBeCloseTo(0.2, 1)
+    expect(alpha(pick)).toBeGreaterThanOrEqual(0.55)
+    expect(alpha(pick)).toBeLessThanOrEqual(0.6)
+    for (const c of ['border-slate-800', 'dark:border-white']) expect(pick.classList).toContain(c)
+    expect(other.className).not.toMatch(/border-slate-800/)
+    // The others' outline is faint: the window colour at half strength.
+    expect(other.style.borderColor).not.toBe('')
+    expect(pick.style.borderColor).toBe('')
   })
 
   it('tags each leave day "PTO", and only those (B-55)', () => {

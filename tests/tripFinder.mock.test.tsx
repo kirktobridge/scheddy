@@ -401,7 +401,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(document.querySelector('.grayscale')).toBeNull()
     const others = [...document.querySelectorAll<HTMLElement>('[data-window-piece]:not([data-focus])')]
     expect(others.length).toBeGreaterThan(0)
-    for (const p of others) expect(p.style.backgroundColor).not.toBe('')
+    for (const p of others) expect(p.querySelector<HTMLElement>('[data-window-shade]')!.style.backgroundColor).not.toBe('')
 
     // "Hide days" ends the focus.
     await user.click(within(items[1]).getByRole('button', { name: 'Hide days' }))
