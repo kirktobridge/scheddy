@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newMonthlyRecords, parseHistoryImport, type MonthlyRecord } from '../src/lib/snapshots'
+import { BANK_HOLIDAYS_ID } from '../src/lib/builtinCalendars'
 import {
   DEFAULT_SETTINGS,
   SETTINGS_VERSION,
@@ -257,10 +258,36 @@ describe('history in the export (B-28)', () => {
 
 describe('leave settings (B-41)', () => {
   it('round-trip through export/import and clamp home days to 0–5', () => {
-    const s = { ...DEFAULT_SETTINGS, homeDaysPerWeek: 2, homeDaysBackToBack: false, bankHolidaysOff: true }
+    const s = { ...DEFAULT_SETTINGS, homeDaysPerWeek: 2, homeDaysBackToBack: false, dayOffCalendarIds: ['hol'] }
     const back = parse(serializeSettings(s))
-    expect(back.ok && [back.settings.homeDaysPerWeek, back.settings.homeDaysBackToBack, back.settings.bankHolidaysOff]).toEqual([2, false, true])
+    expect(back.ok && [back.settings.homeDaysPerWeek, back.settings.homeDaysBackToBack, back.settings.dayOffCalendarIds]).toEqual([2, false, ['hol']])
     const wild = parse(JSON.stringify({ homeDaysPerWeek: 9.5 }))
     expect(wild.ok && wild.settings.homeDaysPerWeek).toBe(5)
+  })
+})
+
+describe('Day off calendars (B-50 migration)', () => {
+  const v4 = (extra: Record<string, unknown>) => parse(JSON.stringify({ settingsVersion: 4, ...extra }))
+
+  it('bank holidays checkbox on → the built-in calendar is Day off, and the checkbox is gone', () => {
+    const r = v4({ holidayCalendarIds: ['hol'], bankHolidaysOff: true })
+    expect(r.ok && r.settings.dayOffCalendarIds).toEqual([BANK_HOLIDAYS_ID])
+    expect(r.ok && r.settings.holidayCalendarIds).toEqual(['hol'])
+    expect(r.ok && 'bankHolidaysOff' in r.settings).toBe(false)
+  })
+
+  it('checkbox off → each holiday calendar is also Day off', () => {
+    const r = v4({ holidayCalendarIds: ['hol', 'hol2'], bankHolidaysOff: false })
+    expect(r.ok && r.settings.dayOffCalendarIds).toEqual(['hol', 'hol2'])
+  })
+
+  it('no holiday calendars and checkbox off → nothing is Day off', () => {
+    const r = v4({})
+    expect(r.ok && r.settings.dayOffCalendarIds).toEqual([])
+  })
+
+  it('new installs start with the built-in calendar as Day off, not Holiday notes', () => {
+    expect(DEFAULT_SETTINGS.dayOffCalendarIds).toEqual([BANK_HOLIDAYS_ID])
+    expect(DEFAULT_SETTINGS.holidayCalendarIds).toEqual([])
   })
 })

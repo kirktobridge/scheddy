@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import { MOCK_CALENDARS } from '../src/api/mock'
 import CalendarsPanel from '../src/pages/settings/CalendarsPanel'
-import { useSettings, type Settings } from '../src/store/settings'
+import { getSettings, useSettings, type Settings } from '../src/store/settings'
+import { BANK_HOLIDAYS_ID } from '../src/lib/builtinCalendars'
 
 // CalendarsPanel is prop-driven; this wrapper feeds it the live settings store
 // so a cell toggle (which calls updateSettings) re-renders with the new state.
@@ -67,6 +68,31 @@ describe('CalendarsPanel — grouped settings table', () => {
     expect(cell('Holidays (mock)', 'Partner busy').getAttribute('aria-pressed')).toBe('false')
     await user.click(cell('Holidays (mock)', 'Joint'))
     expect(cell('Holidays (mock)', 'Partner busy').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('has a built-in US bank holidays row whose Day off toggles; busy-time columns are disabled (B-50)', async () => {
+    const user = userEvent.setup()
+    renderPanel({ relationshipMode: true, dayOffCalendarIds: [] })
+    expect(screen.getByRole('columnheader', { name: 'Day off' })).toBeTruthy()
+    // With no roles it sits in the (collapsed) Unused group like any calendar.
+    await user.click(screen.getByRole('button', { name: /Unused/ }))
+    const dayOff = cell('US bank holidays', 'Day off')
+    expect(dayOff.getAttribute('aria-pressed')).toBe('false')
+    await user.click(dayOff)
+    expect(cell('US bank holidays', 'Day off').getAttribute('aria-pressed')).toBe('true')
+    expect(getSettings().dayOffCalendarIds).toEqual([BANK_HOLIDAYS_ID])
+    // Holiday notes may be ticked too; everything else is disabled on its row.
+    expect((cell('US bank holidays', 'Holiday') as HTMLButtonElement).disabled).toBe(false)
+    for (const col of ['Blocks time', 'Work', 'Show events', 'Horizon', 'All-day', 'Partner busy', 'Partner work', 'Joint']) {
+      expect((cell('US bank holidays', col) as HTMLButtonElement).disabled, col).toBe(true)
+    }
+    // Never offered as somewhere to write holds.
+    expect(within(screen.getByRole('combobox')).queryByText('US bank holidays')).toBeNull()
+  })
+
+  it('shows the built-in row even with no Google calendars', () => {
+    renderMock(<CalendarsPanel signedIn calendars={[]} settings={getSettings()} update={() => {}} />)
+    expect(cell('US bank holidays', 'Day off').getAttribute('aria-pressed')).toBe('true')
   })
 
   it('starts the Unused group collapsed and expands on click', async () => {

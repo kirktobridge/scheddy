@@ -1,6 +1,8 @@
 import { addDays, format, set, startOfDay, startOfMonth, subMonths } from 'date-fns'
 import type { DailySnapshot, MonthlyRecord } from '../lib/snapshots'
 import type { GCalendar, GEvent } from './calendar'
+import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
+import { bankHolidays } from '../lib/leave'
 import { DEFAULT_SETTINGS, getSettings, importSettings, updateSettings, type Settings } from '../store/settings'
 
 // Mock mode lets the app run with seeded fake calendar data instead of Google —
@@ -22,6 +24,8 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   blockingCalendarIds: ['mock-personal', 'mock-work'],
   workCalendarIds: ['mock-work'],
   holidayCalendarIds: ['mock-holidays'],
+  // Day off (B-50): the mock holiday plus the built-in US bank holidays.
+  dayOffCalendarIds: ['mock-holidays', BANK_HOLIDAYS_ID],
   dayEventCalendarIds: ['mock-personal', 'mock-work', 'mock-us', 'mock-partner'],
   // Work events run ~55 days out, anchoring the Free view horizon past the floor.
   horizonCalendarIds: ['mock-work'],
@@ -192,11 +196,13 @@ function buildEvents(): GEvent[] {
   // A holiday next week.
   allDay('mock-holidays', 'Public holiday', addDays(today, 7), 1)
 
-  // A 9–5 office job, Monday to Friday, off on the holiday.
+  // A 9–5 office job, Monday to Friday, off on the holiday and on US bank
+  // holidays (the built-in Day off calendar, B-50).
+  const bank = new Set([...bankHolidays(today.getFullYear()), ...bankHolidays(today.getFullYear() + 1)])
   for (let d = 0; d < 56; d++) {
     const day = addDays(today, d)
     const dow = day.getDay()
-    if (dow >= 1 && dow <= 5 && d !== 7) timed('mock-work', 'Work', day, 9, 17)
+    if (dow >= 1 && dow <= 5 && d !== 7 && !bank.has(ymd(day))) timed('mock-work', 'Work', day, 9, 17)
   }
   // …except a short on-call check-in on the holiday, which still blocks a
   // getaway that day (B-31).

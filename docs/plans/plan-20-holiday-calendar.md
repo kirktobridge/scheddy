@@ -59,3 +59,48 @@ can be set as 'day off'-blocking in the Calendar config matrix."
 
 - Other countries or state holiday lists.
 - Editing the built-in calendar's dates.
+
+## Shipped (2026-12-28)
+
+All six steps shipped:
+
+- `src/lib/builtinCalendars.ts`: `BANK_HOLIDAYS_ID = 'builtin:us-bank-holidays'`
+  and `builtinEvents()`, one named, Free, all-day event per bank holiday
+  ("Independence Day (observed)", …). `bankHolidayList()` in `leave.ts` gives the
+  names; `bankHolidays()` keeps the same dates. `listEventsMulti` and
+  `getCachedEventsMulti` answer `builtin:` ids locally (mock mode too), so every
+  stream (holiday notes, days off, the leave scan) can include it with no
+  special cases. `createEvent` refuses a built-in id.
+- Settings v5: new `dayOffCalendarIds` (default: the built-in calendar);
+  `bankHolidaysOff` removed. Migration as planned: checkbox on → built-in is Day
+  off; off → each holiday calendar is Day off. Export/import carry the list.
+- Calendars matrix: the built-in row is listed after the Google calendars,
+  grouped like any calendar (Other roles when ticked, Unused otherwise). Only
+  Holiday and Day off are enabled on it. It never appears in the Holds picker.
+- Getaway: Day off calendars feed the leave count, the B-31 shift rule and the
+  leave-balance scan, and are left out of all-day blockers. Holiday calendars
+  only give notes.
+- Tests: `tests/builtinCalendars.test.ts` (events, window edges, Jul 5 2027
+  off, no Friday for Dec 25 2027, the API answers it locally, it can't be
+  written); migration and new-install cases in `settingsPortability.test.ts`;
+  the matrix row in `calendarSettings.mock.test.tsx`; a Holiday-only calendar
+  gives no day off in `tripFinder.mock.test.tsx`. Browser check shots
+  `settings-calendars-*`.
+
+**Deviations:**
+
+- Demo data: the mock settings mark both the mock holiday calendar and the
+  built-in one as Day off, and the mock 9–5 office job skips bank holidays.
+  Without that, a work event on Jan 1 would (rightly, by B-31) block every
+  window around New Year.
+- Settings loads the calendar list in mock mode without sign-in, so the matrix
+  (and the built-in row) can be demoed; before, mock Settings said "Sign in first".
+- "Whether or not the user has any Google calendars": the row shows with an
+  empty calendar list, but outside mock mode the matrix still needs sign-in, as
+  every calendar setting does.
+- Browser check shot `getaway-days-1600-dark` now expects "Home day" and
+  "Weekend" instead of "PTO": with the built-in calendar, the demo's top 5-day
+  window can cover a bank holiday and cost no PTO, depending on today's date.
+  The `getaway-pto-*` shots still check the PTO tag.
+
+**Remains:** nothing for B-50. Other countries and editing dates stay out of scope.

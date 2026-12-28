@@ -24,7 +24,6 @@ const LABELS = [
   'All-day events block time',
   'Home days per week',
   'Home days can be back to back',
-  'US bank holidays are days off',
   'Balance today (hours)',
   'Hours in a workday',
   'Hours carried over from last year',
@@ -41,7 +40,8 @@ describe('Availability settings — names and explainers', () => {
     for (const title of ['Day segmentation', 'Availability window', 'Work location', 'Time off']) {
       expect(screen.getByRole('heading', { name: title })).toBeTruthy()
     }
-    for (const old of ['Time windows', 'Leave balance', 'Show availability from', 'Carried-over days expire on']) {
+    // B-50: the bank-holidays checkbox moved to a built-in calendar on the Calendars page.
+    for (const old of ['Time windows', 'Leave balance', 'Show availability from', 'Carried-over days expire on', 'US bank holidays are days off']) {
       expect(screen.queryByText(old)).toBeNull()
     }
   })
@@ -81,7 +81,7 @@ describe('Availability settings — names and explainers', () => {
     const tips = Array.from(document.querySelectorAll('[role="tooltip"]')).map((t) => t.textContent).join(' ')
     expect(tips).toMatch(/bill reminders and birthdays/)
     expect(tips).toMatch(/Mark horizon calendars in the Calendars tab/)
-    expect(tips).toMatch(/Sunday holiday moves to Monday/)
+    expect(tips).toMatch(/built-in US bank holidays/)
     expect(tips).toMatch(/stay in this browser/)
     // The long grey paragraphs are gone from the panel body.
     expect(screen.queryByText(/bill reminders and birthdays/, { selector: 'p' })).toBeNull()

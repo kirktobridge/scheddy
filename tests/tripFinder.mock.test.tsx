@@ -531,4 +531,20 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(lo <= 7 && hi >= 7, text).toBe(false)
     }
   })
+
+  it('a Holiday-only calendar gives notes but no day off (B-50)', async () => {
+    // Same mock holiday, ticked for Holiday notes but not Day off: today+7 is a
+    // plain workday, so its on-call check-in no longer blocks and some window covers it.
+    await openGetaway({ dayOffCalendarIds: [] })
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const today = startOfDay(new Date())
+    const byLabel = new Map<string, number>()
+    for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
+    const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
+    const covers = cardsIn(list).some((card) => {
+      const clear = card.textContent!.match(/Clear (\w{3} \d+) – (\w{3} \d+)/)
+      return !!clear && offset(clear[1]) <= 7 && offset(clear[2]) >= 7
+    })
+    expect(covers).toBe(true)
+  })
 })

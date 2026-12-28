@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — US bank holidays as a built-in calendar
+Refs: B-50, plan-20
+
+The "US bank holidays are days off" checkbox became a built-in, local
+"US bank holidays" calendar in the Calendars matrix, with a new "Day off"
+column deciding which calendars' days cost no leave; "Holiday" now only
+gives notes, and a settings migration keeps everyone's leave count unchanged.
+
 ## 2026-12-28 — Show days stops greying the app
 Refs: B-56, plan-21
 

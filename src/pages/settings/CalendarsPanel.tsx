@@ -9,6 +9,7 @@ import {
   toggleAllDay,
   toggleBlocking,
   toggleDayEvents,
+  toggleDayOff,
   toggleHoliday,
   toggleHorizon,
   toggleJoint,
@@ -16,6 +17,7 @@ import {
   togglePartnerWork,
   toggleWork,
 } from '../../lib/calendarRoles'
+import { BUILTIN_CALENDARS, isBuiltinCalendar } from '../../lib/builtinCalendars'
 import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
@@ -55,7 +57,11 @@ export default function CalendarsPanel({
     settings[field].includes(id)
 
   const q = query.trim().toLowerCase()
-  const shown = q ? calendars.filter((c) => c.summary.toLowerCase().includes(q)) : calendars
+  // Built-in calendars (B-50) are rows here like any other, after the Google ones.
+  const all = [...calendars, ...BUILTIN_CALENDARS]
+  const shown = q ? all.filter((c) => c.summary.toLowerCase().includes(q)) : all
+  // A built-in calendar's events are never busy time, so only notes and day off apply.
+  const builtinCols = new Set(['holiday', 'dayOff'])
 
   const rel = settings.relationshipMode
 
@@ -91,6 +97,14 @@ export default function CalendarsPanel({
       active: (id) => has('holidayCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleHoliday(settings, id)),
+    },
+    {
+      key: 'dayOff',
+      label: 'Day off',
+      help: "its all-day events are days you don't work; Getaway doesn't count them as leave.",
+      active: (id) => settings.dayOffCalendarIds.includes(id),
+      disabled: () => false,
+      toggle: (id) => update(toggleDayOff(settings, id)),
     },
     {
       key: 'dayEvents',
@@ -264,7 +278,9 @@ export default function CalendarsPanel({
                               >
                                 <CellToggle
                                   active={c.active(cal.id)}
-                                  disabled={c.disabled(cal.id)}
+                                  disabled={
+                                    (isBuiltinCalendar(cal.id) && !builtinCols.has(c.key)) || c.disabled(cal.id)
+                                  }
                                   onToggle={() => c.toggle(cal.id)}
                                   label={`${cal.summary} — ${c.label}`}
                                 />

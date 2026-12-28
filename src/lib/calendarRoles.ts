@@ -30,6 +30,11 @@ export function toggleHoliday(settings: Settings, id: string): Partial<Settings>
   return { holidayCalendarIds: toggleInArray(settings.holidayCalendarIds, id) }
 }
 
+/** Day off (B-50): the calendar's all-day events are days you don't work. */
+export function toggleDayOff(settings: Settings, id: string): Partial<Settings> {
+  return { dayOffCalendarIds: toggleInArray(settings.dayOffCalendarIds, id) }
+}
+
 export function toggleDayEvents(settings: Settings, id: string): Partial<Settings> {
   return { dayEventCalendarIds: toggleInArray(settings.dayEventCalendarIds, id) }
 }
@@ -97,6 +102,7 @@ export function roleOf(settings: Settings, id: string): 'blocking' | 'other' | '
   if (settings.blockingCalendarIds.includes(id)) return 'blocking'
   const other =
     settings.holidayCalendarIds.includes(id) ||
+    settings.dayOffCalendarIds.includes(id) ||
     settings.dayEventCalendarIds.includes(id) ||
     settings.horizonCalendarIds.includes(id) ||
     settings.partnerBlockingCalendarIds.includes(id) ||
