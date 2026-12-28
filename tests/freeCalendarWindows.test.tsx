@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import FreeCalendar, { type WindowBlock } from '../src/components/FreeCalendar'
 import { DEFAULT_WINDOWS } from '../src/lib/availability'
+import type { DayKind } from '../src/lib/leave'
 
 // B-45: Getaway windows draw as one shaded, outlined block per week row.
 describe('FreeCalendar window blocks (B-45)', () => {
@@ -49,6 +50,45 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(ps[1].dataset.strong).toBe('true')
     expect(ps[1].style.borderWidth).toBe('3px')
     expect(ps[0].style.borderWidth).toBe('2px')
+  })
+
+  it('tags each leave day "PTO", and only those (B-55)', () => {
+    // Fri Jan 8 – Mon Jan 11 2027: Fri and Mon cost leave, the weekend doesn't.
+    const { container } = renderJan([{ start: '2027-01-08', end: '2027-01-11', pto: ['2027-01-08', '2027-01-11'] }])
+    const card = singleCard(container)
+    const tags = [...card.querySelectorAll<HTMLElement>('[data-pto]')]
+    expect(tags.map((t) => t.dataset.pto)).toEqual(['2027-01-08', '2027-01-11'])
+    for (const t of tags) expect(t.textContent).toBe('PTO')
+    // Each tag sits in its own day's column of its piece: Fri of [Fri, Sat], Mon of [Sun, Mon].
+    const col = (t: HTMLElement) => [...t.parentElement!.parentElement!.children].indexOf(t.parentElement!)
+    expect(tags.map(col)).toEqual([0, 1])
+  })
+
+  it('keeps the PTO tags when the window is focused (B-55)', () => {
+    const focusDays = new Map<string, DayKind>([
+      ['2027-01-08', 'leave'], ['2027-01-09', 'weekend'], ['2027-01-10', 'weekend'], ['2027-01-11', 'home'],
+    ])
+    const { container } = render(
+      <FreeCalendar
+        days={[]}
+        windows={DEFAULT_WINDOWS}
+        busy={[]}
+        now={new Date()}
+        maxDate={new Date('2027-06-30T12:00:00')}
+        dayStart="08:00"
+        highlightPicks={false}
+        onSelectDay={() => {}}
+        selectedMonth={new Date('2027-01-01T00:00:00')}
+        onSelectMonth={() => {}}
+        windowBlocks={[{ start: '2027-01-08', end: '2027-01-11', pto: ['2027-01-08'] }]}
+        windowColor="#fbbf24"
+        focusDays={focusDays}
+      />,
+    )
+    const card = singleCard(container)
+    const tags = [...card.querySelectorAll<HTMLElement>('[data-focus] [data-pto]')]
+    expect(tags.map((t) => t.dataset.pto)).toEqual(['2027-01-08'])
+    expect(tags[0].closest<HTMLElement>('[data-kind]')!.dataset.day).toBe('2027-01-08')
   })
 
   it('places every day cell explicitly so pieces overlay them', () => {

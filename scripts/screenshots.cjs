@@ -22,8 +22,11 @@ const SHOTS = [
   // card opened to its per-day breakdown: home days between PTO days.
   {
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
-    button: 'Show days', expect: ['Home day'],
+    button: 'Show days', expect: ['Home day', 'PTO'],
   },
+  // B-55: without Show days, each window day that costs leave carries a "PTO" tag.
+  { name: 'getaway-pto-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', expect: ['PTO'] },
+  { name: 'getaway-pto-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', expect: ['PTO'] },
   // B-42: an 8-hour (1-day) balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by … h".
   {
     name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',

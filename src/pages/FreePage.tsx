@@ -587,6 +587,7 @@ export default function FreePage({
       start: r.best.start,
       end: r.best.end,
       strong: !!selected && selected >= r.best.start && selected <= r.best.end,
+      pto: r.best.days.filter((d) => d.kind === 'leave').map((d) => d.date),
     }))
   }, [listed, selected])
   // B-46: hovering a day inside a listed window shows that window's card stats
