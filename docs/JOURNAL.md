@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Getaway windows show as shaded blocks on the calendar
+Refs: B-45, plan-21
+
+Each listed Getaway window is now a translucent block with one rounded outline
+per week row, bridging the gaps between days, instead of a thin ring on each
+cell. The window you picked from the cards is drawn with a deeper shade and a
+thicker outline, so it's clear which one you clicked.
+
 ## 2026-12-28 — Getaway cards show cost and balance as one stat block
 Refs: B-44, plan-21
 

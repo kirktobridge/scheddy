@@ -171,6 +171,24 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (const d of days) expect(d.textContent).toMatch(/Leave|Home day|Weekend|Holiday$/)
   })
 
+  it('listed windows are shaded blocks; the picked one is drawn stronger (B-45)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const pieces = () => [...document.querySelectorAll<HTMLElement>('[data-window-piece]')]
+    expect(pieces().length).toBeGreaterThan(0)
+    // No per-cell getaway ring any more (metric overlays may still ring cells).
+    const rings = [...document.querySelectorAll<HTMLElement>('[data-date] [data-ring]')]
+    expect(rings.some((r) => r.style.boxShadow.includes('#fbbf24'))).toBe(false)
+    await user.click(cardsIn(list)[0])
+    await waitFor(() => expect(pieces().some((p) => p.dataset.strong === 'true')).toBe(true))
+    const strong = pieces().filter((p) => p.dataset.strong === 'true')
+    // The picked window holds the selected day (its first) and is 3 days long.
+    const selected = document.querySelector<HTMLElement>('[data-date].ring-2')!.dataset.date!
+    expect(strong[0].dataset.windowPiece!.split(' ')[0]).toBe(selected)
+    // (The hidden multi-month grid draws the same window, hence the Set.)
+    expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
+  })
+
   it('cards show the leave balance before and after (B-42)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })

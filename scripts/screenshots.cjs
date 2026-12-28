@@ -28,6 +28,15 @@ const SHOTS = [
   },
   // B-44: the first card's stat block hovered, so its math popover shows.
   { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]' },
+  // B-45: windows shaded as blocks, the second card picked so its window is drawn stronger.
+  {
+    name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
+    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
+  },
+  {
+    name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
+    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
+  },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
@@ -40,7 +49,7 @@ const SHOTS = [
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button, hover, full = false } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, full = false } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -65,6 +74,11 @@ const SHOTS = [
     // Open something inside the view (first matching button).
     if (button) {
       await page.getByRole('button', { name: button }).first().click()
+      await page.waitForTimeout(300)
+    }
+    // Click something by CSS selector (the nth match, default first).
+    if (tap) {
+      await page.locator(tap).nth(nth).click()
       await page.waitForTimeout(300)
     }
     // Hover something (first match of a CSS selector), e.g. to show a popover.

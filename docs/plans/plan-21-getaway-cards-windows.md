@@ -90,6 +90,25 @@ block of days, continuously."
   deeper shade) than the other listed windows, so "which one did I click" is
   obvious.
 
+**Shipped 2026-12-28.** As planned, built this way:
+- The calendar grid now places every cell explicitly (`gridRow`/`gridColumn`),
+  so each window draws as its own grid item spanning the cells and the gaps
+  between them (one `[data-window-piece]` per window per week row), on top of
+  the cells and transparent to the pointer. Deviation from the plan's test
+  wording: instead of per-cell outline edges, the test checks the pieces' grid
+  spans, which is the same thing drawn once.
+- Shade is the getaway colour (`metric.default`) at 25% with a 2 px outline at
+  70%; the picked window is 45% with a solid 3 px outline. "Picked" means the
+  window holding the selected day; clicking a card selects its first day, so
+  no new state was needed. Selecting any other day inside a window also marks
+  it as picked.
+- `FreeCalendar` takes `windowBlocks` + `windowColor`; Getaway no longer adds
+  a `ring` layer. Blanked spillover days in the old multi-month grid split a
+  piece.
+- The screenshot script gained a `tap` option (CSS selector, `nth` match) and
+  `getaway-picked` shots in dark and light.
+- Nothing remains for B-45. B-51 can reuse the pieces for its focused window.
+
 ## B-46: hovering a window shows its stats
 
 User: "When I hover over a highlighted window, the same stats shown on the
