@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { leaveDatesFor } from '../src/lib/leave'
 import {
-  balanceConfig, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
+  balanceConfig, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
 } from '../src/lib/leaveBalance'
 
 describe('leaveScanRange', () => {
@@ -27,6 +27,8 @@ const cfg = (over: Partial<LeaveBalanceSettings> = {}): LeaveBalanceSettings => 
   accrualStart: '',
   carryLimit: null,
   carryExpiry: null,
+  // One unit per leave day keeps these ledger cases readable; hours below.
+  hoursPerDay: 1,
   ...over,
 })
 
@@ -129,12 +131,61 @@ describe('settings → planned time off', () => {
     const fields = {
       leaveBalance: 8, leaveBalanceDate: '', leaveCarriedOver: 2, leaveAccrualAmount: 1.25,
       leaveAccrualPeriod: 'month', leaveAccrualStart: '', leaveCarryLimit: '', leaveCarryExpiry: 'Mar 31',
+      leaveHoursPerDay: 8,
     }
     expect(balanceConfig(fields)).toBeNull()
     const cfg = balanceConfig({ ...fields, leaveBalanceDate: '2026-12-17', leaveCarryLimit: '5' })!
     expect(cfg.carryLimit).toBe(5)
     expect(cfg.carryExpiry).toBeNull()
+    expect(cfg.hoursPerDay).toBe(8)
     expect(balanceConfig({ ...fields, leaveBalanceDate: '2026-12-17' })!.carryLimit).toBeNull()
+    expect(balanceConfig({ ...fields, leaveBalanceDate: '2026-12-17', leaveHoursPerDay: 0 })!.hoursPerDay).toBe(8)
+  })
+
+  it('takes the month and day of a picked expiry date, or an old MM-DD (B-49)', () => {
+    expect(expiryMonthDay('2027-03-31')).toBe('03-31')
+    expect(expiryMonthDay('03-31')).toBe('03-31')
+    expect(expiryMonthDay('')).toBeNull()
+    expect(expiryMonthDay('Mar 31')).toBeNull()
+  })
+})
+
+describe('hours (B-49)', () => {
+  const h = (over: Partial<LeaveBalanceSettings> = {}) =>
+    cfg({ balance: 80, accrualAmount: 10, hoursPerDay: 8, ...over })
+
+  it('each leave day takes a workday of hours', () => {
+    const rows = ledger(h({ accrualAmount: 0 }), new Set(['2026-12-18', '2026-12-21']), '2026-12-21')
+    expect(totalOn(rows, '2026-12-18')).toBe(72)
+    expect(totalOn(rows, '2026-12-21')).toBe(64)
+  })
+
+  it('a 6-hour workday makes a trip cost less', () => {
+    // Mon Jan 11 – Wed Jan 13, 2027: 3 leave days.
+    const eight = tripBalance(h({ accrualAmount: 0 }), [], '2027-01-11', '2027-01-13')
+    const six = tripBalance(h({ accrualAmount: 0, hoursPerDay: 6 }), [], '2027-01-11', '2027-01-13')
+    expect(eight).toMatchObject({ cost: 3, costHours: 24, before: 80, after: 56 })
+    expect(six).toMatchObject({ cost: 3, costHours: 18, before: 80, after: 62 })
+  })
+
+  it('carried-over hours cover part of a day, the rest comes from this year', () => {
+    const c = h({ balance: 40, carriedOver: 4, accrualAmount: 0, carryExpiry: '03-31', balanceDate: '2027-03-01' })
+    const rows = ledger(c, new Set(['2027-03-02']), '2027-04-01')
+    expect(totalOn(rows, '2027-03-02')).toBe(32)
+    // Nothing carried left to expire.
+    expect(totalOn(rows, '2027-04-01')).toBe(32)
+  })
+
+  it('an expiry from a picked date matches the old MM-DD ledger', () => {
+    const fields = {
+      leaveBalance: 80, leaveBalanceDate: '2027-03-01', leaveCarriedOver: 24, leaveAccrualAmount: 0,
+      leaveAccrualPeriod: 'month', leaveAccrualStart: '', leaveCarryLimit: '', leaveHoursPerDay: 8,
+    }
+    const picked = balanceConfig({ ...fields, leaveCarryExpiry: '2026-03-31' })!
+    const old = balanceConfig({ ...fields, leaveCarryExpiry: '03-31' })!
+    const leave = new Set(['2027-03-30'])
+    expect(ledger(picked, leave, '2028-04-01')).toEqual(ledger(old, leave, '2028-04-01'))
+    expect(totalOn(ledger(picked, leave, '2027-04-01'), '2027-04-01')).toBe(56)
   })
 })
 
@@ -144,7 +195,7 @@ describe('tripBalance', () => {
   it('reports the balance before and after a trip', () => {
     // Mon Jan 11 – Fri Jan 15, 2027: 5 workdays.
     const r = tripBalance(c, [], '2027-01-11', '2027-01-15')
-    expect(r).toEqual({ before: 5, after: 0, cost: 5, shortBy: 0, lowest: 0, accrued: 0, forfeited: 0, plannedOff: 0 })
+    expect(r).toEqual({ before: 5, after: 0, cost: 5, costHours: 5, hoursPerDay: 1, shortBy: 0, lowest: 0, accrued: 0, forfeited: 0, plannedOff: 0 })
   })
 
   it('splits a trip across Jan 1 into accrual and forfeited carry-over', () => {

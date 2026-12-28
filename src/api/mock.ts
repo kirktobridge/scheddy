@@ -48,17 +48,19 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   ],
   // A made-up leave balance (B-42), entered today. "Trip to Tokyo" matches the
   // default "trip" word, so it is planned time off and longer getaways run short.
-  leaveBalance: 8,
-  leaveAccrualAmount: 1.25,
+  // In hours (B-49), 8-hour workdays: 64 h = 8 days, 10 h a month.
+  leaveBalance: 64,
+  leaveAccrualAmount: 10,
   leaveAccrualPeriod: 'month',
-  leaveCarriedOver: 2,
-  leaveCarryLimit: '5',
-  leaveCarryExpiry: '03-31',
+  leaveCarriedOver: 16,
+  leaveCarryLimit: '40',
+  leaveHoursPerDay: 8,
 }
 
-/** MOCK_SETTINGS with the leave balance dated today (call when applying them). */
+/** MOCK_SETTINGS with the leave balance dated today and a Mar 31 carry-over expiry (call when applying them). */
 export function mockSettings(): Partial<Settings> {
-  return { ...MOCK_SETTINGS, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') }
+  const now = new Date()
+  return { ...MOCK_SETTINGS, leaveBalanceDate: format(now, 'yyyy-MM-dd'), leaveCarryExpiry: `${now.getFullYear()}-03-31` }
 }
 
 export function isMockMode(): boolean {

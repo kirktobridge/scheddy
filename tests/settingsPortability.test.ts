@@ -125,7 +125,7 @@ describe('settings export/import (B-04)', () => {
       expect(s.metricRules.find((r) => r.id === 'dn')?.cadence).toEqual({ every: 21, unit: 'days' })
       expect(s.metricRules.find((r) => r.id === 'trips')?.cadence).toBeUndefined()
       expect('dateCadenceDays' in s).toBe(false)
-      expect(s.settingsVersion).toBe(3)
+      expect(s.settingsVersion).toBe(SETTINGS_VERSION)
     })
 
     it('treats a missing key as the old default of 14 days', () => {
@@ -178,6 +178,36 @@ describe('settings export/import (B-04)', () => {
 
     it('default rules: a custom number carries over', () => {
       expect(migrateDefaults({ relationshipMode: true, dateCadenceDays: 21 })).toEqual({ every: 21, unit: 'days' })
+    })
+  })
+
+  describe('v3 → v4: time off in hours (B-49)', () => {
+    const v3 = {
+      settingsVersion: 3, leaveBalance: 10, leaveBalanceDate: '2026-12-01', leaveCarriedOver: 2.5,
+      leaveAccrualAmount: 1.25, leaveCarryLimit: '5', leaveCarryExpiry: '03-31',
+    }
+    const migrate = (raw: Record<string, unknown>) => {
+      const result = parse(JSON.stringify(raw))
+      if (!result.ok) throw new Error(result.error)
+      return result.settings
+    }
+
+    it('turns days into hours at 8 a day, once', () => {
+      const s = migrate(v3)
+      expect(s).toMatchObject({ leaveBalance: 80, leaveCarriedOver: 20, leaveAccrualAmount: 10, leaveCarryLimit: '40', leaveHoursPerDay: 8 })
+      expect(s.settingsVersion).toBe(SETTINGS_VERSION)
+      // Already v4: left alone.
+      expect(migrate(JSON.parse(serializeSettings(s))).leaveBalance).toBe(80)
+    })
+
+    it('makes the MM-DD expiry a date this year', () => {
+      expect(migrate(v3).leaveCarryExpiry).toBe('2026-03-31')
+    })
+
+    it('keeps blank or missing time off fields as they are', () => {
+      const s = migrate({ settingsVersion: 3, theme: 'light', leaveCarryLimit: '', leaveCarryExpiry: '' })
+      expect(s).toMatchObject({ leaveBalance: 0, leaveCarryLimit: '', leaveCarryExpiry: '' })
+      expect(migrate({ settingsVersion: 3, theme: 'light' }).leaveBalance).toBe(0)
     })
   })
 

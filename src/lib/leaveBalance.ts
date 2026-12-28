@@ -4,27 +4,30 @@ import { leaveDatesFor, type LeaveSettings } from './leave'
 
 /**
  * Leave balance ledger (B-42 / Plan 17). Pure: walks forward day by day from
- * the date the balance was entered, with two pots — days carried over from
- * last year (used first, since they expire) and this year's days.
+ * the date the balance was entered, with two pots — hours carried over from
+ * last year (used first, since they expire) and this year's hours. Balances
+ * are in hours (B-49); each leave day takes `hoursPerDay`.
  */
 
 export interface LeaveBalanceSettings {
-  /** Balance on `balanceDate` (days, decimals allowed). */
+  /** Balance on `balanceDate` (hours, decimals allowed). */
   balance: number
   /** yyyy-MM-dd the balance was entered; it is the balance at the end of that day. */
   balanceDate: string
   /** How much of `balance` was carried over from last year (0 = none). */
   carriedOver: number
-  /** Days added each accrual period. */
+  /** Hours added each accrual period. */
   accrualAmount: number
   /** 'month' accrues on the 1st; 'biweekly' every 14 days from `accrualStart`. */
   accrualPeriod: 'month' | 'biweekly'
   /** yyyy-MM-dd of one biweekly accrual. */
   accrualStart: string
-  /** Most days that carry into a new year; null = no limit. */
+  /** Most hours that carry into a new year; null = no limit. */
   carryLimit: number | null
-  /** MM-dd carried-over days expire (they still cover leave that day); null = never. */
+  /** MM-dd carried-over hours expire (they still cover leave that day); null = never. */
   carryExpiry: string | null
+  /** Hours one leave day takes (B-49). */
+  hoursPerDay: number
 }
 
 /** The flat Settings fields (see store/settings.ts) that hold the balance. */
@@ -37,6 +40,7 @@ export interface LeaveBalanceFields {
   leaveAccrualStart: string
   leaveCarryLimit: string
   leaveCarryExpiry: string
+  leaveHoursPerDay: number
 }
 
 /** The ledger config from settings, or null when no balance has been entered. */
@@ -51,8 +55,18 @@ export function balanceConfig(s: LeaveBalanceFields): LeaveBalanceSettings | nul
     accrualPeriod: s.leaveAccrualPeriod === 'biweekly' ? 'biweekly' : 'month',
     accrualStart: /^\d{4}-\d{2}-\d{2}$/.test(s.leaveAccrualStart) ? s.leaveAccrualStart : '',
     carryLimit: limit != null && Number.isFinite(limit) && limit >= 0 ? limit : null,
-    carryExpiry: /^\d{2}-\d{2}$/.test(s.leaveCarryExpiry) ? s.leaveCarryExpiry : null,
+    carryExpiry: expiryMonthDay(s.leaveCarryExpiry),
+    hoursPerDay: Number.isFinite(s.leaveHoursPerDay) && s.leaveHoursPerDay > 0 ? s.leaveHoursPerDay : 8,
   }
+}
+
+/**
+ * The MM-dd a carry-over expiry repeats on, from a picked yyyy-MM-dd date
+ * (B-49) or an old MM-dd value; null when blank or malformed.
+ */
+export function expiryMonthDay(v: string): string | null {
+  const m = /^(?:\d{4}-)?(\d{2}-\d{2})$/.exec(v.trim())
+  return m ? m[1] : null
 }
 
 /**
@@ -114,9 +128,9 @@ export interface LedgerDay {
   date: string
   /** Total at the end of the day. */
   total: number
-  /** Days accrued that day. */
+  /** Hours accrued that day. */
   accrued: number
-  /** Days lost that day to the Jan 1 carry-over cap or the carry-over expiry. */
+  /** Hours lost that day to the Jan 1 carry-over cap or the carry-over expiry. */
   forfeited: number
 }
 
@@ -126,7 +140,7 @@ const round = (n: number) => Math.round(n * 100) / 100
 
 /**
  * The balance at the end of each day from the day after `cfg.balanceDate`
- * through `until`, taking one day for each date in `leave` (dates on or
+ * through `until`, taking `hoursPerDay` for each date in `leave` (dates on or
  * before the balance date are already reflected in it and ignored).
  */
 export function ledger(cfg: LeaveBalanceSettings, leave: Set<string>, until: string): LedgerDay[] {
@@ -150,8 +164,9 @@ export function ledger(cfg: LeaveBalanceSettings, leave: Set<string>, until: str
         : anchor != null && differenceInCalendarDays(d, anchor) % 14 === 0
     if (accrues && cfg.accrualAmount > 0) { current += cfg.accrualAmount; accrued = cfg.accrualAmount }
     if (leave.has(date)) {
-      if (carry >= 1) carry -= 1
-      else { current -= 1 - carry; carry = 0 }
+      const h = cfg.hoursPerDay
+      if (carry >= h) carry -= h
+      else { current -= h - carry; carry = 0 }
     }
     if (cfg.carryExpiry && date.slice(5) === cfg.carryExpiry) { forfeited += carry; carry = 0 }
     out.push({ date, total: round(carry + current), accrued, forfeited: round(forfeited) })
@@ -166,6 +181,10 @@ export interface TripBalance {
   after: number
   /** Leave days the trip adds on top of planned time off. */
   cost: number
+  /** Hours those leave days take: `cost × hoursPerDay` (B-49). */
+  costHours: number
+  /** Hours one leave day takes, for the hover math. */
+  hoursPerDay: number
   /** How far the lowest balance from the trip on dips below zero; 0 if it never does. */
   shortBy: number
   /** Lowest balance from the trip's last day on (later planned leave); ≤ `after` (B-44). */
@@ -210,10 +229,13 @@ export function tripBalance(
   const lowest = Math.min(at(next, dayBefore), ...fromTrip)
   const count = (s: Set<string>) => [...s].filter((d) => d > cfg.balanceDate).length
   const during = next.filter((r) => r.date >= start && r.date <= end)
+  const cost = count(withTrip) - count(without)
   return {
     before: at(base, dayBefore),
     after: at(next, end),
-    cost: count(withTrip) - count(without),
+    cost,
+    costHours: round(cost * cfg.hoursPerDay),
+    hoursPerDay: cfg.hoursPerDay,
     shortBy: lowest < 0 ? round(-lowest) : 0,
     lowest: Math.min(at(next, end), ...next.filter((r) => r.date > end).map((r) => r.total)),
     accrued: round(during.reduce((n, r) => n + r.accrued, 0)),

@@ -110,6 +110,11 @@ describe('TripResults ignored repeats (B-37)', () => {
 /** No accrual, forfeits or planned leave inside the trip. */
 const NONE = { accrued: 0, forfeited: 0, plannedOff: 0 }
 
+/** A TripBalance in hours (B-49), 8-hour days: `costHours` follows `cost` (days). */
+const B = (o: Omit<TripBalance, 'costHours' | 'hoursPerDay' | keyof typeof NONE> & Partial<TripBalance>): TripBalance => ({
+  ...NONE, hoursPerDay: 8, costHours: o.cost * (o.hoursPerDay ?? 8), ...o,
+})
+
 describe('TripResults leave balance (B-42)', () => {
   afterEach(cleanup)
   const mk = (start: string, end: string): TripRun => ({
@@ -122,14 +127,14 @@ describe('TripResults leave balance (B-42)', () => {
 
   it('shows before → after and lists trips that run short last', () => {
     const balances = new Map([
-      [a.start, { ...NONE, before: 2, after: 0.5, cost: 1.5, shortBy: 1.5, lowest: -1.5 }],
-      [b.start, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 }],
-      [c.start, { ...NONE, before: 4, after: 3, cost: 1, shortBy: 0, lowest: 3 }],
+      [a.start, B({ before: 16, after: 4, cost: 1.5, shortBy: 12, lowest: -12 })],
+      [b.start, B({ before: 68, after: 44, cost: 3, shortBy: 0, lowest: 44 })],
+      [c.start, B({ before: 32, after: 24, cost: 1, shortBy: 0, lowest: 24 })],
     ])
     render(<TripResults runs={[a, b, c]} balances={balances} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     const cards = cardsOf()
-    expect(cards.map((el) => el.textContent!.match(/Balance (\S+) → (-?[\d.]+)/)!.slice(1).join('>'))).toEqual(['8.5>5.5', '4>3', '2>0.5'])
-    expect(cards[2].textContent).toMatch(/Short by 1\.5$/)
+    expect(cards.map((el) => el.textContent!.match(/Balance (\S+) h → (-?[\d.]+) h/)!.slice(1).join('>'))).toEqual(['68>44', '32>24', '16>4'])
+    expect(cards[2].textContent).toMatch(/Short by 12 h$/)
     expect(cards[0].textContent).not.toMatch(/Short by/)
   })
 })
@@ -151,9 +156,9 @@ describe('TripResults stat block (B-44)', () => {
     )
 
   it('puts cost and before → after in one block on the right', () => {
-    const { container } = renderOne(3, { ...NONE, before: 8.5, after: 5.5, cost: 3, shortBy: 0, lowest: 5.5 })
+    const { container } = renderOne(3, B({ before: 68, after: 44, cost: 3, shortBy: 0, lowest: 44 }))
     const stat = container.querySelector('[data-stat]')!
-    expect(stat.textContent).toBe('▼ 3 days of leaveBalance 8.5 → 5.5')
+    expect(stat.textContent).toBe('▼ 3 days of leaveBalance 68 h → 44 h')
     // The date range keeps its own column; no separate balance line.
     expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6▼/)
   })
@@ -166,12 +171,13 @@ describe('TripResults stat block (B-44)', () => {
   })
 
   it('hovering or focusing the card shows the math', () => {
-    const { container } = renderOne(3, { ...NONE, accrued: 0.5, before: 2, after: -0.5, cost: 3, shortBy: 3.5, lowest: -3.5 })
+    const { container } = renderOne(3, B({ accrued: 4, before: 16, after: -4, cost: 3, shortBy: 28, lowest: -28 }))
     expect(screen.queryByRole('tooltip')).toBeNull()
     fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
     const lines = [...tip.querySelectorAll('div')].map((d) => d.textContent)
-    expect(lines).toEqual(['Before the trip2', 'Trip−3', 'Accrued during the trip+0.5', 'After-0.5', 'Lowest later (planned leave)-3.5'])
+    expect(lines).toEqual(['Before the trip16', 'Trip, 3 days × 8 h−24', 'Accrued during the trip+4', 'After-4', 'Lowest later (planned leave)-28'])
+    expect(tip.textContent).toMatch(/In hours$/)
     expect(cardsOf()[0].getAttribute('aria-describedby')).toBe(tip.id)
     fireEvent.mouseLeave(container.querySelector('[data-stat]')!)
     expect(screen.queryByRole('tooltip')).toBeNull()
@@ -183,26 +189,30 @@ describe('TripResults stat block (B-44)', () => {
 
   it('names leave already planned inside the trip and planned time off during it', () => {
     // Inside planned time off: costs nothing more, but planned days still come off.
-    expect(mathLines(3, { ...NONE, plannedOff: 2, before: 4, after: 2, cost: 1, shortBy: 0, lowest: 2 })).toEqual([
-      ['Before the trip', '4'],
-      ['Trip (2 already planned off)', '−1'],
-      ['Planned time off during the trip', '−1'],
-      ['After', '2'],
+    expect(mathLines(3, B({ plannedOff: 2, before: 32, after: 16, cost: 1, shortBy: 0, lowest: 16 }))).toEqual([
+      ['Before the trip', '32'],
+      ['Trip, 1 day × 8 h (2 already planned off)', '−8'],
+      ['Planned time off during the trip', '−8'],
+      ['After', '16'],
     ])
   })
 
   it('names carry-over forfeited at Jan 1 separately from accrual', () => {
-    // Review of #51: Dec 31 – Jan 2 with a 5-day carry limit: 8 → 5.25, cost 2.
-    expect(mathLines(2, { ...NONE, accrued: 1.25, forfeited: 2, before: 8, after: 5.25, cost: 2, shortBy: 0, lowest: 5.25 })).toEqual([
-      ['Before the trip', '8'],
-      ['Trip', '−2'],
-      ['Accrued during the trip', '+1.25'],
-      ['Carry-over forfeited', '−2'],
-      ['After', '5.25'],
+    // Review of #51: Dec 31 – Jan 2 with a 40-hour carry limit: 64 → 42, cost 2 days.
+    expect(mathLines(2, B({ accrued: 10, forfeited: 16, before: 64, after: 42, cost: 2, shortBy: 0, lowest: 42 }))).toEqual([
+      ['Before the trip', '64'],
+      ['Trip, 2 days × 8 h', '−16'],
+      ['Accrued during the trip', '+10'],
+      ['Carry-over forfeited', '−16'],
+      ['After', '42'],
     ])
   })
 
+  it('shows the conversion with a shorter workday (B-49)', () => {
+    expect(mathLines(3, B({ before: 40, after: 22, cost: 3, hoursPerDay: 6, shortBy: 0, lowest: 22 }))[1]).toEqual(['Trip, 3 days × 6 h', '−18'])
+  })
+
   it('never calls an unexplained change planned time off when none is planned', () => {
-    expect(mathLines(1, { ...NONE, before: 4, after: 2.5, cost: 1, shortBy: 0, lowest: 2.5 })).toContainEqual(['Other changes', '−0.5'])
+    expect(mathLines(1, B({ before: 32, after: 20, cost: 1, shortBy: 0, lowest: 20 }))).toContainEqual(['Other changes', '−4'])
   })
 })

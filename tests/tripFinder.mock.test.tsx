@@ -347,7 +347,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const card = cardsIn(list).find((c) => c.textContent!.startsWith(dates))
     expect(card).toBeTruthy()
     // Same stat block as the card: cost and balance before → after.
-    const [balance] = card!.textContent!.match(/Balance -?[\d.]+ → -?[\d.]+/)!
+    const [balance] = card!.textContent!.match(/Balance -?[\d.]+ h → -?[\d.]+ h/)!
     expect(stats!.textContent).toContain(balance)
     fireEvent.pointerLeave(cell)
     await waitFor(() => expect(popover()).toBeNull())
@@ -362,10 +362,31 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(popover()!.textContent).toMatch(/h free|Fully booked/)
   })
 
-  it('cards show the leave balance before and after (B-42)', async () => {
+  it('cards show the leave balance before and after, in hours (B-42, B-49)', async () => {
     await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ → -?[\d.]+/)
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ h → -?[\d.]+ h/)
+  })
+
+  it('a shorter workday makes each trip cost fewer hours (B-49)', async () => {
+    const drop = async () => {
+      const list = await screen.findByRole('list', { name: 'Getaway options' })
+      let d = NaN
+      await waitFor(() => {
+        const card = cardsIn(list).find((c) => /▼ \d+ days?/.test(c.textContent!))
+        const m = card?.textContent!.match(/▼ (\d+) days?.*Balance (-?[\d.]+) h → (-?[\d.]+) h/)
+        expect(m).toBeTruthy()
+        // Hours per leave day on this card.
+        d = (Number(m![2]) - Number(m![3])) / Number(m![1])
+      })
+      return d
+    }
+    const opts = { leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '', leaveBalance: 400 }
+    await openGetaway({ ...opts, leaveHoursPerDay: 8 })
+    expect(await drop()).toBe(8)
+    cleanupDom()
+    await openGetaway({ ...opts, leaveHoursPerDay: 6 })
+    expect(await drop()).toBe(6)
   })
 
   it('hovering a card\'s stat block shows the balance math (B-44)', async () => {
@@ -375,7 +396,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.hover(card.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
     expect(tip.textContent).toMatch(/^Before the trip-?[\d.]+Trip.*After-?[\d.]+/)
-    const [, before, after] = card.textContent!.match(/Balance (-?[\d.]+) → (-?[\d.]+)/)!
+    const [, before, after] = card.textContent!.match(/Balance (-?[\d.]+) h → (-?[\d.]+) h/)!
     expect(tip.textContent).toContain(`Before the trip${before}`)
     expect(tip.textContent).toContain(`After${after}`)
     await user.unhover(card.querySelector('[data-stat]')!)
@@ -383,16 +404,16 @@ describe('Getaway query (B-17, mock mode)', () => {
   })
 
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
-    // 1 day, no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
-    await openGetaway({ leaveBalance: 1, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    // 8 hours (1 day), no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
+    await openGetaway({ leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
+    for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ h/)
   })
 
   it('planned leave past the search horizon still marks trips short (B-42)', async () => {
-    // 7 days, no accrual: Tokyo (≤4) plus any 3-day trip (≤3) fits, so only the
+    // 56 hours (7 days), no accrual: Tokyo (≤4) plus any 3-day trip (≤3) fits, so only the
     // mock's "Summer vacation" at today+200 — far past the horizon — can overdraw it.
-    await openGetaway({ leaveBalance: 7, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
+    await openGetaway({ leaveBalance: 56, leaveAccrualAmount: 0, leaveCarriedOver: 0 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     await waitFor(() => {
       for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
@@ -404,21 +425,21 @@ describe('Getaway query (B-17, mock mode)', () => {
       const list = await screen.findByRole('list', { name: 'Getaway options' })
       let v = NaN
       await waitFor(() => {
-        const m = cardsIn(list)[0].textContent!.match(/Balance (-?[\d.]+) →/)
+        const m = cardsIn(list)[0].textContent!.match(/Balance (-?[\d.]+) h →/)
         expect(m).toBeTruthy()
         v = Number(m![1])
       })
       return v
     }
     // No carry limit, so the New Year cap can't hide the difference.
-    const opts = { leaveBalance: 20, leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '' }
+    const opts = { leaveBalance: 160, leaveAccrualAmount: 0, leaveCarriedOver: 0, leaveCarryLimit: '' }
     await openGetaway({ ...opts, leaveBalanceDate: format(new Date(), 'yyyy-MM-dd') })
     const fromToday = await before()
     cleanupDom()
     // The mock's "Trip to Portland" (the 3rd–6th of this month, two weekdays)
     // is over, so it's outside the search window — but after this balance date.
     await openGetaway({ ...opts, leaveBalanceDate: format(new Date(), 'yyyy-MM-01') })
-    expect(await before()).toBe(fromToday - 2)
+    expect(await before()).toBe(fromToday - 16)
   })
 
   it('shows no balance line when no balance is entered', async () => {
