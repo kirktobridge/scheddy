@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-61 | Phone: a button switches to the full desktop layout and remembers it, so UATs work there | S | [Plan 27](plans/plan-27-desktop-on-phone.md) | ask | |
 | B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
 
 ## Done
@@ -77,5 +76,6 @@ under "Needs you" is skipped until it's answered.
 | B-58 | Calendar "PTO" tag: white text on the PTO kind's amber, colour linked to it | [Plan 25](plans/plan-25-pto-vocab.md) | ✅ 2026-12-28 |
 | B-59 | Say "PTO" everywhere the app says leave or time off | [Plan 25](plans/plan-25-pto-vocab.md) | ✅ 2026-12-28 |
 | B-60 | Work location: remote / hybrid / onsite icon toggle; home-day settings only on hybrid; remote costs PTO like onsite | [Plan 26](plans/plan-26-work-location.md) | ✅ 2026-12-28 |
+| B-61 | Phone: a button switches to the full desktop layout and remembers it, so UATs work there | [Plan 27](plans/plan-27-desktop-on-phone.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

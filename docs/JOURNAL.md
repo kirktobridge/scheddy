@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Desktop layout on a phone
+Refs: B-61, plan-27
+
+Phones get a "Desktop layout" button by the refresh and settings icons. It lays
+the page out 1280 px wide (pinch zoom still works) and remembers the choice in
+that browser, so UATs can be done from a phone. Computers never see it.
+
 ## 2026-12-28 — Onsite, hybrid or remote
 Refs: B-60, plan-26
 
