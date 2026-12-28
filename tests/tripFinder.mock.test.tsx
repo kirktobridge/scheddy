@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { cleanup as cleanupDom, screen, waitFor, within } from '@testing-library/react'
+import { cleanup as cleanupDom, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, format, startOfDay } from 'date-fns'
 import App from '../src/App'
@@ -187,6 +187,41 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(strong[0].dataset.windowPiece!.split(' ')[0]).toBe(selected)
     // (The hidden multi-month grid draws the same window, hence the Set.)
     expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
+  })
+
+  it('hovering a window day shows its card stats, not free slots (B-46)', async () => {
+    await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    const popover = () => document.querySelector<HTMLElement>('[data-hover-preview]')
+    const inWindow = new Set(
+      [...document.querySelectorAll<HTMLElement>('[data-window-piece]')].flatMap((p) => p.dataset.windowPiece!.split(' ')),
+    )
+    // Hover the middle day of a window and find the card with the same dates.
+    const piece = document.querySelector<HTMLElement>('[data-window-piece]')!
+    const pieceDays = piece.dataset.windowPiece!.split(' ')
+    const cell = document.querySelector<HTMLElement>(`[data-date="${pieceDays[Math.floor(pieceDays.length / 2)]}"]`)!
+    fireEvent.pointerEnter(cell, { pointerType: 'mouse' })
+    await waitFor(() => expect(popover()).toBeTruthy())
+    const stats = popover()!.querySelector<HTMLElement>('[data-window-stats]')
+    expect(stats).toBeTruthy()
+    expect(popover()!.textContent).not.toMatch(/h free|Fully booked/)
+    const dates = stats!.querySelector('p')!.textContent!
+    const card = cardsIn(list).find((c) => c.textContent!.startsWith(dates))
+    expect(card).toBeTruthy()
+    // Same stat block as the card: cost and balance before → after.
+    const [balance] = card!.textContent!.match(/Balance -?[\d.]+ → -?[\d.]+/)!
+    expect(stats!.textContent).toContain(balance)
+    fireEvent.pointerLeave(cell)
+    await waitFor(() => expect(popover()).toBeNull())
+
+    // A day outside every window keeps the free-time preview.
+    const outside = [...document.querySelectorAll<HTMLElement>('[data-date]')].find(
+      (c) => !inWindow.has(c.dataset.date!) && c.dataset.date! >= format(new Date(), 'yyyy-MM-dd'),
+    )!
+    fireEvent.pointerEnter(outside, { pointerType: 'mouse' })
+    await waitFor(() => expect(popover()).toBeTruthy())
+    expect(popover()!.querySelector('[data-window-stats]')).toBeNull()
+    expect(popover()!.textContent).toMatch(/h free|Fully booked/)
   })
 
   it('cards show the leave balance before and after (B-42)', async () => {

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-46 | Hovering a Getaway window on the calendar shows its card stats instead of free slots | S | [Plan 21](plans/plan-21-getaway-cards-windows.md) | | |
 | B-51 | Getaway "Show days": rest of the app goes grey, window days coloured by kind | M | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ask | |
 | B-52 | Getaway panel shows and sets how far ahead it searches | M | [Plan 22](plans/plan-22-getaway-search-range.md) | | |
 | B-47 | Availability settings: clearer names (Time off, Pay date, …) and hover explainers | S | [Plan 18](plans/plan-18-settings-polish.md) | | |
@@ -69,5 +68,6 @@ under "Needs you" is skipped until it's answered.
 | B-43 | Getaway: long "Ignored" note becomes a short "Ignore…" link to Settings → Metrics | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-27 |
 | B-44 | Getaway card: cost and balance change in one RPG-style stat block, math on hover | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-28 |
 | B-45 | Getaway windows on the calendar: translucent shading, one continuous outline per window | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-28 |
+| B-46 | Hovering a Getaway window on the calendar shows its card stats instead of free slots | [Plan 21](plans/plan-21-getaway-cards-windows.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

@@ -37,6 +37,9 @@ const SHOTS = [
     name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
     tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
   },
+  // B-46: a window day hovered, so the calendar popover shows that window's card stats.
+  { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true },
+  { name: 'getaway-hover-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', hoverWindow: true },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
@@ -49,7 +52,7 @@ const SHOTS = [
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, full = false } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -84,6 +87,12 @@ const SHOTS = [
     // Hover something (first match of a CSS selector), e.g. to show a popover.
     if (hover) {
       await page.locator(hover).first().hover()
+      await page.waitForTimeout(300)
+    }
+    // Hover the first day of the first Getaway window on the calendar (B-46).
+    if (hoverWindow) {
+      const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
+      await page.locator(`[data-date="${date}"]`).hover()
       await page.waitForTimeout(300)
     }
     const text = await page.locator('#root').innerText()
