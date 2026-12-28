@@ -13,6 +13,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-61 | Phone: a button switches to the full desktop layout and remembers it, so UATs work there | S | [Plan 27](plans/plan-27-desktop-on-phone.md) | ask | |
 | B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
 
 ## Done
