@@ -1,6 +1,6 @@
 # Plan 18: Availability settings: names, explainers, layout
 
-**Backlog items:** B-47 (names + hover explainers), B-48 (layout + dropdowns)
+**Backlog items:** B-47 (names + hover explainers), B-48 (layout + dropdowns); B-53 reuses B-47's `HelpLabel` on the Metrics tab ([Plan 23](plan-23-metrics-rule-labels.md))
 **Track:** polish (from the 2026-12-27 playtest of B-42, issue #40)
 
 ## Goal
