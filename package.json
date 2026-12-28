@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "browser-check": "bash scripts/browser-check.sh",
     "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {

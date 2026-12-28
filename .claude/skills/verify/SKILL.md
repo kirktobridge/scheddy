@@ -40,6 +40,10 @@ Vitest doesn't typecheck; green tests can hide type errors.
 - **UI change (visual: layout, spacing, color, theming)** — jsdom can't see
   it; run the **visual-check** skill (screenshot at 1600×1000, and 1280×800 if
   layout-sensitive; both themes if colors changed).
+- **In GitHub Actions**, or for a quick look at everything: `npm run browser-check`
+  drives the built app in a headless browser and saves pictures in `screenshots/`. Add
+  your change to `SHOTS` in [scripts/screenshots.cjs](../../../scripts/screenshots.cjs),
+  with `expect` for text that must show, then look at its picture.
 - **API/auth/settings-shape change** — exercise the real flow in a browser via
   `?mock=1` (visual-check skill with interactions), and for settings-shape
   changes confirm an old localStorage blob still loads (see `loadSettings`

@@ -29,16 +29,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - name: Install a browser (outside the repo)
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" playwright
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Take screenshots of the demo data
-        run: |
-          npx vite preview --port 4173 --strictPort &
-          timeout 30 bash -c 'until curl -sf http://localhost:4173/ > /dev/null; do sleep 1; done'
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/screenshots.cjs http://localhost:4173 screenshots
+      - name: Click through the app and take screenshots
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" npm run browser-check
       - uses: actions/upload-artifact@v7
         with:
           name: screenshots
@@ -50,7 +46,7 @@ jobs:
   loop:
     needs: checks
     if: ${{ !cancelled() }}
-    uses: kirktobridge/biryani/.github/workflows/review.yml@55a5e8e1d69441ee2bb883b30b3c4d969d3625ab # v0
+    uses: kirktobridge/biryani/.github/workflows/review.yml@1fd49495d03177c78c23566d0b4e039e9ca96e98 # v0
     permissions:
       contents: write
       pull-requests: write

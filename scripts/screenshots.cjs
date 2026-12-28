@@ -1,5 +1,7 @@
-// Screenshots the main views against the demo data, for pull request checks.
-// Usage: NODE_PATH=<dir with playwright> node scripts/screenshots.cjs <base url> <out dir>
+// Clicks through the main views with the demo data, checks what they show, and takes
+// screenshots. Part of the pull request checks. Run it with: npm run browser-check
+// A view can say what must be on screen after its clicks: expect: ['1 leave day'].
+// Whatever this can check should not be left for the user's UAT.
 // Playwright is deliberately not a project dependency (see the visual-check skill).
 const { mkdirSync } = require('node:fs')
 const { join } = require('node:path')
@@ -12,7 +14,7 @@ const SHOTS = [
   { name: 'home-1280-dark', width: 1280, height: 800 },
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
-  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3' },
+  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Show days'] },
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1' },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
@@ -52,7 +54,7 @@ const SHOTS = [
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch()
   const errors = []
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false } of SHOTS) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [] } of SHOTS) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -94,6 +96,10 @@ const SHOTS = [
       const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
       await page.locator(`[data-date="${date}"]`).hover()
       await page.waitForTimeout(300)
+    }
+    for (const wanted of expect) {
+      const shown = await page.getByText(wanted).filter({ visible: true }).count()
+      if (!shown) errors.push(`${name}: "${wanted}" is not on screen`)
     }
     const text = await page.locator('#root').innerText()
     if (!text.trim()) errors.push(`${name}: the page is blank`)
