@@ -31,19 +31,28 @@ const LABELS = [
   'Pay date',
   'Hours that carry into a new year',
   'Carryover expiration date',
-  'Words that mark time off',
+  'Words that mark PTO',
 ]
 
 describe('Availability settings — names and explainers', () => {
   it('uses the new section names', () => {
     renderPanel()
-    for (const title of ['Day segmentation', 'Availability window', 'Work location', 'Time off']) {
+    for (const title of ['Day segmentation', 'Availability window', 'Work location', 'PTO']) {
       expect(screen.getByRole('heading', { name: title })).toBeTruthy()
     }
     // B-50: the bank-holidays checkbox moved to a built-in calendar on the Calendars page.
-    for (const old of ['Time windows', 'Leave balance', 'Show availability from', 'Carried-over days expire on', 'US bank holidays are days off']) {
+    for (const old of ['Time windows', 'Leave balance', 'Time off', 'Words that mark time off', 'Show availability from', 'Carried-over days expire on', 'US bank holidays are days off']) {
       expect(screen.queryByText(old)).toBeNull()
     }
+  })
+
+  it('says PTO, never "time off" or "leave" as a noun, labels and explainers alike (B-59)', () => {
+    renderPanel({ leaveAccrualPeriod: 'biweekly' })
+    const text = document.body.textContent!
+    expect(text).not.toMatch(/time off/i)
+    // "Leave blank" and "leave you short" are the verb, which stays.
+    expect(text.replace(/leave (blank|you short)/gi, '')).not.toMatch(/\bleave\b/i)
+    expect(text).toMatch(/Words that mark PTO/)
   })
 
   it('gives every setting label a help cursor and an explainer that is hidden until hover', async () => {

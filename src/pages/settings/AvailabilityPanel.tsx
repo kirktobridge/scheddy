@@ -25,21 +25,21 @@ const HELP = {
   allDayBlock:
     "Off by default so bill reminders and birthdays don't book your day. When on, all-day events block even if they're marked Free (Google's default for all-day events). You can also turn it on per calendar with the \"All-day\" pill on the Calendars page, or override single events with keyword rules on the Metrics page.",
   homeDays:
-    "Getaway counts each weekday of a trip as a leave day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least leave, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
+    "Getaway counts each weekday of a trip as a PTO day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least PTO, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
   backToBack:
     'Off: never two home days in a row, Friday to Monday included. A holiday or PTO day between them breaks the run, so Wednesday home, Thursday PTO, Friday home is fine.',
   balanceToday:
-    "How many hours of time off you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
-  hoursPerDay: 'How many hours of time off it takes to cover one whole workday away.',
+    "How many hours of PTO you have right now. It's saved with today's date, and everything else here counts forward from it. Leave blank to turn tracking off. These numbers stay in this browser.",
+  hoursPerDay: 'How many hours of PTO it takes to cover one whole workday away.',
   carriedOver:
     'How many hours of the balance came over from last year. Those hours are used first, since they can expire.',
   accrual: 'How many hours you earn and how often: on the 1st of each month, or every two weeks on payday.',
   payDate: 'Any one payday. Hours accrue on it and every two weeks before and after it.',
   carryLimit: 'The most unused hours that move into a new year. Leave blank for no limit.',
   carryExpiry:
-    'When hours carried over from last year run out. Only the month and day count: it repeats every year. They still cover time off on that day.',
+    'When hours carried over from last year run out. Only the month and day count: it repeats every year. They still cover PTO on that day.',
   leaveWords:
-    "Future events on your own and joint calendars whose title has one of these words count as planned time off, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
+    "Future events on your own and joint calendars whose title has one of these words count as planned PTO, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
 } as const
 
 /** Dropdown choices (B-48): the same values the sliders used to give. */
@@ -202,7 +202,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         />
       </Section>
 
-      <Section title="Time off">
+      <Section title="PTO">
         <NumberRow
           label="Balance today (hours)"
           help={HELP.balanceToday}
@@ -289,11 +289,11 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         </div>
         <div className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
           <HelpLabel help={HELP.leaveWords} className="self-start">
-            Words that mark time off
+            Words that mark PTO
           </HelpLabel>
           <input
             type="text"
-            aria-label="Words that mark time off"
+            aria-label="Words that mark PTO"
             value={settings.leaveWords}
             onChange={(e) => update({ leaveWords: e.target.value })}
             className={`px-2 py-1 ${INPUT}`}

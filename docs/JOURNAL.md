@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — One word for time off: PTO
+Refs: B-59, plan-25
+
+Everything the app shows now says "PTO" where it said "leave" or "time off":
+the trip card's cost and math, the day-list chip, and the Settings PTO
+section and its explainers. Internal `leave*` names stay so saved settings
+and exports keep working.
+
 ## 2026-12-28 — Scheddy keeps itself up to date with Biryani
 
 Scheddy now follows Biryani's `v1` instead of one exact commit, and each run first

@@ -58,13 +58,13 @@ const SHOTS = [
   // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
   {
     name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
-    expect: ['Balance today (hours)', 'Hours in a workday', 'Hours that carry into a new year'],
+    expect: ['Balance today (hours)', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
   },
   // B-47: renamed Availability labels, the first one's hover explainer open.
   // :visible skips the copy in the hidden narrow layout, which renders first.
   {
     name: 'settings-availability-help-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
-    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Work location', 'Time off', 'Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Work location', 'PTO', 'Splits each day'],
   },
   {
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
@@ -73,7 +73,7 @@ const SHOTS = [
   // B-48: equal-width panels, three columns at ~1680px, dropdowns instead of sliders.
   {
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
-    expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'Time off'], columns: 3,
+    expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'PTO'], columns: 3,
   },
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },

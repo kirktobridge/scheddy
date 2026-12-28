@@ -70,8 +70,8 @@ describe('Getaway query (B-17, mock mode)', () => {
       const [lo, hi] = clear ? [offset(clear[1]), offset(clear[2])] : [offset(best[1]), offset(best[2])]
       expect(hi < 10 || lo > 14, text).toBe(true)
     }
-    // Every card says what it costs in leave.
-    for (const card of cards) expect(card.textContent).toMatch(/days? of leave|No leave/)
+    // Every card says what it costs in PTO.
+    for (const card of cards) expect(card.textContent).toMatch(/days? of PTO|No PTO/)
   })
 
   it('stepper changes the trip length and stays within 2–14', async () => {
@@ -229,7 +229,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('home days cut the leave count and a card opens to its days (B-41)', async () => {
     const leaveOf = (list: HTMLElement) =>
       cardsIn(list).map((c) => {
-        const m = c.textContent!.match(/▼ (\d+) days? of leave|No leave/)!
+        const m = c.textContent!.match(/▼ (\d+) days? of PTO|No PTO/)!
         return m[1] ? Number(m[1]) : 0
       })
     await openGetaway({ homeDaysPerWeek: 0 })
@@ -242,7 +242,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
     const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
     expect(days).toHaveLength(3)
-    for (const d of days) expect(d.textContent).toMatch(/Leave|Home day|Weekend|Holiday$/)
+    for (const d of days) expect(d.textContent).toMatch(/(PTO|Home day|Weekend|Holiday)$/)
   })
 
   it('the demo follows office rules: home days, never back to back (B-54)', async () => {
@@ -256,7 +256,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(cardsIn(list).length).toBeGreaterThan(0))
     await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
     const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    const kinds = chips.map((c) => (c.textContent!.endsWith('Home day') ? 'home' : c.textContent!.endsWith('Leave') ? 'leave' : 'off'))
+    const kinds = chips.map((c) => (c.textContent!.endsWith('Home day') ? 'home' : c.textContent!.endsWith('PTO') ? 'leave' : 'off'))
     expect(kinds).toHaveLength(5)
     expect(kinds).toContain('home')
     const workdays = kinds.filter((k) => k !== 'off')
@@ -297,7 +297,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const card = () => document.querySelector<HTMLElement>('[data-date]')!.parentElement!
     const tags = () => [...card().querySelectorAll<HTMLElement>('[data-pto]')]
 
-    // With Show days: the tags match exactly the days the card lists as Leave.
+    // With Show days: the tags match exactly the days the card lists as PTO.
     const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
     for (const item of items) {
       await user.click(within(item).getByRole('button', { name: 'Show days' }))
@@ -310,7 +310,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       const focusTags = [...card().querySelectorAll<HTMLElement>('[data-focus] [data-pto]')].map((t) => t.dataset.pto!)
       expect(focusTags).toEqual(leaveDays)
       const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-      expect(chips.filter((c) => c.textContent!.endsWith('Leave')).length).toBe(leaveDays.length)
+      expect(chips.filter((c) => c.textContent!.endsWith('PTO')).length).toBe(leaveDays.length)
       if (leaveDays.length > 0) {
         await user.click(within(item).getByRole('button', { name: 'Hide days' }))
         // Without Show days the same days stay tagged, each inside its window's piece.
@@ -361,7 +361,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(s.textContent).toBe(String(Number(s.dataset.day!.slice(8))) + (s.dataset.kind === 'leave' ? 'PTO' : ''))
     }
     for (const c of chips) {
-      const kind = Object.entries({ Leave: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]
+      const kind = Object.entries({ PTO: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]
       expect(c.lastElementChild!.className).toContain(`bg-${hue[kind as keyof typeof hue]}-100`)
     }
 
