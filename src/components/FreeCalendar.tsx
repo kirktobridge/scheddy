@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   addDays,
@@ -18,6 +18,7 @@ import { fmtDay, fmtTime } from '../lib/format'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHADE, KIND_TAG } from './dayKinds'
+import { placePopover, type Placement } from '../lib/popoverPlacement'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
@@ -172,18 +173,26 @@ function DayFill({
 /** Fixed-positioned popover anchored to a cell, portaled to body so the
  *  cell's overflow-hidden can't clip it. */
 function HoverShell({ rect, className, children }: { rect: DOMRect; className: string; children: ReactNode }) {
-  const placeAbove = rect.bottom + 140 > window.innerHeight
-  const left = Math.min(Math.max(rect.left + rect.width / 2, 8), window.innerWidth - 8)
+  // B-66: measure the card after it renders, then place it so it never runs
+  // off the bottom or right edge. Hidden until measured, so it never flashes
+  // in the wrong spot.
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<Placement | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const { width, height } = el.getBoundingClientRect()
+    const next = placePopover(rect, { width, height }, { width: window.innerWidth, height: window.innerHeight })
+    setPos((p) => (p && p.top === next.top && p.left === next.left && p.above === next.above ? p : next))
+  })
   return createPortal(
     <div
+      ref={ref}
       aria-hidden
       data-hover-preview
+      data-placement={pos ? (pos.above ? 'above' : 'below') : undefined}
       className={`pointer-events-none fixed z-50 w-max max-w-[18rem] rounded-lg px-3 py-2 text-xs shadow-lg ${className}`}
-      style={{
-        left,
-        top: placeAbove ? rect.top - 8 : rect.bottom + 8,
-        transform: `translateX(-50%)${placeAbove ? ' translateY(-100%)' : ''}`,
-      }}
+      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' }}
     >
       {children}
     </div>,

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-66 | Calendar hover card moves up or left so it never runs off screen | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-65 | Getaway card PTO math pop-up opens only on hover or keyboard focus | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-73 | Rhythm number box can be cleared to type a new number, capped at the max | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 | B-63 | Getaway windows: day numbers readable, each a solid block, clicked one stands out | S | [Plan 28](plans/plan-28-uat-44-polish.md) | ask | |
@@ -94,5 +93,6 @@ under "Needs you" is skipped until it's answered.
 | B-71 | A Getaway trip starting on the PTO balance date costs PTO that day | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-72 | Date nights come only from the rule picked in Settings, with a "None" choice | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-77 | Demo mode always says "Robin"; Robin never works during the family visit | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
+| B-66 | Calendar hover card moves up or left so it never runs off screen | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

@@ -45,6 +45,16 @@ or B-46 window stats) can run off the bottom of the window. Measure the card
 after it renders. If it would pass the bottom of the viewport, open it above the
 cell, or shift it up so it fits. Do the same at the right edge.
 
+**Shipped 2026-12-28.** `HoverShell` (src/components/FreeCalendar.tsx) renders
+the card hidden, measures it in a layout effect and places it with the new pure
+`placePopover()` (src/lib/popoverPlacement.ts): below and centred when it fits,
+above when it doesn't and above does, otherwise the roomier side shifted to fit
+(top edge wins for a card taller than the window). Left/right are clamped 8 px
+inside the viewport. This replaces the old fixed "140 px" guess. Tests in
+tests/popoverPlacement.test.ts and tests/freeRegression.mock.test.tsx; the
+browser check hovers the bottom-right cell and the last Getaway window day at
+1280×800 and fails if the card leaves the screen. Nothing remains.
+
 ## B-67: "Ignore…" link shows a count and names only trips on screen
 
 - The link reads "Ignore… (2)", with the number of events it means.
