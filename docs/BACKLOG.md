@@ -13,6 +13,10 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-54 | PTO follows the office rules: holidays and PTO days break home-day runs; demo uses home days | M | [Plan 24](plans/plan-24-pto-office-rules.md) | ask | |
+| B-55 | Each day a Getaway window costs PTO carries a "PTO" tag on the calendar, with or without Show days | S | | | |
+| B-56 | Getaway "Show days" stops greying out the rest of the app; window days keep their kind colours | S | | | |
+| B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
 | B-50 | US bank holidays as a built-in calendar with a "Day off" column, replacing the checkbox | M | [Plan 20](plans/plan-20-holiday-calendar.md) | | |
 
 ## Done
