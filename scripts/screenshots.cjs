@@ -58,7 +58,12 @@ const SHOTS = [
   },
   {
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
-    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Splits each day'], columns: 2,
+  },
+  // B-48: equal-width panels, three columns at ~1680px, dropdowns instead of sliders.
+  {
+    name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
+    expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'Time off'], columns: 3,
   },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true },
@@ -78,7 +83,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [] } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, hoverWindow, full = false, expect = [], columns } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -125,6 +130,15 @@ const SHOTS = [
     for (const wanted of expect) {
       const shown = await page.getByText(wanted).filter({ visible: true }).count()
       if (!shown) errors.push(`${name}: "${wanted}" is not on screen`)
+    }
+    // B-48: Availability panels — how many columns, and all the same width.
+    if (columns) {
+      const boxes = await page.locator('[data-testid="availability-panels"]:visible > section').evaluateAll((els) =>
+        els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) } }))
+      const xs = new Set(boxes.map((b) => b.x))
+      const ws = new Set(boxes.map((b) => b.w))
+      if (xs.size !== columns) errors.push(`${name}: ${xs.size} panel columns, wanted ${columns}`)
+      if (ws.size !== 1) errors.push(`${name}: panels differ in width (${[...ws].join(', ')})`)
     }
     const text = await page.locator('#root').innerText()
     if (!text.trim()) errors.push(`${name}: the page is blank`)
