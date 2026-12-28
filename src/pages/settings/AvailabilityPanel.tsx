@@ -3,7 +3,7 @@ import { format } from 'date-fns'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
-import { clearsCarryOver } from '../../lib/leaveBalance'
+import { balanceAsOf, clearsCarryOver, expiryLabel } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
@@ -118,7 +118,10 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
     }
   }
 
-  const dayStartHour = Number(settings.dayStart.split(':')[0]) || 0
+  const asOf = balanceAsOf(settings.leaveBalanceDate, format(new Date(), 'yyyy-MM-dd'))
+  const expiry = expiryLabel(settings.leaveCarryExpiry)
+
+  const dayStartHour =Number(settings.dayStart.split(':')[0]) || 0
 
   const addWindow = () => {
     const name = newWindow.trim()
@@ -284,19 +287,22 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
               onChange={(v) => update({ homeDaysPerWeek: v })}
             />
-            <CheckRow
-              label="Home days can be back to back"
-              help={HELP.backToBack}
-              checked={settings.homeDaysBackToBack}
-              onChange={(v) => update({ homeDaysBackToBack: v })}
-            />
+            {/* B-68: with no home days (an old saved "None") there's no run to break. */}
+            {settings.homeDaysPerWeek > 0 && (
+              <CheckRow
+                label="Home days can be back to back"
+                help={HELP.backToBack}
+                checked={settings.homeDaysBackToBack}
+                onChange={(v) => update({ homeDaysBackToBack: v })}
+              />
+            )}
           </>
         )}
       </Section>
 
       <Section title="PTO">
         <NumberRow
-          label="Balance today (hours)"
+          label="PTO balance (hours)"
           help={HELP.balanceToday}
           value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
           onChange={setBalance}
@@ -306,8 +312,10 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
             Carried-over hours cleared for the new year.
           </p>
         )}
-        {settings.leaveBalanceDate && (
-          <p className="text-xs text-slate-500">As of {settings.leaveBalanceDate}. Leave blank to turn tracking off.</p>
+        {asOf && (
+          <p data-testid="balance-as-of" className="-mt-2 text-right text-xs text-slate-500">
+            As of {asOf}
+          </p>
         )}
         <NumberRow
           label="Hours in a workday"
@@ -371,13 +379,33 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         </div>
         <div className={ROW}>
           <HelpLabel help={HELP.carryExpiry}>Carryover expiration date</HelpLabel>
-          <input
-            type="date"
-            aria-label="Carryover expiration date"
-            value={settings.leaveCarryExpiry}
-            onChange={(e) => update({ leaveCarryExpiry: e.target.value })}
-            className={`px-2 py-1 ${INPUT}`}
-          />
+          {/* B-68: shows "Mar 31, every year"; an invisible date input on top
+              still opens the browser's calendar and stores yyyy-MM-dd. */}
+          <span
+            className={`relative inline-flex items-center gap-1.5 px-2 py-1 focus-within:ring-2 focus-within:ring-emerald-500 ${INPUT}`}
+          >
+            <span data-testid="carry-expiry-text" className={expiry ? '' : 'text-slate-400'}>
+              {expiry ?? 'Not set'}
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <input
+              type="date"
+              aria-label="Carryover expiration date"
+              value={settings.leaveCarryExpiry}
+              onChange={(e) => update({ leaveCarryExpiry: e.target.value })}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker?.()
+                } catch {
+                  // Not allowed here (e.g. no user gesture): the native field still works.
+                }
+              }}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </span>
         </div>
         <div className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
           <HelpLabel help={HELP.leaveWords} className="self-start">

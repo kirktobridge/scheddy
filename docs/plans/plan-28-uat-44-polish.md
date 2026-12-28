@@ -112,6 +112,23 @@ All in Settings → Availability:
   changes.
 - "Home days can be back to back" is hidden when home days per week is None.
 
+**Shipped 2026-12-28.** In src/pages/settings/AvailabilityPanel.tsx the
+balance field is "PTO balance (hours)", with a right-aligned "As of Dec 27"
+under it from the new pure `balanceAsOf(date, today)`
+(src/lib/leaveBalance.ts), which adds the year when it isn't this year. The
+expiry box shows `expiryLabel()`'s "Mar 31, every year" (or "Not set") with a
+calendar icon. An invisible date input covers it, so clicking still opens
+the browser's calendar (`showPicker()` where supported), and the value is
+stored as yyyy-MM-dd as before. "Home days can be back to back" hides at 0
+home days. Since B-60, Hybrid only offers 1–5, so this matters only for an
+old saved "None". Deviation: the old "Leave blank to turn tracking off."
+line under the balance is gone. The balance explainer already says it, and
+the note now reads only "As of …". Tests in tests/leaveBalance.test.ts and
+tests/availabilitySettings.mock.test.tsx; browser checks
+`settings-leave-balance-1600-dark` (expects "As of " and "Mar 31, every
+year") and the new `settings-balance-asof-lastyear-1600-light`. Nothing
+remains.
+
 ## B-69: Carried-over hours clear when a new year's balance is entered
 
 **Answered (issue #44, question 2):** "Clear it when the year has changed."

@@ -25,7 +25,7 @@ const LABELS = [
   'Where you work',
   'Home days per week',
   'Home days can be back to back',
-  'Balance today (hours)',
+  'PTO balance (hours)',
   'Hours in a workday',
   'Hours carried over from last year',
   'Accrual',
@@ -58,7 +58,7 @@ describe('Availability settings — names and explainers', () => {
 
   it('explains the balance is as of the start of today (B-71)', () => {
     renderPanel()
-    const label = screen.getByText('Balance today (hours)', { selector: '[aria-describedby]' })
+    const label = screen.getByText('PTO balance (hours)', { selector: '[aria-describedby]' })
     const tip = document.getElementById(label.getAttribute('aria-describedby')!)!
     expect(tip.textContent).toMatch(/as of the start of today/)
     expect(tip.textContent).toMatch(/PTO you take today or later comes out of it/)
@@ -132,6 +132,18 @@ describe('Availability settings — time off in hours', () => {
     expect(tip.textContent).toMatch(/repeats every year/)
   })
 
+  it('shows the expiry as month and day, "every year", and updates it on a new pick (B-68)', () => {
+    renderPanel({ leaveCarryExpiry: '2026-03-31' })
+    const text = () => screen.getByTestId('carry-expiry-text').textContent
+    expect(text()).toBe('Mar 31, every year')
+    expect(document.body.textContent).not.toMatch(/2026-03-31|03\/31\/2026/)
+    fireEvent.change(screen.getByLabelText('Carryover expiration date'), { target: { value: '2027-04-15' } })
+    expect(text()).toBe('Apr 15, every year')
+    fireEvent.change(screen.getByLabelText('Carryover expiration date'), { target: { value: '' } })
+    expect(stored().leaveCarryExpiry).toBe('')
+    expect(text()).toBe('Not set')
+  })
+
   it('stores hours in a workday, defaulting to 8', async () => {
     const user = userEvent.setup()
     renderPanel()
@@ -144,6 +156,32 @@ describe('Availability settings — time off in hours', () => {
   })
 })
 
+// B-68 / Plan 28: the balance's "As of" date.
+describe('Availability settings — balance as of', () => {
+  const asOf = () => screen.queryByTestId('balance-as-of')?.textContent ?? null
+
+  it('names the balance "PTO balance" and shows a short "As of" date this year', () => {
+    renderPanel({ leaveBalance: 40, leaveBalanceDate: '2026-12-01' })
+    expect(screen.getByRole('textbox', { name: 'PTO balance (hours)' })).toBeTruthy()
+    expect(asOf()).toBe('As of Dec 1')
+  })
+
+  it('adds the year when the balance date is from another year', () => {
+    renderPanel({ leaveBalance: 40, leaveBalanceDate: '2025-12-27' })
+    expect(asOf()).toBe('As of Dec 27, 2025')
+  })
+
+  it('moves to today when the balance is typed, and hides with tracking off', async () => {
+    const user = userEvent.setup()
+    renderPanel({ leaveBalance: 40, leaveBalanceDate: '2025-12-27' })
+    const box = screen.getByRole('textbox', { name: 'PTO balance (hours)' })
+    await user.clear(box)
+    expect(asOf()).toBeNull()
+    await user.type(box, '12')
+    expect(asOf()).toBe('As of Dec 17')
+  })
+})
+
 // B-69 / Plan 28: a balance typed in a new year clears last year's carry-over.
 describe('Availability settings — new-year balance clears carry-over', () => {
   const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
@@ -152,7 +190,7 @@ describe('Availability settings — new-year balance clears carry-over', () => {
   it('clears carried-over hours when the old balance is from last year, even after blanking the box', async () => {
     const user = userEvent.setup()
     renderPanel({ leaveBalance: 120, leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 })
-    const balance = screen.getByRole('textbox', { name: 'Balance today (hours)' })
+    const balance = screen.getByRole('textbox', { name: 'PTO balance (hours)' })
     const carried = () => screen.getByRole('textbox', { name: 'Hours carried over from last year' }) as HTMLInputElement
     expect(carried().value).toBe('16')
     expect(screen.queryByText(NOTE)).toBeNull()
@@ -169,7 +207,7 @@ describe('Availability settings — new-year balance clears carry-over', () => {
   it('leaves carried-over hours alone when the balance is edited within the same year', async () => {
     const user = userEvent.setup()
     renderPanel({ leaveBalance: 120, leaveBalanceDate: '2026-03-01', leaveCarriedOver: 16 })
-    const balance = screen.getByRole('textbox', { name: 'Balance today (hours)' })
+    const balance = screen.getByRole('textbox', { name: 'PTO balance (hours)' })
     await user.clear(balance)
     await user.type(balance, '40')
     expect(stored().leaveBalance).toBe(40)
@@ -180,7 +218,7 @@ describe('Availability settings — new-year balance clears carry-over', () => {
   it('shows no note when there were no carried-over hours to clear', async () => {
     const user = userEvent.setup()
     renderPanel({ leaveBalance: 120, leaveBalanceDate: '2025-12-27', leaveCarriedOver: 0 })
-    await user.type(screen.getByRole('textbox', { name: 'Balance today (hours)' }), '5')
+    await user.type(screen.getByRole('textbox', { name: 'PTO balance (hours)' }), '5')
     expect(stored().leaveBalance).toBe(1205)
     expect(screen.queryByText(NOTE)).toBeNull()
   })
@@ -222,6 +260,12 @@ describe('Availability settings — work location toggle', () => {
     expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).value).toBe('2')
     expect((screen.getByRole('checkbox', { name: 'Home days can be back to back' }) as HTMLInputElement).checked).toBe(false)
     expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
+  })
+
+  it('hides "back to back" when home days per week is None (B-68)', () => {
+    renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
+    expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('None')
+    expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
   })
 
   it('switching to Hybrid with no home days sets one', async () => {

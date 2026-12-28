@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — PTO settings read like a pay stub
+Refs: B-68, plan-28
+
+Settings → Availability now labels the balance "PTO balance (hours)" with a
+short "As of Dec 27" under it (plus the year when it isn't this year), shows
+the carry-over expiry as "Mar 31, every year" while still opening a calendar,
+and hides "Home days can be back to back" when there are no home days.
+
 ## 2026-12-28 — Trip math says where carry-over hours went
 Refs: B-70, plan-28
 

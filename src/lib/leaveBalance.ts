@@ -74,6 +74,31 @@ export function expiryMonthDay(v: string): string | null {
 }
 
 /**
+ * B-68: the expiry as the settings show it, "Mar 31, every year", since only
+ * the month and day count. null when blank or malformed.
+ */
+export function expiryLabel(v: string): string | null {
+  const md = expiryMonthDay(v)
+  if (!md) return null
+  const [m, d] = md.split('-').map(Number)
+  const date = new Date(2000, m - 1, d)
+  if (date.getMonth() !== m - 1 || date.getDate() !== d) return null
+  return `${format(date, 'MMM d')}, every year`
+}
+
+/**
+ * B-68: the short date a typed balance is from, "Dec 27", with the year
+ * ("Dec 27, 2025") when it isn't the year of `today`. Both are yyyy-MM-dd;
+ * null when `balanceDate` is blank or malformed.
+ */
+export function balanceAsOf(balanceDate: string, today: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(balanceDate)
+  if (!m) return null
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return format(date, m[1] === today.slice(0, 4) ? 'MMM d' : 'MMM d, yyyy')
+}
+
+/**
  * B-69: typing a new balance when the previous one was dated in an earlier
  * year means last year's carry-over is already folded into it, so the
  * carried-over hours should be cleared. True only when there is something to

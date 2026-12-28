@@ -64,12 +64,18 @@ const SHOTS = [
   // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
   {
     name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
-    expect: ['Balance today (hours)', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
+    // B-68: "As of <today>" under the balance; the expiry shows month and day only.
+    expect: ['PTO balance (hours)', 'As of ', 'Mar 31, every year', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
+  },
+  // B-68: a balance from last year shows its year.
+  {
+    name: 'settings-balance-asof-lastyear-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true, theme: 'light',
+    patch: { leaveBalanceDate: '2025-12-27' }, expect: ['As of Dec 27, 2025', 'Mar 31, every year'],
   },
   // B-69: a balance dated last year, retyped: carried-over hours clear, with a note.
   {
     name: 'settings-balance-newyear-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
-    patch: { leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 }, fill: { label: 'Balance today (hours)', text: '40' },
+    patch: { leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 }, fill: { label: 'PTO balance (hours)', text: '40' },
     expect: ['Carried-over hours cleared for the new year'],
   },
   // B-47: renamed Availability labels, the first one's hover explainer open.
