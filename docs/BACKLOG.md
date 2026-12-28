@@ -13,7 +13,23 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
+| B-71 | A Getaway trip starting on the PTO balance date costs PTO that day | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-72 | Date nights come only from the rule picked in Settings, with a "None" choice | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-77 | Demo mode always says "Robin"; Robin never works during the family visit | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-66 | Calendar hover card moves up or left so it never runs off screen | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-65 | Getaway card PTO math pop-up opens only on hover or keyboard focus | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-73 | Rhythm number box can be cleared to type a new number, capped at the max | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-63 | Getaway windows: day numbers readable, each a solid block, clicked one stands out | S | [Plan 28](plans/plan-28-uat-44-polish.md) | ask | |
+| B-64 | Greyed next-month days: readable day numbers, only trip highlights drawn there | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-57 | White accent (free-time bars, buttons, rings) in dark theme, dark grey in light | S | | | |
+| B-75 | "Both of us" trip blockers name whose event; day-filling events read "all day" | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-69 | Carried-over PTO hours clear when a balance is entered in a new year | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-70 | Trip cards say when carried-over hours were lost at New Year | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-68 | PTO settings: "As of Dec 27" balance date, "Mar 31, every year" expiry, home-day toggle hidden at None | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-67 | "Ignore…" link shows a count, e.g. "Ignore… (2)", and names only events from trips on screen | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-74 | Rhythm rows on the right-side panel fit on one or two lines | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-76 | Pending budget bars and the what-if hatch use neutral grey | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
+| B-78 | Automatic checks for bank holiday PTO, named trip blockers, demo work schedule | S | [Plan 28](plans/plan-28-uat-44-polish.md) | | |
 
 ## Done
 
