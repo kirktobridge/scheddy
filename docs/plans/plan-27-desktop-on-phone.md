@@ -1,6 +1,6 @@
 # Plan 27: See the desktop layout on a phone
 
-**Backlog items:** B-61
+**Backlog items:** B-61, B-62
 **Track:** feature (from a live interview, 2026-12-28)
 
 ## Goal
@@ -106,3 +106,35 @@ that. UAT case 2 asks about it.
 
 **Remains:** nothing planned. Browsers inside other apps (GitHub, mail) keep
 their own storage, so the choice has to be made once in each of them.
+
+## Follow-up: B-62, a normal-size button (UAT, 2026-12-28)
+
+The UAT for B-61 (issue #82) passed on reading the desktop layout by pinch zoom
+and on the choice sticking. Case 2 ("easy to hit, not so big it gets in the way")
+was "Not right". In the user's words: "Works well but the button is huge! Make it
+normal size pls." Their screenshots show "Mobile layout" as a box several times
+taller than the rest of the header, both upright and sideways.
+
+**Rule.** With the desktop layout on, the "Mobile layout" button is the size it
+would be on a computer: the same height and text size as the "demo data" chip
+beside it (`text-xs`, small padding), in the quiet slate style of the corner
+controls. Upright it is small on the real screen, like everything else there; the
+user pinch-zooms to use the desktop page anyway, and asked for normal size over a
+big tap target.
+
+**Decided without asking.**
+- Drop the scaled size (`desktopTapSize` and the `size`-based inline styles) for
+  the desktop layout; use plain Tailwind classes. If nothing else uses
+  `desktopTapSize`, remove it and its test, and update the "Tap size" note above.
+- The "Still narrow" note gets the same normal text size (`text-xs`).
+- The "Desktop layout" button in the mobile layout stays as it is (about 44 px):
+  it wasn't reported, and the mobile layout is frozen.
+- No invisible enlarged hit area: it could swallow taps on the refresh and
+  settings icons next to it.
+
+**Check.** `tests/layoutChoice.mock.test.tsx`: with desktop on, the button has no
+inline min-height or font-size scaling and uses the chip's size classes. The
+`phone-*` Playwright shots still check that the whole button is on screen.
+
+**Out of scope.** Moving the button, or any other change to how the phone shows
+the desktop page.

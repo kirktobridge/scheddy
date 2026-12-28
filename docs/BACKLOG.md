@@ -13,6 +13,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-62 | Phone, desktop layout: "Mobile layout" button is normal size, like the "demo data" chip | S | [Plan 27](plans/plan-27-desktop-on-phone.md) | | |
 | B-57 | White is the default accent (free-time bars, buttons, rings) instead of green | S | | | You switched the accent to white and liked it, but white buttons and free-time bars would vanish on the light theme's white background. Options: white in dark theme, dark grey in light theme (recommended); white in both themes; white in dark theme, green kept in light theme |
 
 ## Done
