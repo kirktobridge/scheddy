@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { leaveDatesFor } from '../src/lib/leave'
 import {
-  balanceConfig, clearsCarryOver, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
+  balanceAsOf, balanceConfig, clearsCarryOver, expiryLabel, expiryMonthDay, ledger, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type LeaveBalanceSettings,
 } from '../src/lib/leaveBalance'
 
 describe('leaveScanRange', () => {
@@ -301,5 +301,21 @@ describe('clearsCarryOver', () => {
   it('has nothing to clear at 0 hours or with no earlier date', () => {
     expect(clearsCarryOver('2025-12-27', '2026-01-03', 0)).toBe(false)
     expect(clearsCarryOver('', '2026-01-03', 16)).toBe(false)
+  })
+})
+
+describe('settings labels (B-68)', () => {
+  it('shows the expiry as month and day, every year', () => {
+    expect(expiryLabel('2026-03-31')).toBe('Mar 31, every year')
+    expect(expiryLabel('03-31')).toBe('Mar 31, every year')
+    expect(expiryLabel('2027-12-05')).toBe('Dec 5, every year')
+    expect(expiryLabel('')).toBeNull()
+    expect(expiryLabel('2026-02-31')).toBeNull()
+  })
+
+  it('dates the balance, with the year only when it is not this year', () => {
+    expect(balanceAsOf('2026-12-27', '2026-12-28')).toBe('Dec 27')
+    expect(balanceAsOf('2025-12-27', '2026-01-02')).toBe('Dec 27, 2025')
+    expect(balanceAsOf('', '2026-12-28')).toBeNull()
   })
 })
