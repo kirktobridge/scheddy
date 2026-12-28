@@ -46,7 +46,7 @@ import { useCountdown } from '../hooks/useCountdown'
 import { useMonthlyHistory } from '../hooks/useMonthlyHistory'
 import { useDailySnapshots } from '../hooks/useDailySnapshots'
 import { fillingFast, velocityPhrase } from '../lib/velocity'
-import { budgetPhrase, type BudgetCandidate, type BudgetState } from '../lib/budgets'
+import { budgetPhrase, type BudgetCandidate } from '../lib/budgets'
 import { useBudgets } from '../hooks/useBudgets'
 import { useRituals } from '../hooks/useRituals'
 import { cadenceLabel, computeRhythm, isQuota, validCadence } from '../lib/rituals'
@@ -56,15 +56,7 @@ import { monthKey } from '../lib/snapshots'
 import MetricSparkline from '../components/MetricSparkline'
 import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
-
-/** Budget row accents (B-15): green / amber / red, slate while too early to judge. */
-const BUDGET_COLORS: Record<BudgetState, string> = {
-  met: '#10b981',
-  ok: '#10b981',
-  tight: '#f59e0b',
-  short: '#f43f5e',
-  pending: '#94a3b8',
-}
+import { BUDGET_COLORS, WHATIF_HATCH } from '../lib/statusColors'
 
 /** How far back to scan for the most recent past date (cadence nudge). */
 const DATE_LOOKBACK_DAYS = 365
@@ -697,7 +689,7 @@ export default function FreePage({
       ...(d.together ? [...d.together.overlapLost, ...d.together.datesLost] : []),
     ])
     const gained = new Set([...d.picksGained, ...(d.together?.datesGained ?? [])])
-    const out = [...canvasLayers, { key: 'whatif-event', dates: new Set(d.dates), color: '#64748b', style: 'hatch' as const }]
+    const out = [...canvasLayers, { key: 'whatif-event', dates: new Set(d.dates), color: WHATIF_HATCH, style: 'hatch' as const }]
     if (lost.size) out.push({ key: 'whatif-lost', dates: lost, color: '#f43f5e', style: 'strike' })
     // A corner marker, not a ring: rings sit under the availability fill.
     if (gained.size) out.push({ key: 'whatif-gained', dates: gained, color: '#f59e0b', style: 'marker', mark: '⬆️' })

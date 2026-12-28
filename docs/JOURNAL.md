@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Neutral grey for "not decided yet"
+Refs: B-76, plan-28
+
+A budget that's too early to judge and the what-if card's hatched day were
+the last blue-tinted slate greys, because they were inline colours the B-34
+theme remap couldn't reach. Both are now neutral grey in either theme.
+
 ## 2026-12-28 — Rhythm rows fit on two lines
 Refs: B-74, plan-28
 
