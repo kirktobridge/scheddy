@@ -42,6 +42,9 @@ const SHOTS = [
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
   { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true },
   { name: 'getaway-hover-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', hoverWindow: true },
+  // B-51: a card's "Show days" open, so the rest goes grey and its window is shaded by kind.
+  { name: 'getaway-focus-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
+  { name: 'getaway-focus-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   { name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true },
   // B-20: the Gym rule's "1 of 3 this week" rail row, and the per-rule Rhythm control.

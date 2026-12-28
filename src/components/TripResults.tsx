@@ -5,13 +5,7 @@ import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
 import type { TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 
-const KIND_LABEL: Record<DayKind, string> = { leave: 'Leave', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
-const KIND_CLASS: Record<DayKind, string> = {
-  leave: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
-  home: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200',
-  weekend: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  holiday: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
-}
+import { KIND_CHIP as KIND_CLASS, KIND_LABEL } from './dayKinds'
 
 /** Each day of a trip window with what it costs (B-41). */
 function DayBreakdown({ days }: { days: { date: string; kind: DayKind }[] }) {
@@ -46,6 +40,12 @@ interface Props {
   /** Show this run on the calendar. */
   onPick: (run: TripRun) => void
   onClear: () => void
+  /**
+   * Run (by start) whose day list is open, when the parent tracks it (B-51:
+   * the calendar focuses that window). Omit to keep it local.
+   */
+  openDays?: string | null
+  onOpenDays?: (run: TripRun | null) => void
 }
 
 const MAX_CARDS = 8
@@ -225,15 +225,24 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], ignored = [], balances, days, until, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
+export default function TripResults({ runs, misses = [], ignored = [], balances, days, until, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
   const shown = listedRuns(runs, balances)
   /** Run (by start) whose per-day leave breakdown is open (B-41). */
-  const [open, setOpen] = useState<string | null>(null)
+  const [localOpen, setLocalOpen] = useState<string | null>(null)
+  const open = openDays !== undefined ? openDays : localOpen
+  const toggleDays = (run: TripRun) => {
+    const next = open === run.start ? null : run
+    setLocalOpen(next?.start ?? null)
+    onOpenDays?.(next)
+  }
+  // B-51: while a day list is open, everything but that card goes grey.
+  const focused = open !== null && shown.some((r) => r.start === open)
+  const grey = focused ? 'grayscale' : ''
   /** Run (by start) whose stat-block math is showing (B-44). */
   const [math, setMath] = useState<string | null>(null)
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
+      <div className={`flex items-start justify-between gap-2 ${grey}`}>
         <div>
           <h2 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
             {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
@@ -270,7 +279,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
             const showMath = bal && math === run.start
             const hover = (on: boolean) => setMath(on ? run.start : (m) => (m === run.start ? null : m))
             return (
-              <li key={run.start}>
+              <li key={run.start} data-trip={run.start} className={focused && open !== run.start ? 'grayscale' : undefined}>
                 <div className="relative">
                   <button
                     type="button"
@@ -299,7 +308,7 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
                 <button
                   type="button"
                   aria-expanded={open === run.start}
-                  onClick={() => setOpen(open === run.start ? null : run.start)}
+                  onClick={() => toggleDays(run)}
                   className="mt-0.5 px-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                 >
                   {open === run.start ? 'Hide days' : 'Show days'}
@@ -311,9 +320,13 @@ export default function TripResults({ runs, misses = [], ignored = [], balances,
         </ul>
       )}
       {runs.length > shown.length && (
-        <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
+        <p className={`text-xs text-slate-400 dark:text-slate-500 ${grey}`}>+{runs.length - shown.length} more</p>
       )}
-      {shown.length > 0 && ignored.length > 0 && <IgnoreLink ignored={ignored} />}
+      {shown.length > 0 && ignored.length > 0 && (
+        <div className={grey}>
+          <IgnoreLink ignored={ignored} />
+        </div>
+      )}
     </div>
   )
 }
