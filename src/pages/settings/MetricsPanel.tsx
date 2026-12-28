@@ -1,10 +1,19 @@
 import type { GCalendar } from '../../api/calendar'
+import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { getColor } from '../../lib/designTokens'
 import { normalizeRankOrder, resolveDateRule } from '../../lib/relationship'
 import type { Cadence, DateRankFactor, MetricRule, Settings } from '../../store/settings'
 import { INPUT, INPUT_NESTED, type Update } from './shared'
+
+/** Hover explainers for each keyword rule's settings (B-53 / Plan 23). */
+const RULE_HELP = {
+  alwaysBusy:
+    'Timed events this rule finds count as busy, even ones Google shows as Free. All-day events follow the setting below.',
+  allDay: 'Whether all-day events this rule finds make that day busy or leave it free.',
+  rhythm: "How often you want this, like 3 times a week. Scheddy shows how you're doing and suggests a free time.",
+}
 
 export default function MetricsPanel({
   settings,
@@ -73,18 +82,20 @@ export default function MetricsPanel({
               onChange={(calendarIds) => updateRule(rule.id, { calendarIds })}
             />
             <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
-            <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               <input
                 type="checkbox"
+                aria-label={`${rule.name || 'Rule'}: Always busy`}
                 checked={!!rule.blocking}
                 onChange={(e) => updateRule(rule.id, { blocking: e.target.checked })}
                 className="h-3.5 w-3.5 accent-emerald-500"
               />
-              Matching events block time (even if marked "Free")
-            </label>
-            <label className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              All-day matches
+              <HelpLabel help={RULE_HELP.alwaysBusy}>Always busy</HelpLabel>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <HelpLabel help={RULE_HELP.allDay}>All-day events</HelpLabel>
               <select
+                aria-label={`${rule.name || 'Rule'}: All-day events`}
                 value={rule.allDay ?? 'inherit'}
                 onChange={(e) =>
                   updateRule(rule.id, {
@@ -93,11 +104,11 @@ export default function MetricsPanel({
                 }
                 className={`px-2 py-1 ${INPUT_NESTED}`}
               >
-                <option value="inherit">Use global setting</option>
-                <option value="block">Always block time</option>
-                <option value="free">Never block time</option>
+                <option value="inherit">Use my all-day setting</option>
+                <option value="block">Busy</option>
+                <option value="free">Free</option>
               </select>
-            </label>
+            </div>
           </div>
         ))}
         <button
@@ -287,7 +298,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
   const n = rule.cadence ? (mode === 'perWeek' ? rule.cadence.count! : rule.cadence.every) : 3
   return (
     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-      <span>Rhythm:</span>
+      <HelpLabel help={RULE_HELP.rhythm}>Rhythm</HelpLabel>
       {mode !== 'none' && (
         <input
           type="number"
