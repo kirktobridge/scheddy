@@ -4,6 +4,7 @@ import { render } from '@testing-library/react'
 import FreeCalendar, { type WindowBlock } from '../src/components/FreeCalendar'
 import { DEFAULT_WINDOWS } from '../src/lib/availability'
 import type { DayKind } from '../src/lib/leave'
+import { KIND_TAG } from '../src/components/dayKinds'
 
 // B-45: Getaway windows draw as one shaded, outlined block per week row.
 describe('FreeCalendar window blocks (B-45)', () => {
@@ -59,6 +60,9 @@ describe('FreeCalendar window blocks (B-45)', () => {
     const tags = [...card.querySelectorAll<HTMLElement>('[data-pto]')]
     expect(tags.map((t) => t.dataset.pto)).toEqual(['2027-01-08', '2027-01-11'])
     for (const t of tags) expect(t.textContent).toBe('PTO')
+    // B-58: the tag wears the PTO kind's colour, white on amber.
+    for (const t of tags) for (const c of KIND_TAG.leave.split(' ')) expect(t.classList).toContain(c)
+    for (const t of tags) expect(t.className).not.toMatch(/slate/)
     // Each tag sits in its own day's column of its piece: Fri of [Fri, Sat], Mon of [Sun, Mon].
     const col = (t: HTMLElement) => [...t.parentElement!.parentElement!.children].indexOf(t.parentElement!)
     expect(tags.map(col)).toEqual([0, 1])
