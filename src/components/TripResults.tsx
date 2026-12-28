@@ -128,11 +128,11 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
       className="flex shrink-0 flex-col items-end text-xs leading-tight tabular-nums"
     >
       {leaveDays === 0 ? (
-        <span className="font-medium text-emerald-600 dark:text-emerald-400">No leave</span>
+        <span className="font-medium text-emerald-600 dark:text-emerald-400">No PTO</span>
       ) : (
         <span className="font-medium text-amber-700 dark:text-amber-300">
           <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays} {dayWord(leaveDays)}
-          <span className="sr-only"> of leave</span>
+          <span className="sr-only"> of PTO</span>
         </span>
       )}
       {bal && (
@@ -170,17 +170,17 @@ export function mathLines(leaveDays: number, bal: TripBalance): [string, string]
   const planned = leaveDays - bal.cost
   // B-49: the trip line shows the day → hour conversion, e.g. "3 days × 8 h".
   const conv = `${daysNum(bal.cost)} ${dayWord(bal.cost)} × ${daysNum(bal.hoursPerDay)} h`
-  const tripLabel = planned > 0 ? `Trip, ${conv} (${daysNum(planned)} already planned off)` : `Trip, ${conv}`
+  const tripLabel = planned > 0 ? `Trip, ${conv} (${daysNum(planned)} already planned as PTO)` : `Trip, ${conv}`
   lines.push([tripLabel, signed(-bal.costHours)])
   if (bal.accrued > 0) lines.push(['Accrued during the trip', signed(bal.accrued)])
   if (bal.forfeited > 0) lines.push(['Carry-over forfeited', signed(-bal.forfeited)])
   // Whatever the cost, accrual and forfeits don't explain: planned leave inside
   // the trip, else a neutral line (e.g. home-day cap shifts) so the sum still adds up.
   const rest = Math.round((bal.after - bal.before + bal.costHours - bal.accrued + bal.forfeited) * 100) / 100
-  if (rest < 0 && bal.plannedOff > 0) lines.push(['Planned time off during the trip', signed(rest)])
+  if (rest < 0 && bal.plannedOff > 0) lines.push(['Planned PTO during the trip', signed(rest)])
   else if (rest !== 0) lines.push(['Other changes', signed(rest)])
   lines.push(['After', daysNum(bal.after)])
-  if (bal.lowest < bal.after) lines.push(['Lowest later (planned leave)', daysNum(bal.lowest)])
+  if (bal.lowest < bal.after) lines.push(['Lowest later (planned PTO)', daysNum(bal.lowest)])
   return lines
 }
 

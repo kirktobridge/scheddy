@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — One word for time off: PTO
+Refs: B-59, plan-25
+
+Everything the app shows now says "PTO" where it said "leave" or "time off":
+the trip card's cost and math, the day-list chip, and the Settings PTO
+section and its explainers. Internal `leave*` names stay so saved settings
+and exports keep working.
+
 ## 2026-12-28 — PTO tag in the PTO colour
 Refs: B-58, plan-25
 

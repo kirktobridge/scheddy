@@ -81,11 +81,11 @@ describe('TripResults ignored repeats (B-37)', () => {
 
   it('opens a card to each day marked leave or home (B-41)', async () => {
     render(<TripResults runs={[run]} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
-    expect(screen.getByRole('button', { name: /^Mon, Jan 4 – .*\D2 days ?of leave$/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Mon, Jan 4 – .*\D2 days ?of PTO$/ })).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show days' }))
     const items = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual(['Mon, Jan 4Leave', 'Tue, Jan 5Home day', 'Wed, Jan 6Leave'])
+    expect(items.map((li) => li.textContent)).toEqual(['Mon, Jan 4PTO', 'Tue, Jan 5Home day', 'Wed, Jan 6PTO'])
     fireEvent.click(screen.getByRole('button', { name: 'Hide days' }))
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
   })
@@ -158,14 +158,14 @@ describe('TripResults stat block (B-44)', () => {
   it('puts cost and before → after in one block on the right', () => {
     const { container } = renderOne(3, B({ before: 68, after: 44, cost: 3, shortBy: 0, lowest: 44 }))
     const stat = container.querySelector('[data-stat]')!
-    expect(stat.textContent).toBe('▼ 3 days of leaveBalance 68 h → 44 h')
+    expect(stat.textContent).toBe('▼ 3 days of PTOBalance 68 h → 44 h')
     // The date range keeps its own column; no separate balance line.
     expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6▼/)
   })
 
-  it('says "No leave" with no arrow, and shows the cost only without a balance', () => {
+  it('says "No PTO" with no arrow, and shows the cost only without a balance', () => {
     const { container } = renderOne(0)
-    expect(container.querySelector('[data-stat]')!.textContent).toBe('No leave')
+    expect(container.querySelector('[data-stat]')!.textContent).toBe('No PTO')
     fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
@@ -176,7 +176,7 @@ describe('TripResults stat block (B-44)', () => {
     fireEvent.mouseEnter(container.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
     const lines = [...tip.querySelectorAll('div')].map((d) => d.textContent)
-    expect(lines).toEqual(['Before the trip16', 'Trip, 3 days × 8 h−24', 'Accrued during the trip+4', 'After-4', 'Lowest later (planned leave)-28'])
+    expect(lines).toEqual(['Before the trip16', 'Trip, 3 days × 8 h−24', 'Accrued during the trip+4', 'After-4', 'Lowest later (planned PTO)-28'])
     expect(tip.textContent).toMatch(/In hours$/)
     expect(cardsOf()[0].getAttribute('aria-describedby')).toBe(tip.id)
     fireEvent.mouseLeave(container.querySelector('[data-stat]')!)
@@ -191,8 +191,8 @@ describe('TripResults stat block (B-44)', () => {
     // Inside planned time off: costs nothing more, but planned days still come off.
     expect(mathLines(3, B({ plannedOff: 2, before: 32, after: 16, cost: 1, shortBy: 0, lowest: 16 }))).toEqual([
       ['Before the trip', '32'],
-      ['Trip, 1 day × 8 h (2 already planned off)', '−8'],
-      ['Planned time off during the trip', '−8'],
+      ['Trip, 1 day × 8 h (2 already planned as PTO)', '−8'],
+      ['Planned PTO during the trip', '−8'],
       ['After', '16'],
     ])
   })

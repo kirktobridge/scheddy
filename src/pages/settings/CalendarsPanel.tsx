@@ -101,7 +101,7 @@ export default function CalendarsPanel({
     {
       key: 'dayOff',
       label: 'Day off',
-      help: "its all-day events are days you don't work; Getaway doesn't count them as leave.",
+      help: "its all-day events are days you don't work; Getaway doesn't count them as PTO.",
       active: (id) => settings.dayOffCalendarIds.includes(id),
       disabled: () => false,
       toggle: (id) => update(toggleDayOff(settings, id)),

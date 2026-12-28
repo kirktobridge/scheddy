@@ -71,7 +71,15 @@ what the user sees. Code comments can stay.
   chip *and* shade share one hue for every kind, not just leave. Only the
   leave tag is drawn today. The B-55 DOM test also asserts the tag carries
   `KIND_TAG.leave`.
-- **Remaining:** B-59 (vocabulary).
+- **B-59 shipped 2026-12-28.** Every string listed above changed as planned.
+  One addition the grep turned up: the math popover's trip line "(2 already
+  planned off)" now reads "(2 already planned as PTO)". The verb "leave" stays
+  ("Leave blank", "leave you short", "leave it free"). A new DOM test checks the
+  whole Availability panel, explainers included, has no "time off" and no
+  noun "leave"; the browser-check shots expect "PTO" and "Words that mark PTO".
+  VISION.md had no user-facing "leave"; ARCHITECTURE.md gained a note that the
+  code says "leave" and the UI says "PTO".
+- **Remaining:** nothing.
 
 ## Out of scope
 

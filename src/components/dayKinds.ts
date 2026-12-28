@@ -1,7 +1,7 @@
 import type { DayKind } from '../lib/leave'
 
 /** What each trip day costs, as named in the card's day list (B-41). */
-export const KIND_LABEL: Record<DayKind, string> = { leave: 'Leave', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
+export const KIND_LABEL: Record<DayKind, string> = { leave: 'PTO', home: 'Home day', weekend: 'Weekend', holiday: 'Holiday' }
 
 /** Day-list chip colours: the key to the focused window's calendar shading (B-51). */
 export const KIND_CHIP: Record<DayKind, string> = {
