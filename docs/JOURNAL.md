@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Date nights only from the rule you pick
+Refs: B-72, plan-28
+
+A rule like "Call mom, every 3 weeks" no longer nags as an overdue date: only
+the rule picked under "'Date' events come from" counts, and a new "None" turns
+date nights off. The picker sits at the top of Date picking with an explainer,
+and the chosen rule wears a "Date nights" tag under Metric keywords.
+
 ## 2026-12-28 — PTO balance counts from the start of its day
 Refs: B-71, plan-28
 

@@ -104,18 +104,16 @@ export function weekKey(date: string): string {
 }
 
 /**
- * The metric rule used for date detection. When the configured id is missing
- * (e.g. the rule was recreated with a new id while dateRuleId still points at
- * the deleted default), fall back to the first rule that looks date-related by
- * name or keyword, then to the first rule — so detection never silently matches
- * nothing.
+ * The metric rule used for date detection (B-72): the rule picked in Settings.
+ * An empty id means "None": nothing counts as a date. When the picked id is
+ * missing (e.g. the rule was recreated with a new id while dateRuleId still
+ * points at the deleted default), fall back to a rule that looks date-related
+ * by name or keyword. There's no first-rule fallback: that rule ("Call mom",
+ * "Gym") isn't about dates, so it would nag as an overdue date.
  */
 export function resolveDateRule(rules: MetricRule[], dateRuleId: string): MetricRule | undefined {
-  return (
-    rules.find((r) => r.id === dateRuleId) ??
-    rules.find((r) => /date/i.test(r.name) || /date/i.test(r.keyword)) ??
-    rules[0]
-  )
+  if (!dateRuleId) return undefined
+  return rules.find((r) => r.id === dateRuleId) ?? rules.find((r) => /date/i.test(r.name) || /date/i.test(r.keyword))
 }
 
 /** An event's start as a Date (timed or all-day), or null if it has no start. */
@@ -259,6 +257,8 @@ export interface OverlayInputs {
   lookahead: number
   /** Month whose days are scored (clamped to the horizon). */
   month: Date
+  /** No date rule picked ("None", B-72): no date candidates at all. */
+  noDateRule?: boolean
 }
 
 export interface RelationshipOverlays {
@@ -299,7 +299,7 @@ export function computeRelationshipOverlays(
   partnerName: string,
 ): RelationshipOverlays {
   const HOUR = 60 * 60 * 1000
-  const { combinedBusy, workBusy, jointBusy, partnerBusy, partnerWorkBusy, dateMatches, startMs, lookahead, month } = input
+  const { combinedBusy, workBusy, jointBusy, partnerBusy, partnerWorkBusy, dateMatches, startMs, lookahead, month, noDateRule } = input
   const myBusy = mergeIntervals([...combinedBusy, ...jointBusy])
   // Count only the given month, clamped to the valid horizon (today → lookahead).
   const from = Math.max(startOfMonth(month).getTime(), startMs)
@@ -330,7 +330,7 @@ export function computeRelationshipOverlays(
   const blocked = blockedDates(overlapBusy)
   const dateSet = new Set(
     rankDateCandidates(candidates, overlap, blocked, {
-      count: s.dateCandidateCount,
+      count: noDateRule ? 0 : s.dateCandidateCount,
       isolationWindow: s.isolationWindowDays,
       preference: s.datePreference,
       favorPartnerOff: s.dateFavorPartnerOff,

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS } from '../src/store/settings'
 import {
+  computeRelationshipOverlays,
   datesInRange,
   lastDateEvent,
   longestGapMs,
@@ -181,7 +183,7 @@ describe('last-date pipeline (matchRule → lastDateEvent)', () => {
 
   // Reproduces the real-world break: dateRuleId points at the deleted default
   // ('date-nights') while the actual Dates rule has a fresh UUID.
-  it('resolves a stale dateRuleId to the first rule so detection still works', () => {
+  it('resolves a stale dateRuleId to a date-looking rule so detection still works', () => {
     const rules = [
       { id: 'fac49c72', name: 'Dates', keyword: 'Date,date', icon: '💟', matchDescription: false, calendarIds: ['us'] },
       { id: 'a9c00383', name: 'Trips', keyword: 'Trip', icon: '🛄', matchDescription: false },
@@ -196,6 +198,16 @@ describe('last-date pipeline (matchRule → lastDateEvent)', () => {
     ]
     const rule = resolveDateRule(rules, 'date-nights')!
     expect(lastDateEvent(matchRule(events, rule), now)).toBe('2026-05-29')
+  })
+
+  // B-72: only the picked rule counts; no first-rule fallback; '' is "None".
+  it('never falls back to a non-date first rule, and an empty id means None', () => {
+    const callMom = { id: 'mom', name: 'Call mom', keyword: 'mom', icon: '', matchDescription: false }
+    const dates = { id: 'dn', name: 'Dates', keyword: 'date', icon: '', matchDescription: false }
+    expect(resolveDateRule([callMom], 'gone')).toBeUndefined()
+    expect(resolveDateRule([callMom], 'mom')?.id).toBe('mom') // picked explicitly → itself
+    expect(resolveDateRule([callMom, dates], '')).toBeUndefined()
+    expect(resolveDateRule([], 'date-nights')).toBeUndefined()
   })
 })
 
@@ -344,5 +356,26 @@ describe('normalizeRankOrder', () => {
       'partnerOff',
       'isolation',
     ])
+  })
+})
+
+describe('computeRelationshipOverlays date candidates (B-72)', () => {
+  const input = {
+    combinedBusy: [],
+    workBusy: [],
+    jointBusy: [],
+    partnerBusy: [],
+    partnerWorkBusy: [],
+    dateMatches: [],
+    startMs: d('2026-06-01T00:00').getTime(),
+    lookahead: 30,
+    month: d('2026-06-01T12:00'),
+  }
+  it('ranks candidates with a date rule and none with "None"', () => {
+    expect(computeRelationshipOverlays(input, DEFAULT_SETTINGS, 'Robin').dateSet.size).toBeGreaterThan(0)
+    const none = computeRelationshipOverlays({ ...input, noDateRule: true }, DEFAULT_SETTINGS, 'Robin')
+    expect(none.dateSet.size).toBe(0)
+    expect(none.dateReasons.size).toBe(0)
+    expect(none.overlapSet.size).toBeGreaterThan(0) // the rest is untouched
   })
 })

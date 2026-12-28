@@ -118,6 +118,16 @@ configurable in the appropriate settings section."
 - In Metric keywords, the chosen rule's row shows a small "Date nights" tag, so
   the link between the rule and date nights shows where the keyword is edited.
 
+**Shipped 2026-12-28.** `resolveDateRule` returns the picked rule; an empty
+`dateRuleId` is "None" and returns nothing. Deviation: no migration. A
+`dateRuleId` that points at a deleted rule still falls back to a date-looking
+rule (name or keyword "date") at read time, which covers settings that never
+picked one. Only the first-rule fallback is gone. With None (or no match) the
+rail has no date row, `computeRelationshipOverlays` ranks no candidates
+(`noDateRule`), and the "❤️ Date Options" layer is hidden. The old date rule's
+rhythm then shows as a plain ritual row. The "Date nights" tag shows only in
+relationship mode, since Date picking only shows then too. Nothing remains.
+
 ## B-73: Rhythm number box: clearable, capped at the maximum
 
 In the rule Rhythm field (src/pages/settings/MetricsPanel.tsx), deleting "3" to

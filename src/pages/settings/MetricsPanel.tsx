@@ -15,6 +15,10 @@ const RULE_HELP = {
   rhythm: "How often you want this, like 3 times a week. Scheddy shows how you're doing and suggests a free time.",
 }
 
+/** Hover explainer for the date-rule picker (B-72). */
+const DATE_RULE_HELP =
+  "Which rule's events count as dates. Its keyword and calendars decide what matches (edit them under Metric keywords)."
+
 export default function MetricsPanel({
   settings,
   update,
@@ -28,6 +32,7 @@ export default function MetricsPanel({
     update({ metricRules: settings.metricRules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
   const rel = settings.relationshipMode
   const partner = settings.partnerName || 'partner'
+  const dateRule = resolveDateRule(settings.metricRules, settings.dateRuleId)
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
@@ -49,6 +54,14 @@ export default function MetricsPanel({
                 placeholder="Metric name"
                 className={`flex-1 px-2 py-1 text-sm ${INPUT_NESTED}`}
               />
+              {rel && dateRule?.id === rule.id && (
+                <span
+                  data-date-rule-tag
+                  className="self-center whitespace-nowrap rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-300"
+                >
+                  Date nights
+                </span>
+              )}
               <button
                 onClick={() => update({ metricRules: settings.metricRules.filter((r) => r.id !== rule.id) })}
                 className="rounded-lg bg-rose-500/20 px-2 text-sm text-rose-600 dark:text-rose-300"
@@ -193,6 +206,22 @@ export default function MetricsPanel({
       {rel && (
         <Section title="Date picking">
           <p className="text-xs text-slate-500">How the ❤️ date candidates are chosen and ranked.</p>
+          <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <HelpLabel help={DATE_RULE_HELP}>"Date" events come from</HelpLabel>
+            <select
+              aria-label={'"Date" events come from'}
+              value={dateRule?.id ?? ''}
+              onChange={(e) => update({ dateRuleId: e.target.value })}
+              className={`px-2 py-1 ${INPUT}`}
+            >
+              <option value="">None</option>
+              {settings.metricRules.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.icon} {r.name || r.keyword || r.id}
+                </option>
+              ))}
+            </select>
+          </div>
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Minimum date length (hours)
             <input
@@ -247,20 +276,6 @@ export default function MetricsPanel({
               <option value="weekend">Prefer weekends</option>
               <option value="weekday">Prefer weekdays</option>
               <option value="either">No preference</option>
-            </select>
-          </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            "Date" events come from
-            <select
-              value={resolveDateRule(settings.metricRules, settings.dateRuleId)?.id ?? ''}
-              onChange={(e) => update({ dateRuleId: e.target.value })}
-              className={`px-2 py-1 ${INPUT}`}
-            >
-              {settings.metricRules.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.icon} {r.name || r.keyword || r.id}
-                </option>
-              ))}
             </select>
           </label>
           <RankPriority settings={settings} update={update} />
