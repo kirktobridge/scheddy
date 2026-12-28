@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import TripResults, { mathLines, reasonText } from '../src/components/TripResults'
+import TripResults, { mathLines, reasonText, WindowStats } from '../src/components/TripResults'
 import type { NearMiss, TripRun } from '../src/lib/trips'
 import type { TripBalance } from '../src/lib/leaveBalance'
 
@@ -122,7 +122,7 @@ describe('TripResults ignored repeats (B-37)', () => {
 })
 
 /** No accrual, forfeits or planned leave inside the trip. */
-const NONE = { accrued: 0, forfeited: 0, plannedOff: 0 }
+const NONE = { accrued: 0, forfeited: 0, plannedOff: 0, losses: [] as TripBalance['losses'] }
 
 /** A TripBalance in hours (B-49), 8-hour days: `costHours` follows `cost` (days). */
 const B = (o: Omit<TripBalance, 'costHours' | 'hoursPerDay' | keyof typeof NONE> & Partial<TripBalance>): TripBalance => ({
@@ -220,6 +220,34 @@ describe('TripResults stat block (B-44)', () => {
       ['Carry-over forfeited', '−16'],
       ['After', '42'],
     ])
+  })
+
+  it('says when carry-over was lost at New Year or expiry (B-70)', () => {
+    // Same numbers as above, now with the cause named.
+    const losses: TripBalance['losses'] = [
+      { date: '2026-03-31', kind: 'expiry', hours: 4, during: false },
+      { date: '2027-01-01', kind: 'newYear', hours: 16, limit: 40, during: true },
+    ]
+    expect(mathLines(2, B({ accrued: 10, forfeited: 16, before: 64, after: 42, cost: 2, shortBy: 0, lowest: 42, losses }))).toEqual([
+      ['Before the trip', '64'],
+      ['Includes −4 h lost when carry-over expired Mar 31', ''],
+      ['Trip, 2 days × 8 h', '−16'],
+      ['Accrued during the trip', '+10'],
+      ['Lost at New Year (carry-over limit 40 h)', '−16'],
+      ['After', '42'],
+    ])
+  })
+
+  it('the calendar hover stats name carry-over losses too (B-70)', () => {
+    const losses: TripBalance['losses'] = [{ date: '2027-01-01', kind: 'newYear', hours: 8, limit: 40, during: false }]
+    const { container } = render(
+      <WindowStats run={mk(3)} days={3} bal={B({ before: 40, after: 16, cost: 3, shortBy: 0, lowest: 16, losses })} />,
+    )
+    expect([...container.querySelectorAll('[data-carry-loss]')].map((p) => p.textContent)).toEqual([
+      '−8 h lost at New Year (carry-over limit 40 h)',
+    ])
+    // The stat block's numbers are unchanged.
+    expect(container.querySelector('[data-stat]')!.textContent).toContain('40 h → 16 h')
   })
 
   it('shows the conversion with a shorter workday (B-49)', () => {

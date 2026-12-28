@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-28 — Trip math says where carry-over hours went
+Refs: B-70, plan-28
+
+A Getaway card's math pop-up and its calendar hover now name hours lost to the
+Jan 1 carry-over limit or the carry-over expiry, e.g. "−24 h lost at New Year
+(carry-over limit 40 h)", so a balance that drops more than the trip costs is
+explained. The numbers themselves are unchanged.
+
 ## 2026-12-28 — New-year balance clears carried-over hours
 Refs: B-69, plan-28
 

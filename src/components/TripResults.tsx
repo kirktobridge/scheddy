@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { useRef, useState } from 'react'
 import type { DayKind } from '../lib/leave'
 import type { BlockReason, NearMiss, TripRun } from '../lib/trips'
-import type { TripBalance } from '../lib/leaveBalance'
+import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 
 import { KIND_CHIP as KIND_CLASS, KIND_LABEL } from './dayKinds'
@@ -164,6 +164,20 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
   )
 }
 
+/** B-70: why carry-over hours went, e.g. "at New Year (carry-over limit 40 h)". */
+function lossWhy(l: CarryLoss): string {
+  if (l.kind === 'expiry') return `when carry-over expired ${short(l.date)}`
+  return `at New Year${l.limit != null ? ` (carry-over limit ${hrs(l.limit)})` : ''}`
+}
+/** "−8 h lost at New Year (carry-over limit 40 h)" (B-70). */
+export function lossText(l: CarryLoss): string {
+  return `−${hrs(l.hours)} lost ${lossWhy(l)}`
+}
+/** Math line label for hours lost during the trip: "Lost at New Year (carry-over limit 40 h)". */
+function lossLabel(l: CarryLoss): string {
+  return `Lost ${lossWhy(l)}`
+}
+
 /**
  * B-44: the math behind a card's stat block, one line each: balance before the
  * trip (accrual and planned time off up to then), the trip's cost, what else
@@ -172,13 +186,18 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
  */
 export function mathLines(leaveDays: number, bal: TripBalance): [string, string][] {
   const lines: [string, string][] = [['Before the trip', daysNum(bal.before)]]
+  // B-70: hours lost before the trip are already in "Before"; a note, no number to add.
+  for (const l of bal.losses ?? []) if (!l.during) lines.push([`Includes ${lossText(l)}`, ''])
   const planned = leaveDays - bal.cost
   // B-49: the trip line shows the day → hour conversion, e.g. "3 days × 8 h".
   const conv = `${daysNum(bal.cost)} ${dayWord(bal.cost)} × ${daysNum(bal.hoursPerDay)} h`
   const tripLabel = planned > 0 ? `Trip, ${conv} (${daysNum(planned)} already planned as PTO)` : `Trip, ${conv}`
   lines.push([tripLabel, signed(-bal.costHours)])
   if (bal.accrued > 0) lines.push(['Accrued during the trip', signed(bal.accrued)])
-  if (bal.forfeited > 0) lines.push(['Carry-over forfeited', signed(-bal.forfeited)])
+  const during = (bal.losses ?? []).filter((l) => l.during)
+  for (const l of during) lines.push([lossLabel(l), signed(-l.hours)])
+  const unnamed = Math.round((bal.forfeited - during.reduce((n, l) => n + l.hours, 0)) * 100) / 100
+  if (unnamed > 0) lines.push(['Carry-over forfeited', signed(-unnamed)])
   // Whatever the cost, accrual and forfeits don't explain: planned leave inside
   // the trip, else a neutral line (e.g. home-day cap shifts) so the sum still adds up.
   const rest = Math.round((bal.after - bal.before + bal.costHours - bal.accrued + bal.forfeited) * 100) / 100
@@ -196,10 +215,16 @@ function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
       role="tooltip"
       className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
     >
-      {lines.map(([label, value]) => (
+      {lines.map(([label, value], i) => (
         <div
-          key={label}
-          className={`flex justify-between gap-3 tabular-nums ${label === 'After' ? 'mt-0.5 border-t border-slate-200 pt-0.5 font-medium text-slate-800 dark:border-slate-700 dark:text-slate-100' : 'text-slate-600 dark:text-slate-300'}`}
+          key={i}
+          className={`flex justify-between gap-3 tabular-nums ${
+            label === 'After'
+              ? 'mt-0.5 border-t border-slate-200 pt-0.5 font-medium text-slate-800 dark:border-slate-700 dark:text-slate-100'
+              : value === ''
+                ? 'pl-2 text-[11px] text-slate-500 dark:text-slate-400'
+                : 'text-slate-600 dark:text-slate-300'
+          }`}
         >
           <span>{label}</span>
           <span>{value}</span>
@@ -227,6 +252,11 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
           </p>
         )}
         {note && <p className="mt-0.5 text-slate-500 dark:text-slate-400">{note}</p>}
+        {bal?.losses?.map((l) => (
+          <p key={l.date + l.kind} data-carry-loss className="mt-0.5 text-amber-700 dark:text-amber-300">
+            {lossText(l)}
+          </p>
+        ))}
       </div>
       <StatBlock leaveDays={run.best.leaveDays} bal={bal} />
     </div>

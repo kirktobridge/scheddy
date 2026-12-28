@@ -211,7 +211,7 @@ describe('tripBalance', () => {
   it('reports the balance before and after a trip', () => {
     // Mon Jan 11 – Fri Jan 15, 2027: 5 workdays.
     const r = tripBalance(c, [], '2027-01-11', '2027-01-15')
-    expect(r).toEqual({ before: 5, after: 0, cost: 5, costHours: 5, hoursPerDay: 1, shortBy: 0, lowest: 0, accrued: 0, forfeited: 0, plannedOff: 0 })
+    expect(r).toEqual({ before: 5, after: 0, cost: 5, costHours: 5, hoursPerDay: 1, shortBy: 0, lowest: 0, accrued: 0, forfeited: 0, plannedOff: 0, losses: [] })
   })
 
   it('splits a trip across Jan 1 into accrual and forfeited carry-over', () => {
@@ -231,6 +231,28 @@ describe('tripBalance', () => {
     const r = tripBalance(c, ['2027-03-30'], '2027-03-30', '2027-04-01')
     expect(r.forfeited).toBe(1)
     expect(r.plannedOff).toBe(1)
+    expect(r.losses).toEqual([{ date: '2027-03-31', kind: 'expiry', hours: 1, during: true }])
+  })
+
+  it('names carry-over lost at New Year inside the trip (B-70)', () => {
+    const r = tripBalance(cfg({ balance: 8, carryLimit: 5 }), [], '2026-12-31', '2027-01-02')
+    expect(r.losses).toEqual([{ date: '2027-01-01', kind: 'newYear', hours: 2, limit: 5, during: true }])
+  })
+
+  it('names carry-over lost before the trip without changing the numbers (B-70)', () => {
+    // Balance 48 h on Dec 17, 40 h carry limit, expiry Mar 31; trip in April.
+    const c = cfg({ balance: 48, carryLimit: 40, accrualAmount: 0, carryExpiry: '03-31', hoursPerDay: 8 })
+    const r = tripBalance(c, [], '2027-04-05', '2027-04-06')
+    expect(r.losses).toEqual([
+      { date: '2027-01-01', kind: 'newYear', hours: 8, limit: 40, during: false },
+      { date: '2027-03-31', kind: 'expiry', hours: 40, during: false },
+    ])
+    expect(r.before).toBe(0)
+    expect(r.forfeited).toBe(0)
+  })
+
+  it('has no losses with no carry limit or expiry', () => {
+    expect(tripBalance(cfg({ balance: 48 }), [], '2027-04-05', '2027-04-06').losses).toEqual([])
   })
 
   it('a trip starting on the balance date costs PTO that day (B-71)', () => {
