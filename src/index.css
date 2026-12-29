@@ -1,4 +1,16 @@
 @import 'tailwindcss';
+/* Geist, bundled with the app (no Google Fonts), so it works offline (B-95). */
+@import '@fontsource-variable/geist';
+
+/*
+ * Geist is the default UI font (B-95). A font picked in Settings → Appearance
+ * still wins: applyTokenVars sets --font-sans inline on :root.
+ */
+@theme {
+  --font-sans:
+    'Geist Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 

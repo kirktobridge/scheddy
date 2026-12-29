@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
@@ -1358,9 +1359,15 @@ export default function FreePage({
           <span>
             {bookedMsg.icon} {bookedMsg.text}
           </span>
-          <button onClick={() => setBookedMsg(null)} className="shrink-0 opacity-70 hover:opacity-100" aria-label="Dismiss">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => setBookedMsg(null)}
+            className="shrink-0 opacity-70 hover:bg-transparent hover:text-current hover:opacity-100 dark:hover:bg-transparent"
+            aria-label="Dismiss"
+          >
             ✕
-          </button>
+          </Button>
         </div>
       )}
       {error && <ErrorBanner message={error} onSignIn={authRequired ? handleSignIn : undefined} />}

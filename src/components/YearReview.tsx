@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
-import { PRIMARY_BUTTON } from './ActionButton'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const mon = (m: string) => format(monthFromKey(m), 'MMM')
 const monYear = (m: string) => format(monthFromKey(m), 'MMM yyyy')
@@ -78,15 +79,18 @@ export default function YearReview({
   const months = metrics[0]?.series.map((p) => p.month) ?? []
   const hasData = metrics.some((m) => m.series.some((p) => p.value !== null))
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800 dark:shadow-none">
+    <Card asChild className="h-full min-h-0 gap-0 rounded-2xl">
+    <section>
       <header className="mb-3 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onClose}
-          className="rounded-md px-2 py-1 text-sm text-slate-600 transition hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400"
+          className="text-slate-600 dark:text-slate-300"
         >
           ‹ Calendar
-        </button>
+        </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">Year in review</h2>
           {months.length > 0 && (
@@ -96,24 +100,14 @@ export default function YearReview({
           )}
         </div>
         {missing.length > 0 && (
-          <button
-            type="button"
-            onClick={onBackfill}
-            disabled={working}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${PRIMARY_BUTTON}`}
-          >
+          <Button type="button" size="sm" onClick={onBackfill} disabled={working}>
             {working ? 'Loading history…' : `Load past year (${missing.length} ${missing.length === 1 ? 'month' : 'months'} missing)`}
-          </button>
+          </Button>
         )}
         {hasData && (
-          <button
-            type="button"
-            onClick={() => setTable((v) => !v)}
-            aria-pressed={table}
-            className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
-          >
+          <Button type="button" variant="secondary" size="xs" onClick={() => setTable((v) => !v)} aria-pressed={table}>
             {table ? 'Charts' : 'Table'}
-          </button>
+          </Button>
         )}
       </header>
       {error && <p className="mb-2 text-sm text-rose-600 dark:text-rose-400">Couldn't load history: {error}</p>}
@@ -178,5 +172,6 @@ export default function YearReview({
         )}
       </div>
     </section>
+    </Card>
   )
 }

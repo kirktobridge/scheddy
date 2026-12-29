@@ -1,3 +1,5 @@
+import { Toggle } from '@/components/ui/toggle'
+
 export default function CellToggle({
   active,
   disabled,
@@ -10,18 +12,16 @@ export default function CellToggle({
   label: string
 }) {
   return (
-    <button
-      onClick={onToggle}
+    <Toggle
+      variant="outline"
+      size="sm"
+      pressed={active}
+      onPressedChange={() => onToggle()}
       disabled={disabled}
-      aria-pressed={active}
       aria-label={label}
-      className={`inline-flex h-6 w-6 items-center justify-center rounded-md border text-xs font-bold ${
-        active
-          ? 'border-emerald-500 bg-emerald-500 text-emerald-950'
-          : 'border-slate-300 text-transparent dark:border-slate-600'
-      } ${disabled ? 'opacity-40' : ''}`}
+      className="h-6 min-w-6 w-6 px-0 font-bold text-transparent hover:text-transparent dark:text-transparent data-[state=on]:text-primary-foreground dark:data-[state=on]:text-primary-foreground disabled:opacity-40"
     >
       ✓
-    </button>
+    </Toggle>
   )
 }

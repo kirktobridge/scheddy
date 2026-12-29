@@ -1,4 +1,5 @@
 import type { WhatIfLine } from '../lib/whatIf'
+import { Card } from '@/components/ui/card'
 import ActionButton from './ActionButton'
 import { GOOD_TEXT } from './tones'
 
@@ -43,7 +44,8 @@ const toneClass: Record<WhatIfLine['tone'], string> = {
 export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, problem, onClear }: Props) {
   const set = (patch: Partial<WhatIfDraft>) => onChange({ ...draft, ...patch })
   return (
-    <section aria-label="What if" className="space-y-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800 dark:shadow-none">
+    <Card asChild className="block space-y-3 rounded-2xl">
+    <section aria-label="What if">
       <header className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">What if I say yes?</h2>
         <ActionButton variant="ghost" onClick={onClear}>
@@ -109,5 +111,6 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
         A preview only: nothing is written to your calendar. Esc clears it.
       </p>
     </section>
+    </Card>
   )
 }

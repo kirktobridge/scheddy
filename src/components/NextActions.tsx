@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button'
+
 /** One top-pick day surfaced as an actionable row in the idle left rail. */
 export interface PickAction {
   /** yyyy-MM-dd of the pick. */
@@ -52,22 +54,20 @@ export default function NextActions({ picks, ritual, onPick, onRitual, onSharePi
         <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Your next moves</h2>
         <span className="flex items-center gap-3">
           {onWhatIf && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
               onClick={onWhatIf}
-              className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className="text-slate-500 dark:text-slate-400"
             >
               What if…
-            </button>
+            </Button>
           )}
           {onSharePicks && picks.length > 0 && (
-            <button
-              type="button"
-              onClick={onSharePicks}
-              className="text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
-            >
+            <Button type="button" variant="ghost" size="xs" onClick={onSharePicks}>
               Share these →
-            </button>
+            </Button>
           )}
         </span>
       </header>

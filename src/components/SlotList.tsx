@@ -1,3 +1,5 @@
+import { Badge } from '@/components/ui/badge'
+import { Toggle } from '@/components/ui/toggle'
 import type { Slot, WindowKey } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
 import { fmtDay, fmtTime } from '../lib/format'
@@ -47,20 +49,17 @@ export interface ShareControl {
 export function ShareToggle({ slot, share, label }: { slot: Slot; share: ShareControl; label: string }) {
   const on = share.has(slot)
   return (
-    <button
+    <Toggle
       type="button"
-      onClick={() => share.toggle(slot)}
-      aria-pressed={on}
+      size="sm"
+      pressed={on}
+      onPressedChange={() => share.toggle(slot)}
       aria-label={`${on ? 'Remove' : 'Share'} ${label}`}
       title={on ? 'Remove from share' : 'Add to share'}
-      className={`shrink-0 rounded-full px-1.5 text-xs font-medium transition ${
-        on
-          ? 'bg-emerald-500 text-emerald-950'
-          : 'text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300'
-      }`}
+      className="h-5 min-w-5 shrink-0 rounded-full px-1.5 text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300 data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
     >
       {on ? '✓' : '+'}
-    </button>
+    </Toggle>
   )
 }
 
@@ -109,11 +108,9 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                 return (
                   <div key={slot.window} className="text-sm">
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${windowStyle(slot.window)}`}
-                      >
+                      <Badge variant="secondary" className={`rounded-full capitalize ${windowStyle(slot.window)}`}>
                         {slot.window}
-                      </span>
+                      </Badge>
                       <span className="text-slate-700 dark:text-slate-300">
                         {fmtTime(slot.freeFrom)}–{fmtTime(slot.freeTo)}
                       </span>

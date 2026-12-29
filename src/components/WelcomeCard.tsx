@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import ActionButton from './ActionButton'
 
 /**
@@ -18,10 +19,8 @@ export default function WelcomeCard({
     { label: 'Pick which calendars block your time', done: false },
   ]
   return (
-    <section
-      aria-labelledby="welcome-heading"
-      className="mx-auto mt-12 max-w-lg space-y-4 rounded-xl bg-white p-6 shadow-sm dark:bg-slate-800 dark:shadow-none"
-    >
+    <Card asChild className="mx-auto mt-12 block max-w-lg space-y-4 p-6">
+    <section aria-labelledby="welcome-heading">
       <div className="space-y-1">
         <h2 id="welcome-heading" className="text-lg font-semibold text-slate-800 dark:text-slate-100">
           {signedIn ? 'Almost there' : 'Welcome to scheddy'}
@@ -58,5 +57,6 @@ export default function WelcomeCard({
         </ActionButton>
       )}
     </section>
+    </Card>
   )
 }

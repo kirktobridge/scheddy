@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { format } from 'date-fns'
+import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
@@ -164,14 +166,16 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               }
               className={`px-2 py-1 ${INPUT}`}
             />
-            <button
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={() => removeWindow(key)}
               disabled={Object.keys(settings.windows).length <= 1}
-              className="ml-auto rounded-lg bg-rose-500/20 px-2 py-1 text-sm text-rose-600 disabled:opacity-40 dark:text-rose-300"
+              className="ml-auto text-rose-600 hover:text-rose-700 dark:text-rose-300 dark:hover:text-rose-200"
               aria-label={`Remove ${key}`}
             >
               ✕
-            </button>
+            </Button>
           </div>
         ))}
         <div className="flex items-center gap-2">
@@ -183,20 +187,24 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
             placeholder="New window name, e.g. lunch"
             className={`flex-1 px-2 py-1 text-sm ${INPUT}`}
           />
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={addWindow}
             disabled={!canAddWindow}
-            className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-sm text-slate-500 disabled:opacity-40 dark:border-slate-600 dark:text-slate-400"
+            className="border-dashed font-normal text-slate-500 dark:text-slate-400"
           >
             + Add
-          </button>
+          </Button>
         </div>
-        <button
+        <Button
+          variant="link"
+          size="xs"
           onClick={() => update({ windows: { ...DEFAULT_WINDOWS } })}
-          className="text-xs text-slate-500 underline dark:text-slate-400"
+          className="h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400"
         >
           Reset to defaults (morning, afternoon, evening)
-        </button>
+        </Button>
       </Section>
 
       <Section title="Availability window">
@@ -252,27 +260,24 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
             {WORK_LOCATIONS.map((loc) => {
               const on = settings.workLocation === loc
               return (
-                <button
+                <Toggle
                   key={loc}
                   type="button"
+                  size="sm"
                   aria-label={LOCATION_NAMES[loc]}
                   title={LOCATION_NAMES[loc]}
-                  aria-pressed={on}
-                  onClick={() =>
+                  pressed={on}
+                  onPressedChange={() =>
                     update(
                       loc === 'hybrid' && settings.homeDaysPerWeek === 0
                         ? { workLocation: loc, homeDaysPerWeek: 1 }
                         : { workLocation: loc },
                     )
                   }
-                  className={`px-2.5 py-1 transition ${
-                    on
-                      ? 'bg-emerald-500 text-emerald-950'
-                      : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700'
-                  }`}
+                  className="rounded-none"
                 >
                   <LocationIcon loc={loc} />
-                </button>
+                </Toggle>
               )
             })}
           </div>

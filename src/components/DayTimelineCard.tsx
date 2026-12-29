@@ -1,3 +1,5 @@
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { dayTimeline, daySpan, freeGaps, mergeIntervals, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
@@ -68,13 +70,10 @@ function Chip({
     warn: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   }
   return (
-    <span
-      title={title}
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]}`}
-    >
+    <Badge variant="secondary" title={title} className={`rounded-full text-[11px] ${tones[tone]}`}>
       <span aria-hidden>{icon}</span>
       {children}
-    </span>
+    </Badge>
   )
 }
 
@@ -379,15 +378,17 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                   {fmtTime(s.freeFrom)}–{fmtTime(s.freeTo)}
                 </span>
                 {canHold && !win && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => openHold(s)}
                     aria-label={`Hold ${s.window}`}
                     title="Block this time on your calendar"
-                    className="shrink-0 rounded px-1.5 text-[11px] font-medium text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+                    className="h-5 shrink-0 px-1.5 text-[11px] text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
                   >
                     Hold
-                  </button>
+                  </Button>
                 )}
                 {share && <ShareToggle slot={s} share={share} label={`${fmtDay(date)} ${s.window}`} />}
               </li>

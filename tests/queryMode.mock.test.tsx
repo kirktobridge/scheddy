@@ -6,7 +6,6 @@ import FreePage from '../src/pages/FreePage'
 import { parse } from 'date-fns'
 import { partnerShiftDays } from '../src/api/mock'
 import { renderMock } from './helpers/mockApp'
-import { WINDOW_OFF, WINDOW_ON } from '../src/components/QueryModeBar'
 
 /** The query mode bar mounts in the calendar header once data loads. */
 async function waitForCalendar() {
@@ -112,14 +111,12 @@ describe('time-of-day filters (B-80)', () => {
     expect(evening.getAttribute('aria-pressed')).toBe('true')
     await user.click(morning)
     expect(morning.getAttribute('aria-pressed')).toBe('false')
-    expect(evening.className).toContain(WINDOW_ON)
-    expect(morning.className).toContain(WINDOW_OFF)
-
-    // Dark theme: the card is slate-800, so an off pill must not be slate-800 …
-    const darkBg = (cls: string) => Number(cls.match(/dark:bg-slate-(\d+)/)![1])
-    expect(darkBg(WINDOW_OFF)).not.toBe(800)
-    expect(WINDOW_OFF).not.toMatch(/dark:bg-\S*\/\d/)
-    // … and on is clearly brighter (lower slate number = lighter grey).
-    expect(darkBg(WINDOW_OFF) - darkBg(WINDOW_ON)).toBeGreaterThanOrEqual(200)
+    // B-95: they are shadcn Toggles; the state drives the colours.
+    expect(evening.getAttribute('data-state')).toBe('on')
+    expect(morning.getAttribute('data-state')).toBe('off')
+    expect(evening.getAttribute('data-slot')).toBe('toggle-group-item')
+    expect(evening.className).toContain('data-[state=on]:bg-primary')
+    expect(morning.className).toContain('bg-secondary')
+    // The colour rules themselves are checked in tests/shadcnControls.test.ts.
   })
 })

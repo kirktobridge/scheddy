@@ -10,7 +10,8 @@ import {
   type TripRun,
   type TripSort,
 } from '../lib/trips'
-import { WINDOW_OFF, WINDOW_ON } from './QueryModeBar'
+import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 import { GOOD_TEXT } from './tones'
@@ -74,16 +75,16 @@ function SortControl({ sort, onSort }: { sort: TripSort; onSort: (s: TripSort) =
     <div role="group" aria-label="Sort trips" className="flex items-center gap-1 text-xs">
       <span className="text-slate-500 dark:text-slate-400">Sort</span>
       {TRIP_SORTS.map((s) => (
-        <button
+        <Toggle
           key={s}
-          type="button"
-          aria-pressed={sort === s}
-          onClick={() => onSort(s)}
+          variant="outline"
+          size="sm"
+          pressed={sort === s}
+          onPressedChange={() => onSort(s)}
           title={SORT_TITLE[s]}
-          className={`rounded-full px-2 py-0.5 transition ${sort === s ? WINDOW_ON : WINDOW_OFF}`}
         >
           {TRIP_SORT_LABEL[s]}
-        </button>
+        </Toggle>
       ))}
     </div>
   )
@@ -321,15 +322,17 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
             {lenient ? '; nor do events under an hour.' : '.'}
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onClear}
           title="Clear query (Esc)"
           aria-label="Clear query"
-          className="shrink-0 rounded-lg px-2 py-1 text-sm text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
         >
           ✕
-        </button>
+        </Button>
       </div>
       {shown.length === 0 ? (
         <div className="space-y-2">

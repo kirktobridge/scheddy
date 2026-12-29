@@ -124,6 +124,38 @@ Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
   the stronger one.
 - Dark theme main buttons still change visibly under the mouse (B-85).
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: shadcn `Button`, `Toggle`, `Toggle Group`, `Badge` and `Card` in
+  `src/components/ui/`, on the B-94 bridge variables (packages `@radix-ui/react-slot`,
+  `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`). `ActionButton` is now a thin
+  wrapper over `Button` (primary → default, accent → a pink `date` variant, ghost →
+  outline), so every action button changed at once. Raw buttons across the calendar,
+  rails, results and Settings became `Button` or `Toggle`; `Section` and the other panels
+  (What if, welcome, year view, the calendar card) are `Card`s. The DEMO chip is a `Badge`.
+  The ↻, ⚙️, ×, ‹ ›, −/+ and 🧳/❤️ on the buttons touched became lucide icons.
+- Filters: date presets, Custom…, Getaway, Both of us, "Ignore short events" and the trip
+  sort are `Toggle`s (outline variant); the time-of-day filters are a multiple `Toggle Group`.
+  Off is a bordered secondary fill (dark: slate-700 with a slate-600 border on the
+  slate-800 card, B-80), on is the solid primary fill. Off text is slate-600 / dark slate-300,
+  because `muted-foreground` is under 4.5:1 on the secondary fill.
+- Geist: `@fontsource-variable/geist` is imported in `src/index.css` (local woff2 files, no
+  Google Fonts) and `--font-sans` starts with "Geist Variable". "Geist" is the first (default)
+  UI-font choice in Appearance; a font saved before stays, since saved tokens win.
+- Deviation: date presets and the trip sort are single `Toggle`s, not a `type="single"`
+  Toggle Group, because Radix turns single-group items into radios and the tests and screen
+  readers know them as pressed buttons. The time-of-day filters are a real Toggle Group.
+- Deviation: the main button's dark hover is `emerald-800`, not upstream's `primary/90`,
+  which is too close to see (B-85).
+- Deviation: `Card` takes `asChild` so panels keep their `<section>`; `Section` keeps
+  block + `space-y` so inline children don't stretch in a flex column.
+- Left raw on purpose: calendar day cells (custom grid), whole-row cards (next-move picks,
+  the ritual nudge, trip cards) that later items redesign (B-102, B-108), and the frozen
+  mobile month headers. Checkboxes, selects and inputs are B-96.
+- Checked: `tests/shadcnControls.test.ts` (filter off vs card and on vs off in both themes,
+  4.5:1 text, dark hover, Geist bundled and default, saved font kept), updated B-80 and B-85
+  tests, full suite and typecheck.
+
 ### B-96: Switches, dropdowns, inputs, messages and dialogs
 
 Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),

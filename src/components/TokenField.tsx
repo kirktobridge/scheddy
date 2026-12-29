@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import type { TokenEntry } from '../lib/designTokens'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -36,13 +37,15 @@ export default function TokenField({
         )}
       </div>
       {!isDefault && (
-        <button
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={onReset}
           title="Reset to default"
-          className="shrink-0 rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          className="font-normal text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
         >
           Reset
-        </button>
+        </Button>
       )}
       {entry.type === 'color' && <ColorControl entry={entry} value={value} onChange={onChange} />}
       {entry.type === 'length' && <LengthControl entry={entry} value={value} onChange={onChange} />}

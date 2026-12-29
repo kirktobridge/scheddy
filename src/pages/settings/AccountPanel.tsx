@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import Section from '../../components/Section'
 import { getSnapshotStore } from '../../api/snapshotStore'
 import { newMonthlyRecords } from '../../lib/snapshots'
@@ -34,22 +35,19 @@ export default function AccountPanel({
           />
         </label>
         {signedIn ? (
-          <button
-            onClick={onSignOut}
-            className="w-full rounded-lg bg-slate-300 py-2 text-sm font-medium dark:bg-slate-700"
-          >
+          <Button variant="secondary" onClick={onSignOut} className="w-full">
             Sign out
-          </button>
+          </Button>
         ) : (
           <>
-            <button
+            <Button
               onClick={onSignIn}
               disabled={busy || !settings.clientId}
               aria-describedby={settings.clientId ? undefined : 'signin-needs-client-id'}
-              className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
+              className="w-full"
             >
               {busy ? 'Signing in…' : 'Sign in with Google'}
-            </button>
+            </Button>
             {/* B-39: say why the button is greyed out instead of leaving it a mystery. */}
             {!settings.clientId && (
               <p id="signin-needs-client-id" className="text-sm text-slate-600 dark:text-slate-400">
@@ -64,9 +62,6 @@ export default function AccountPanel({
     </>
   )
 }
-
-const BUTTON =
-  'rounded-lg bg-slate-200 px-3 py-2 text-sm font-medium text-slate-800 dark:bg-slate-700 dark:text-slate-200'
 
 const monthCount = (n: number) => `${n} month${n === 1 ? '' : 's'}`
 
@@ -153,15 +148,15 @@ function BackupSection() {
         Google again there.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => void download()} className={BUTTON}>
+        <Button variant="secondary" onClick={() => void download()}>
           Download settings
-        </button>
-        <button onClick={copy} className={BUTTON}>
+        </Button>
+        <Button variant="secondary" onClick={copy}>
           Copy to clipboard
-        </button>
-        <button onClick={() => fileRef.current?.click()} className={BUTTON}>
+        </Button>
+        <Button variant="secondary" onClick={() => fileRef.current?.click()}>
           Import from file…
-        </button>
+        </Button>
         <input
           ref={fileRef}
           type="file"
@@ -181,13 +176,9 @@ function BackupSection() {
           className={`mt-1 w-full px-3 py-2 font-mono text-xs ${INPUT}`}
         />
       </label>
-      <button
-        onClick={() => void apply(pasted)}
-        disabled={!pasted.trim()}
-        className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
-      >
+      <Button onClick={() => void apply(pasted)} disabled={!pasted.trim()} className="w-full">
         Import pasted settings
-      </button>
+      </Button>
       {note && (
         <p
           role={note.kind === 'error' ? 'alert' : 'status'}

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   children: ReactNode
@@ -42,20 +43,17 @@ export class ErrorBoundary extends Component<Props, State> {
         <p className="font-bold">Something broke.</p>
         <p className="mt-1 break-words">{error.message || 'An unexpected error occurred.'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => location.reload()}
-            className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white hover:bg-rose-700"
-          >
+          <Button type="button" variant="destructive" onClick={() => location.reload()} className="font-bold">
             Reload app
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="outline"
             onClick={this.resetSettings}
-            className="rounded-lg border border-rose-400/60 px-3 py-2 font-bold text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+            className="border-rose-400/60 font-bold text-rose-700 hover:bg-rose-500/10 hover:text-rose-700 dark:border-rose-400/60 dark:text-rose-300 dark:hover:text-rose-300"
           >
             Reset settings
-          </button>
+          </Button>
         </div>
       </div>
     )

@@ -1,3 +1,7 @@
+import { Heart, Luggage, Minus, Plus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 import type { WindowKey } from '../lib/availability'
 
@@ -9,17 +13,15 @@ interface Props {
   rel: boolean
 }
 
-const ON = 'bg-emerald-500 font-medium text-emerald-950'
-const OFF =
-  'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600'
-
 /**
- * Time-of-day filter pills (B-80). The card behind them is slate-800 in dark
- * theme, so an "off" pill must not be slate-800 or its shape vanishes: off is a
- * dim slate-700 pill, on is a clearly brighter slate-500 one with white text.
+ * Filter pills are shadcn Toggles (B-95) in the `outline` variant: off is a
+ * bordered secondary fill that still shows against the card in the dark theme
+ * (B-80), on is the solid primary fill. Each is a button with `aria-pressed`.
  */
-export const WINDOW_ON = 'bg-slate-300 font-medium text-slate-900 dark:bg-slate-500 dark:text-white'
-export const WINDOW_OFF = 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-400'
+const FILTER = { variant: 'outline', size: 'sm' } as const
+
+const SELECT =
+  'h-7 rounded-md border border-input bg-secondary px-2 text-xs text-slate-600 shadow-xs dark:text-slate-300'
 
 /**
  * Query lens for the Free canvas (B-24) — the controls that used to be CheckPage,
@@ -29,7 +31,6 @@ export const WINDOW_OFF = 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:te
  */
 export default function QueryModeBar({ query, winKeys, rel }: Props) {
   const { mode, active } = query
-  const chip = (on: boolean) => `rounded-full px-2.5 py-1 text-xs transition ${on ? ON : OFF}`
 
   return (
     <div className="space-y-2">
@@ -38,21 +39,21 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           When are we free?
         </span>
         {QUERY_PRESETS.map((p) => (
-          <button
+          <Toggle
             key={p.id}
-            type="button"
-            onClick={() => query.setPreset(p.id)}
-            className={chip(mode.kind === 'preset' && mode.preset === p.id)}
-            aria-pressed={mode.kind === 'preset' && mode.preset === p.id}
+            {...FILTER}
+            pressed={mode.kind === 'preset' && mode.preset === p.id}
+            onPressedChange={() => query.setPreset(p.id)}
           >
             {p.label}
-          </button>
+          </Toggle>
         ))}
         {query.monthOptions.length > 0 && (
           <select
             value={mode.kind === 'month' ? mode.iso : ''}
             onChange={(e) => e.target.value && query.setMonth(e.target.value)}
-            className={chip(mode.kind === 'month')}
+            data-state={mode.kind === 'month' ? 'on' : 'off'}
+            className={`${SELECT} data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:font-medium data-[state=on]:text-primary-foreground`}
           >
             <option value="">Month…</option>
             {query.monthOptions.map((m) => (
@@ -62,41 +63,24 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             ))}
           </select>
         )}
-        <button
-          type="button"
-          onClick={query.setCustom}
-          className={chip(mode.kind === 'custom')}
-          aria-pressed={mode.kind === 'custom'}
-        >
+        <Toggle {...FILTER} pressed={mode.kind === 'custom'} onPressedChange={query.setCustom}>
           Custom…
-        </button>
-        <button
-          type="button"
-          onClick={query.setGetaway}
-          className={chip(mode.kind === 'getaway')}
-          aria-pressed={mode.kind === 'getaway'}
-        >
-          🧳 Getaway
-        </button>
+        </Toggle>
+        <Toggle {...FILTER} pressed={mode.kind === 'getaway'} onPressedChange={query.setGetaway}>
+          <Luggage aria-hidden="true" />
+          Getaway
+        </Toggle>
         {rel && (
-          <button
-            type="button"
-            onClick={() => query.setBothOfUs(!query.bothOfUs)}
-            className={chip(query.bothOfUs)}
-            aria-pressed={query.bothOfUs}
-          >
-            ❤️ Both of us
-          </button>
+          <Toggle {...FILTER} pressed={query.bothOfUs} onPressedChange={(on) => query.setBothOfUs(on)}>
+            <Heart aria-hidden="true" />
+            Both of us
+          </Toggle>
         )}
         {active && (
-          <button
-            type="button"
-            onClick={query.clear}
-            title="Clear query (Esc)"
-            className="ml-auto rounded-full px-2.5 py-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-          >
-            ✕ Clear
-          </button>
+          <Button type="button" variant="ghost" size="xs" onClick={query.clear} title="Clear query (Esc)" className="ml-auto">
+            <X aria-hidden="true" />
+            Clear
+          </Button>
         )}
       </div>
 
@@ -123,36 +107,37 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
       {mode.kind === 'getaway' && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-slate-500 dark:text-slate-400">Away for</span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-xs"
             onClick={() => query.setTripDays(query.tripDays - 1)}
             disabled={query.tripDays <= TRIP_MIN}
             aria-label="Fewer days"
-            className="rounded-md px-2 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700"
           >
-            −
-          </button>
+            <Minus aria-hidden="true" />
+          </Button>
           <span className="min-w-14 text-center font-medium text-slate-800 dark:text-slate-200" aria-live="polite">
             {query.tripDays} days
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-xs"
             onClick={() => query.setTripDays(query.tripDays + 1)}
             disabled={query.tripDays >= TRIP_MAX}
             aria-label="More days"
-            className="rounded-md px-2 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-700"
           >
-            +
-          </button>
-          <button
-            type="button"
-            onClick={() => query.setLenient(!query.lenient)}
-            aria-pressed={query.lenient}
+            <Plus aria-hidden="true" />
+          </Button>
+          <Toggle
+            {...FILTER}
+            pressed={query.lenient}
+            onPressedChange={(on) => query.setLenient(on)}
             title="Events under an hour (a dentist visit) don't rule a day out"
-            className={chip(query.lenient)}
           >
             Ignore short events
-          </button>
+          </Toggle>
           <label
             className="flex items-center gap-1.5"
             title="Calendar searches as far as the calendar shows. Past the last event on your Horizon calendars (a shift rota not out yet), days look clear but may not be."
@@ -162,7 +147,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
               value={query.searchAhead ?? ''}
               onChange={(e) => query.setSearchAhead(e.target.value ? Number(e.target.value) : null)}
               aria-label="Search ahead"
-              className="rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+              className={SELECT}
             >
               {query.aheadOptions.map((o) => (
                 <option key={o.value ?? 'calendar'} value={o.value ?? ''}>
@@ -175,21 +160,23 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
       )}
 
       {active && mode.kind !== 'getaway' && (
-        <div className="flex flex-wrap gap-1.5">
+        <ToggleGroup
+          type="multiple"
+          {...FILTER}
+          aria-label="Time of day"
+          value={query.windowFilter}
+          onValueChange={(next) => {
+            // One item changes per click; toggle whichever one it was.
+            const changed = winKeys.find((k) => next.includes(k) !== query.windowFilter.includes(k))
+            if (changed) query.toggleWindow(changed)
+          }}
+        >
           {winKeys.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => query.toggleWindow(key)}
-              aria-pressed={query.windowFilter.includes(key)}
-              className={`rounded-full px-2 py-0.5 text-xs capitalize transition ${
-                query.windowFilter.includes(key) ? WINDOW_ON : WINDOW_OFF
-              }`}
-            >
+            <ToggleGroupItem key={key} value={key} className="capitalize">
               {key}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
     </div>
   )

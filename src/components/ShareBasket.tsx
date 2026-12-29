@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { WindowKey } from '../lib/availability'
 import { composeShareText, dayOptions, shareIcs, type ShareItem } from '../lib/shareText'
 import ActionButton from './ActionButton'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   items: ShareItem[]
@@ -55,13 +56,15 @@ export default function ShareBasket({ items, now, windowOrder, onRemove, onClear
     <section aria-label="Share times" className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Times that work</h2>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           onClick={onClear}
-          className="text-xs text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
         >
           Clear
-        </button>
+        </Button>
       </div>
       <ul className="mb-2 flex flex-wrap gap-1.5">
         {days.map(({ date, keys, label }) => (
@@ -70,14 +73,16 @@ export default function ShareBasket({ items, now, windowOrder, onRemove, onClear
             className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 shadow-sm dark:bg-slate-800 dark:text-slate-300"
           >
             <span>{label}</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               onClick={() => keys.forEach(onRemove)}
               aria-label={`Remove ${label}`}
-              className="text-slate-400 hover:text-rose-500"
+              className="size-4 rounded-full text-[11px] text-slate-400 hover:bg-transparent hover:text-rose-500 dark:hover:bg-transparent"
             >
               ✕
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

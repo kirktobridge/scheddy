@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import type { Slot, WindowKey } from '../lib/availability'
 import SlotList, { type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
 import ActionButton from './ActionButton'
+import { Button } from '@/components/ui/button'
 
 interface Props {
   range: [Date, Date]
@@ -47,15 +48,17 @@ export default function QueryResults({
             {format(range[0], 'EEE, MMM d')} – {format(range[1], 'EEE, MMM d')}
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onClear}
           title="Clear query (Esc)"
           aria-label="Clear query"
-          className="shrink-0 rounded-lg px-2 py-1 text-sm text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
         >
           ✕
-        </button>
+        </Button>
       </div>
       {(summary || (onShareAll && slots.length > 0)) && (
         <div className="flex items-center justify-between gap-2">
