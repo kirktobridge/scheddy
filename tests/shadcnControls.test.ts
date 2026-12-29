@@ -108,6 +108,18 @@ describe('Geist font (B-95)', () => {
     expect(pkgCss).not.toMatch(/url\(https?:/)
   })
 
+  it('offline: the service worker precaches the Geist woff2 files', async () => {
+    const { workboxGlobPatterns } = await import('../vite.config')
+    // A built Geist face, e.g. dist/assets/geist-latin-wght-normal-Ab12.woff2.
+    const file = 'assets/geist-latin-wght-normal-Ab12.woff2'
+    const ext = file.split('.').pop()!
+    const covered = workboxGlobPatterns.some((p) => {
+      const m = p.match(/^\*\*\/\*\.(?:\{([^}]+)\}|(\w+))$/)
+      return !!m && (m[1] ? m[1].split(',') : [m[2]]).includes(ext)
+    })
+    expect(covered).toBe(true)
+  })
+
   it('is the stylesheet default and the token default', () => {
     expect(css).toMatch(/--font-sans:\s*'Geist Variable'/)
     expect(tokenDefault('font.sans').startsWith('"Geist Variable"')).toBe(true)

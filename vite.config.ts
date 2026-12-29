@@ -4,6 +4,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// The service worker's precache list. vite-plugin-pwa's default covers only
+// js/css/html; woff2 is added so the bundled Geist font is saved for offline
+// use (B-95: "offline → text is still Geist").
+export const workboxGlobPatterns = ['**/*.{js,css,html,woff2}']
+
 export default defineConfig({
   // `@/` is src/, shadcn/ui's import style (B-94). A root-relative path, so no
   // Node path helpers are needed here.
@@ -13,6 +18,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: { globPatterns: workboxGlobPatterns },
       manifest: {
         name: 'Scheddy',
         short_name: 'Scheddy',
