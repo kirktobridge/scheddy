@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Defense and grouped Layers
+Refs: B-101, plan-31
+
+The right column is now two tabs, Defense and Layers, opening on Defense; layers are grouped
+as Picks, a pink-tinted "You and [partner]", Free time and Tracked. A layer that is on puts its
+icon on its days (three at most, then "+N") instead of washing or ringing them, while "Our
+overlap" shades the shared hours with the hours number kept readable on it.
+
 ## 2026-12-29 — Daylight finish
 Refs: B-100, plan-31
 

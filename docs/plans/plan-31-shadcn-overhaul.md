@@ -456,9 +456,9 @@ Feedback: **ask**.
 - Defense rows keep their numbers, texts, bars, sparklines and actions, Protect's confirm step
   included. Good news stays green, warnings amber and red (B-87).
 
-**Status (2026-12-29, unattended run): in progress, not finished.**
+**Status (2026-12-29, unattended runs): shipped.**
 
-- Built so far (uncommitted tests not yet passing, see below):
+- Built:
   - `src/components/ui/tabs.tsx` (shadcn Tabs, new dependency `@radix-ui/react-tabs`). The right
     column is a Tabs with Defense and Layers, opening on Defense. Both panels stay mounted
     (`forceMount`, `hidden` when inactive) and each keeps an sr-only `h2` "Defense" / "Layers",
@@ -486,15 +486,15 @@ Feedback: **ask**.
   icon instead of wash/ring (violet moon), red shield. UAT written: `docs/uat/B-101.md`.
 - Deviation: layer rows stay a shadcn Toggle (role button, aria-pressed) with a switch-look
   knob, not a Switch + Label, so every row keeps one click target and its accessible name.
-- Still to do before the pull request:
-  - A FreeCalendar unit test for the plan's examples: Top picks + Gym on → gray dumbbell, no
-    wash; shield, star, heart, moon → three icons and "+1", accessible name lists all four.
-  - "Our overlap": the shading (solid `#ec4899` from `relationship.overlap`) sits under the
-    free-hours number; white dark-theme text on it is ~3.3:1, under the 4.5:1 rule. Make
-    the hours text readable there (e.g. pick black/white by contrast on overlap days) and
-    test the 5–10pm / 7–10pm example. "Weekends / Weeknights / Both off" still show nested.
-  - Screenshots in `scripts/screenshots.cjs`: the Layers tab, dark and light.
-  - Close out: backlog row to Done, JOURNAL entry, ARCHITECTURE mention, run check-uat.
+- Contrast: on days with overlap shading, the free-hours number takes black or white by
+  contrast with the overlap colour (`onAccentColor`, `data-on-overlap`) instead of the finish's
+  text colour, which was ~3.3:1 on the pink in dark. Days without overlap are unchanged.
+- Checked: `tests/freeCalendarLayers.test.tsx` has the plan's examples unchanged (Top picks +
+  Gym on Jan 6 → gray dumbbell, no wash; shield, star, heart, moon → three icons and "+1", the
+  name lists all four; free 5–10pm, partner 7–10pm → only 7–10pm shaded) and 4.5:1 on the
+  shading. Shots `defense-tab-1600-dark`, `layers-tab-1600-{dark,light}`; older shots that
+  expect layer rows click the Layers tab first.
+- Remains: nothing for B-101. ARCHITECTURE has no layer-level detail to update.
 
 ### B-102: Day card and next moves together
 
