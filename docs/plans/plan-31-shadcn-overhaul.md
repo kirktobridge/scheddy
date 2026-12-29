@@ -550,6 +550,30 @@ Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
 - Time-of-day filters still appear while a date filter is on.
 - Links that already open a search (`#/…`) still work.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: `CornerControls` is now the top bar: fixed full width (`fixed inset-x-0 top-0`, h-14,
+  with a spacer row so nothing jumps), Scheddy name with a calendar icon, DEMO, refresh, a
+  Sun/Moon light/dark button (writes `settings.theme`), the paintbrush and the gear. In Settings
+  the left side is "‹ Calendar" (accessible name still "Back to the calendar") plus "Changes save
+  as you make them"; refresh, paintbrush and gear hide there, light/dark stays.
+- Filters: the four presets sit in one muted segmented box; "Pick dates", Getaway and Both of us
+  follow. Clicking a preset or Getaway that is on clears the query. The visible "When are we
+  free?" label is now screen-reader only (the mockup has none; tests and readers keep it).
+- "Pick dates" is a Popover with the horizon's months as buttons ("January" → `month=2027-01`) and
+  a shadcn Calendar (`src/components/ui/calendar.tsx`, new dependency `react-day-picker` ^9) in
+  range mode: first click, then last click (either order) → `from=&to=`, popover closes. Days
+  before today and past the horizon are disabled. While on, the button reads the pick ("Jan 5–9",
+  "January"), pressed in the primary fill.
+- Deviations: clicking "Pick dates" while it's on reopens the popover to change the dates instead
+  of turning the filter off (Clear or Escape do that). The old Range start/end date inputs are
+  gone; the range is only picked on the calendar.
+- Checked: `tests/topBar.mock.test.tsx` (bar contents, one-click gear, Settings bar, theme
+  toggle, the seven filters, click-to-turn-off, Jan 5–9 range, reversed range, "January" whole
+  month, Clear). `hashRoute` links for `from=&to=` and `month=` now assert on Pick dates. Shots
+  `topbar-*`, `topbar-settings-*`, `pickdates-*`.
+- Remains: nothing for B-103.
+
 ### B-104: Settings menu, page groups and "You and [partner]"
 
 Picture: [You and Robin](shadcn-mockups/screenshots/settings-you-and-partner.png)
