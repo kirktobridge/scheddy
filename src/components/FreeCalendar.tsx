@@ -219,6 +219,39 @@ function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect
   )
 }
 
+/**
+ * Day-number pill looks (B-81). Every pill is opaque, so its text contrast
+ * (≥ 4.5:1 in both themes, tests/dayNumber.test.ts) holds whatever is under
+ * it: free/busy fill, overlay tint, window shade. Faded days (past days and
+ * days outside the card's month, including Nov 29–30 and Jan 1–2 on a
+ * December card) share one quiet look: normal weight, mid-grey text, on a pill
+ * in the card's own colour, so on a bare past cell it reads as no pill at all.
+ * Upcoming days of the month get a semibold, high-contrast pill.
+ */
+export const DAY_NUM = {
+  selected: 'bg-emerald-600 font-semibold text-emerald-950',
+  today: 'bg-white font-bold text-emerald-700 dark:bg-slate-900 dark:text-emerald-300',
+  upcoming: 'bg-white font-semibold text-slate-800 dark:bg-slate-900 dark:text-slate-100',
+  faded: 'bg-white font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+} as const
+
+/**
+ * The day-number pill's look for `day` on `month`'s card. `onShade`: repeated
+ * on top of a Getaway window piece (B-63), where a next-month day in the data
+ * range reads as upcoming, so the window's days all match.
+ */
+export function dayNumberClass(
+  day: Date,
+  o: { selected?: string; month: Date; todayMs: number; maxMs: number; onShade?: boolean },
+): string {
+  const t = day.getTime()
+  if (format(day, 'yyyy-MM-dd') === o.selected) return DAY_NUM.selected
+  if (isToday(day)) return DAY_NUM.today
+  if (!o.onShade && !isSameMonth(day, o.month)) return DAY_NUM.faded
+  if (t >= o.todayMs && t <= o.maxMs) return DAY_NUM.upcoming
+  return DAY_NUM.faded
+}
+
 export default function FreeCalendar({
   days,
   windows,
@@ -409,15 +442,8 @@ export default function FreeCalendar({
     /** The day-number pill's look. Shared by the cell and the window piece that
      *  repeats it on top of its shade (B-63). `onShade`: inside a window piece a
      *  next-month day reads at full strength, not faded, so Jan 1–2 stay legible. */
-    const dayNumClass = (day: Date, onShade = false) => {
-      const t = day.getTime()
-      if (format(day, 'yyyy-MM-dd') === selected) return 'bg-emerald-600 font-semibold text-emerald-950'
-      if (isToday(day)) return 'font-bold text-emerald-700 dark:text-emerald-300'
-      // B-64: faded but legible on the green free-time fill.
-      if (!onShade && !isSameMonth(day, month)) return 'bg-white/60 text-slate-500 dark:bg-slate-900/50 dark:text-slate-400'
-      if (t >= todayMs && t <= maxMs) return 'bg-white/75 font-medium text-slate-700 dark:bg-slate-900/60 dark:text-slate-100'
-      return 'text-slate-400 dark:text-slate-500'
-    }
+    const dayNumClass = (day: Date, onShade = false) =>
+      dayNumberClass(day, { selected, month, todayMs, maxMs, onShade })
     const place = (i: number) => ({ gridRow: Math.floor(i / 7) + 2, gridColumn: (i % 7) + 1 })
     // fill: stretch the grid to its container's height with the weekday header row
     // auto-sized and the week rows sharing the remaining height equally.
@@ -587,7 +613,7 @@ export default function FreeCalendar({
                         className={`absolute left-1.5 top-1 rounded px-0.5 text-[10px] leading-tight ${
                           p.dates[i] === selected
                             ? 'bg-emerald-600 font-semibold text-emerald-950'
-                            : 'bg-white/75 font-medium text-slate-800 dark:bg-slate-900/60 dark:text-slate-100'
+                            : DAY_NUM.upcoming
                         }`}
                       >
                         {Number(p.dates[i].slice(8))}

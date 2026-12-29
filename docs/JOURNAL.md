@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Faded day numbers you can read
+Refs: B-81, plan-30
+
+Jan 1–2 on the December calendar were nearly invisible in the dark theme:
+grey text on a see-through grey pill over the white free-time fill. Every day
+number now sits on an opaque pill with at least 4.5:1 contrast, and past and
+other-month days share one quieter look (normal weight) instead of fading out.
+
 ## 2026-12-28 — One timer starts Scheddy, and Biryani sets its pace
 
 The home server now runs Biryani's shared timer, so how often Scheddy starts is a
