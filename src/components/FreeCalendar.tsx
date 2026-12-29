@@ -229,7 +229,9 @@ function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect
  * Upcoming days of the month get a semibold, high-contrast pill.
  */
 export const DAY_NUM = {
-  selected: 'bg-emerald-600 font-semibold text-emerald-950',
+  // emerald-500 is the accent itself, so a custom accent recolours the pill
+  // and its on-accent text together (B-86).
+  selected: 'bg-emerald-500 font-semibold text-emerald-950',
   today: 'bg-white font-bold text-emerald-700 dark:bg-slate-900 dark:text-emerald-300',
   upcoming: 'bg-white font-semibold text-slate-800 dark:bg-slate-900 dark:text-slate-100',
   faded: 'bg-white font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400',
@@ -617,7 +619,7 @@ export default function FreeCalendar({
                       <span
                         className={`absolute left-1.5 top-1 rounded px-0.5 text-[10px] leading-tight ${
                           p.dates[i] === selected
-                            ? 'bg-emerald-600 font-semibold text-emerald-950'
+                            ? DAY_NUM.selected
                             : DAY_NUM.upcoming
                         }`}
                       >

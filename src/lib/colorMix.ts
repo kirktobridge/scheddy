@@ -59,6 +59,38 @@ export function readableTextColor(hex: string): '#000000' | '#ffffff' {
   return brightness >= 128 ? '#000000' : '#ffffff'
 }
 
+/** WCAG 2 relative luminance of a hex color (0 = black, 1 = white). */
+export function relativeLuminance(hex: string): number {
+  const lin = (v: number) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const [r, g, b] = hexToRgb(hex).map(lin)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** WCAG 2 contrast ratio between two hex colors (1–21). */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/**
+ * Text on a light accent. Pure black, not the dark theme's near-black: with
+ * black and white to choose from, every color gets at least 4.58:1.
+ */
+export const ON_ACCENT_DARK = '#000000'
+/** Text on a dark accent. */
+export const ON_ACCENT_LIGHT = '#ffffff'
+
+/**
+ * Text color for a filled accent control (B-86): dark text on a light accent,
+ * white on a dark one, whichever has the higher WCAG contrast.
+ */
+export function onAccentColor(hex: string): string {
+  return contrastRatio(hex, ON_ACCENT_DARK) > contrastRatio(hex, ON_ACCENT_LIGHT) ? ON_ACCENT_DARK : ON_ACCENT_LIGHT
+}
+
 /**
  * Blend one or more hex colors via RYB averaging. One color passes through
  * unchanged; an empty list returns undefined.

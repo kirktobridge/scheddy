@@ -1,4 +1,7 @@
 import type { Settings } from '../store/settings'
+import { onAccentColor } from './colorMix'
+
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 
 /** How a token is edited and rendered in the Appearance panel. */
 export type TokenType = 'color' | 'length' | 'font'
@@ -17,6 +20,13 @@ export interface TokenEntry {
   type: TokenType
   description?: string
   cssVars?: string[]
+  /**
+   * For a color token used as a fill: the CSS variable holding the text drawn
+   * on that fill. When the token is overridden, applyTokenVars sets it to dark
+   * or white from the color's lightness (B-86); unset, the stylesheet's own
+   * per-theme value applies.
+   */
+  onColorVar?: string
   /** `length` sliders: numeric bounds expressed in `unit`. */
   unit?: string
   min?: number
@@ -88,6 +98,9 @@ export const TOKEN_GROUPS: TokenGroup[] = [
         // Tailwind v4 compiles `emerald-500` (and its /10, /20 opacity variants)
         // to var(--color-emerald-500), so overriding this retints the accent app-wide.
         cssVars: ['--color-emerald-500'],
+        // `emerald-950` is the text on accent fills (index.css), so a light custom
+        // accent gets dark text and a dark one white (B-86).
+        onColorVar: '--color-emerald-950',
       },
     ],
   },
@@ -223,6 +236,10 @@ export function applyTokenVars(settings: Settings): void {
       for (const cssVar of entry.cssVars) {
         if (override) root.style.setProperty(cssVar, override)
         else root.style.removeProperty(cssVar)
+      }
+      if (entry.onColorVar) {
+        if (override && HEX_COLOR.test(override)) root.style.setProperty(entry.onColorVar, onAccentColor(override))
+        else root.style.removeProperty(entry.onColorVar)
       }
     }
   }

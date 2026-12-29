@@ -110,6 +110,10 @@ const SHOTS = [
   // B-76: the what-if hatch on the canvas is neutral grey in both themes.
   { name: 'home-whatif-1600-dark', width: 1600, height: 1000, button: 'What if…', expect: ['What if I say yes?'] },
   { name: 'home-whatif-1600-light', width: 1600, height: 1000, theme: 'light', button: 'What if…', expect: ['What if I say yes?'] },
+  // B-86: a light custom accent gets black button text; a dark one keeps white.
+  { name: 'accent-light-settings-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', theme: 'light', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Primary accent'] },
+  { name: 'accent-light-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Primary accent'] },
+  { name: 'accent-dark-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#1e3a8a' } }, expect: ['Primary accent'] },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
   // B-53: plain rule labels, the first rule's "Always busy" explainer open.
