@@ -679,7 +679,7 @@ export default function FreePage({
   }, [])
 
   // Ghost mode on the canvas: the tentative event's day hatched, what it costs
-  // struck in red, and knock-on promotions marked.
+  // struck in red (picks only on its own days, B-88), and promotions marked.
   const ghostLayers = useMemo<OverlayLayer[]>(() => {
     if (!whatIf || !whatIfDiff) return canvasLayers
     const d = whatIfDiff

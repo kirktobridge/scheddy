@@ -95,7 +95,12 @@ export interface WhatIfDiff {
   windowsLost: WindowChange[]
   /** Free windows that stay free but shrink. */
   windowsTrimmed: WindowChange[]
-  /** Top picks that drop out, and days promoted to replace them. */
+  /**
+   * Top picks on the event's own days that drop out, and days promoted into
+   * the picks. A pick on another day that drops only because it has less room
+   * around it (a knock-on loss) is left out, and so are promotions when no
+   * pick on the event's own days drops (B-88).
+   */
   picksLost: string[]
   picksGained: string[]
   /** The hypothetical's month: remaining unbooked evenings / free weekend days. */
@@ -226,8 +231,11 @@ export function simulateWhatIf(ctx: WhatIfContext, h: Hypothetical): WhatIfDiff 
     }
   }
 
-  const picksLost = minus(picksBefore, picksAfter)
-  const picksGained = minus(picksAfter, picksBefore)
+  // Only picks on the event's own days: a knock-on loss elsewhere isn't a cost worth showing (B-88).
+  const picksLost = minus(picksBefore, picksAfter).filter((d) => dates.includes(d))
+  // A day only moves up to replace a pick that dropped. If none dropped on the
+  // event's own days, the promotion is knock-on too, so it's left out as well.
+  const picksGained = picksLost.length ? minus(picksAfter, picksBefore) : []
   const noImpact =
     windowsLost.length === 0 &&
     windowsTrimmed.length === 0 &&
@@ -295,16 +303,8 @@ export function describeWhatIf(diff: WhatIfDiff): WhatIfLine[] {
       tone: 'loss',
     })
   }
-  const own = diff.picksLost.filter((d) => diff.dates.includes(d))
-  const knock = diff.picksLost.filter((d) => !diff.dates.includes(d))
-  if (own.length) lines.push({ key: 'pick-own', icon: '★', text: `Knocks ${list(own)} off your top picks`, tone: 'loss' })
-  if (knock.length) {
-    lines.push({
-      key: 'pick-knock',
-      icon: '★',
-      text: `${own.length ? 'Also drops' : 'Drops'} ${list(knock)} from your top picks (less room around ${plural(knock.length, 'it', 'them')})`,
-      tone: 'loss',
-    })
+  if (diff.picksLost.length) {
+    lines.push({ key: 'pick-own', icon: '★', text: `Knocks ${list(diff.picksLost)} off your top picks`, tone: 'loss' })
   }
   if (diff.picksGained.length) {
     lines.push({
