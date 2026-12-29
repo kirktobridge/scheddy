@@ -1,0 +1,166 @@
+# Plan 30: Fixes and polish from UAT #105
+
+From the user's comments and ticks on issue #105 (2026-12-29). Each section is
+one backlog item that ships by itself. The user's own words are quoted.
+
+## B-81: Faded day numbers are readable, and fade the same way
+
+User: "we need to change how we de-emphasize day numbers for days not in the
+currently viewed month, because 1 and 2 are almost invisible here" (dark theme,
+Jan 1–2 at the end of the December view, on the white free-time fill). The
+user also ticked: "Nov 29–30 at the top of December fade like the other past
+days. Earlier-month days get a brighter label than past December days, so they
+stand out when they should fade back."
+
+Cause: since B-57 the free-time fill in the dark theme is white, but the faded
+label from B-64 (`dayNumClass` in src/components/FreeCalendar.tsx) is
+`dark:bg-slate-900/50 dark:text-slate-400`, grey on grey on white.
+
+- Every day number has at least 4.5:1 contrast against what it sits on, in
+  both themes, whatever the fill under it (free, busy, past, window).
+- Days outside the month and past days are still visibly quieter than upcoming
+  days of the month, by a means other than low-contrast text (for example a
+  lighter font weight and no pill, or a smaller label). Decided by the
+  builder; check it in both themes.
+- Earlier-month days (Nov 29–30 in December) are past days, so they look like
+  the other past days. Later-month days (Jan 1–2) share one faded look with
+  them.
+- Feedback **ask**: whether the new fade looks right is the user's call.
+
+## B-82: The previewed what-if day shows its grey stripes
+
+Ticked as written: the red "loses free time" strike (`whatif-lost`) is drawn
+over the B-76 grey hatch on the day being tested, so it reads pink. On a day
+that has the hatch, draw the hatch on top (or skip the strike there); other
+days that lose time keep the strike.
+
+## B-83: The selected day's outline stays inside the picked Getaway window
+
+Ticked as written: on the selected day inside the picked window (Dec 31 in the
+demo), the day's `ring-2 ring-offset-1` is taller than the window block and
+pokes out above and below. Inside a window, the selected day shows no ring of
+its own, or one drawn inside the block. Outside a window, it is unchanged.
+
+## B-84: Clicking a Getaway card closes its PTO math pop-up
+
+Ticked as written: Tab to a card, then click it, and the pop-up stays open over
+the next card until you click elsewhere. A click on the card closes it. Hover
+and Tab still open it (B-65).
+
+## B-85: Dark theme main buttons change visibly on hover
+
+Ticked as written: the primary buttons go from 95% to 97% white on hover. Make
+the hover step clearly visible (around 85% white, or a visible outline), in the
+dark theme only; light theme is unchanged.
+
+## B-86: Button text stays readable with a light custom accent
+
+Ticked as written: with a light Primary accent (Settings → Appearance), buttons
+get white text on a light fill. Pick the text colour from the accent's
+lightness: dark text on a light accent, white on a dark one. The default white
+accent in the dark theme already uses dark text; keep that.
+
+## B-87: Good news is green again
+
+**Answered (issue #105, question 1):** "Green for good news, grey for everything
+else." Text that means "fine" goes green in both themes: "No PTO" on a Getaway
+card, a balance after a trip that did not drop or stays healthy, what-if "ok"
+lines (`tone: 'ok'`) and "booked" messages. Use `green-*`, not `emerald-*`,
+since emerald is the remapped monochrome accent (B-57). Everything else stays
+grey and white. Warnings stay amber and red.
+
+## B-88: What-if stops mentioning knock-on top picks
+
+User: "'Drops Sat 1/16 and Sun 1/17 from your top picks (less room around
+them)' this is unnecessary to show/say/visualize, remove it."
+
+- `describeWhatIf` (src/lib/whatIf.ts) no longer writes the `pick-knock` line.
+- Those days no longer get the red strike on the calendar (`ghostLayers` in
+  src/pages/FreePage.tsx adds `picksLost` to `whatif-lost`; keep only the
+  picks on the event's own days).
+- A knock-on pick loss alone no longer counts as an impact: if nothing else
+  changes, the panel says it fits.
+- Kept: "Knocks Sat 1/16 off your top picks" for the event's own days, and
+  "moves up into your top picks".
+
+## B-89: A "DEMO" badge that is always on screen in demo mode
+
+User: "There should be a clear visual indicator I can see at all times
+indicating that I'm in Mock mode. 'demo data' does this well enough, let's
+shorten it to demo and go all caps- DEMO. Also make sure this indicator
+disappears when not in mock mode."
+
+- The chip in src/components/CornerControls.tsx reads "DEMO". Keep its amber
+  colours and its hover title.
+- It stays on screen when the page scrolls and in Settings (it now sits inside
+  the scrolling `<main>` in src/App.tsx, so it scrolls away). Pin it to the
+  top-right corner, or make the corner controls sticky; builder's choice.
+- A test proves it is absent with `?mock=0` and with no mock flag.
+
+## B-90: The picked Getaway window tags every day with its kind
+
+User, about the "Show days" list (its day list and the calendar shading it
+turns on, B-51/B-56): "remove this feature and the full-on shading it does and
+replace it with this behavior: when a card is selected, show pills just like
+the PTO pill for each day. Re-use the colors you had in the Show days list for
+home, holiday, weekend, etc. keep pill labels short: HOME, HOL, WKD, etc."
+
+- Remove the "Show days" / "Hide days" button, the `DayBreakdown` list in
+  src/components/TripResults.tsx and the kind shading of the focused window
+  (`focusDays`, `KIND_SHADE` in src/components/FreeCalendar.tsx).
+- When a card is picked (its window is the strong one, B-63), every day of
+  that window gets a tag in the PTO tag's place and style (B-58): **PTO**,
+  **HOME**, **HOL**, **WKD**, on the kind's hue (`KIND_TAG`).
+- Other windows keep showing only their PTO tags, as today (B-55).
+- Picking another card or clearing the query moves or removes the tags.
+- `KIND_LABEL` stays for the hover stats and the math pop-up if they use it;
+  only the calendar tags use the short labels.
+- Feedback **ask**: it replaces a view.
+
+## B-91: Getaway card cost says "PTO" instead of "days"
+
+User: "the down arrow indicator + 'N days' can be changed to indicator + 'PTO'".
+Today the card's stat block reads "▼ 2 days" (StatBlock in
+src/components/TripResults.tsx). Whether the number stays is under "Needs you".
+"No PTO" is unchanged. The screen-reader text keeps saying "2 days of PTO".
+
+## B-92: Sort Getaway cards by Best, Least PTO or Soonest
+
+User: "the cards should be sortable by Least PTO, Soonest, and Best which should
+optimize both".
+
+- A small three-way control above the cards: Best, Least PTO, Soonest. Best is
+  the default; the choice is remembered in settings.
+- **Least PTO** is today's order (`findTripRuns`: fewest PTO days, then most
+  slack, then earliest).
+- **Soonest** orders by the window's first day.
+- **Best** weighs both: score = PTO days + (days from today to the window's
+  first day) ÷ (days one PTO day is worth), lowest first, ties by Least PTO
+  order. How many days of waiting one PTO day is worth is under "Needs you".
+- In every order, trips that would leave the balance short still go last
+  (B-42). The sort applies before the top 8 are cut (`listedRuns`), so the
+  calendar's windows follow the cards.
+- Feedback **ask**: a new control.
+
+## B-93: Getaway windows are green on the calendar
+
+User: "Not liking the yellow for the trip windows, maybe green is better? Try
+it". Windows take `metric.default` (amber `#fbbf24`), shared with the top-pick
+and query rings. Give the windows their own colour token, defaulting to a
+green, and leave the rings amber. It must stay distinct from the HOL tag's
+green (B-90) and readable under white day numbers. Feedback **ask**: the user
+said "try it".
+
+## Not an item: why the right panel has graphs in demo mode
+
+User: "Unsure why the Defense area looks pretty different in mock mode- it has
+histograms/graphs but I don't see this in non-mock mode. Why?" The small bar
+graphs are 12-month history sparklines (B-21). Demo mode seeds a year of past
+months (`mockMonthlyHistory`, src/api/mock.ts). With real calendars, the app
+records only last month on first use, and a sparkline needs at least two
+months, so none show until the Year view's "Load past year" button fills in the past year or another
+month closes. Answered on the issue; no change.
+
+## Out of scope
+
+- Mobile layouts (frozen).
