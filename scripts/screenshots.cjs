@@ -60,6 +60,9 @@ const SHOTS = [
   // its window tags every day PTO, HOME, HOL or WKD; the other windows tag PTO only.
   { name: 'getaway-tags-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
   { name: 'getaway-tags-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
+  // B-92: the Best / Least PTO / Soonest control above the cards; Soonest saved, so cards run in date order.
+  { name: 'getaway-sort-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Best', 'Least PTO', 'Soonest'] },
+  { name: 'getaway-sort-soonest-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', patch: { tripSort: 'soonest' }, expect: ['Soonest'] },
   // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
   { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['Search ahead:', 'Past your known schedule'] },
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },

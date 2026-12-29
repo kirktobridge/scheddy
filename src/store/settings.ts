@@ -3,6 +3,7 @@ import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
 import type { Budget } from '../lib/budgets'
 import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
 import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
+import { TRIP_SORTS, type TripSort } from '../lib/trips'
 
 export interface MetricRule {
   id: string
@@ -150,6 +151,8 @@ export interface Settings {
   leaveHoursPerDay: number
   /** Comma-separated words that mark planned time off on your own and joint calendars. */
   leaveWords: string
+  /** Getaway card order: 'best' | 'leastPto' | 'soonest' (B-92). */
+  tripSort: TripSort
 }
 
 export type WorkLocation = 'onsite' | 'hybrid' | 'remote'
@@ -234,6 +237,7 @@ export const DEFAULT_SETTINGS: Settings = {
   leaveCarryExpiry: '',
   leaveHoursPerDay: 8,
   leaveWords: 'PTO, OOO, vacation, trip',
+  tripSort: 'best',
 }
 
 const STORAGE_KEY = 'scheddy.settings'
@@ -386,6 +390,7 @@ function normalize(parsed: Raw): Settings {
   if (!WORK_LOCATIONS.includes(raw.workLocation as WorkLocation)) {
     out.workLocation = out.homeDaysPerWeek > 0 ? 'hybrid' : 'onsite'
   }
+  if (!TRIP_SORTS.includes(out.tripSort)) out.tripSort = DEFAULT_SETTINGS.tripSort
   out.settingsVersion = SETTINGS_VERSION
   return out
 }

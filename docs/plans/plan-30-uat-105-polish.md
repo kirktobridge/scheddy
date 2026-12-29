@@ -274,6 +274,24 @@ optimize both".
   calendar's windows follow the cards.
 - Feedback **ask**: a new control.
 
+**Shipped 2026-12-29.** `sortRuns` and `bestScore` in src/lib/trips.ts
+(`findFreeRuns` keeps its own Least PTO order, now a shared comparator); Best
+scores PTO days + days from today to `best.start` ÷ 30 (`WAIT_DAYS_PER_PTO`),
+ties in Least PTO order; Soonest ties the same way. New setting `tripSort`
+('best' default; an unknown value in a stored or imported file falls back to
+Best, no version bump since a missing key just defaults). `listedRuns` takes
+the order and today, sorts, then moves short trips last, then cuts to 8;
+FreePage passes `settings.tripSort` to both the cards and the calendar's
+windows. The control is a "Sort" row of three chips above the cards, styled
+like the time-of-day filters, shown when there are two or more trips.
+Deviation: the old B-44 mock test and nothing else assumed Least PTO comes
+first; it now opens with `tripSort: 'leastPto'`. Tests in tests/tripSort.test.ts
+(the plan's three examples unchanged, each order, ties, short last, sort
+before the cut, setting) and tests/tripSort.mock.test.tsx (control, each order
+on the demo, windows follow cards, remembered). Screenshots
+`getaway-sort-1600-dark` and `getaway-sort-soonest-1280-light`. UAT in
+[docs/uat/B-92.md](../uat/B-92.md).
+
 ## B-93: Getaway windows are green on the calendar
 
 User: "Not liking the yellow for the trip windows, maybe green is better? Try
