@@ -164,3 +164,53 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(card.querySelector('[data-window-piece]')).toBeNull()
   })
 })
+
+// B-83: the selected day's outline stays inside a Getaway window block.
+describe('FreeCalendar selected day inside a window (B-83)', () => {
+  const renderSel = (selected: string, windowBlocks: WindowBlock[]) =>
+    render(
+      <FreeCalendar
+        days={[]}
+        windows={DEFAULT_WINDOWS}
+        busy={[]}
+        now={new Date()}
+        maxDate={new Date('2027-06-30T12:00:00')}
+        dayStart="08:00"
+        highlightPicks={false}
+        selected={selected}
+        onSelectDay={() => {}}
+        selectedMonth={new Date('2027-01-01T00:00:00')}
+        onSelectMonth={() => {}}
+        windowBlocks={windowBlocks}
+        windowColor="#fbbf24"
+      />,
+    )
+  const singleCard = (c: HTMLElement) => c.querySelector<HTMLElement>('[data-date]')!.parentElement!
+
+  it('drops the cell ring and draws an inset outline inside the picked window', () => {
+    const { container } = renderSel('2027-01-08', [{ start: '2027-01-07', end: '2027-01-09', strong: true }])
+    const card = singleCard(container)
+    const cell = card.querySelector<HTMLElement>('[data-date="2027-01-08"]')!
+    expect(cell.className).not.toContain('ring-offset-1')
+    expect(cell.className).not.toContain('ring-2')
+    const outlines = [...card.querySelectorAll<HTMLElement>('[data-window-piece] [data-piece-selected]')]
+    expect(outlines).toHaveLength(1)
+    // Inset from the day's edges, so it can't reach past the block's border.
+    expect(outlines[0].className).toContain('inset-1')
+    expect(outlines[0].parentElement!.querySelector<HTMLElement>('[data-piece-day]')!.dataset.pieceDay).toBe('2027-01-08')
+  })
+
+  it('also stays inside a window that is not the picked one', () => {
+    const { container } = renderSel('2027-01-08', [{ start: '2027-01-07', end: '2027-01-09' }])
+    const card = singleCard(container)
+    expect(card.querySelector<HTMLElement>('[data-date="2027-01-08"]')!.className).not.toContain('ring-offset-1')
+    expect(card.querySelectorAll('[data-piece-selected]')).toHaveLength(1)
+  })
+
+  it('keeps the usual ring outside a window', () => {
+    const { container } = renderSel('2027-01-20', [{ start: '2027-01-07', end: '2027-01-09', strong: true }])
+    const card = singleCard(container)
+    expect(card.querySelector<HTMLElement>('[data-date="2027-01-20"]')!.className).toContain('ring-offset-1')
+    expect(card.querySelector('[data-piece-selected]')).toBeNull()
+  })
+})
