@@ -68,8 +68,9 @@ describe('quick Appearance panel (B-99)', () => {
   })
 
   it('a custom colour becomes the tint', async () => {
-    const { panel } = await openPanel()
-    const input = panel.getByLabelText('Custom color') as HTMLInputElement
+    const { user, panel } = await openPanel()
+    await user.click(panel.getByRole('button', { name: 'Custom color' }))
+    const input = (await screen.findByLabelText('Custom color: hex')) as HTMLInputElement
     const { fireEvent } = await import('@testing-library/react')
     fireEvent.change(input, { target: { value: '#123456' } })
     expect(getSettings().freeTint).toBe('#123456')

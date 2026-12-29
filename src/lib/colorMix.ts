@@ -92,6 +92,60 @@ export function onAccentColor(hex: string): string {
 }
 
 /**
+ * Hue (0–360°), saturation and value (0–1) for the colour wheel (B-116). Kept
+ * unrounded so `hsvToHex(hexToHsv(x))` gives back exactly `x`.
+ */
+export type HSV = { h: number; s: number; v: number }
+
+export function hexToHsv(hex: string): HSV {
+  const [r, g, b] = hexToRgb(hex).map((c) => c / 255)
+  const max = Math.max(r, g, b)
+  const d = max - Math.min(r, g, b)
+  let h = 0
+  if (d > 0) {
+    if (max === r) h = ((g - b) / d) % 6
+    else if (max === g) h = (b - r) / d + 2
+    else h = (r - g) / d + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return { h, s: max === 0 ? 0 : d / max, v: max }
+}
+
+/** Lowercase `#rrggbb` for a hue/saturation/value. */
+export function hsvToHex({ h, s, v }: HSV): string {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1))
+  }
+  return rgbToHex([f(5) * 255, f(3) * 255, f(1) * 255])
+}
+
+/**
+ * Where a hue/saturation sits on the wheel, as x/y in -1…1 from its centre
+ * (y grows downwards, as on screen). Red is at the top and hue runs clockwise,
+ * matching a `conic-gradient` that starts at 0deg.
+ */
+export function wheelPoint(h: number, s: number): { x: number; y: number } {
+  const a = (h * Math.PI) / 180
+  return { x: s * Math.sin(a), y: -s * Math.cos(a) }
+}
+
+/** The hue/saturation under a point on the wheel; outside the rim clamps to it. */
+export function pointToHueSat(x: number, y: number): { h: number; s: number } {
+  const s = Math.min(1, Math.hypot(x, y))
+  let h = (Math.atan2(x, -y) * 180) / Math.PI
+  if (h < 0) h += 360
+  return { h: s === 0 ? 0 : h, s }
+}
+
+/** `#rrggbb` or `rrggbb` → lowercase `#rrggbb`; anything else → null. */
+export function parseHex(text: string): string | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(text.trim())
+  return m ? `#${m[1].toLowerCase()}` : null
+}
+
+/**
  * Blend one or more hex colors via RYB averaging. One color passes through
  * unchanged; an empty list returns undefined.
  */
