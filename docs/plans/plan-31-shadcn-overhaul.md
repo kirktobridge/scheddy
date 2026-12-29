@@ -456,6 +456,41 @@ Feedback: **ask**.
 - Defense rows keep their numbers, texts, bars, sparklines and actions, Protect's confirm step
   included. Good news stays green, warnings amber and red (B-87).
 
+**Status (2026-12-29, unattended run): in progress, not finished.**
+
+- Built so far (uncommitted tests not yet passing, see below):
+  - `src/components/ui/tabs.tsx` (shadcn Tabs, new dependency `@radix-ui/react-tabs`). The right
+    column is a Tabs with Defense and Layers, opening on Defense. Both panels stay mounted
+    (`forceMount`, `hidden` when inactive) and each keeps an sr-only `h2` "Defense" / "Layers",
+    so the tests' `heading → parentElement` helpers still find the rows.
+  - `LayersLegend`: items carry a `group` (picks, together, free, tracked) and a lucide `Icon`
+    + `iconColor` (or the metric `icon` name). Groups render as Picks, the tinted
+    `TogetherSection` "You and [partner]", Free time, Tracked. Rows stay a shadcn Toggle
+    (role button, aria-pressed) with a switch-look knob on the right. Labels now follow the
+    mockup: "Top picks", "Top N this week" (a sibling now, not a child), "Days to protect",
+    "Date options", "Our overlap", "[partner] off work", "Unbooked evenings",
+    "Free weekend days". The date rule's metric sits under You and [partner].
+  - `DefenseRail`: rows with `together: true` (overlap, date rhythm) sit in the same tinted
+    section; `TogetherSection` and `LOVE` are exported from there.
+  - FreePage `layers`: every layer that is on is a `marker` with a lucide icon and a spoken
+    `label`, in list order: shield (red), star (gold), medal, heart (pink), coffee, the date
+    metric's icon, moon (violet), sun, then tracked metrics (gray `#71717a`). The metric
+    overlay wash (`metricOverlay`, `mixColors`) is gone. "Our overlap" has no icon and no
+    ring: the existing `overlapBusy` shading colours the shared hours.
+  - FreeCalendar: any layer with an `icon` draws as that icon (no wash/ring), at most three,
+    then "+N" (`data-day-more`); an sr-only ", Day to protect, Top pick, …" joins the day's
+    accessible name. A layer keyed `picks` replaces the built-in star.
+- Last `npm test`: 7 failing, all expected: defenseRail ("renders both…", "a legend toggle
+  drives a canvas overlay ring"), freeRegression ("★ pick badge…", "drills ★ Top picks…"),
+  budgets ("rings the days to protect…"), dateRule ("with the date rule picked…"),
+  metricIcons.mock ("Layers and Defense show line icons…").
+- Next: fix those (tests that click layer rows must first click the
+  Layers tab; old labels "★ Top picks", "Our Overlap", "Date Options", "unbooked evenings"
+  changed; week picks is no longer nested). Check the overlap shading's contrast under the
+  free-hours number (solid `#ec4899` with white dark-theme text is ~3.3:1). Then add B-101
+  tests (the plan's examples), screenshots in `scripts/screenshots.cjs`, the UAT
+  `docs/uat/B-101.md`, and close out.
+
 ### B-102: Day card and next moves together
 
 Picture: [left column](shadcn-mockups/screenshots/calendar-milky-dark.png)

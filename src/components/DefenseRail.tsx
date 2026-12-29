@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { Heart } from 'lucide-react'
 import MetricIcon from './MetricIcon'
 
 /** A contextual verb attached to a defense row (Show/Hide a layer, Plan a date, …). */
@@ -36,6 +37,8 @@ export interface DefenseRow {
   action?: DefenseAction
   /** History under the status line, e.g. a monthly sparkline + trend phrase (B-21). */
   trend?: ReactNode
+  /** A relationship row: sits in the tinted "You and [partner]" section (B-101). */
+  together?: boolean
 }
 
 function ActionButton({ action }: { action: DefenseAction }) {
@@ -71,15 +74,52 @@ function Meter({ meter, accent }: { meter: DefenseMeter; accent?: string }) {
  * calm advisor, not a scoreboard. This is the row pattern the vision plans
  * (budgets, rituals, countdowns) build on.
  */
-export default function DefenseRail({ rows }: { rows: DefenseRow[] }) {
+export default function DefenseRail({ rows, partnerName }: { rows: DefenseRow[]; partnerName?: string }) {
   if (rows.length === 0) return null
+  const own = rows.filter((r) => !r.together)
+  const together = rows.filter((r) => r.together)
   return (
-    <section className="space-y-1">
-      <h2 className="px-2 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Defense</h2>
-      <div className="space-y-2">
-        {rows.map((row) => (
+    <section className="space-y-2" aria-label="Defense">
+      {own.length > 0 && (
+        <div className="space-y-2">
+          {own.map((row) => (
+            <RailRow key={row.key} row={row} />
+          ))}
+        </div>
+      )}
+      {together.length > 0 && (
+        <TogetherSection title={`You and ${partnerName || 'Partner'}`}>
+          {together.map((row) => (
+            <RailRow key={row.key} row={row} />
+          ))}
+        </TogetherSection>
+      )}
+    </section>
+  )
+}
+
+/**
+ * The faintly tinted relationship section (B-101), shared by Defense and Layers:
+ * a pink heart heading over its rows on a ~6% pink wash.
+ */
+export function TogetherSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div data-together className="space-y-1.5 rounded-xl px-2 pb-2 pt-1.5" style={{ backgroundColor: `color-mix(in srgb, ${LOVE} 7%, transparent)` }}>
+      <h3 className="flex items-center gap-1.5 px-1 text-xs font-semibold text-pink-700 dark:text-pink-300">
+        <Heart aria-hidden className="size-3.5" style={{ color: LOVE }} />
+        {title}
+      </h3>
+      {children}
+    </div>
+  )
+}
+
+/** The relationship hue (mockup `--love`): the heart, overlap and this section's wash. */
+export const LOVE = '#ec4899'
+
+function RailRow({ row }: { row: DefenseRow }) {
+  return (
           <div
-            key={row.key}
             className="relative overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:shadow-none"
           >
             {row.accent && (
@@ -108,8 +148,5 @@ export default function DefenseRail({ rows }: { rows: DefenseRow[] }) {
             {row.trend}
             {row.meter && <Meter meter={row.meter} accent={row.accent} />}
           </div>
-        ))}
-      </div>
-    </section>
   )
 }

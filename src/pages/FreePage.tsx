@@ -1,5 +1,12 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Heart } from 'lucide-react'
+import { ArrowUp, Blend, Coffee, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon } from 'lucide-react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { metricIconComponent } from '../components/MetricIcon'
+
+/** B-101: the few coloured layer icons (mockup `--bad`, `--star`, `--eve`); the rest are gray. */
+const SHIELD_RED = '#ef4444'
+const STAR_GOLD = '#f59e0b'
+const MOON_VIOLET = '#8b5cf6'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
@@ -9,7 +16,6 @@ import type { OverlayLayer, WindowBlock } from '../components/FreeCalendar'
 import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
-import { mixColors } from '../lib/colorMix'
 import { createEvent } from '../api/calendar'
 import { heldMessage, notifyDone, notifyError } from '../lib/notify'
 import { hasEverSignedIn } from '../auth/google'
@@ -40,8 +46,8 @@ import WelcomeCard from '../components/WelcomeCard'
 import CalendarSkeleton from '../components/CalendarSkeleton'
 import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
-import LayersLegend, { type LegendItem } from '../components/LayersLegend'
-import DefenseRail, { type DefenseRow } from '../components/DefenseRail'
+import LayersLegend, { LAYER_GRAY, type LegendItem } from '../components/LayersLegend'
+import DefenseRail, { LOVE, type DefenseRow } from '../components/DefenseRail'
 import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
 import { useCountdown } from '../hooks/useCountdown'
@@ -102,29 +108,12 @@ export default function FreePage({
   const [showDates, setShowDates] = useState(true)
   // Budgets (B-15): ring the days a budget at risk needs; Protect arms, then confirms.
   const [showBudgetDays, setShowBudgetDays] = useState(true)
+  const [railTab, setRailTab] = useState('defense')
   const [armedProtect, setArmedProtect] = useState<string | null>(null)
   const [protecting, setProtecting] = useState(false)
   // Metrics follow whichever month card is selected in the calendar.
   const [selectedMonth, setSelectedMonth] = useState(() => startOfMonth(new Date()))
   const metrics = useMetrics(selectedMonth)
-  // Per-date highlight color for the lit metrics. Days counted by several active
-  // metrics get the RYB blend of their colors (e.g. blue + yellow = green).
-  const metricOverlay = useMemo(() => {
-    const perDate = new Map<string, string[]>()
-    for (const key of metrics.activeKeys) {
-      const color = colorFor(key)
-      for (const date of metrics.dateSets.get(key) ?? []) {
-        perDate.set(date, [...(perDate.get(date) ?? []), color])
-      }
-    }
-    const blended = new Map<string, string>()
-    for (const [date, colors] of perDate) {
-      const mixed = mixColors(colors)
-      if (mixed) blended.set(date, mixed)
-    }
-    return blended
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metrics.activeKeys, metrics.dateSets, settings.metricColors])
   // Selected day (yyyy-MM-dd) drives the day-detail card stacked below metrics.
   const [selected, setSelected] = useState<string | undefined>(undefined)
   // xl: a right-side panel replaces the stacked day card / top metrics.
@@ -408,18 +397,41 @@ export default function FreePage({
     return out
   }, [rel, showOverlap, showOverlapWeekends, showOverlapWeeknights, showOverlapOffDays, relationship])
 
+  // B-101: every layer that is on puts its icon on its days, in the Layers list's
+  // order (Picks, You and [partner], Free time, Tracked). "Our overlap" has no
+  // icon: it shades the shared hours pink inside the block (overlapBusy below).
+  const topPickDates = useMemo(() => new Set(days.map(([d]) => d)), [days])
   const layers = useMemo<OverlayLayer[]>(() => {
     const out: OverlayLayer[] = []
-    // The week-pick ring works in solo and relationship mode alike.
-    if (showWeekPicks && weekPicks.size)
-      out.push({ key: 'week-picks', dates: weekPicks, color: getColor(settings, 'metric.default'), style: 'ring' })
-    if (showBudgetDays && budgetDays.size) out.push({ key: 'budget-days', dates: budgetDays, color: BUDGET_COLORS.short, style: 'ring' })
-    if (!rel) return out
-    if (showNotWorking) out.push({ key: 'not-working', dates: relationship.notWorkingSet, color: getColor(settings, 'relationship.partnerOff'), style: 'tint' })
-    if (showOverlap && overlapHighlight.size) out.push({ key: 'overlap', dates: overlapHighlight, color: overlapColor, style: 'ring' })
-    if (showDates) out.push({ key: 'dates', dates: relationship.dateSet, color: getColor(settings, 'relationship.dateMarker'), style: 'marker', icon: Heart })
+    const mark = (key: string, dates: Set<string> | string[] | undefined, icon: LucideIcon, color: string, label: string) => {
+      const set = dates instanceof Set ? dates : new Set(dates ?? [])
+      if (set.size) out.push({ key, dates: set, color, style: 'marker', icon, label })
+    }
+    if (showBudgetDays) mark('budget-days', budgetDays, Shield, SHIELD_RED, 'Day to protect')
+    if (highlightPicks) mark('picks', topPickDates, Star, STAR_GOLD, 'Top pick')
+    if (showWeekPicks) mark('week-picks', weekPicks, Medal, LAYER_GRAY, `Top ${settings.freeSlotCountWeek} this week`)
+    const dateKey = rel && dateRule ? `rule:${dateRule.id}` : undefined
+    const metricMark = (key: string, icon: LucideIcon, color: string, label: string) => {
+      if (metrics.activeKeys.has(key)) mark(key, metrics.dateSets.get(key), icon, color, label)
+    }
+    const ruleOf = (key: string) => metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === key)?.rule
+    if (rel) {
+      if (showDates && dateRule) mark('dates', relationship.dateSet, Heart, LOVE, 'Date option')
+      if (showNotWorking) mark('not-working', relationship.notWorkingSet, Coffee, LAYER_GRAY, `${partnerName} off work`)
+      const dr = dateKey ? ruleOf(dateKey) : undefined
+      if (dateKey && dr) metricMark(dateKey, metricIconComponent(dr.icon), LAYER_GRAY, dr.name)
+    }
+    metricMark('evenings', Moon, MOON_VIOLET, 'Unbooked evening')
+    metricMark('weekend', Sun, LAYER_GRAY, 'Free weekend day')
+    for (const { rule } of metrics.ruleResults) {
+      const key = `rule:${rule.id}`
+      if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), LAYER_GRAY, rule.name)
+    }
     return out
-  }, [rel, showNotWorking, showOverlap, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, overlapHighlight, relationship, settings, overlapColor])
+  }, [
+    rel, showNotWorking, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, relationship, settings.freeSlotCountWeek,
+    highlightPicks, topPickDates, metrics, dateRule, partnerName,
+  ])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
   // its windows. "Both of us" runs the search against the mutual busy (partner +
@@ -961,96 +973,117 @@ export default function FreePage({
   // Right-rail "Layers" legend — the overlay toggles lifted off the stat cards.
   // Configures which highlights the canvas carries; status/actions live below it.
   const legendItems = useMemo<LegendItem[]>(() => {
+    // B-101: grouped as Picks, You and [partner], Free time, Tracked; the order
+    // here is the order icons take on a day (see `layers`).
+    const dateKey = rel && dateRule ? `rule:${dateRule.id}` : undefined
+    const ruleItem = ({ rule, matched }: (typeof metrics.ruleResults)[number], group: LegendItem['group']): LegendItem => ({
+      key: `rule:${rule.id}`,
+      label: rule.name,
+      group,
+      icon: rule.icon,
+      count: matched.length,
+      active: metrics.activeKeys.has(`rule:${rule.id}`),
+      onToggle: () => metrics.toggle(`rule:${rule.id}`),
+    })
     const items: LegendItem[] = [
-      {
-        key: 'picks',
-        label: '★ Top picks',
-        count: topPicksCount,
-        active: highlightPicks,
-        onToggle: () => setHighlightPicks((v) => !v),
-        children: [
-          {
-            key: 'week-picks',
-            label: `★ Top ${settings.freeSlotCountWeek} this week`,
-            count: weekPicks.size,
-            active: showWeekPicks,
-            onToggle: () => setShowWeekPicks((v) => !v),
-          },
-        ],
-      },
       ...(settings.budgets.length
         ? [
             {
               key: 'budget-days',
-              label: '🛡️ Days to protect',
+              label: 'Days to protect',
+              group: 'picks' as const,
+              Icon: Shield,
+              iconColor: SHIELD_RED,
               count: budgetDays.size,
-              color: BUDGET_COLORS.short,
               active: showBudgetDays,
               onToggle: () => setShowBudgetDays((v) => !v),
             },
           ]
         : []),
       {
+        key: 'picks',
+        label: 'Top picks',
+        group: 'picks',
+        Icon: Star,
+        iconColor: STAR_GOLD,
+        count: topPicksCount,
+        active: highlightPicks,
+        onToggle: () => setHighlightPicks((v) => !v),
+      },
+      {
+        key: 'week-picks',
+        label: `Top ${settings.freeSlotCountWeek} this week`,
+        group: 'picks',
+        Icon: Medal,
+        count: weekPicks.size,
+        active: showWeekPicks,
+        onToggle: () => setShowWeekPicks((v) => !v),
+      },
+    ]
+    if (rel) {
+      // No date rule ("None", B-72): no date candidates, so no legend entry.
+      if (dateRule)
+        items.push({
+          key: 'dates',
+          label: 'Date options',
+          group: 'together',
+          Icon: Heart,
+          iconColor: LOVE,
+          count: relationship.dateSet.size,
+          active: showDates,
+          onToggle: () => setShowDates((v) => !v),
+        })
+      items.push(
+        {
+          key: 'overlap',
+          label: 'Our overlap',
+          group: 'together',
+          Icon: Blend,
+          iconColor: LOVE,
+          count: relationship.overlapSet.size,
+          active: showOverlap,
+          onToggle: () => setShowOverlap((v) => !v),
+          children: [
+            { key: 'ov-weekends', label: 'Weekends', group: 'together', count: relationship.overlapWeekendSet.size, active: showOverlapWeekends, onToggle: () => setShowOverlapWeekends((v) => !v) },
+            { key: 'ov-weeknights', label: 'Weeknights', group: 'together', count: relationship.overlapWeeknightSet.size, active: showOverlapWeeknights, onToggle: () => setShowOverlapWeeknights((v) => !v) },
+            { key: 'ov-bothoff', label: 'Both off', group: 'together', count: relationship.bothOffSet.size, active: showOverlapOffDays, onToggle: () => setShowOverlapOffDays((v) => !v) },
+          ],
+        },
+        {
+          key: 'partner-off',
+          label: `${partnerName} off work`,
+          group: 'together',
+          Icon: Coffee,
+          count: relationship.notWorkingSet.size,
+          active: showNotWorking,
+          onToggle: () => setShowNotWorking((v) => !v),
+        },
+      )
+      const dr = metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === dateKey)
+      if (dr) items.push(ruleItem(dr, 'together'))
+    }
+    items.push(
+      {
         key: 'evenings',
-        label: 'unbooked evenings',
+        label: 'Unbooked evenings',
+        group: 'free',
+        Icon: Moon,
+        iconColor: MOON_VIOLET,
         count: metrics.eveningDates.length,
-        color: colorFor('evenings'),
         active: metrics.activeKeys.has('evenings'),
         onToggle: () => metrics.toggle('evenings'),
       },
       {
         key: 'weekend',
-        label: 'free weekend days',
+        label: 'Free weekend days',
+        group: 'free',
+        Icon: Sun,
         count: metrics.weekendDates.length,
-        color: colorFor('weekend'),
         active: metrics.activeKeys.has('weekend'),
         onToggle: () => metrics.toggle('weekend'),
       },
-      ...metrics.ruleResults.map(({ rule, matched }) => ({
-        key: `rule:${rule.id}`,
-        label: rule.name,
-        icon: rule.icon,
-        count: matched.length,
-        color: colorFor(`rule:${rule.id}`),
-        active: metrics.activeKeys.has(`rule:${rule.id}`),
-        onToggle: () => metrics.toggle(`rule:${rule.id}`),
-      })),
-    ]
-    if (rel) {
-      items.push(
-        {
-          key: 'partner-off',
-          label: `${partnerName} off work`,
-          count: relationship.notWorkingSet.size,
-          color: partnerOffColor,
-          active: showNotWorking,
-          onToggle: () => setShowNotWorking((v) => !v),
-        },
-        {
-          key: 'overlap',
-          label: '⇄ Our Overlap',
-          count: relationship.overlapSet.size,
-          color: overlapColor,
-          active: showOverlap,
-          onToggle: () => setShowOverlap((v) => !v),
-          children: [
-            { key: 'ov-weekends', label: 'Weekends', count: relationship.overlapWeekendSet.size, color: overlapColor, active: showOverlapWeekends, onToggle: () => setShowOverlapWeekends((v) => !v) },
-            { key: 'ov-weeknights', label: 'Weeknights', count: relationship.overlapWeeknightSet.size, color: overlapColor, active: showOverlapWeeknights, onToggle: () => setShowOverlapWeeknights((v) => !v) },
-            { key: 'ov-bothoff', label: 'Both off', count: relationship.bothOffSet.size, color: overlapColor, active: showOverlapOffDays, onToggle: () => setShowOverlapOffDays((v) => !v) },
-          ],
-        },
-      )
-      // No date rule ("None", B-72): no date candidates, so no legend entry.
-      if (dateRule)
-        items.push({
-          key: 'dates',
-          label: '❤️ Date Options',
-          count: relationship.dateSet.size,
-          color: dateColor,
-          active: showDates,
-          onToggle: () => setShowDates((v) => !v),
-        })
-    }
+      ...metrics.ruleResults.filter(({ rule }) => `rule:${rule.id}` !== dateKey).map((r) => ruleItem(r, 'tracked')),
+    )
     return items
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -1267,6 +1300,7 @@ export default function FreePage({
         label: `${plural(relationship.overlapSet.size, 'day', 'days')} free together`,
         detail: 'ahead',
         accent: overlapColor,
+        together: true,
         action: {
           label: showOverlap ? 'Hide' : 'Show',
           active: showOverlap,
@@ -1299,6 +1333,7 @@ export default function FreePage({
                 meter: { value: 1, max: 1, warn: true },
                 action: dateAction,
                 trend: dateTrend,
+                together: true,
               }
             : {
                 key: 'date-rhythm',
@@ -1312,6 +1347,7 @@ export default function FreePage({
                     : undefined,
                 action: dateAction,
                 trend: dateTrend,
+                together: true,
               },
         )
       }
@@ -1389,7 +1425,6 @@ export default function FreePage({
             }}
             slotsForDate={slotsForDate}
             hoverContent={windowHover}
-            overlay={metricOverlay}
             layers={ghostLayers}
             windowBlocks={windowBlocks}
             windowColor={getColor(settings, 'getaway.window')}
@@ -1519,10 +1554,23 @@ export default function FreePage({
                 )}
               </div>
               <aside className="w-72 shrink-0">
-                <div className="sticky top-0 max-h-full space-y-6 overflow-y-auto px-1">
-                  <DefenseRail rows={defenseRows} />
-                  <LayersLegend items={legendItems} />
-                </div>
+                {/* B-101: Defense and Layers as two tabs; opens on Defense. */}
+                <Tabs value={railTab} onValueChange={setRailTab} className="sticky top-0 max-h-full overflow-y-auto px-1">
+                  <TabsList className="w-full">
+                    <TabsTrigger value="defense">Defense</TabsTrigger>
+                    <TabsTrigger value="layers">Layers</TabsTrigger>
+                  </TabsList>
+                  {/* Both stay mounted (hidden when inactive), so Protect's armed step
+                      and the Layers' scroll survive a tab switch. */}
+                  <TabsContent value="defense" forceMount hidden={railTab !== 'defense'} className="data-[state=inactive]:hidden">
+                    <h2 className="sr-only">Defense</h2>
+                    <DefenseRail rows={defenseRows} partnerName={partnerName} />
+                  </TabsContent>
+                  <TabsContent value="layers" forceMount hidden={railTab !== 'layers'} className="data-[state=inactive]:hidden">
+                    <h2 className="sr-only">Layers</h2>
+                    <LayersLegend items={legendItems} partnerName={partnerName} />
+                  </TabsContent>
+                </Tabs>
               </aside>
             </div>
           </>
