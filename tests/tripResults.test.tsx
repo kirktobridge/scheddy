@@ -244,6 +244,21 @@ describe('TripResults stat block (B-44)', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('clicking a Tab-focused card closes its math (B-84)', () => {
+    renderOne(3, B({ before: 68, after: 44, cost: 3, shortBy: 0, lowest: 44 }))
+    fireEvent.focus(cardsOf()[0])
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    // Already focused, so the click brings no new focus event.
+    fireEvent.pointerDown(cardsOf()[0])
+    fireEvent.click(cardsOf()[0])
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(cardsOf()[0].hasAttribute('aria-describedby')).toBe(false)
+    // Tab away and back still opens it.
+    fireEvent.blur(cardsOf()[0])
+    fireEvent.focus(cardsOf()[0])
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+  })
+
   it('names leave already planned inside the trip and planned time off during it', () => {
     // Inside planned time off: costs nothing more, but planned days still come off.
     expect(mathLines(3, B({ plannedOff: 2, before: 32, after: 16, cost: 1, shortBy: 0, lowest: 16 }))).toEqual([
