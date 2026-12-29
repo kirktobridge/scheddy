@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Button text readable on a light custom accent
+Refs: B-86, plan-30
+
+A light custom Primary accent left buttons with white text on a light fill. The
+text on accent fills is now black or white, whichever reads better against the
+chosen colour; the built-in accents keep their look.
+
 ## 2026-12-29 — What-if day keeps its grey stripes
 Refs: B-82, plan-30
 

@@ -17,10 +17,11 @@
  * way B-34 remapped slate. Nothing that must stay green may use `emerald-*`
  * (Getaway holidays use `green-*`).
  *
- * `emerald-950` is only ever used as text on an `emerald-500`/`-600` fill, so it
- * is the "on accent" color: white in light, near-black in dark. A custom
- * Primary accent (Settings → Appearance) overrides `--color-emerald-500` inline
- * on :root and so applies in both themes.
+ * `emerald-950` is only ever used as text on an `emerald-500` fill, so it is the
+ * "on accent" color: white in light, near-black in dark. A custom Primary
+ * accent (Settings → Appearance) overrides `--color-emerald-500` inline on
+ * :root and so applies in both themes; it also sets `--color-emerald-950` to
+ * black or white from the accent's lightness (B-86, applyTokenVars).
  */
 :root {
   --color-emerald-50: oklch(98.5% 0 0);

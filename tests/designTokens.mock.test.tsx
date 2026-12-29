@@ -4,6 +4,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import AppearancePanel from '../src/pages/settings/AppearancePanel'
+import ActionButton from '../src/components/ActionButton'
 import { applyTokenVars, getToken } from '../src/lib/designTokens'
 import { getSettings, useSettings } from '../src/store/settings'
 
@@ -84,5 +85,27 @@ describe('AppearancePanel — design tokens', () => {
     applyTokenVars({ ...getSettings(), tokens: {} })
     expect(root.style.getPropertyValue('--color-emerald-500')).toBe('')
     expect(root.style.getPropertyValue('--radius-lg')).toBe('')
+  })
+
+  it('a custom accent picks dark text when light and white when dark (B-86)', () => {
+    const root = document.documentElement
+    const onAccent = () => root.style.getPropertyValue('--color-emerald-950')
+
+    applyTokenVars({ ...getSettings(), tokens: { 'accent.primary': '#fde68a' } }) // light yellow
+    expect(onAccent()).toBe('#000000')
+    applyTokenVars({ ...getSettings(), tokens: { 'accent.primary': '#1e3a8a' } }) // dark blue
+    expect(onAccent()).toBe('#ffffff')
+
+    // Default accent: no inline override, so each theme's stylesheet value
+    // (white in light, near-black on the dark theme's white accent) applies.
+    applyTokenVars({ ...getSettings(), tokens: {} })
+    expect(onAccent()).toBe('')
+  })
+
+  it('primary buttons draw their text in the on-accent color', () => {
+    renderMock(<ActionButton variant="primary">Book</ActionButton>)
+    const cls = screen.getByRole('button', { name: 'Book' }).className
+    expect(cls).toContain('bg-emerald-500')
+    expect(cls).toContain('text-emerald-950')
   })
 })

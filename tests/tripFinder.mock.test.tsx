@@ -391,7 +391,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // The selected day's ring would poke out past the window outline, so inside
     // the focus it is marked by the accent day-number pill on its shade instead.
     expect(document.querySelector('[data-date].ring-2')).toBeNull()
-    const selDays = new Set(segs().filter((s) => s.querySelector('span.bg-emerald-600')).map((s) => s.dataset.day!))
+    const selDays = new Set(segs().filter((s) => s.querySelector('span.bg-emerald-500')).map((s) => s.dataset.day!))
     expect(selDays.size).toBe(1)
     expect(windowDays.has([...selDays][0])).toBe(true)
 

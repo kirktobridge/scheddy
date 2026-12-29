@@ -96,6 +96,22 @@ get white text on a light fill. Pick the text colour from the accent's
 lightness: dark text on a light accent, white on a dark one. The default white
 accent in the dark theme already uses dark text; keep that.
 
+**Shipped 2026-12-29.** The Primary accent token now also drives its text
+colour: `applyTokenVars` (src/lib/designTokens.ts, new `onColorVar`) sets
+`--color-emerald-950`, the text on every accent fill, to black or white,
+whichever has the higher WCAG contrast against the custom colour
+(`onAccentColor`, src/lib/colorMix.ts). Pure black rather than near-black, so
+every colour gets at least 4.58:1. With no custom accent the variable is
+removed and each theme's own value applies, so the built-in looks don't change.
+Deviation: the selected day-number pill used `emerald-600`, a shade a custom
+accent doesn't touch, so it would have put the new text on the old grey; it now
+uses `emerald-500` (the accent itself) like the buttons. In the built-in light
+theme that pill is a touch lighter (37% vs 30% grey, white text). Not changed:
+hover fills (`emerald-400`) still come from the built-in scale, so a button's
+hover shade doesn't follow a custom accent; B-85 handles hover. Tests in
+tests/onAccent.test.ts and tests/designTokens.mock.test.tsx; `accent-*`
+browser-check screenshots.
+
 ## B-87: Good news is green again
 
 **Answered (issue #105, question 1):** "Green for good news, grey for everything
