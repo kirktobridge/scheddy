@@ -569,25 +569,19 @@ export default function FreePage({
     () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances) : []),
     [query.mode.kind, trip.runs, trip.balances],
   )
-  // B-51: the run whose "Show days" list is open. The calendar shades that
-  // window's days by kind (B-56: nothing else goes grey); it ends with "Hide days", another card's days, or leaving the query.
-  const [daysOpen, setDaysOpen] = useState<string | null>(null)
-  const focusedRun = daysOpen && query.range ? listed.find((r) => r.start === daysOpen) : undefined
-  useEffect(() => {
-    if (daysOpen && (!query.range || !listed.some((r) => r.start === daysOpen))) setDaysOpen(null)
-  }, [daysOpen, query.range, listed])
-  const focusDays = useMemo(
-    () => (focusedRun ? new Map(focusedRun.best.days.map((d) => [d.date, d.kind])) : undefined),
-    [focusedRun],
-  )
+  // Every window tags its PTO days (B-55); the picked one tags every day with
+  // its kind, PTO / HOME / HOL / WKD (B-90, replacing B-51's "Show days").
   const windowBlocks = useMemo<WindowBlock[] | undefined>(() => {
     if (listed.length === 0) return undefined
-    return listed.map((r) => ({
-      start: r.best.start,
-      end: r.best.end,
-      strong: !!selected && selected >= r.best.start && selected <= r.best.end,
-      pto: r.best.days.filter((d) => d.kind === 'leave').map((d) => d.date),
-    }))
+    return listed.map((r) => {
+      const strong = !!selected && selected >= r.best.start && selected <= r.best.end
+      return {
+        start: r.best.start,
+        end: r.best.end,
+        strong,
+        tags: Object.fromEntries(r.best.days.filter((d) => strong || d.kind === 'leave').map((d) => [d.date, d.kind])),
+      }
+    })
   }, [listed, selected])
   // B-46: hovering a day inside a listed window shows that window's card stats
   // instead of the day's free slots. Windows don't overlap, so at most one matches.
@@ -1396,7 +1390,6 @@ export default function FreePage({
             layers={ghostLayers}
             windowBlocks={windowBlocks}
             windowColor={getColor(settings, 'metric.default')}
-            focusDays={focusDays}
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
@@ -1457,15 +1450,6 @@ export default function FreePage({
                         setSelected(run.best.start)
                       }}
                       onClear={query.clear}
-                      openDays={daysOpen}
-                      onOpenDays={(run) => {
-                        setDaysOpen(run?.start ?? null)
-                        // Opening also jumps to the window, as clicking the card does.
-                        if (run) {
-                          setSelectedMonth(startOfMonth(new Date(run.best.start + 'T12:00:00')))
-                          setSelected(run.best.start)
-                        }
-                      }}
                     />
                   ) : query.active && query.range ? (
                     <QueryResults

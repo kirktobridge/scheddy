@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KIND_CHIP, KIND_SHADE, KIND_TAG } from '../src/components/dayKinds'
+import { KIND_TAG } from '../src/components/dayKinds'
 
 // B-34: the dark theme is neutral gray. Components use `slate-*` utilities, and
 // index.css remaps the whole slate scale under `.dark` to zero-chroma values.
@@ -65,9 +65,7 @@ describe('monochrome accent (B-57)', () => {
   })
 
   it('Getaway holidays stay green, not the remapped emerald', () => {
-    for (const map of [KIND_CHIP, KIND_SHADE, KIND_TAG]) {
-      expect(map.holiday).not.toMatch(/emerald/)
-      expect(map.holiday).toMatch(/green-/)
-    }
+    expect(KIND_TAG.holiday).not.toMatch(/emerald/)
+    expect(KIND_TAG.holiday).toMatch(/green-/)
   })
 })

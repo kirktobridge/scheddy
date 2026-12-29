@@ -1,25 +1,8 @@
 import { format } from 'date-fns'
 import { useRef, useState } from 'react'
-import type { DayKind } from '../lib/leave'
 import { ignoredInRuns, type BlockReason, type NearMiss, type TripRun } from '../lib/trips'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
-
-import { KIND_CHIP as KIND_CLASS, KIND_LABEL } from './dayKinds'
-
-/** Each day of a trip window with what it costs (B-41). */
-function DayBreakdown({ days }: { days: { date: string; kind: DayKind }[] }) {
-  return (
-    <ul aria-label="Trip days" className="mt-1 space-y-0.5 px-1 text-xs">
-      {days.map((d) => (
-        <li key={d.date} className="flex items-center justify-between gap-2">
-          <span className="text-slate-600 dark:text-slate-300">{format(new Date(d.date + 'T12:00:00'), 'EEE, MMM d')}</span>
-          <span className={`rounded px-1.5 py-0.5 ${KIND_CLASS[d.kind]}`}>{KIND_LABEL[d.kind]}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 interface Props {
   runs: TripRun[]
@@ -46,12 +29,6 @@ interface Props {
   /** Show this run on the calendar. */
   onPick: (run: TripRun) => void
   onClear: () => void
-  /**
-   * Run (by start) whose day list is open, when the parent tracks it (B-51:
-   * the calendar focuses that window). Omit to keep it local.
-   */
-  openDays?: string | null
-  onOpenDays?: (run: TripRun | null) => void
 }
 
 const MAX_CARDS = 8
@@ -273,18 +250,10 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, openDays, onOpenDays }: Props) {
+export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
   const shown = listedRuns(runs, balances)
   // B-67: name and count only repeats inside trips that get a card.
   const ignored = skipped ? ignoredInRuns(shown, skipped) : []
-  /** Run (by start) whose per-day leave breakdown is open (B-41). */
-  const [localOpen, setLocalOpen] = useState<string | null>(null)
-  const open = openDays !== undefined ? openDays : localOpen
-  const toggleDays = (run: TripRun) => {
-    const next = open === run.start ? null : run
-    setLocalOpen(next?.start ?? null)
-    onOpenDays?.(next)
-  }
   /** Run (by start) whose stat-block math is showing (B-44). */
   const [math, setMath] = useState<string | null>(null)
   /** B-65: a pointer press is about to focus a card, so that focus is not keyboard focus. */
@@ -375,15 +344,6 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
                   </button>
                   {showMath && <MathPopover id={mathId} lines={mathLines(run.best.leaveDays, bal)} />}
                 </div>
-                <button
-                  type="button"
-                  aria-expanded={open === run.start}
-                  onClick={() => toggleDays(run)}
-                  className="mt-0.5 px-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                >
-                  {open === run.start ? 'Hide days' : 'Show days'}
-                </button>
-                {open === run.start && <DayBreakdown days={run.best.days} />}
               </li>
             )
           })}

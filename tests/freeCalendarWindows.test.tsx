@@ -114,7 +114,7 @@ describe('FreeCalendar window blocks (B-45)', () => {
 
   it('tags each leave day "PTO", and only those (B-55)', () => {
     // Fri Jan 8 – Mon Jan 11 2027: Fri and Mon cost leave, the weekend doesn't.
-    const { container } = renderJan([{ start: '2027-01-08', end: '2027-01-11', pto: ['2027-01-08', '2027-01-11'] }])
+    const { container } = renderJan([{ start: '2027-01-08', end: '2027-01-11', tags: { '2027-01-08': 'leave', '2027-01-11': 'leave' } }])
     const card = singleCard(container)
     const tags = [...card.querySelectorAll<HTMLElement>('[data-pto]')]
     expect(tags.map((t) => t.dataset.pto)).toEqual(['2027-01-08', '2027-01-11'])
@@ -127,31 +127,23 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(tags.map(col)).toEqual([0, 1])
   })
 
-  it('keeps the PTO tags when the window is focused (B-55)', () => {
-    const focusDays = new Map<string, DayKind>([
-      ['2027-01-08', 'leave'], ['2027-01-09', 'weekend'], ['2027-01-10', 'weekend'], ['2027-01-11', 'home'],
-    ])
-    const { container } = render(
-      <FreeCalendar
-        days={[]}
-        windows={DEFAULT_WINDOWS}
-        busy={[]}
-        now={new Date()}
-        maxDate={new Date('2027-06-30T12:00:00')}
-        dayStart="08:00"
-        highlightPicks={false}
-        onSelectDay={() => {}}
-        selectedMonth={new Date('2027-01-01T00:00:00')}
-        onSelectMonth={() => {}}
-        windowBlocks={[{ start: '2027-01-08', end: '2027-01-11', pto: ['2027-01-08'] }]}
-        windowColor="#fbbf24"
-        focusDays={focusDays}
-      />,
-    )
+  it('tags each day with its kind: PTO, HOME, HOL, WKD on the kind hue (B-90)', () => {
+    const tagsIn: Record<string, DayKind> = {
+      '2027-01-08': 'leave', '2027-01-09': 'weekend', '2027-01-10': 'holiday', '2027-01-11': 'home',
+    }
+    const { container } = renderJan([{ start: '2027-01-08', end: '2027-01-11', strong: true, tags: tagsIn }])
     const card = singleCard(container)
-    const tags = [...card.querySelectorAll<HTMLElement>('[data-focus] [data-pto]')]
-    expect(tags.map((t) => t.dataset.pto)).toEqual(['2027-01-08'])
-    expect(tags[0].closest<HTMLElement>('[data-kind]')!.dataset.day).toBe('2027-01-08')
+    const tags = [...card.querySelectorAll<HTMLElement>('[data-tag]')]
+    expect(tags.map((t) => [t.dataset.tagDay, t.textContent])).toEqual([
+      ['2027-01-08', 'PTO'], ['2027-01-09', 'WKD'], ['2027-01-10', 'HOL'], ['2027-01-11', 'HOME'],
+    ])
+    for (const t of tags) for (const c of KIND_TAG[t.dataset.tag as DayKind].split(' ')) expect(t.classList).toContain(c)
+    // Only the PTO tag carries data-pto; the B-51 kind shading is gone.
+    expect([...card.querySelectorAll<HTMLElement>('[data-pto]')].map((t) => t.dataset.pto)).toEqual(['2027-01-08'])
+    expect(card.querySelector('[data-kind], [data-focus]')).toBeNull()
+    // Each tag sits in its own day's column of its piece: [Fri, Sat], then [Sun, Mon].
+    const col = (t: HTMLElement) => [...t.parentElement!.parentElement!.children].indexOf(t.parentElement!)
+    expect(tags.map(col)).toEqual([0, 1, 0, 1])
   })
 
   it('places every day cell explicitly so pieces overlay them', () => {

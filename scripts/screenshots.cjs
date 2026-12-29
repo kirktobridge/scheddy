@@ -14,21 +14,21 @@ const SHOTS = [
   { name: 'home-1280-dark', width: 1280, height: 800 },
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
-  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Show days'] },
+  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['When can I get away for 3 days?'] },
   // B-67: the "Ignore…" link counts the repeats inside the listed trips (weekly "Trash day").
   { name: 'getaway-ignore-1600-light', width: 1600, height: 1000, hash: '#/?trip=14', theme: 'light', expect: ['Ignore… ('] },
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
   { name: 'getaway-none-1600-dark', width: 1600, height: 1000, hash: '#/?trip=14&both=1', expect: ['Robin: "Robin — work"'] },
   { name: 'settings-availability-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability' },
   // B-41 / B-54: the demo's 2 home days a week (not back to back), first 5-day
-  // card opened to its per-day breakdown. Which kinds show depends on today's
-  // date: since B-50 a bank holiday in the window can make it cost no PTO at all
-  // (the getaway-pto shots below still check the PTO tag).
+  // card picked, so B-90 tags each of its days on the calendar. Which kinds show
+  // depends on today's date: since B-50 a bank holiday in the window can make it
+  // cost no PTO at all (the getaway-pto shots below still check the PTO tag).
   {
     name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
-    button: 'Show days', expect: ['Home day', 'Weekend'],
+    tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/],
   },
-  // B-55: without Show days, each window day that costs leave carries a "PTO" tag.
+  // B-55: with no card picked, each window day that costs leave carries a "PTO" tag.
   { name: 'getaway-pto-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', expect: ['PTO'] },
   { name: 'getaway-pto-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', expect: ['PTO'] },
   // B-42: an 8-hour (1-day) balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by … h".
@@ -56,9 +56,10 @@ const SHOTS = [
   // B-66: hover cards near the bottom/right edge stay on screen.
   { name: 'home-hover-corner-1280-dark', width: 1280, height: 800, hoverCorner: 'cell' },
   { name: 'getaway-hover-last-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', hoverCorner: 'window' },
-  // B-51: a card's "Show days" open, so the rest goes grey and its window is shaded by kind.
-  { name: 'getaway-focus-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
-  { name: 'getaway-focus-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', tap: '[aria-label="Getaway options"] li button[aria-expanded]', nth: 1 },
+  // B-90 (replacing B-51's "Show days"): the 5-day demo's first card picked, so
+  // its window tags every day PTO, HOME, HOL or WKD; the other windows tag PTO only.
+  { name: 'getaway-tags-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
+  { name: 'getaway-tags-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
   // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
   { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['Search ahead:', 'Past your known schedule'] },
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },
@@ -99,7 +100,7 @@ const SHOTS = [
   // on Onsite they hide, and a 5-day trip's weekdays are all PTO (no home days).
   { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', theme: 'light', expect: ['Where you work', 'Home days per week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
-  { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, button: 'Show days', expect: ['Weekend'] },
+  { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },

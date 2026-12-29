@@ -17,7 +17,7 @@ import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } fr
 import { fmtDay, fmtTime } from '../lib/format'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
-import { KIND_SHADE, KIND_TAG } from './dayKinds'
+import { KIND_SHORT, KIND_TAG } from './dayKinds'
 import { placePopover, type Placement } from '../lib/popoverPlacement'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
@@ -79,12 +79,6 @@ interface Props {
   windowBlocks?: WindowBlock[]
   /** Colour for `windowBlocks` (hex). */
   windowColor?: string
-  /**
-   * Focused Getaway window (B-51), date → what the day costs. When set, every
-   * other cell, window piece and the header go greyscale, and the focused
-   * window's piece is shaded per day by kind instead of the getaway colour.
-   */
-  focusDays?: Map<string, DayKind>
 }
 
 export interface WindowBlock {
@@ -92,18 +86,26 @@ export interface WindowBlock {
   start: string
   end: string
   strong?: boolean
-  /** Days of the window that cost leave (B-55): each gets a "PTO" tag. */
-  pto?: string[]
+  /**
+   * Window days that get a tag, date → what the day costs: the PTO days of
+   * every window (B-55), and every day of the picked one (B-90).
+   */
+  tags?: Record<string, DayKind>
 }
 
-/** The "PTO" tag on a window day that costs leave (B-55). */
-function PtoTag({ date }: { date: string }) {
+/**
+ * The tag on a window day (B-55, B-90): "PTO", "HOME", "HOL" or "WKD" on the
+ * kind's hue. PTO tags keep `data-pto` (B-55 tests and screenshots find them by it).
+ */
+function DayTag({ date, kind }: { date: string; kind: DayKind }) {
   return (
     <span
-      data-pto={date}
-      className={`absolute bottom-1 left-1.5 rounded px-1 text-[9px] font-semibold uppercase leading-tight tracking-wide ${KIND_TAG.leave}`}
+      data-tag={kind}
+      data-tag-day={date}
+      data-pto={kind === 'leave' ? date : undefined}
+      className={`absolute bottom-1 left-1.5 rounded px-1 text-[9px] font-semibold uppercase leading-tight tracking-wide ${KIND_TAG[kind]}`}
     >
-      PTO
+      {KIND_SHORT[kind]}
     </span>
   )
 }
@@ -278,7 +280,6 @@ export default function FreeCalendar({
   queryRange,
   windowBlocks,
   windowColor = '#fbbf24',
-  focusDays,
 }: Props) {
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
@@ -420,7 +421,7 @@ export default function FreeCalendar({
     // Getaway windows (B-45): one piece per window per week row, over the days it
     // covers on this card (blanked spillover days split it). Cells and pieces are
     // placed explicitly on the grid so a piece can span cells and their gaps.
-    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[]; days: Date[]; pto: Set<string> }[] = []
+    const pieces: { key: string; row: number; col: number; span: number; strong: boolean; dates: string[]; days: Date[]; tags: Record<string, DayKind> }[] = []
     if (windowBlocks?.length) {
       let cur: (typeof pieces)[number] | null = null
       let curBlock = -1
@@ -437,7 +438,7 @@ export default function FreeCalendar({
         cur = null
         curBlock = b
         if (b < 0) return
-        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d], days: [day], pto: new Set(windowBlocks[b].pto) }
+        cur = { key: `${windowBlocks[b].start}-${row}`, row, col: i % 7, span: 1, strong: !!windowBlocks[b].strong, dates: [d], days: [day], tags: windowBlocks[b].tags ?? {} }
         pieces.push(cur)
       })
     }
@@ -533,7 +534,7 @@ export default function FreeCalendar({
               } ${
                 active ? 'bg-slate-200 dark:bg-slate-600' : ''
               } ${
-                isSel && !focusDays?.has(dateStr) && !underPiece.has(dateStr)
+                isSel && !underPiece.has(dateStr)
                   ? 'z-10 shadow-md ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-800'
                   : active
                     ? 'hover:brightness-95 dark:hover:brightness-110'
@@ -597,45 +598,9 @@ export default function FreeCalendar({
           )
         })}
         {pieces.map((p) => {
-          const kinds = focusDays && p.dates.every((d) => focusDays.has(d)) ? p.dates.map((d) => focusDays.get(d)!) : null
-          if (kinds) {
-            // B-51 focused window: one linked block, each day shaded by kind. The
-            // inner grid repeats the calendar's column gap; each day's shade
-            // reaches half a gap either side so the block stays continuous. The
-            // shade is opaque over the cell, so it repeats the day number (the
-            // selected day keeps its emerald pill in place of the cell's ring).
-            return (
-              <div
-                key={p.key}
-                aria-hidden
-                data-window-piece={p.dates.join(' ')}
-                data-focus="true"
-                className="pointer-events-none relative z-30 overflow-hidden rounded-lg"
-                style={{ gridRow: p.row + 2, gridColumn: `${p.col + 1} / span ${p.span}` }}
-              >
-                <div className="absolute inset-0 grid gap-1" style={{ gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}>
-                  {kinds.map((k, i) => (
-                    <div key={p.dates[i]} data-kind={k} data-day={p.dates[i]} className={`relative -mx-0.5 ${KIND_SHADE[k]}`}>
-                      <span
-                        className={`absolute left-1.5 top-1 rounded px-0.5 text-[10px] leading-tight ${
-                          p.dates[i] === selected
-                            ? DAY_NUM.selected
-                            : DAY_NUM.upcoming
-                        }`}
-                      >
-                        {Number(p.dates[i].slice(8))}
-                      </span>
-                      {p.pto.has(p.dates[i]) && <PtoTag date={p.dates[i]} />}
-                    </div>
-                  ))}
-                </div>
-                <div className="absolute inset-0 rounded-lg border-3 border-slate-800 dark:border-white" />
-              </div>
-            )
-          }
           // B-63: an opaque card-coloured base under the shade hides the cells'
           // gaps, borders and fills, so each week row's piece reads as one solid
-          // block. The day numbers (and PTO tags) are repeated on top at full
+          // block. The day numbers (and day tags) are repeated on top at full
           // strength, on the calendar's own columns (stretched back over the
           // border) so each lands exactly over its cell. The picked window is a
           // much deeper shade with a 3 px outline in the theme's strong colour;
@@ -675,7 +640,7 @@ export default function FreeCalendar({
                     >
                       {format(day, 'd')}
                     </span>
-                    {p.pto.has(p.dates[k]) && <PtoTag date={p.dates[k]} />}
+                    {p.tags[p.dates[k]] && <DayTag date={p.dates[k]} kind={p.tags[p.dates[k]]} />}
                   </div>
                 ))}
               </div>

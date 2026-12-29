@@ -95,14 +95,10 @@ describe('TripResults ignored repeats (B-37)', () => {
     slack: 4,
   }
 
-  it('opens a card to each day marked leave or home (B-41)', async () => {
+  it('a card has no "Show days" list; the calendar tags the days instead (B-90)', () => {
     render(<TripResults runs={[run]} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />)
     expect(screen.getByRole('button', { name: /^Mon, Jan 4 – .*\D2 days ?of PTO$/ })).toBeTruthy()
-    expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Show days' }))
-    const items = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual(['Mon, Jan 4PTO', 'Tue, Jan 5Home day', 'Wed, Jan 6PTO'])
-    fireEvent.click(screen.getByRole('button', { name: 'Hide days' }))
+    expect(screen.queryByRole('button', { name: /Show days|Hide days/ })).toBeNull()
     expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
   })
 
