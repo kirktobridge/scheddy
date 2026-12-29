@@ -89,10 +89,42 @@ const GLASS_MIX = { light: [22, 62, 34], dark: [72, 26, 46] } as const
 /** Untinted Glass: black (light) or white (dark) at these alphas, per stop. */
 const GLASS_PLAIN = { light: [0.02, 0.17, 0.07], dark: [0.34, 0.07, 0.17] } as const
 
+/**
+ * Tint percentages for a Glass block. Glass spreads one tint from faint to
+ * strong, so a very dark or very light custom tint (e.g. #000000 in the light
+ * theme) can leave no text colour that reads on every stop. Then the tint is
+ * toned down in steps until one does; the six presets keep the mockup values.
+ */
+function glassMix(tint: string, theme: 'light' | 'dark'): number[] {
+  const base = GLASS_MIX[theme]
+  for (let k = 1; k > 0.05; k -= 0.1) {
+    const pcts = base.map((n) => Math.round(n * k))
+    const bgs = pcts.map((n) => blendOnCard(hexToRgb(tint), n / 100, theme))
+    if (bestText(bgs, theme)) return pcts
+  }
+  return base.map((n) => Math.round(n * 0.1))
+}
+
+function blendOnCard(top: RGB, alpha: number, theme: 'light' | 'dark'): RGB {
+  return CARD[theme].map((c, i) => top[i] * alpha + c * (1 - alpha)) as RGB
+}
+
+/** A text colour that reaches 4.5:1 on every backdrop, or null when none of theme text, black, white does. */
+function bestText(bgs: RGB[], theme: 'light' | 'dark'): string | null {
+  const worst = (c: RGB) => Math.min(...bgs.map((bg) => contrastRatio(c, bg)))
+  const own = HOURS_TEXT[theme]
+  if (worst(hexToRgb(own)) >= 4.5) return own
+  const [b, w] = [worst([0, 0, 0]), worst([255, 255, 255])]
+  if (Math.max(b, w) < 4.5) return null
+  return b >= w ? '#000000' : '#ffffff'
+}
+
 /** CSS background for one Glass free block (mockup `fill('Glass', t)`). */
 export function glassBackground(tint: string, theme: 'light' | 'dark'): string {
-  const [a, b, c] = GLASS_MIX[theme]
-  if (tint) return `linear-gradient(135deg, ${mix(tint, a)}, ${mix(tint, b)} 60%, ${mix(tint, c)})`
+  if (tint) {
+    const [a, b, c] = glassMix(tint, theme)
+    return `linear-gradient(135deg, ${mix(tint, a)}, ${mix(tint, b)} 60%, ${mix(tint, c)})`
+  }
   const [x, y, z] = GLASS_PLAIN[theme]
   const ink = theme === 'dark' ? '255,255,255' : '0,0,0'
   return `linear-gradient(135deg, rgba(${ink},${x}), rgba(${ink},${y}) 60%, rgba(${ink},${z}))`
@@ -106,11 +138,9 @@ export const GLASS_SHADOW = {
 
 /** Solid colours of a Glass block at each stop, over the card. */
 function glassStops(tint: string, theme: 'light' | 'dark'): RGB[] {
-  const card = CARD[theme]
-  const blend = (top: RGB, alpha: number): RGB => card.map((c, i) => top[i] * alpha + c * (1 - alpha)) as RGB
-  if (tint) return GLASS_MIX[theme].map((n) => blend(hexToRgb(tint), n / 100))
+  if (tint) return glassMix(tint, theme).map((n) => blendOnCard(hexToRgb(tint), n / 100, theme))
   const ink: RGB = theme === 'dark' ? [255, 255, 255] : [0, 0, 0]
-  return GLASS_PLAIN[theme].map((a) => blend(ink, a))
+  return GLASS_PLAIN[theme].map((a) => blendOnCard(ink, a, theme))
 }
 
 /**
@@ -139,9 +169,5 @@ export function freeShadow(finish: Finish, theme: 'light' | 'dark'): string {
  */
 export function freeHoursColor(finish: Finish, tint: string, theme: 'light' | 'dark'): string {
   if (finish === 'milky') return hoursTextColor(tint, theme)
-  const bgs = freeTextBackdrops(finish, tint, theme)
-  const worst = (c: RGB) => Math.min(...bgs.map((bg) => contrastRatio(c, bg)))
-  const own = HOURS_TEXT[theme]
-  if (worst(hexToRgb(own)) >= 4.5) return own
-  return worst([0, 0, 0]) >= worst([255, 255, 255]) ? '#000000' : '#ffffff'
+  return bestText(freeTextBackdrops(finish, tint, theme), theme) ?? HOURS_TEXT[theme]
 }
