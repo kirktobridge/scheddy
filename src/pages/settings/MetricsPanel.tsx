@@ -46,7 +46,10 @@ export default function MetricsPanel({
         {settings.metricRules.map((rule) => (
           <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
             <div className="flex gap-2">
-              <MetricIconPicker value={rule.icon} onChange={(icon) => updateRule(rule.id, { icon })} />
+              {/* B-118: the date rule always draws the filled heart, so it has no icon to pick. */}
+              {!(rel && dateRule?.id === rule.id) && (
+                <MetricIconPicker value={rule.icon} onChange={(icon) => updateRule(rule.id, { icon })} />
+              )}
               <Input
                 type="text"
                 value={rule.name}
@@ -59,7 +62,7 @@ export default function MetricsPanel({
                   data-date-rule-tag
                   className="self-center whitespace-nowrap rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-300"
                 >
-                  Date nights
+                  Planned dates
                 </span>
               )}
               <Button

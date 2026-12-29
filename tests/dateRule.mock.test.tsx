@@ -43,7 +43,7 @@ describe('B-72 date rule on the Free view', () => {
     renderMock(<FreePage />, { dateRuleId: '' })
     const r = await rail()
     expect(within(r).queryByText(/overdue for a date|to next date|date cadence/)).toBeNull()
-    expect(within(r).getByText(/date nights/i)).toBeTruthy()
+    expect(within(r).getByText(/planned dates/i)).toBeTruthy()
     expect(screen.queryByText('Date options')).toBeNull()
   })
 
@@ -87,7 +87,8 @@ describe('B-72 date rule picker in Settings → Metrics', () => {
     const tags = () => document.querySelectorAll('[data-date-rule-tag]')
     expect(tags()).toHaveLength(1)
     // The tag sits on the chosen rule's row.
-    expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Date nights')
+    expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Planned dates')
+    expect(tags()[0].textContent).toBe('Planned dates')
     await pickOption(user, picker(), '')
     expect(latest.dateRuleId).toBe('')
     expect(selectValue(picker())).toBe('')

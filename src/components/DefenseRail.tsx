@@ -88,7 +88,7 @@ export default function DefenseRail({ rows, partnerName }: { rows: DefenseRow[];
         </div>
       )}
       {together.length > 0 && (
-        <TogetherSection title={`You and ${partnerName || 'Partner'}`}>
+        <TogetherSection title={`You & ${partnerName || 'Partner'}`}>
           {together.map((row) => (
             <RailRow key={row.key} row={row} />
           ))}

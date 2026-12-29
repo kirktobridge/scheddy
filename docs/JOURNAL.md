@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — You & Partner icons and Planned dates
+Refs: B-118, plan-35
+
+From issue #148: the relationship section is "You & [partner]", "Date nights" is "Planned dates"
+(the untouched default is renamed on load), drawn as a filled heart, and partner off work is a
+crossed-out briefcase. Every icon in the section takes the one date-marker colour.
+
 ## 2026-12-29 — Today button on the calendar
 Refs: B-113, plan-32
 

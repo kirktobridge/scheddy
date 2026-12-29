@@ -32,7 +32,7 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   metricRules: [
     { id: 'trips', name: 'Trips', keyword: 'trip', icon: 'plane', matchDescription: false },
     // Dates live on the shared "Us" calendar — scoped so only those count.
-    { id: 'date-nights', name: 'Date nights', keyword: 'Date,date', icon: 'heart', matchDescription: false, calendarIds: ['mock-us'], cadence: { every: 14, unit: 'days' } },
+    { id: 'date-nights', name: 'Planned dates', keyword: 'Date,date', icon: 'heart', matchDescription: false, calendarIds: ['mock-us'], cadence: { every: 14, unit: 'days' } },
     // A ritual (B-20): gym three times a week.
     { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: 'dumbbell', matchDescription: false, cadence: { every: 1, unit: 'weeks', count: 3 } },
   ],

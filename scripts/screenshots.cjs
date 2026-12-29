@@ -150,11 +150,11 @@ const SHOTS = [
     expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
   },
   // B-72: the date-rule picker at the top of Date picking, its explainer open,
-  // and the "Date nights" tag on the chosen rule's row.
+  // and the "Planned dates" tag on the chosen rule's row (renamed in B-118).
   {
     name: 'settings-metrics-daterule-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true,
     hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("\\"Date\\" events come from")',
-    expect: ['Which rule\'s events count as dates', 'Date nights'],
+    expect: ['Which rule\'s events count as dates', 'Planned dates'],
   },
   // B-72: "None" picked: no date row on the rail and no "Date Options" layer.
   { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, tap: LAYERS_TAB, expect: ['Top picks'] },
@@ -190,7 +190,7 @@ const SHOTS = [
   // in Layers and Defense on the calendar page.
   { name: 'settings-metric-icons-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', tap: 'button[aria-label="Icon: Fitness"]:visible' },
   { name: 'settings-metric-icons-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', theme: 'light', tap: 'button[aria-label="Icon: Fitness"]:visible' },
-  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, tap: LAYERS_TAB, expect: ['Date nights', 'Gym'] },
+  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, tap: LAYERS_TAB, expect: ['Planned dates', 'Gym'] },
   // B-98: Milky free-time blocks, the number and icons above them, free hours
   // at the bottom. Grey in both themes, a saved blue tint, and 1280 px wide.
   { name: 'milky-1600-dark', width: 1600, height: 1000, expect: [/^\d+(\.\d)?h$/] },

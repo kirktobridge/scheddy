@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Blend, Coffee, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon } from 'lucide-react'
+import { ArrowUp, Blend, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { metricIconComponent } from '../components/MetricIcon'
 
@@ -47,7 +47,8 @@ import CalendarSkeleton from '../components/CalendarSkeleton'
 import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
 import LayersLegend, { LAYER_GRAY, type LegendItem } from '../components/LayersLegend'
-import DefenseRail, { LOVE, type DefenseRow } from '../components/DefenseRail'
+import DefenseRail, { type DefenseRow } from '../components/DefenseRail'
+import { BriefcaseX, FilledHeart } from '../components/RelationshipIcons'
 import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
 import { useCountdown } from '../hooks/useCountdown'
@@ -416,10 +417,11 @@ export default function FreePage({
     }
     const ruleOf = (key: string) => metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === key)?.rule
     if (rel) {
-      if (showDates && dateRule) mark('dates', relationship.dateSet, Heart, LOVE, 'Date option')
-      if (showNotWorking) mark('not-working', relationship.notWorkingSet, Coffee, LAYER_GRAY, `${partnerName} off work`)
+      // B-118: the whole You & Partner section takes one colour, the date marker's.
+      if (showDates && dateRule) mark('dates', relationship.dateSet, Heart, dateColor, 'Date option')
+      if (showNotWorking) mark('not-working', relationship.notWorkingSet, BriefcaseX, dateColor, `${partnerName} off work`)
       const dr = dateKey ? ruleOf(dateKey) : undefined
-      if (dateKey && dr) metricMark(dateKey, metricIconComponent(dr.icon), LAYER_GRAY, dr.name)
+      if (dateKey && dr) metricMark(dateKey, FilledHeart, dateColor, dr.name)
     }
     metricMark('evenings', Moon, MOON_VIOLET, 'Unbooked evening')
     metricMark('weekend', Sun, LAYER_GRAY, 'Free weekend day')
@@ -430,7 +432,7 @@ export default function FreePage({
     return out
   }, [
     rel, showNotWorking, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, relationship, settings.freeSlotCountWeek,
-    highlightPicks, topPickDates, metrics, dateRule, partnerName,
+    highlightPicks, topPickDates, metrics, dateRule, partnerName, dateColor,
   ])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
@@ -1030,7 +1032,7 @@ export default function FreePage({
           label: 'Date options',
           group: 'together',
           Icon: Heart,
-          iconColor: LOVE,
+          iconColor: dateColor,
           count: relationship.dateSet.size,
           active: showDates,
           onToggle: () => setShowDates((v) => !v),
@@ -1041,7 +1043,7 @@ export default function FreePage({
           label: 'Our overlap',
           group: 'together',
           Icon: Blend,
-          iconColor: LOVE,
+          iconColor: dateColor,
           count: relationship.overlapSet.size,
           active: showOverlap,
           onToggle: () => setShowOverlap((v) => !v),
@@ -1055,14 +1057,16 @@ export default function FreePage({
           key: 'partner-off',
           label: `${partnerName} off work`,
           group: 'together',
-          Icon: Coffee,
+          Icon: BriefcaseX,
+          iconColor: dateColor,
           count: relationship.notWorkingSet.size,
           active: showNotWorking,
           onToggle: () => setShowNotWorking((v) => !v),
         },
       )
       const dr = metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === dateKey)
-      if (dr) items.push(ruleItem(dr, 'together'))
+      // B-118: the date rule is always the filled heart, whatever icon it has saved.
+      if (dr) items.push({ ...ruleItem(dr, 'together'), icon: undefined, Icon: FilledHeart, iconColor: dateColor })
     }
     items.push(
       {
