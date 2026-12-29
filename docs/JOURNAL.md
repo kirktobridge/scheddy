@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Time-of-day filters that are off still look like buttons
+Refs: B-80, plan-29
+
+In the dark theme, a time-of-day filter that is turned off was the same grey as
+the card behind it, so only its faint label showed. It is now a dim pill with a
+visible shape, and filters that are on are a clearly brighter grey.
+
 ## 2026-12-29 — Calendar table rows are easy to follow
 Refs: B-79, plan-29
 

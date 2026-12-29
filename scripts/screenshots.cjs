@@ -107,6 +107,9 @@ const SHOTS = [
   // B-79: banded rows, and the row under the mouse highlighted all the way across.
   { name: 'settings-calendars-hover-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true }, hover: 'tbody tr[data-shaded] td:visible', expect: ['Partner busy'] },
   { name: 'settings-calendars-hover-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', hover: 'tbody tr:not([data-shaded]) td:visible' },
+  // B-80: time-of-day filters with "morning" off still read as pills on the card.
+  { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
+  { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },
   // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
   // B-74: the row's text fits on two lines beside its value, in both themes.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true, railLines: 2, expect: ['1/3'] },

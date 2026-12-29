@@ -6,6 +6,7 @@ import FreePage from '../src/pages/FreePage'
 import { parse } from 'date-fns'
 import { partnerShiftDays } from '../src/api/mock'
 import { renderMock } from './helpers/mockApp'
+import { WINDOW_OFF, WINDOW_ON } from '../src/components/QueryModeBar'
 
 /** The query mode bar mounts in the calendar header once data loads. */
 async function waitForCalendar() {
@@ -95,5 +96,30 @@ describe('Query layer (mock mode, replaces CheckPage)', () => {
     renderMock(<FreePage />, { relationshipMode: false })
     await waitForCalendar()
     expect(screen.queryByRole('button', { name: /Both of us/ })).toBeNull()
+  })
+})
+
+describe('time-of-day filters (B-80)', () => {
+  it('an off filter is a dim pill that still shows against the dark card; on is brighter', async () => {
+    const user = userEvent.setup()
+    renderMock(<FreePage />)
+    await waitForCalendar()
+    await user.click(screen.getByRole('button', { name: 'This weekend' }))
+
+    const evening = await screen.findByRole('button', { name: 'evening' })
+    const morning = screen.getByRole('button', { name: 'morning' })
+    // All filters start on; turn "morning" off.
+    expect(evening.getAttribute('aria-pressed')).toBe('true')
+    await user.click(morning)
+    expect(morning.getAttribute('aria-pressed')).toBe('false')
+    expect(evening.className).toContain(WINDOW_ON)
+    expect(morning.className).toContain(WINDOW_OFF)
+
+    // Dark theme: the card is slate-800, so an off pill must not be slate-800 …
+    const darkBg = (cls: string) => Number(cls.match(/dark:bg-slate-(\d+)/)![1])
+    expect(darkBg(WINDOW_OFF)).not.toBe(800)
+    expect(WINDOW_OFF).not.toMatch(/dark:bg-\S*\/\d/)
+    // … and on is clearly brighter (lower slate number = lighter grey).
+    expect(darkBg(WINDOW_OFF) - darkBg(WINDOW_ON)).toBeGreaterThanOrEqual(200)
   })
 })
