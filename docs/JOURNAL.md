@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Switches, dropdowns, inputs, toasts and dialogs on shadcn/ui
+Refs: B-96, plan-31
+
+Every setting checkbox is a Switch, every dropdown a Select and every text box an
+Input; booked, held and protected messages are Sonner toasts (errors stay until
+closed), and importing settings asks first in an Alert Dialog. Explainers now open
+on click and by keyboard, not only on hover.
+
 ## 2026-12-29 — Buttons, filters and cards on shadcn/ui, Geist font
 Refs: B-95, plan-31
 

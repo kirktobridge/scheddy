@@ -172,6 +172,15 @@ const SHOTS = [
   { name: 'settings-metrics-switches-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Always busy'] },
   { name: 'settings-relationship-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', expect: ['Enable relationship mode'] },
   { name: 'settings-budgets-1600-light', width: 1600, height: 1000, hash: '#/settings/budgets', theme: 'light' },
+  // B-96: dropdowns are shadcn Selects; one open on Settings and one in the Getaway bar.
+  {
+    name: 'settings-select-open-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
+    tap: '[role="combobox"][aria-label="Day starts at"]:visible', expect: ['06:00', '23:00'],
+  },
+  {
+    name: 'getaway-select-open-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
+    tap: '[role="combobox"][aria-label="Search ahead"]:visible', expect: ['180 days'],
+  },
 ]
 
 ;(async () => {

@@ -171,11 +171,22 @@ Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
 - **Importing settings asks first**, in an Alert Dialog. Cancel → nothing changed.
 - A number box can still be cleared to type a new number (B-73).
 
-**Status (2026-12-29, unattended run): in progress. Selects remain.**
+**Status (2026-12-29, unattended runs): shipped.**
 
-- Built: shadcn `Switch`, `Input`, `Popover`, `Alert Dialog` and `Sonner` in
+- Built: shadcn `Switch`, `Input`, `Select`, `Popover`, `Alert Dialog` and `Sonner` in
   `src/components/ui/` (packages `@radix-ui/react-switch`, `-select`, `-popover`,
-  `-alert-dialog`, `sonner`; `-select` is installed for the next run).
+  `-alert-dialog`, `sonner`).
+- Selects: all 14 native `<select>`s (Settings panels, the hold calendar, Month… and
+  Search ahead in the query bar, the Appearance font) are shadcn `Select`s through
+  `src/components/SelectField.tsx`, which takes plain `<option>` children so each call
+  site kept its option list. Radix reserves `""` for "nothing picked", so an empty
+  option value (None, Month…, Calendar) is carried as a sentinel inside the wrapper.
+  The trigger carries `data-value`; the "Month…" select got `aria-label="Month"`.
+  Tests drive them with `tests/helpers/select.ts` (`pickOption`, `selectValue`,
+  `selectText`, `optionTexts`); `optionTexts` closes by re-picking the current option,
+  because Escape also reaches the page and cleared the Getaway query.
+- Deviation: the font picker's options keep their per-font `style`, but the open list
+  is a Radix popover, not the OS menu.
 - Switches: every setting checkbox (relationship mode, the Availability toggles, the
   metric rule "+ description" and "Always busy", favor weekends, the two partner
   preferences) is a `Switch`. Tests and screen readers now find them as `switch`.
@@ -205,14 +216,9 @@ Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
   closed), `tests/settingsBackup.mock.test.tsx` (dialog, Cancel changes nothing),
   `tests/availabilitySettings.mock.test.tsx` (no native checkboxes, every box is an
   Input, explainer on click and keyboard). New `settings-*` shots in
-  `scripts/screenshots.cjs`.
-- **Remains:** every `<select>` becomes a shadcn `Select` (Settings panels, the hold
-  calendar, the time-of-day / trip selects in the query bar, the Appearance font).
-  Tests that use `selectOptions` or read `HTMLSelectElement.value` need a helper that
-  opens the Select and clicks an option; jsdom needs `hasPointerCapture` and
-  `scrollIntoView` stubs in `tests/setup.ts` for Radix Select (added this run, since
-  Sonner needs `setPointerCapture` too). `src/components/ui/select.tsx` is written but
-  not used yet. `GOOD_BANNER` / `WARN_BANNER` in `tones.ts` are now unused by the app
+  `scripts/screenshots.cjs`, plus `settings-select-open-1600-dark` and
+  `getaway-select-open-1600-light` with a Select open.
+- **Remains for later items:** `GOOD_BANNER` / `WARN_BANNER` in `tones.ts` are now unused by the app
   (B-110 can drop them with their test).
 
 ### B-97: Metric icons replace emoji

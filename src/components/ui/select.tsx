@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * shadcn/ui Select (new-york), on the bridged colour variables (B-96).
- * Not used by any view yet: the next B-96 run swaps the native selects over.
+ * Views use it through `SelectField`, which takes plain `<option>` children.
  */
 function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot="select" {...props} />
