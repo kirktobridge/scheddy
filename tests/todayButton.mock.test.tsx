@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, addMonths, format } from 'date-fns'
 import FreePage from '../src/pages/FreePage'
@@ -52,9 +52,43 @@ describe('Today button on the calendar (B-113)', () => {
   it('does nothing harmful on the current month with today selected', async () => {
     const { user, today } = await setup()
     const thisMonth = viewedMonth()
+    // Select today first, so the button runs on an already-current state.
+    await user.click(cell(today)!)
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     expect(viewedMonth()).toBe(thisMonth)
     await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+  })
+
+  it('leaves a What if event on its own day', async () => {
+    const { user, today } = await setup()
+    const later = ymd(addDays(new Date(`${today}T00:00:00`), 5))
+    await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy(), { timeout: 3000 })
+    const rail = screen.getByText(/Your next moves/).closest('div') as HTMLElement
+    await user.click(within(rail).getByRole('button', { name: 'What if…' }))
+    const card = screen.getByRole('region', { name: 'What if' })
+    fireEvent.change(within(card).getByLabelText('What if date'), { target: { value: later } })
+    const hatchedDay = () =>
+      document.querySelector('[data-date] [data-layer="whatif-event"]')?.closest('[data-date]')?.getAttribute('data-date')
+    await waitFor(() => expect(hatchedDay()).toBe(later))
+
+    await user.click(screen.getByRole('button', { name: 'Back to today' }))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    // The event stays where it was; only the selection moved.
+    expect((within(card).getByLabelText('What if date') as HTMLInputElement).value).toBe(later)
+    expect(hatchedDay()).toBe(later)
+  })
+
+  it('keeps an active date search on', async () => {
+    const { user, today } = await setup()
+    await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
+
+    await user.click(screen.getByRole('button', { name: 'Back to today' }))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy()
+    expect(screen.queryByText(/Your next moves/)).toBeNull()
   })
 })
