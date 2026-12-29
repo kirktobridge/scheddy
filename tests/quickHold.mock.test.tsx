@@ -29,7 +29,8 @@ async function openPickDay(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy(), { timeout: 3000 })
   const rail = screen.getByText(/Your next moves/).closest('div') as HTMLElement
   await user.click(within(rail).getAllByText(/h free$/)[0].closest('button')!)
-  await waitFor(() => expect(screen.queryByText(/Your next moves/)).toBeNull())
+  // B-102: the card sits above next moves, which stays.
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /^Hold (morning|afternoon|evening)$/ }).length).toBeGreaterThan(0))
 }
 
 describe('B-07 quick-block (mock mode, desktop)', () => {

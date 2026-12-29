@@ -57,6 +57,9 @@ interface Props {
   highlightPicks: boolean
   /** Currently selected day (yyyy-MM-dd); controlled by the parent. */
   selected?: string
+  /** B-102: the day drawn as selected (the day card's day) when none is
+   *  clicked. Visual only: keyboard focus still starts from `selected`/today. */
+  outlined?: string
   /** Called when a day cell is clicked. */
   onSelectDay: (date: string) => void
   /** Free slots for any day — powers the desktop hover preview. Omit to disable. */
@@ -308,6 +311,7 @@ export default function FreeCalendar({
   dayStart,
   highlightPicks,
   selected,
+  outlined,
   onSelectDay,
   slotsForDate,
   hoverContent,
@@ -327,6 +331,8 @@ export default function FreeCalendar({
   freeFinish = 'milky',
   daylightStops = DEFAULT_DAYLIGHT,
 }: Props) {
+  /** The day drawn with the selection ring: the clicked day, else `outlined`. */
+  const shownSel = selected ?? outlined
   // B-98/B-99: the free-time finish's per-theme values, picked by the theme class in index.css.
   // B-100: Daylight cuts free blocks out of one full-day sky and frosts busy
   // time; the tint doesn't apply (it is kept for when Milky or Glass is back).
@@ -524,7 +530,7 @@ export default function FreeCalendar({
      *  repeats it on top of its shade (B-63). `onShade`: inside a window piece a
      *  next-month day reads at full strength, not faded, so Jan 1–2 stay legible. */
     const dayNumClass = (day: Date, onShade = false) =>
-      dayNumberClass(day, { selected, month, todayMs, maxMs, onShade })
+      dayNumberClass(day, { selected: shownSel, month, todayMs, maxMs, onShade })
     const place = (i: number) => ({ gridRow: Math.floor(i / 7) + 2, gridColumn: (i % 7) + 1 })
     // fill: stretch the grid to its container's height with the weekday header row
     // auto-sized and the week rows sharing the remaining height equally.
@@ -559,7 +565,7 @@ export default function FreeCalendar({
           const dimmed = !!queryRange && (day.getTime() < queryRange.start || day.getTime() > queryRange.end)
           const pick = freeSet.has(dateStr)
           const today = isToday(day)
-          const isSel = dateStr === selected
+          const isSel = dateStr === shownSel
           // The metric overlay and layers describe this card's month (the panel
           // only counts it), so greyed spillover days draw only trip highlights:
           // Getaway window pieces and PTO tags, plus layers flagged `spillover`

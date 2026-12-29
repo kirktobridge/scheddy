@@ -41,15 +41,15 @@ describe('Free view desktop panel (mock mode)', () => {
     expect(await screen.findByText(/Top picks/)).toBeTruthy()
 
     // The metric selector column is present (left rail) and the left panel shows
-    // the idle "next moves" rail (B-26) until a day is picked.
+    // the day card above the "next moves" rail (B-102).
     await waitFor(() => expect(screen.getByText(/Top picks/)).toBeTruthy())
     expect(screen.getByText(/Your next moves/)).toBeTruthy()
 
-    // Selecting a day fills the panel with that day's detail card; the idle rail
-    // gives way and the metric column stays put.
+    // Selecting a day puts that day in the card; next moves and the metric
+    // column stay put.
     await user.click(await waitFor(firstDayCell, { timeout: 3000 }))
     expect(await screen.findByText('today')).toBeTruthy()
-    expect(screen.queryByText(/Your next moves/)).toBeNull()
+    expect(screen.getByText(/Your next moves/)).toBeTruthy()
     expect(screen.getByText(/Top picks/)).toBeTruthy()
   })
 })

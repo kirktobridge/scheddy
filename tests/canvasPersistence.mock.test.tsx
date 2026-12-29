@@ -40,11 +40,15 @@ describe('B-26 canvas persistence (desktop)', () => {
     // Idle rail shows actionable picks (each labelled "Xh free"), not a passive
     // "pick a day" prompt.
     const rail = screen.getByText(/Your next moves/).closest('div') as HTMLElement
-    const pick = within(rail).getAllByText(/h free$/)[0].closest('button') as HTMLButtonElement
+    // The day card's title, e.g. "Sat, Jan 2".
+    const outlinedDay = () => screen.getByText(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \w{3} \d+$/).textContent
+    const before = outlinedDay()
+    const pick = within(rail).getAllByText(/h free$/)[1].closest('button') as HTMLButtonElement
     await user.click(pick)
 
-    // The panel swaps to a day-detail card and the idle rail gives way.
-    await waitFor(() => expect(screen.queryByText(/Your next moves/)).toBeNull())
+    // B-102: the day card (above) moves to that pick; next moves stays.
+    await waitFor(() => expect(outlinedDay()).not.toBe(before))
+    expect(screen.getByText(/Your next moves/)).toBeTruthy()
   })
 
   it('zero free days: the calendar still renders and the rail leads with a red alert', async () => {

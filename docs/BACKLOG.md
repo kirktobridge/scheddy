@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-102 | Day card and next moves both visible; the card starts on the next top pick | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-103 | Top bar with separate Appearance and Settings buttons; one Pick dates filter | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-104 | Settings: new menu, compact panels, all relationship settings on one page | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-105 | Calendar settings: a searchable list with details replaces the table | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
@@ -127,5 +126,6 @@ under "Needs you" is skipped until it's answered.
 | B-111 | Picking a Getaway card no longer boxes the first day of its window | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-92 | Sort Getaway cards by Best, Least PTO or Soonest; for Best, one PTO day is worth a month of waiting | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-102 | Day card and next moves both visible; the card starts on the next top pick | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

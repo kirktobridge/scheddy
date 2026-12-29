@@ -41,9 +41,8 @@ describe('B-18 "times that work" composer (mock mode, desktop)', () => {
     // Open a top pick's day card.
     const rail = screen.getByText(/Your next moves/).closest('div') as HTMLElement
     await user.click(within(rail).getAllByText(/h free$/)[0].closest('button')!)
-    await waitFor(() => expect(screen.queryByText(/Your next moves/)).toBeNull())
-
-    const toggle = screen.getAllByRole('button', { name: /^Share / })[0]
+    // B-102: the card sits above next moves, so its slot toggles come first.
+    const toggle = await waitFor(() => screen.getAllByRole('button', { name: /^Share (?!these)/ })[0])
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     await user.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
