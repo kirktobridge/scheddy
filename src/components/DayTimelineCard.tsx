@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { dayTimeline, daySpan, freeGaps, mergeIntervals, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
@@ -8,6 +9,7 @@ import { conflicts, holdWindow, initialWindow, moveWindow, resizeWindow, type Wi
 import type { GEvent } from '../api/calendar'
 import { ShareToggle, type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
 import ActionButton from './ActionButton'
+import { notifyError } from '../lib/notify'
 
 interface Props {
   date: string
@@ -138,7 +140,6 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
   const [holdCalPick, setHoldCal] = useState('')
   const holdCal = holdCalPick || holdDefaults?.calendarId || ''
   const [booking, setBooking] = useState(false)
-  const [planError, setPlanError] = useState<string | null>(null)
 
   const spanStart = span ? span.start.getTime() : 0
   const spanLen = span ? span.end.getTime() - spanStart : 1
@@ -151,14 +152,12 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
 
   const openPlanner = () => {
     if (!span) return
-    setPlanError(null)
     setMode('date')
     setWin(initialWindow(mutualGaps, span, (dateMinHours ?? 3) * 3_600_000))
   }
   const canHold = !!onHold && !!span
   const openHold = (slot: Slot) => {
     if (!span) return
-    setPlanError(null)
     setMode('hold')
     setWin(holdWindow(slot.freeFrom, slot.freeTo, span))
   }
@@ -184,13 +183,13 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
     if (mode === 'date' && !onPlanDate) return
     if (mode === 'hold' && (!onHold || !holdCal)) return
     setBooking(true)
-    setPlanError(null)
     try {
       if (mode === 'hold') await onHold!(win.start, win.end, holdTitle.trim() || 'Hold', holdCal)
       else await onPlanDate!(win.start, win.end)
       setWin(null)
     } catch (err) {
-      setPlanError(err instanceof Error ? err.message : String(err))
+      // B-96: a failed booking is an error message that stays until closed.
+      notifyError(err instanceof Error ? err.message : String(err))
     } finally {
       setBooking(false)
     }
@@ -416,12 +415,12 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
 
       {win && mode === 'hold' && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <input
+          <Input
             type="text"
             aria-label="Hold title"
             value={holdTitle}
             onChange={(e) => setHoldTitle(e.target.value)}
-            className="w-28 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-slate-900"
+            className="h-auto w-28 bg-background px-2 py-1 text-xs md:text-xs"
           />
           <select
             aria-label="Hold calendar"
@@ -458,7 +457,6 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
           <ActionButton variant="ghost" onClick={() => setWin(null)} disabled={booking}>
             Cancel
           </ActionButton>
-          {planError && <span className="text-rose-600 dark:text-rose-400">{planError}</span>}
         </div>
       )}
 

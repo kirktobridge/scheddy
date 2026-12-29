@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import AccountPanel from '../src/pages/settings/AccountPanel'
@@ -13,6 +13,17 @@ function Panel() {
   return (
     <AccountPanel settings={settings} update={update} signedIn busy={false} onSignIn={() => {}} onSignOut={() => {}} />
   )
+}
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** B-96: importing asks first in an Alert Dialog; answer it and return its text. */
+async function answerDialog(user: User, answer: 'Replace settings' | 'Cancel') {
+  const dialog = await screen.findByRole('alertdialog', { name: 'Replace all your settings?' })
+  const text = dialog.textContent ?? ''
+  await user.click(within(dialog).getByRole('button', { name: answer }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  return text
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -30,51 +41,54 @@ describe('AccountPanel — back up & restore (B-04)', () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { partnerName: 'Before', theme: 'dark' })
     const exported = serializeSettings({ ...getSettings(), partnerName: 'Alex', theme: 'light' })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     await user.click(screen.getByLabelText('Or paste exported settings'))
     await user.paste(exported)
     await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    // Nothing changes until the dialog is answered.
+    expect(getSettings().partnerName).toBe('Before')
+    await answerDialog(user, 'Replace settings')
 
-    expect(getSettings().partnerName).toBe('Alex')
+    await vi.waitFor(() => expect(getSettings().partnerName).toBe('Alex'))
     expect(getSettings().theme).toBe('light')
-    expect(screen.getByRole('status').textContent).toMatch(/imported/i)
+    expect((await screen.findByRole('status')).textContent).toMatch(/imported/i)
   })
 
-  it('cancelling the confirm leaves settings untouched', async () => {
+  it('cancelling the dialog leaves settings untouched', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { partnerName: 'Before' })
     const exported = serializeSettings({ ...getSettings(), partnerName: 'Alex' })
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     await user.click(screen.getByLabelText('Or paste exported settings'))
     await user.paste(exported)
     await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await answerDialog(user, 'Cancel')
 
     expect(getSettings().partnerName).toBe('Before')
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('a bad paste shows an error and changes nothing', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { partnerName: 'Before' })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     await user.click(screen.getByLabelText('Or paste exported settings'))
     await user.paste('{ nope')
     await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await answerDialog(user, 'Replace settings')
 
-    expect(screen.getByRole('alert').textContent).toMatch(/valid JSON/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/valid JSON/)
     expect(getSettings().partnerName).toBe('Before')
   })
 
   it('imports from a picked file', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { partnerName: 'Before' })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const json = serializeSettings({ ...getSettings(), partnerName: 'FromFile' })
     const file = new File([json], 'scheddy-settings.json', { type: 'application/json' })
 
     await user.upload(screen.getByLabelText('Settings file'), file)
+    await answerDialog(user, 'Replace settings')
 
     await vi.waitFor(() => expect(getSettings().partnerName).toBe('FromFile'))
   })
@@ -96,11 +110,10 @@ describe('AccountPanel — metric history in the backup (B-28)', () => {
   async function importHistory(history: MonthlyRecord[]) {
     const user = userEvent.setup()
     renderMock(<Panel />)
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(screen.getByLabelText('Or paste exported settings'))
     await user.paste(serializeSettings(getSettings(), history))
     await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
-    return confirm
+    return answerDialog(user, 'Replace settings')
   }
 
   it('copies the recorded months into the export', async () => {
@@ -112,9 +125,9 @@ describe('AccountPanel — metric history in the backup (B-28)', () => {
   })
 
   it('adds missing months, keeps existing ones, and says so', async () => {
-    const confirm = await importHistory([rec('2026-01', 1), rec('2026-02', 2)])
+    const dialogText = await importHistory([rec('2026-01', 1), rec('2026-02', 2)])
     expect((await screen.findByRole('status')).textContent).toBe('Settings imported, plus 1 month of history.')
-    expect(confirm.mock.calls[0][0]).toMatch(/history.*added.*already have are kept/)
+    expect(dialogText).toMatch(/history.*added.*already have are kept/)
     expect(await store.list('monthly')).toEqual([rec('2026-01', 9), rec('2026-02', 2)])
   })
 

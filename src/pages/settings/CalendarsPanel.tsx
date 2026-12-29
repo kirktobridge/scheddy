@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { GCalendar } from '../../api/calendar'
 import CellToggle from '../../components/CellToggle'
 import Section from '../../components/Section'
@@ -195,7 +196,7 @@ export default function CalendarsPanel({
   return (
     <div className="space-y-5">
       <Section title="Calendars">
-        <input
+        <Input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -357,7 +358,7 @@ export default function CalendarsPanel({
         </label>
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Hold title
-          <input
+          <Input
             type="text"
             value={settings.holdEventTitle}
             onChange={(e) => update({ holdEventTitle: e.target.value })}

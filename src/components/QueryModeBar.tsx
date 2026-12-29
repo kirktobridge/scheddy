@@ -1,6 +1,7 @@
 import { Heart, Luggage, Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
+import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 import type { WindowKey } from '../lib/availability'
@@ -86,20 +87,20 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
       {mode.kind === 'custom' && (
         <div className="flex items-center gap-2 text-xs">
-          <input
+          <Input
             type="date"
             value={query.customStart}
             onChange={(e) => query.setCustomStart(e.target.value)}
             aria-label="Range start"
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="h-auto bg-background px-2 py-1"
           />
           <span className="text-slate-500">to</span>
-          <input
+          <Input
             type="date"
             value={query.customEnd}
             onChange={(e) => query.setCustomEnd(e.target.value)}
             aria-label="Range end"
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="h-auto bg-background px-2 py-1"
           />
         </div>
       )}

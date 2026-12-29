@@ -1,5 +1,16 @@
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import Section from '../../components/Section'
 import { getSnapshotStore } from '../../api/snapshotStore'
 import { newMonthlyRecords } from '../../lib/snapshots'
@@ -26,12 +37,12 @@ export default function AccountPanel({
       <Section title="Google account" className="max-w-xl">
         <label className="block text-sm text-slate-600 dark:text-slate-400">
           OAuth Client ID
-          <input
+          <Input
             type="text"
             value={settings.clientId}
             onChange={(e) => update({ clientId: e.target.value.trim() })}
             placeholder="xxxxx.apps.googleusercontent.com"
-            className={`mt-1 w-full px-3 py-2 text-sm ${INPUT}`}
+            className="mt-1"
           />
         </label>
         {signedIn ? (
@@ -102,15 +113,11 @@ function BackupSection() {
     }
   }
 
-  const apply = async (json: string) => {
-    if (
-      !confirm(
-        'Replace all current settings with the imported ones? ' +
-          'Any metric history in the file is added to yours; months you already have are kept. ' +
-          'Calendars from a different Google account won’t show events until you pick yours.',
-      )
-    )
-      return
+  // B-96: importing asks first, in an Alert Dialog. Cancel → nothing changes.
+  const [pending, setPending] = useState<string | null>(null)
+  const apply = (json: string) => setPending(json)
+
+  const doImport = async (json: string) => {
     const result = importSettings(json)
     if (result.ok) {
       setPasted('')
@@ -137,7 +144,7 @@ function BackupSection() {
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = '' // let the same file be picked again
-    if (file) await apply(await file.text())
+    if (file) apply(await file.text())
   }
 
   return (
@@ -176,9 +183,33 @@ function BackupSection() {
           className={`mt-1 w-full px-3 py-2 font-mono text-xs ${INPUT}`}
         />
       </label>
-      <Button onClick={() => void apply(pasted)} disabled={!pasted.trim()} className="w-full">
+      <Button onClick={() => apply(pasted)} disabled={!pasted.trim()} className="w-full">
         Import pasted settings
       </Button>
+      <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace all your settings?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The imported settings replace your current ones. Any metric history in the file is
+              added to yours; months you already have are kept. Calendars from a different Google
+              account won’t show events until you pick yours.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const json = pending
+                setPending(null)
+                if (json !== null) void doImport(json)
+              }}
+            >
+              Replace settings
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {note && (
         <p
           role={note.kind === 'error' ? 'alert' : 'status'}

@@ -1,5 +1,4 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
@@ -11,6 +10,7 @@ import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { mixColors } from '../lib/colorMix'
 import { createEvent } from '../api/calendar'
+import { heldMessage, notifyDone, notifyError } from '../lib/notify'
 import { hasEverSignedIn } from '../auth/google'
 import { useEvents } from '../hooks/useEvents'
 import { useReauth } from '../hooks/useReauth'
@@ -58,7 +58,6 @@ import MetricSparkline from '../components/MetricSparkline'
 import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { BUDGET_COLORS, WHATIF_HATCH } from '../lib/statusColors'
-import { GOOD_BANNER, WARN_BANNER } from '../components/tones'
 
 /** How far back to scan for the most recent past date (cadence nudge). */
 const DATE_LOOKBACK_DAYS = 365
@@ -744,7 +743,6 @@ export default function FreePage({
   const planTargetId = settings.dateTargetCalendarId || settings.jointCalendarIds[0] || settings.blockingCalendarIds[0] || ''
   // A successful booking refreshes the calendars (which briefly unmounts the
   // card), so show the confirmation here at the page level where it survives.
-  const [bookedMsg, setBookedMsg] = useState<{ icon: string; text: string; warn?: boolean } | null>(null)
   const planDate = useCallback(
     async (start: Date, end: Date) => {
       if (!planTargetId) throw new Error('Pick a target calendar in Settings → Relationship first.')
@@ -754,7 +752,8 @@ export default function FreePage({
         start: { dateTime: start.toISOString() },
         end: { dateTime: end.toISOString() },
       })
-      setBookedMsg({ icon: '❤️', text: `Booked "${title}" — ${format(start, 'EEE M/d, h:mm a')}` })
+      const msg = heldMessage('booked', title, start, end)
+      notifyDone(msg.title, msg.description)
       bumpNow()
       await Promise.all([refresh(), joint.refresh(), dateScan.refresh()])
     },
@@ -784,7 +783,8 @@ export default function FreePage({
         start: { dateTime: start.toISOString() },
         end: { dateTime: end.toISOString() },
       })
-      setBookedMsg({ icon: '🛡️', text: `Held "${title}" — ${format(start, 'EEE M/d, h:mm a')}` })
+      const msg = heldMessage('held', title, start, end)
+      notifyDone(msg.title, msg.description)
       bumpNow()
       await Promise.all([refresh(), joint.refresh(), dateScan.refresh(), dayEventStream.refresh()])
     },
@@ -801,7 +801,7 @@ export default function FreePage({
       setProtecting(true)
       try {
         for (const h of c.holds) await createEvent(calendarId, { summary: title, start: { dateTime: h.start }, end: { dateTime: h.end } })
-        setBookedMsg({ icon: '🛡️', text: `Protected ${what} — held "${title}"` })
+        notifyDone(`Protected ${what}`, `Held "${title}"`)
       } finally {
         setProtecting(false)
         setArmedProtect(null)
@@ -1141,7 +1141,7 @@ export default function FreePage({
                 disabled: protecting || !holdDefaults.calendarId,
                 onClick: () =>
                   void protectCandidate(best, what).catch((e: unknown) =>
-                    setBookedMsg({ icon: '⚠️', text: e instanceof Error ? e.message : String(e), warn: true }),
+                    notifyError(e instanceof Error ? e.message : String(e)),
                   ),
               }
             : {
@@ -1351,25 +1351,6 @@ export default function FreePage({
     <div className="space-y-4 xl:flex xl:h-[calc(100dvh-4.5rem)] xl:min-h-0 xl:flex-col xl:gap-4 xl:space-y-0">
       {!isDesktop && <MetricsStats {...metrics} colorFor={colorFor} topPicks={topPicks} />}
       {!isDesktop && rel && relCardsMobile}
-      {bookedMsg && (
-        <div
-          data-booked-msg
-          className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm ${bookedMsg.warn ? WARN_BANNER : GOOD_BANNER}`}
-        >
-          <span>
-            {bookedMsg.icon} {bookedMsg.text}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => setBookedMsg(null)}
-            className="shrink-0 opacity-70 hover:bg-transparent hover:text-current hover:opacity-100 dark:hover:bg-transparent"
-            aria-label="Dismiss"
-          >
-            ✕
-          </Button>
-        </div>
-      )}
       {error && <ErrorBanner message={error} onSignIn={authRequired ? handleSignIn : undefined} />}
       {/* Cold load only: useEvents sets loading just when there's no data yet
           (warm loads paint from cache). Desktop gets a layout-true skeleton (B-11). */}

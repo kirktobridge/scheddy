@@ -68,8 +68,8 @@ describe('Metrics rule labels', () => {
   it('still sets blocking and allDay on the rule', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />)
-    const box = screen.getByRole('checkbox', { name: 'Gym: Always busy' }) as HTMLInputElement
-    expect(box.checked).toBe(false)
+    const box = screen.getByRole('switch', { name: 'Gym: Always busy' })
+    expect(box.getAttribute('aria-checked')).toBe('false')
     await user.click(box)
     expect(gym().blocking).toBe(true)
 

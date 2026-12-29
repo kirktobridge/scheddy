@@ -1,5 +1,7 @@
 import type { GCalendar } from '../../api/calendar'
 import Section from '../../components/Section'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
@@ -20,11 +22,9 @@ export default function RelationshipPanel({
       <Section title="Relationship mode">
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Enable relationship mode
-          <input
-            type="checkbox"
+          <Switch
             checked={settings.relationshipMode}
-            onChange={(e) => update({ relationshipMode: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
+            onCheckedChange={(checked) => update({ relationshipMode: checked })}
           />
         </label>
         <p className="text-xs text-slate-500">
@@ -34,7 +34,7 @@ export default function RelationshipPanel({
         {settings.relationshipMode && (
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Partner name
-            <input
+            <Input
               type="text"
               value={settings.partnerName}
               onChange={(e) => update({ partnerName: e.target.value })}
@@ -64,7 +64,7 @@ export default function RelationshipPanel({
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Event title
-            <input
+            <Input
               type="text"
               value={settings.dateEventTitle}
               onChange={(e) => update({ dateEventTitle: e.target.value })}

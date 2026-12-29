@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import AvailabilityPanel from '../src/pages/settings/AvailabilityPanel'
@@ -94,6 +94,30 @@ describe('Availability settings — names and explainers', () => {
     expect(tip().hidden).toBe(true)
   })
 
+  it('opens the explainer on click and by keyboard, not only on hover (B-96)', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const label = screen.getByText('Day starts at', { selector: '[aria-describedby]' })
+    const tip = () => document.getElementById(label.getAttribute('aria-describedby')!)!
+    // Click pins it open, even once the mouse leaves; a second click closes it.
+    await user.click(label)
+    await user.unhover(label)
+    expect(tip().hidden).toBe(false)
+    expect(label.getAttribute('aria-expanded')).toBe('true')
+    await user.click(label)
+    expect(tip().hidden).toBe(true)
+    // Keyboard: Enter toggles, Escape closes.
+    label.blur()
+    await user.unhover(label)
+    act(() => label.focus())
+    await user.keyboard('{Enter}')
+    expect(tip().hidden).toBe(false)
+    await user.keyboard('{Escape}')
+    expect(tip().hidden).toBe(true)
+    await user.keyboard(' ')
+    expect(tip().hidden).toBe(false)
+  })
+
   it('moves the old section paragraphs into the explainers', () => {
     renderPanel()
     const tips = Array.from(document.querySelectorAll('[role="tooltip"]')).map((t) => t.textContent).join(' ')
@@ -105,12 +129,22 @@ describe('Availability settings — names and explainers', () => {
     expect(screen.queryByText(/bill reminders and birthdays/, { selector: 'p' })).toBeNull()
   })
 
+  it('uses shadcn Switch and Input, no native checkboxes or bare inputs (B-96)', () => {
+    const { container } = renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, leaveAccrualPeriod: 'biweekly' })
+    expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    expect(container.querySelectorAll('[data-slot="switch"]').length).toBeGreaterThan(0)
+    const boxes = Array.from(container.querySelectorAll('input'))
+    expect(boxes.length).toBeGreaterThan(5)
+    for (const box of boxes) expect(box.getAttribute('data-slot')).toBe('input')
+  })
+
   it('keeps controls named by their setting and wired to the same keys', async () => {
     const user = userEvent.setup()
     renderPanel({ blockAllDayEvents: false, leaveAccrualPeriod: 'biweekly' })
-    const box = screen.getByRole('checkbox', { name: 'All-day events block time' }) as HTMLInputElement
+    // B-96: a setting checkbox is now a Switch.
+    const box = screen.getByRole('switch', { name: 'All-day events block time' })
     await user.click(box)
-    expect(box.checked).toBe(true)
+    expect(box.getAttribute('aria-checked')).toBe('true')
 
     expect(screen.getByLabelText('Pay date')).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Day starts at' })).toBeTruthy()
@@ -247,25 +281,25 @@ describe('Availability settings — work location toggle', () => {
     const user = userEvent.setup()
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
     expect(screen.getByRole('combobox', { name: 'Home days per week' })).toBeTruthy()
-    expect(screen.getByRole('checkbox', { name: 'Home days can be back to back' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'Home days can be back to back' })).toBeTruthy()
 
     for (const other of ['Onsite', 'Remote']) {
       await user.click(btn(other))
       expect(stored().workLocation).toBe(other.toLowerCase())
       expect(screen.queryByRole('combobox', { name: 'Home days per week' })).toBeNull()
-      expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
+      expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
     }
 
     await user.click(btn('Hybrid'))
     expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).value).toBe('2')
-    expect((screen.getByRole('checkbox', { name: 'Home days can be back to back' }) as HTMLInputElement).checked).toBe(false)
+    expect(screen.getByRole('switch', { name: 'Home days can be back to back' }).getAttribute('aria-checked')).toBe('false')
     expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
   })
 
   it('hides "back to back" when home days per week is None (B-68)', () => {
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
     expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('None')
-    expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
   })
 
   it('switching to Hybrid with no home days sets one', async () => {

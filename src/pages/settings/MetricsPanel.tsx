@@ -1,6 +1,8 @@
 import type { GCalendar } from '../../api/calendar'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
@@ -42,14 +44,14 @@ export default function MetricsPanel({
         {settings.metricRules.map((rule) => (
           <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
             <div className="flex gap-2">
-              <input
+              <Input
                 type="text"
                 value={rule.icon}
                 onChange={(e) => updateRule(rule.id, { icon: e.target.value })}
                 className={`w-12 px-2 py-1 text-center text-sm ${INPUT_NESTED}`}
                 aria-label="Icon"
               />
-              <input
+              <Input
                 type="text"
                 value={rule.name}
                 onChange={(e) => updateRule(rule.id, { name: e.target.value })}
@@ -75,7 +77,7 @@ export default function MetricsPanel({
               </Button>
             </div>
             <div className="flex items-center gap-3">
-              <input
+              <Input
                 type="text"
                 value={rule.keyword}
                 onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
@@ -83,11 +85,9 @@ export default function MetricsPanel({
                 className={`flex-1 px-2 py-1 text-sm ${INPUT_NESTED}`}
               />
               <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={rule.matchDescription}
-                  onChange={(e) => updateRule(rule.id, { matchDescription: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-emerald-500"
+                  onCheckedChange={(checked) => updateRule(rule.id, { matchDescription: checked })}
                 />
                 + description
               </label>
@@ -100,12 +100,10 @@ export default function MetricsPanel({
             />
             <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <input
-                type="checkbox"
+              <Switch
                 aria-label={`${rule.name || 'Rule'}: Always busy`}
                 checked={!!rule.blocking}
-                onChange={(e) => updateRule(rule.id, { blocking: e.target.checked })}
-                className="h-3.5 w-3.5 accent-emerald-500"
+                onCheckedChange={(checked) => updateRule(rule.id, { blocking: checked })}
               />
               <HelpLabel help={RULE_HELP.alwaysBusy}>Always busy</HelpLabel>
             </div>
@@ -178,12 +176,7 @@ export default function MetricsPanel({
         />
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Favor weekends
-          <input
-            type="checkbox"
-            checked={settings.favorWeekends}
-            onChange={(e) => update({ favorWeekends: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
-          />
+          <Switch checked={settings.favorWeekends} onCheckedChange={(checked) => update({ favorWeekends: checked })} />
         </label>
         <p className="text-xs text-slate-500">
           Picks prefer days with the most empty calendar within ± this many days, then the most free time, then
@@ -195,7 +188,7 @@ export default function MetricsPanel({
         <Section title="Overlap">
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Overlap threshold (hours)
-            <input
+            <Input
               type="number"
               min={0}
               max={24}
@@ -229,7 +222,7 @@ export default function MetricsPanel({
           </div>
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Minimum date length (hours)
-            <input
+            <Input
               type="number"
               min={0}
               max={24}
@@ -240,7 +233,7 @@ export default function MetricsPanel({
           </label>
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Date candidates to show
-            <input
+            <Input
               type="number"
               min={1}
               max={10}
@@ -251,20 +244,16 @@ export default function MetricsPanel({
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Prefer days {partner} is off work
-            <input
-              type="checkbox"
+            <Switch
               checked={settings.dateFavorPartnerOff}
-              onChange={(e) => update({ dateFavorPartnerOff: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              onCheckedChange={(checked) => update({ dateFavorPartnerOff: checked })}
             />
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Favor times {partner} is busy for my Top picks
-            <input
-              type="checkbox"
+            <Switch
               checked={settings.freeFavorPartnerBusy}
-              onChange={(e) => update({ freeFavorPartnerBusy: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              onCheckedChange={(checked) => update({ freeFavorPartnerBusy: checked })}
             />
           </label>
           <p className="text-xs text-slate-500">
@@ -341,7 +330,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
       <HelpLabel help={RULE_HELP.rhythm}>Rhythm</HelpLabel>
       {mode !== 'none' && (
-        <input
+        <Input
           type="number"
           min={1}
           max={max}

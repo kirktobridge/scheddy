@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
@@ -147,7 +149,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         {windowKeys(settings.windows).map((key) => (
           <div key={key} className="flex items-center gap-2 text-sm">
             <span className="w-20 shrink-0 truncate capitalize text-slate-700 dark:text-slate-300">{key}</span>
-            <input
+            <Input
               type="time"
               aria-label={`${key} starts`}
               value={settings.windows[key].start}
@@ -157,7 +159,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               className={`px-2 py-1 ${INPUT}`}
             />
             <span className="text-slate-500">–</span>
-            <input
+            <Input
               type="time"
               aria-label={`${key} ends`}
               value={settings.windows[key].end}
@@ -179,7 +181,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           </div>
         ))}
         <div className="flex items-center gap-2">
-          <input
+          <Input
             type="text"
             value={newWindow}
             onChange={(e) => setNewWindow(e.target.value)}
@@ -338,7 +340,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         <div className={ROW}>
           <HelpLabel help={HELP.accrual}>Accrual</HelpLabel>
           <span className="flex items-center gap-2">
-            <input
+            <Input
               type="number"
               step="0.01"
               min={0}
@@ -361,7 +363,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         {settings.leaveAccrualPeriod === 'biweekly' && (
           <div className={ROW}>
             <HelpLabel help={HELP.payDate}>Pay date</HelpLabel>
-            <input
+            <Input
               type="date"
               aria-label="Pay date"
               value={settings.leaveAccrualStart}
@@ -372,7 +374,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
         )}
         <div className={ROW}>
           <HelpLabel help={HELP.carryLimit}>Hours that carry into a new year</HelpLabel>
-          <input
+          <Input
             type="text"
             inputMode="decimal"
             placeholder="No limit"
@@ -396,7 +398,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M3 10h18M8 3v4M16 3v4" />
             </svg>
-            <input
+            <Input
               type="date"
               aria-label="Carryover expiration date"
               value={settings.leaveCarryExpiry}
@@ -416,7 +418,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           <HelpLabel help={HELP.leaveWords} className="self-start">
             Words that mark PTO
           </HelpLabel>
-          <input
+          <Input
             type="text"
             aria-label="Words that mark PTO"
             value={settings.leaveWords}
@@ -483,13 +485,7 @@ function CheckRow({
   return (
     <div className={ROW}>
       <HelpLabel help={help}>{label}</HelpLabel>
-      <input
-        type="checkbox"
-        aria-label={label}
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-emerald-500"
-      />
+      <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
     </div>
   )
 }
@@ -510,7 +506,7 @@ function NumberRow({
   return (
     <div className={ROW}>
       <HelpLabel help={help}>{label}</HelpLabel>
-      <input
+      <Input
         type="text"
         inputMode="decimal"
         aria-label={label}

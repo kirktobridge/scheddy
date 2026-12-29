@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { TokenEntry } from '../lib/designTokens'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
-const FIELD =
-  'rounded-lg border border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+// B-96: the hex box is a shadcn Input; the font select shares its colours.
+const FIELD = 'h-auto rounded-md border border-input bg-background text-foreground shadow-xs'
 
 /**
  * One configurable design-token row. Shows the token's friendly label, the CSS
@@ -88,7 +89,7 @@ function ColorControl({
           aria-label={`${entry.label} color`}
         />
       </label>
-      <input
+      <Input
         type="text"
         value={text}
         onChange={(e) => setText(e.target.value)}

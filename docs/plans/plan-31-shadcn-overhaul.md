@@ -171,6 +171,50 @@ Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
 - **Importing settings asks first**, in an Alert Dialog. Cancel → nothing changed.
 - A number box can still be cleared to type a new number (B-73).
 
+**Status (2026-12-29, unattended run): in progress. Selects remain.**
+
+- Built: shadcn `Switch`, `Input`, `Popover`, `Alert Dialog` and `Sonner` in
+  `src/components/ui/` (packages `@radix-ui/react-switch`, `-select`, `-popover`,
+  `-alert-dialog`, `sonner`; `-select` is installed for the next run).
+- Switches: every setting checkbox (relationship mode, the Availability toggles, the
+  metric rule "+ description" and "Always busy", favor weekends, the two partner
+  preferences) is a `Switch`. Tests and screen readers now find them as `switch`.
+- Inputs: every text, number, time and date box (Settings, What if, the hold title,
+  Custom dates, the Appearance hex box) is an `Input`. `INPUT` / `INPUT_NESTED` in
+  `src/pages/settings/shared.ts` are now bridge colours, so the selects and the paste box
+  match. The B-73 number fields keep their draft text, so they can still be cleared.
+- Messages: booked, held and protected messages are Sonner toasts, bottom right, with a
+  close button (`src/lib/notify.ts`). Hold an evening → "Evening held", detail
+  `"Hold" · Mon 12/21, 6:00–9:00 PM`. A failed booking or hold → an error toast that
+  stays until it's closed; it replaces the red text in the day card. The old in-page
+  message bar is gone. The sign-in and loading-error banners are unchanged.
+- Import asks first in an Alert Dialog ("Replace all your settings?"); Cancel changes
+  nothing. It replaces `confirm()`.
+- Explainers: `HelpLabel` opens on click (pinned until the next click), Enter or Space,
+  Escape closes, as well as on hover and focus.
+- Deviation: `HelpLabel` keeps its own always-in-the-DOM popover, coloured with the
+  shadcn popover variables, instead of Radix Popover, because Radix removes closed
+  content and the explainers are linked by `aria-describedby`.
+- Deviation: `Input` has no `w-full` in its base, so every box keeps the width it has
+  today (Settings keep today's layout until B-104).
+- Left as checkboxes on purpose: the "Which calendars" multi-pick list in a metric rule
+  (a list of choices, not an on/off setting) and the Calendars table cells (B-105
+  replaces that table). Range sliders stay native.
+- Checked: `tests/notify.test.ts` (part of day, "Evening held" wording, errors stay),
+  `tests/quickHold.mock.test.tsx` (toast shows and closes; failed hold stays until
+  closed), `tests/settingsBackup.mock.test.tsx` (dialog, Cancel changes nothing),
+  `tests/availabilitySettings.mock.test.tsx` (no native checkboxes, every box is an
+  Input, explainer on click and keyboard). New `settings-*` shots in
+  `scripts/screenshots.cjs`.
+- **Remains:** every `<select>` becomes a shadcn `Select` (Settings panels, the hold
+  calendar, the time-of-day / trip selects in the query bar, the Appearance font).
+  Tests that use `selectOptions` or read `HTMLSelectElement.value` need a helper that
+  opens the Select and clicks an option; jsdom needs `hasPointerCapture` and
+  `scrollIntoView` stubs in `tests/setup.ts` for Radix Select (added this run, since
+  Sonner needs `setPointerCapture` too). `src/components/ui/select.tsx` is written but
+  not used yet. `GOOD_BANNER` / `WARN_BANNER` in `tones.ts` are now unused by the app
+  (B-110 can drop them with their test).
+
 ### B-97: Metric icons replace emoji
 
 Picture: [Metrics](shadcn-mockups/screenshots/settings-metrics.png), the Icon row

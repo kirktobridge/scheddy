@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { windowKeys } from '../../lib/availability'
@@ -51,7 +52,7 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
           return (
             <div key={b.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900" data-testid="budget">
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                <input
+                <Input
                   type="text"
                   value={b.name}
                   onChange={(e) => set(b.id, { name: e.target.value })}

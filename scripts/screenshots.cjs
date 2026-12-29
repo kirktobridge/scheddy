@@ -167,6 +167,11 @@ const SHOTS = [
   { name: 'phone-desktop-sideways-dark', phone: true, width: 844, height: 390, layout: 'desktop', expect: ['Mobile layout'], layoutWidth: 1280 },
   { name: 'phone-desktop-settings-light', phone: true, width: 390, height: 844, layout: 'desktop', theme: 'light', hash: '#/settings', expect: ['Mobile layout', 'Availability'], layoutWidth: 1280 },
   { name: 'phone-back-to-mobile-dark', phone: true, width: 390, height: 844, layout: 'desktop', button: 'Mobile layout', expect: ['Desktop layout'], layoutWidth: 390 },
+  // B-96: shadcn Switch and Input on Settings pages, in both themes.
+  { name: 'settings-metrics-switches-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, expect: ['Always busy'] },
+  { name: 'settings-metrics-switches-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Always busy'] },
+  { name: 'settings-relationship-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', expect: ['Enable relationship mode'] },
+  { name: 'settings-budgets-1600-light', width: 1600, height: 1000, hash: '#/settings/budgets', theme: 'light' },
 ]
 
 ;(async () => {
