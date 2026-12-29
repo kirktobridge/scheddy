@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Star, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -22,8 +22,11 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
 import { placePopover, type Placement } from '../lib/popoverPlacement'
+import { hoursTextColor, MILKY_SHADOW, milkyBackground } from '../lib/freeFill'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+/** Top-pick star in a day's icon row (B-98): gold, like the mockup's `--star`. */
+const PICK_COLOR = '#f59e0b'
 
 interface Props {
   /** Top free-day picks (most-free), ordered by date: [yyyy-MM-dd, that day's slots]. */
@@ -82,6 +85,8 @@ interface Props {
   windowBlocks?: WindowBlock[]
   /** Colour for `windowBlocks` (hex): the `getaway.window` token, green (B-93). */
   windowColor?: string
+  /** Free-time tint for the Milky blocks (B-98): a hex colour, or '' for grey. */
+  freeTint?: string
 }
 
 export interface WindowBlock {
@@ -123,8 +128,8 @@ export interface OverlayLayer {
    * are what-if ghost styles (B-22). A hatched cell draws no strike (B-82).
    */
   style: 'tint' | 'ring' | 'marker' | 'hatch' | 'strike'
-  /** Glyph for `marker` layers (e.g. ❤️). */
-  mark?: string
+  /** Line icon for `marker` layers, drawn in the day's icon row (B-98). */
+  icon?: LucideIcon
   /**
    * Also draw on greyed next/previous-month days. Off by default: the metric
    * layers describe the month on screen, so only a direct answer (the query
@@ -160,7 +165,8 @@ function DayFill({
         .map((s, i) => (
           <div
             key={i}
-            className="absolute inset-x-0 bg-emerald-500 shadow-[inset_1px_0_0_rgba(255,255,255,0.35),inset_-3px_0_4px_rgba(0,0,0,0.22)]"
+            data-free-block
+            className="milky-block absolute inset-x-0 rounded-[5px]"
             style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%` }}
           />
         ))}
@@ -175,7 +181,7 @@ function DayFill({
             />
           ))}
       {nowFrac > 0 && (
-        <div className="absolute inset-x-0 top-0 bg-slate-100/70 dark:bg-slate-900/60" style={{ height: `${nowFrac * 100}%` }} />
+        <div data-passed className="absolute inset-x-0 top-0 bg-white/70 dark:bg-slate-800/70" style={{ height: `${nowFrac * 100}%` }} />
       )}
     </>
   )
@@ -283,7 +289,21 @@ export default function FreeCalendar({
   queryRange,
   windowBlocks,
   windowColor = '#6ee7b7',
+  freeTint = '',
 }: Props) {
+  // B-98: the Milky finish's per-theme values, picked by the theme class in index.css.
+  const milkyVars = useMemo(
+    () =>
+      ({
+        '--milky-bg-light': milkyBackground(freeTint, 'light'),
+        '--milky-bg-dark': milkyBackground(freeTint, 'dark'),
+        '--milky-shadow-light': MILKY_SHADOW.light,
+        '--milky-shadow-dark': MILKY_SHADOW.dark,
+        '--milky-hours-light': hoursTextColor(freeTint, 'light'),
+        '--milky-hours-dark': hoursTextColor(freeTint, 'dark'),
+      }) as CSSProperties,
+    [freeTint],
+  )
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
   const picksByMonth = useMemo(() => {
@@ -461,6 +481,7 @@ export default function FreeCalendar({
       <div
         ref={fill ? gridRef : undefined}
         onKeyDown={fill ? onGridKeyDown : undefined}
+        style={milkyVars}
         className={`grid grid-cols-7 gap-1${
           fill ? ' min-h-0 flex-1 [grid-auto-rows:1fr] [grid-template-rows:auto]' : ''
         }`}
@@ -505,6 +526,13 @@ export default function FreeCalendar({
             ...cellLayers.filter((l) => l.style === 'ring').map((l) => l.color),
           ]
           const markers = cellLayers.filter((l) => l.style === 'marker')
+          // B-98: top picks and marker layers are line icons in the day's top row.
+          const icons: { key: string; Icon: LucideIcon; color: string }[] = [
+            ...(highlightPicks && pick && inMonth ? [{ key: 'pick', Icon: Star, color: PICK_COLOR }] : []),
+            ...markers.flatMap((l) => (l.icon ? [{ key: l.key, Icon: l.icon, color: l.color }] : [])),
+          ]
+          // The same number the hover preview and day card show (B-98).
+          const hours = active && slotsForDate ? freeHours(slotsForDate(dateStr)) : 0
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.
@@ -533,10 +561,10 @@ export default function FreeCalendar({
               }
               onPointerLeave={canHover ? () => setHover(null) : undefined}
               onPointerDown={canHover ? () => setHover(null) : undefined}
-              className={`relative ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-white ${
+              className={`relative flex flex-col gap-1 border p-1 ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-white ${
                 dimmed ? 'opacity-30 saturate-50' : ''
               } ${
-                active ? 'bg-slate-200 dark:bg-slate-600' : ''
+                active ? 'border-slate-200 dark:border-slate-700' : 'border-transparent'
               } ${
                 isSel && !underPiece.has(dateStr)
                   ? 'z-10 shadow-md ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-800'
@@ -545,16 +573,31 @@ export default function FreeCalendar({
                     : ''
               } ${highlighted ? 'z-20' : ''}`}
             >
+              {/* B-98: the day number and its icons in a row above the free-time block. */}
+              <span className="relative z-30 flex h-4 shrink-0 items-center gap-0.5">
+                <span data-day-num className={`rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}>{format(day, 'd')}</span>
+                <span className="flex-1" />
+                {icons.slice(0, 3).map(({ key, Icon, color }) => (
+                  <Icon key={key} aria-hidden data-day-icon={key} className="size-3 shrink-0" strokeWidth={2.25} style={{ color }} />
+                ))}
+              </span>
               {active && (
-                <DayFill
-                  busy={busy}
-                  windows={windows}
-                  date={dateStr}
-                  now={now}
-                  dayStart={dayStart}
-                  overlapBusy={overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy}
-                  overlapShadeColor={overlapShadeColor}
-                />
+                <span data-day-fill className="relative block min-h-0 flex-1 overflow-hidden rounded">
+                  <DayFill
+                    busy={busy}
+                    windows={windows}
+                    date={dateStr}
+                    now={now}
+                    dayStart={dayStart}
+                    overlapBusy={overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy}
+                    overlapShadeColor={overlapShadeColor}
+                  />
+                  {hours > 0 && (
+                    <span data-free-hours className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums">
+                      {hours}h
+                    </span>
+                  )}
+                </span>
               )}
               {/* Metric/layer tints wash over the availability fill, not under it. */}
               {tints.map((c, i) => (
@@ -585,19 +628,6 @@ export default function FreeCalendar({
               {boxShadow && (
                 <div aria-hidden data-ring className="pointer-events-none absolute inset-0 rounded-lg" style={{ boxShadow }} />
               )}
-              {markers.length > 0 && (
-                <span className="pointer-events-none absolute right-0.5 top-0.5 z-30 text-[11px] leading-none">
-                  {markers.map((l) => l.mark ?? '●').join('')}
-                </span>
-              )}
-              {highlightPicks && pick && inMonth && !isSel && (
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-2xl leading-none text-amber-500/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)] dark:text-amber-400/80">
-                  ★
-                </span>
-              )}
-              <span className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}>
-                {format(day, 'd')}
-              </span>
             </button>
           )
         })}
@@ -637,7 +667,7 @@ export default function FreeCalendar({
                   <div key={p.dates[k]} className="relative">
                     <span
                       data-piece-day={p.dates[k]}
-                      className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
+                      className={`absolute left-[5px] top-[6px] rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
                     >
                       {format(day, 'd')}
                     </span>

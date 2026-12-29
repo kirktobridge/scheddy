@@ -80,6 +80,11 @@ export interface Settings {
   metricColors: Record<string, string>
   /** Overrides for the app's configurable design tokens, keyed by designTokens entry key. */
   tokens: Record<string, string>
+  /**
+   * Free-time tint (B-98): a hex colour for the Milky free-time blocks, or ''
+   * for plain grey. Separate from the button accent (`tokens['accent.primary']`).
+   */
+  freeTint: string
 
   /** Relationship mode: surfaces a partner's availability on the Free view (see relationship.ts). */
   relationshipMode: boolean
@@ -171,7 +176,7 @@ export function leaveRules(s: Pick<Settings, 'workLocation' | 'homeDaysPerWeek' 
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 6
+export const SETTINGS_VERSION = 7
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -206,6 +211,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   metricColors: {},
   tokens: {},
+  freeTint: '',
   relationshipMode: false,
   partnerName: '',
   datePreference: 'weekend',
@@ -271,7 +277,18 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   // v5 → v6 (B-97): metric emoji become line-icon names, and the untouched
   // default date title loses its emoji.
   emojiToIcons,
+  // v6 → v7 (B-98): the accent coloured the free-time bars, so a saved custom
+  // accent also becomes the new free-time tint.
+  accentToFreeTint,
 ]
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+function accentToFreeTint(raw: Raw): Raw {
+  if (typeof raw.freeTint === 'string') return raw
+  const accent = isPlainObject(raw.tokens) ? raw.tokens['accent.primary'] : undefined
+  return { ...raw, freeTint: typeof accent === 'string' && HEX_COLOR.test(accent) ? accent : '' }
+}
 
 /** The default `dateEventTitle` before B-97. */
 const LEGACY_DATE_TITLE = 'Date ❤️'
@@ -408,6 +425,7 @@ function normalize(parsed: Raw): Settings {
   if (!WORK_LOCATIONS.includes(raw.workLocation as WorkLocation)) {
     out.workLocation = out.homeDaysPerWeek > 0 ? 'hybrid' : 'onsite'
   }
+  if (out.freeTint && !HEX_COLOR.test(out.freeTint)) out.freeTint = ''
   if (!TRIP_SORTS.includes(out.tripSort)) out.tripSort = DEFAULT_SETTINGS.tripSort
   out.settingsVersion = SETTINGS_VERSION
   return out
