@@ -101,7 +101,7 @@ const hrs = (n: number) => `${daysNum(n)} h`
 
 /**
  * B-44: the card's cost and balance change in one RPG-style stat block:
- * `▼ 3 days` over `68 h → 44 h`, "No PTO" and a balance that holds in green (B-87), "Short by 12 h" in rose.
+ * `▼ 3 PTO` (B-91) over `68 h → 44 h`, "No PTO" and a balance that holds in green (B-87), "Short by 12 h" in rose.
  * The balance is in hours (B-49); the trip's cost stays in leave days.
  * With no balance entered it shows the cost only.
  */
@@ -118,8 +118,9 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
         <span className={`font-medium ${GOOD_TEXT}`}>No PTO</span>
       ) : (
         <span className="font-medium text-amber-700 dark:text-amber-300">
-          <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays} {dayWord(leaveDays)}
-          <span className="sr-only"> of PTO</span>
+          <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays}
+          {/* B-91: reads "▼ 2 PTO"; a screen reader still hears "2 days of PTO". */}
+          {' '}<span className="sr-only">{dayWord(leaveDays)} of</span>{' '}PTO
         </span>
       )}
       {bal && (

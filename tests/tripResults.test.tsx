@@ -216,6 +216,24 @@ describe('TripResults stat block (B-44)', () => {
     expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6▼/)
   })
 
+  // B-91: the visible cost says "PTO", not "days"; the screen-reader text keeps "N days of PTO".
+  const visible = (el: Element) => {
+    const copy = el.cloneNode(true) as Element
+    copy.querySelectorAll('.sr-only').forEach((n) => n.remove())
+    // The browser collapses the two spaces around the removed span into one.
+    return copy.textContent!.replace(/\s+/g, ' ')
+  }
+  it.each([
+    [2, '▼ 2 PTO', '▼ 2 days of PTO'],
+    [1, '▼ 1 PTO', '▼ 1 day of PTO'],
+  ])('shows a %i-day cost as "%s"', (n, shown, spoken) => {
+    const { container } = renderOne(n)
+    const stat = container.querySelector('[data-stat]')!
+    expect(visible(stat)).toBe(shown)
+    expect(visible(stat)).not.toMatch(/days?/)
+    expect(stat.textContent).toBe(spoken)
+  })
+
   it('says "No PTO" with no arrow, and shows the cost only without a balance', () => {
     const { container } = renderOne(0)
     expect(container.querySelector('[data-stat]')!.textContent).toBe('No PTO')

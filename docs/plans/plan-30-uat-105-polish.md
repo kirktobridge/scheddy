@@ -247,6 +247,13 @@ src/components/TripResults.tsx).
 "▼ 2 PTO", and one that costs 1 reads "▼ 1 PTO".
 "No PTO" is unchanged. The screen-reader text keeps saying "2 days of PTO".
 
+**Shipped 2026-12-29.** `StatBlock` (src/components/TripResults.tsx) now shows
+"▼ 2 PTO" / "▼ 1 PTO": "days of" moved into the existing sr-only span, so a
+screen reader still reads "2 days of PTO" and the card's accessible name is
+unchanged. "No PTO" is untouched. Test in tests/tripResults.test.tsx (visible
+text for 1 and 2 days with no "day" in it, spoken text kept); checked in the
+`getaway-short` screenshot. No deviations.
+
 ## B-92: Sort Getaway cards by Best, Least PTO or Soonest
 
 User: "the cards should be sortable by Least PTO, Soonest, and Best which should

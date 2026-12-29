@@ -20,6 +20,12 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Getaway cards say "PTO" for the cost
+Refs: B-91, plan-30
+
+A Getaway card's cost now reads "▼ 2 PTO" instead of "▼ 2 days", so it's clear
+the number is leave spent. Screen readers still hear "2 days of PTO".
+
 ## 2026-12-29 — Picking a Getaway card doesn't box a day
 Refs: B-111, plan-30
 
