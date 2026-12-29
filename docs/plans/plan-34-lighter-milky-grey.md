@@ -39,3 +39,11 @@ Today, in `milkyBackground('', theme)` and `milkyBottomColor('', theme)`
 
 - Tints, Glass (its untinted grey too), Daylight, and the busy-time look.
 - A setting for how light the grey is.
+
+## Shipped (2026-12-29)
+
+B-117 shipped as planned, no deviations: light `#f8f8f8 → #ebebeb`, dark white at 39% → 26%,
+`MILKY_SHADOW` unchanged. `tests/freeFill.test.ts` pins the untinted bottom colours (light
+`#ebebeb`, dark `#5e5e5e`) and that the hours number keeps `#0a0a0a` / `#fafafa` at 4.5:1 or
+better. `scripts/screenshots.cjs` gained `home-grey-1280-light` (tint None at 1280 px); with
+`home-1280-dark` it shows the free blocks still stand out from blank busy time. Nothing remains.
