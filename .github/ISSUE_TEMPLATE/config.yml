@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Talk through an idea
     about: Opens a chat with Claude for anything big or vague. Add your idea and press send.
-    url: https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy%2C%20the%20way%20%22New%20ideas%22%20in%20CLAUDE.md%20says.%0A%0AMy%20idea%3A%20
+    url: https://claude.ai/code?repositories=kirktobridge/scheddy,kirktobridge/biryani&prompt=Interview%20me%20about%20an%20idea%20for%20Scheddy%2C%20the%20way%20%22New%20ideas%22%20in%20CLAUDE.md%20says.%0A%0AYou%20may%20push%20to%20an%20auto%2Fidea-%20branch%20and%20open%20the%20pull%20request%2C%20with%20Biryani%27s%20save-idea.sh.%0A%0AMy%20idea%3A%20
