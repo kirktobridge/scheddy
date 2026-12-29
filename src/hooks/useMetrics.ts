@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { endOfMonth, isSameMonth, startOfMonth } from 'date-fns'
 import {
   buildBusy,
@@ -92,8 +92,8 @@ export function useMetrics(month: Date): Metrics {
     return m
   }, [computed, ruleResults])
 
-  // Changing month invalidates any lit overlays.
-  useEffect(() => setActiveKeys(new Set()), [monthStart.getTime()])
+  // Lit overlays survive month changes (B-112): keys are month-independent and
+  // `dateSets` recomputes for the new month, so only the user's clicks change them.
 
   return {
     month,

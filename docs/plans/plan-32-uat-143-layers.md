@@ -35,6 +35,11 @@ stay on.
 - Test: a mock test that turns on a metric layer, changes month both ways, and checks the row is
   still pressed and the new month's days carry the layer.
 
+**Shipped 2026-12-29.** Removed the month-change reset in `useMetrics`; overlay keys
+(`evenings`, `weekend`, `rule:<id>`) don't depend on the month and `dateSets` recomputes, so the
+new month's days light up. Covered by `tests/layersStayOn.mock.test.tsx` (Unbooked evenings both
+ways plus turning off with a click; Gym stays pressed). No deviations.
+
 ### B-113: A Today button on the calendar
 
 - A "Today" button in the calendar's month header, beside "Year". Clicking it → the month on

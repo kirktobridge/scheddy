@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Layers stay on across months
+Refs: B-112, plan-32
+
+From the B-101 UAT: Unbooked evenings, Free weekend days and tracked metrics like Gym no longer
+switch off when you click ‹ ›. They stay on, showing the new month's days, until you click them;
+a reload still starts with them off.
+
 ## 2026-12-29 — Lighter default grey
 Refs: B-117, plan-34
 
