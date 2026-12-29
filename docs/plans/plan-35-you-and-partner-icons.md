@@ -82,6 +82,20 @@ for yes/no goals, shading is for "how much time is there".
 - Test: a mock test sets Gym's colour and checks the Gym marker on its day and in the Layers list
   uses it; unset shows gray.
 
+**Shipped 2026-12-29.** As planned, with these notes:
+
+- Only tracked rules changed. Unbooked evenings (violet moon) and Free weekend days (gray sun)
+  keep their icon colours until B-114 turns them into shading; their swatches still show the
+  default highlight.
+- The date rule is left out of the Appearance list only in relationship mode, where it takes the
+  You & Partner colour. With relationship mode off it is an ordinary tracked metric, so it stays.
+- In Layers, an unset icon keeps the legend's theme gray class (lighter in dark mode); only a
+  set colour adds an inline style. On calendar days unset is `LAYER_GRAY`, as before.
+- The Defense rail's ritual-row accent still falls back to the default highlight; the plan only
+  covers icons on days and in Layers.
+- Tests: `tests/trackedIconColor.mock.test.tsx`; browser check shots `tracked-icon-color-1600-dark`
+  and `settings-metric-colors-1600-light`.
+
 ## Not included
 
 - Shading for tracked metrics (B-115, dropped: they keep icons).

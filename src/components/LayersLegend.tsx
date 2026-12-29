@@ -49,7 +49,7 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
       )}
     >
       {item.icon ? (
-        <MetricIcon name={item.icon} className="text-zinc-500 dark:text-zinc-400" />
+        <MetricIcon name={item.icon} className="text-zinc-500 dark:text-zinc-400" color={item.iconColor} />
       ) : item.Icon ? (
         <item.Icon aria-hidden data-layer-icon={item.key} className="size-4 shrink-0" style={{ color: item.iconColor ?? LAYER_GRAY }} />
       ) : (
