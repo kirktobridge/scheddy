@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
 
 /** A contextual verb attached to a defense row (Show/Hide a layer, Plan a date, …). */
 export interface DefenseAction {
@@ -36,19 +37,17 @@ export interface DefenseRow {
 
 function ActionButton({ action }: { action: DefenseAction }) {
   return (
-    <button
+    <Button
       type="button"
+      variant={action.active ? 'default' : 'secondary'}
+      size="xs"
       onClick={action.onClick}
       disabled={action.disabled}
       aria-pressed={action.active}
-      className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition disabled:opacity-40 ${
-        action.active
-          ? 'bg-emerald-500 text-emerald-950'
-          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'
-      }`}
+      className="disabled:opacity-40"
     >
       {action.label}
-    </button>
+    </Button>
   )
 }
 

@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   addDays,
   addMonths,
@@ -689,47 +692,55 @@ export default function FreeCalendar({
       </div>
 
       {/* xl and up: one month at a time with prev/next navigation. */}
-      <div ref={wheelCardRef} className="hidden break-inside-avoid rounded-2xl bg-white p-3 shadow-sm xl:flex xl:min-h-0 xl:flex-1 xl:flex-col dark:bg-slate-800 dark:shadow-none">
+      <Card
+        ref={wheelCardRef}
+        className="hidden break-inside-avoid gap-0 rounded-2xl p-3 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col"
+      >
         {headerSlot && (
           <div className="mb-3 border-b border-slate-200 pb-3 dark:border-slate-700">{headerSlot}</div>
         )}
         <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => onSelectMonth(prevMonth)}
             disabled={prevDisabled}
             title="Previous month"
-            className="flex items-center gap-1.5 justify-self-start rounded-md px-2 py-1 text-slate-600 transition hover:text-emerald-600 disabled:opacity-30 disabled:hover:text-slate-600 dark:text-slate-300 dark:hover:text-emerald-400"
+            className="justify-self-start text-slate-600 disabled:opacity-30 dark:text-slate-300"
           >
-            <span className="text-2xl leading-none">‹</span>
+            <ChevronLeft aria-hidden="true" className="size-5" />
             {!prevDisabled && <NavBadge month={prevMonth} />}
-          </button>
+          </Button>
           <div className="flex items-center gap-2">
             <span className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">{format(viewMonth, 'MMMM yyyy')}</span>
             {onOpenYear && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={onOpenYear}
                 title="Year in review: the last 12 months of metrics"
-                className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
               >
                 Year
-              </button>
+              </Button>
             )}
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => onSelectMonth(nextMonth)}
             disabled={nextDisabled}
             title="Next month"
-            className="flex items-center gap-1.5 justify-self-end rounded-md px-2 py-1 text-slate-600 transition hover:text-emerald-600 disabled:opacity-30 disabled:hover:text-slate-600 dark:text-slate-300 dark:hover:text-emerald-400"
+            className="justify-self-end text-slate-600 disabled:opacity-30 dark:text-slate-300"
           >
             {!nextDisabled && <NavBadge month={nextMonth} />}
-            <span className="text-2xl leading-none">›</span>
-          </button>
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </Button>
         </div>
         {renderMonth(viewMonth, false, true)}
-      </div>
+      </Card>
 
       {hover && slotsForDate && (() => {
         const custom = hoverContent?.(hover.date)

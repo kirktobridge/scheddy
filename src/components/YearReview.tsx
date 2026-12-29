@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 
 const mon = (m: string) => format(monthFromKey(m), 'MMM')
 const monYear = (m: string) => format(monthFromKey(m), 'MMM yyyy')
@@ -78,7 +79,8 @@ export default function YearReview({
   const months = metrics[0]?.series.map((p) => p.month) ?? []
   const hasData = metrics.some((m) => m.series.some((p) => p.value !== null))
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800 dark:shadow-none">
+    <Card asChild className="h-full min-h-0 gap-0 rounded-2xl">
+    <section>
       <header className="mb-3 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
         <button
           type="button"
@@ -168,5 +170,6 @@ export default function YearReview({
         )}
       </div>
     </section>
+    </Card>
   )
 }

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Slot } from '@radix-ui/react-slot'
 
 import { cn } from '@/lib/utils'
 
@@ -6,9 +7,11 @@ import { cn } from '@/lib/utils'
  * shadcn/ui Card (new-york), on the bridged colour variables (B-95). Spacing is
  * the app's denser panel spacing (p-4, gap-3) rather than upstream's py-6.
  */
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+function Card({ className, asChild = false, ...props }: React.ComponentProps<'div'> & { asChild?: boolean }) {
+  // `asChild` lets a panel keep its own element (a <section>, an <aside>).
+  const Comp = asChild ? Slot : 'div'
   return (
-    <div
+    <Comp
       data-slot="card"
       className={cn(
         'flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm dark:shadow-none',

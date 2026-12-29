@@ -1,3 +1,6 @@
+import { Toggle } from '@/components/ui/toggle'
+import { cn } from '@/lib/utils'
+
 /** A single toggleable overlay layer in the legend. */
 export interface LegendItem {
   key: string
@@ -13,17 +16,16 @@ export interface LegendItem {
 
 function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={item.onToggle}
-      aria-pressed={item.active}
-      className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm transition ${
-        indent ? 'pl-6' : ''
-      } ${
-        item.active
-          ? 'bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-100'
-          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60'
-      }`}
+    // B-95: a shadcn Toggle laid out as a list row; "on" is the quiet accent
+    // fill, not the solid primary, so a list of layers doesn't shout.
+    <Toggle
+      pressed={item.active}
+      onPressedChange={item.onToggle}
+      className={cn(
+        'flex h-auto w-full justify-start gap-2 px-2 py-1 text-left font-normal text-slate-600 dark:text-slate-300',
+        'data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
+        indent && 'pl-6',
+      )}
     >
       <span
         aria-hidden
@@ -34,7 +36,7 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
       />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <span className="shrink-0 tabular-nums text-xs text-slate-400 dark:text-slate-500">{item.count}</span>
-    </button>
+    </Toggle>
   )
 }
 

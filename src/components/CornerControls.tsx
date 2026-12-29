@@ -1,3 +1,6 @@
+import { RefreshCw, Settings, X } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { isMockMode } from '../api/mock'
 import { canSwitchLayout, desktopLayoutActive } from '../lib/layoutChoice'
 import LayoutSwitch from './LayoutSwitch'
@@ -25,8 +28,8 @@ export default function CornerControls({
   /** Data is loading or being revalidated — the refresh icon glows instead of a banner. */
   busy?: boolean
 }) {
-  const btn =
-    'rounded-lg px-2 py-1 text-base leading-none text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-200'
+  // B-95: shadcn icon buttons (ghost) with lucide icons instead of ↻ / ⚙️ / ×.
+  const btn = 'text-slate-500 dark:text-slate-400'
   // Mock mode is decided before first render (main.tsx), so read it once here.
   const mock = isMockMode()
   // The (frozen) mobile layout's switch button is ~44px tall; otherwise ~24px.
@@ -38,35 +41,39 @@ export default function CornerControls({
         className="fixed top-2 right-4 z-40 flex items-center justify-end gap-0.5 rounded-lg bg-slate-100/90 lg:top-3 lg:right-8 dark:bg-slate-900/90"
       >
         {mock && (
-          <span
+          <Badge
             data-demo-badge=""
             title="Showing bundled demo data, not your calendars. Load with ?mock=0 to turn it off."
-            className="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+            className="mr-1 border-transparent bg-amber-100 font-semibold tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
           >
             DEMO
-          </span>
+          </Badge>
         )}
         <LayoutSwitch />
         {!settingsOpen && (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-xs"
             onClick={onRefresh}
             title={busy ? 'Updating calendars…' : 'Reload calendars'}
             aria-label={busy ? 'Updating calendars' : 'Reload calendars'}
             className={`${btn} ${busy ? 'animate-pulse text-amber-500 dark:text-amber-400' : ''}`}
           >
-            ↻
-          </button>
+            <RefreshCw aria-hidden="true" className="size-3.5" />
+          </Button>
         )}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
           onClick={onSettings}
           title={settingsOpen ? 'Back to the calendar' : 'Settings'}
           aria-label={settingsOpen ? 'Back to the calendar' : 'Settings'}
           className={btn}
         >
-          {settingsOpen ? '×' : '⚙️'}
-        </button>
+          {settingsOpen ? <X aria-hidden="true" /> : <Settings aria-hidden="true" className="size-3.5" />}
+        </Button>
       </div>
     </div>
   )

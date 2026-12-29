@@ -1,3 +1,6 @@
+import { Card, CardHeader } from '@/components/ui/card'
+
+/** A titled panel: a shadcn/ui Card (B-95) with the app's small-caps heading. */
 export default function Section({
   title,
   action,
@@ -10,14 +13,16 @@ export default function Section({
   className?: string
 }) {
   return (
-    <section
-      className={`space-y-3 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800 dark:shadow-none ${className}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
+    // Block with space-y, not the Card's flex column, so inline children
+    // (buttons, chips) keep their own width as before.
+    <Card asChild className={`block space-y-3 ${className}`}>
+      <section>
+        <CardHeader>
+          <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</h2>
+          {action}
+        </CardHeader>
+        {children}
+      </section>
+    </Card>
   )
 }
