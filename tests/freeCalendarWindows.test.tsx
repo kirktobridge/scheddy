@@ -66,8 +66,9 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(shade.compareDocumentPosition(nums[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Same look as the cell's own number, in the cell's column.
     for (const n of nums) {
-      const cellNum = card.querySelector<HTMLElement>(`[data-date="${n.dataset.pieceDay}"] span:last-child`)!
-      expect(n.className).toBe(cellNum.className)
+      // B-98: the cell's number sits in a row; the piece places its copy over it.
+      const cellNum = card.querySelector<HTMLElement>(`[data-date="${n.dataset.pieceDay}"] [data-day-num]`)!
+      expect(n.className.endsWith(cellNum.className)).toBe(true)
     }
     const col = (n: HTMLElement) => [...n.parentElement!.parentElement!.children].indexOf(n.parentElement!)
     expect(nums.map(col)).toEqual([0, 1, 2])
@@ -81,7 +82,7 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(num.className).not.toMatch(/text-slate-300/)
     expect(num.className).toMatch(/font-semibold text-slate-800/)
     // The cell itself stays faded (B-64's legible faded look).
-    expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] span:last-child')!.className).toMatch(/text-slate-500/)
+    expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] [data-day-num]')!.className).toMatch(/text-slate-500/)
   })
 
   it('draws each piece as one solid block: an opaque base under a translucent shade', () => {

@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowUp, Heart } from 'lucide-react'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
@@ -415,7 +416,7 @@ export default function FreePage({
     if (!rel) return out
     if (showNotWorking) out.push({ key: 'not-working', dates: relationship.notWorkingSet, color: getColor(settings, 'relationship.partnerOff'), style: 'tint' })
     if (showOverlap && overlapHighlight.size) out.push({ key: 'overlap', dates: overlapHighlight, color: overlapColor, style: 'ring' })
-    if (showDates) out.push({ key: 'dates', dates: relationship.dateSet, color: getColor(settings, 'relationship.dateMarker'), style: 'marker', mark: '❤️' })
+    if (showDates) out.push({ key: 'dates', dates: relationship.dateSet, color: getColor(settings, 'relationship.dateMarker'), style: 'marker', icon: Heart })
     return out
   }, [rel, showNotWorking, showOverlap, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, overlapHighlight, relationship, settings, overlapColor])
 
@@ -688,8 +689,8 @@ export default function FreePage({
     const gained = new Set([...d.picksGained, ...(d.together?.datesGained ?? [])])
     const out = [...canvasLayers, { key: 'whatif-event', dates: new Set(d.dates), color: WHATIF_HATCH, style: 'hatch' as const }]
     if (lost.size) out.push({ key: 'whatif-lost', dates: lost, color: '#f43f5e', style: 'strike' })
-    // A corner marker, not a ring: rings sit under the availability fill.
-    if (gained.size) out.push({ key: 'whatif-gained', dates: gained, color: '#f59e0b', style: 'marker', mark: '⬆️' })
+    // An icon in the day's top row (B-98), not a ring: rings sit under the availability fill.
+    if (gained.size) out.push({ key: 'whatif-gained', dates: gained, color: '#f59e0b', style: 'marker', icon: ArrowUp })
     return out
   }, [whatIf, whatIfDiff, canvasLayers])
   // The canvas bars carry the tentative event too, so its day reads as booked.
@@ -1397,6 +1398,7 @@ export default function FreePage({
             headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
+            freeTint={settings.freeTint}
           />
         )
         if (!isDesktop) {

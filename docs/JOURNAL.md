@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Milky calendar days with free hours
+Refs: B-98, plan-31
+
+Calendar days now put the date and its icons (top-pick star, date heart, what-if arrow)
+in a row above a soft grey "Milky" free-time block, leave busy time empty, and show each
+upcoming day's free hours at the bottom. A custom accent saved before this becomes the
+free-time tint, so the blocks keep their colour while buttons and the tint can now differ.
+
 ## 2026-12-29 — Metric line icons; date events titled "Date"
 Refs: B-97, plan-31
 

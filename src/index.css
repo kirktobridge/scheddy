@@ -166,6 +166,23 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* B-98: Milky free-time blocks. FreeCalendar sets the per-theme values
+   (src/lib/freeFill.ts) on the grid; the theme class picks one set. */
+.milky-block {
+  background: var(--milky-bg-light);
+  box-shadow: var(--milky-shadow-light);
+}
+.dark .milky-block {
+  background: var(--milky-bg-dark);
+  box-shadow: var(--milky-shadow-dark);
+}
+.milky-hours {
+  color: var(--milky-hours-light);
+}
+.dark .milky-hours {
+  color: var(--milky-hours-dark);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

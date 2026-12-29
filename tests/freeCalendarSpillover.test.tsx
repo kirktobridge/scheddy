@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import FreeCalendar, { type OverlayLayer } from '../src/components/FreeCalendar'
 import { DEFAULT_WINDOWS } from '../src/lib/availability'
+import { Heart } from 'lucide-react'
 
 // B-33: a range spanning Jan 30 – Feb 3 with January on screen highlights the
 // visible February days too. B-64: only that kind of answer carries over; the
@@ -49,20 +50,20 @@ describe('FreeCalendar spillover days (B-33, B-64)', () => {
     renderJan([
       { key: 'budget-days', dates: both, color: '#f43f5e', style: 'ring' },
       { key: 'not-working', dates: both, color: '#a855f7', style: 'tint' },
-      { key: 'dates', dates: both, color: '#ec4899', style: 'marker', mark: '❤️' },
+      { key: 'dates', dates: both, color: '#ec4899', style: 'marker', icon: Heart },
     ])
     const cell = (d: string) => document.querySelector<HTMLElement>(`[data-date="${d}"]`)!
     const divs = (d: string) => cell(d).querySelectorAll('div').length
     for (const d of ['2027-02-04', '2027-02-05']) {
       expect(cell(d).querySelector('[data-ring]'), d).toBeNull()
-      expect(cell(d).textContent, d).not.toContain('❤️')
+      expect(cell(d).querySelector('[data-day-icon="dates"]'), d).toBeNull()
     }
     // No tint either: Thu Feb 4 has as many layers as Thu Jan 21 (none).
     expect(divs('2027-02-04')).toBe(divs('2027-01-21'))
     // In-month days still carry them (tint + ring on top of the plain day).
     const jan28 = cell('2027-01-28')
     expect(jan28.querySelector('[data-ring]')).not.toBeNull()
-    expect(jan28.textContent).toContain('❤️')
+    expect(jan28.querySelector('[data-day-icon="dates"]')).not.toBeNull()
     expect(divs('2027-01-28')).toBe(divs('2027-01-21') + 2)
   })
 
@@ -71,19 +72,19 @@ describe('FreeCalendar spillover days (B-33, B-64)', () => {
       ['2027-01-28', []],
       ['2027-02-04', []],
     ])
-    expect(document.querySelector('[data-date="2027-01-28"]')!.textContent).toContain('★')
-    expect(document.querySelector('[data-date="2027-02-04"]')!.textContent).not.toContain('★')
+    expect(document.querySelector('[data-date="2027-01-28"] [data-day-icon="pick"]')).not.toBeNull()
+    expect(document.querySelector('[data-date="2027-02-04"] [data-day-icon="pick"]')).toBeNull()
   })
 
   it('gives next-month day numbers a legible, still faded look', () => {
     renderJan()
-    const num = document.querySelector<HTMLElement>('[data-date="2027-02-04"] span:last-child')!
+    const num = document.querySelector<HTMLElement>('[data-date="2027-02-04"] [data-day-num]')!
     expect(num.textContent).toBe('4')
     // Not the old near-invisible slate-300 / dark slate-600.
     expect(num.className).not.toMatch(/text-slate-300|dark:text-slate-600/)
     for (const c of ['text-slate-500', 'dark:text-slate-400']) expect(num.classList).toContain(c)
     // Still quieter than an in-month day's number (B-81: weight, not low contrast).
-    const janNum = document.querySelector<HTMLElement>('[data-date="2027-01-28"] span:last-child')!
+    const janNum = document.querySelector<HTMLElement>('[data-date="2027-01-28"] [data-day-num]')!
     expect(janNum.classList).toContain('font-semibold')
     expect(num.classList).toContain('font-normal')
   })

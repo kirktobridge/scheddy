@@ -302,6 +302,36 @@ Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
   Getaway window rules (B-45, B-63, B-83 as changed by B-111, B-90, B-93).
 - At 1280 px wide, the number and three icons fit in a day without overlapping.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: each day cell is a column: a row with the day number pill (`data-day-num`,
+  B-81 looks unchanged) and up to three lucide icons (`data-day-icon`), then the fill
+  area (`data-day-fill`) with the free blocks (`data-free-block`, class `milky-block`)
+  and the free hours (`data-free-hours`) at its bottom left. Busy time is empty; the
+  cell has a thin border instead of the old grey busy fill. The large centred ★ is
+  gone: top picks are a gold star icon (also on the selected day), date options a
+  heart, the what-if "moves up" marker an arrow-up. `OverlayLayer.mark` (an emoji)
+  became `icon` (a lucide component).
+- Free hours: `freeHours(slotsForDate(date))`, the hover preview's number, for every
+  active day with any free time. Every gap is drawn, as before.
+- Milky values: `src/lib/freeFill.ts` (mockup `fill`/`--milkin`, light and dark).
+  FreeCalendar sets per-theme CSS variables on the grid; `.milky-block` /
+  `.milky-hours` in `index.css` pick the theme's set. The hours text is the theme's
+  text colour, or pure black/white when a tint makes that under 4.5:1.
+- New setting `freeTint` ('' = grey). Settings v6 → v7 (`accentToFreeTint`) copies a
+  saved custom `accent.primary` into it; the accent itself is untouched. There is no
+  control for it yet: B-99 adds the tint choices.
+- Kept: passed hours of today are veiled (now in the card colour), what-if
+  hatch/strike, tint/ring layers (B-101 turns them into icons), the overlap shading,
+  Getaway pieces (their repeated day numbers moved to line up with the new row).
+- Deviation: the selected day still uses the accent ring, not the mockup's plain
+  outline (left for B-102, which reworks selection).
+- Checked: `tests/milkyDays.test.tsx` (the plan's four hours examples in the cell
+  and on hover, blocks drawn, icon row above the fill, at most three icons, tint),
+  `tests/freeFill.test.ts` (4.5:1 for eight tints in both themes, `#ffff00` light,
+  the migration and "accent changed later"), updated spillover/window tests. Shots
+  `milky-1600-{dark,light}`, `milky-tint-1600-{dark,light}`, `milky-1280-light`.
+
 ### B-99: Glass, color tints and the quick Appearance panel
 
 Pictures: [panel, light](shadcn-mockups/screenshots/calendar-appearance-panel-glass-light.png),
