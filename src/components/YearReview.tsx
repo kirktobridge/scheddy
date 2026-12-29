@@ -82,13 +82,15 @@ export default function YearReview({
     <Card asChild className="h-full min-h-0 gap-0 rounded-2xl">
     <section>
       <header className="mb-3 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onClose}
-          className="rounded-md px-2 py-1 text-sm text-slate-600 transition hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400"
+          className="text-slate-600 dark:text-slate-300"
         >
           ‹ Calendar
-        </button>
+        </Button>
         <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">Year in review</h2>
           {months.length > 0 && (
