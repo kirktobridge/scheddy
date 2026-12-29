@@ -98,7 +98,7 @@ export default function LayersLegend({ items, partnerName }: { items: LegendItem
         <Group key={g.key} title={g.title} items={groupsOf(g.key)} />
       ))}
       {together.length > 0 && (
-        <TogetherSection title={`You and ${partnerName || 'Partner'}`}>
+        <TogetherSection title={`You & ${partnerName || 'Partner'}`}>
           <Rows items={together} />
         </TogetherSection>
       )}

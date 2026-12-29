@@ -57,11 +57,11 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     expect(within(layers).getByText('Date options')).toBeTruthy()
     expect(within(layers).getByText('Our overlap')).toBeTruthy()
     // The date metric sits there, not under Tracked.
-    expect(within(layers).getByText('Date nights')).toBeTruthy()
+    expect(within(layers).getByText('Planned dates')).toBeTruthy()
     const groups = [...document.querySelectorAll('[data-layer-group]')].map((g) => g.getAttribute('data-layer-group'))
     expect(groups).toEqual(['Picks', 'Free time', 'Tracked'])
     const tracked = document.querySelector<HTMLElement>('[data-layer-group="Tracked"]')!
-    expect(within(tracked).queryByText('Date nights')).toBeNull()
+    expect(within(tracked).queryByText('Planned dates')).toBeNull()
   })
 
   it('relationship mode off: no tinted section, the date metric is under Tracked (B-101)', async () => {
@@ -70,7 +70,7 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     await screen.findByText(/Top picks/)
     expect(document.querySelector('[data-together]')).toBeNull()
     const tracked = document.querySelector<HTMLElement>('[data-layer-group="Tracked"]')!
-    expect(within(tracked).getByText('Date nights')).toBeTruthy()
+    expect(within(tracked).getByText('Planned dates')).toBeTruthy()
   })
 
   it('phrases a count defensively as a number-led status row', async () => {
@@ -127,7 +127,7 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     expect(within(defenseSection()).getByText('date cadence')).toBeTruthy()
     expect(within(defenseSection()).queryByText(/overdue for a date|to next date/)).toBeNull()
     // And the date rule never doubles up as a plain ritual row.
-    expect(within(defenseSection()).queryByText(/date nights/i)).toBeNull()
+    expect(within(defenseSection()).queryByText(/planned dates/i)).toBeNull()
   })
 
   it('a layer that is on puts its icon on its days, with no wash or ring (B-101)', async () => {

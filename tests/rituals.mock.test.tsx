@@ -111,13 +111,13 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     renderMock(<FreePage />)
     const r = await rail()
     expect(within(r).getByText(/overdue for a date|to next date/)).toBeTruthy()
-    expect(within(r).queryByText(/date nights/i)).toBeNull()
+    expect(within(r).queryByText(/planned dates/i)).toBeNull()
   })
 
   it('solo: the date rule’s interval rhythm shows as a plain ritual row', async () => {
     renderMock(<FreePage />, { relationshipMode: false })
     const r = await rail()
-    expect(within(r).getByText(/date nights/i)).toBeTruthy()
+    expect(within(r).getByText(/planned dates/i)).toBeTruthy()
     expect(within(r).queryByText(/overdue for a date|to next date|date cadence/)).toBeNull()
   })
 
