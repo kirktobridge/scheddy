@@ -1,0 +1,373 @@
+# Plan 31: Scheddy's whole interface on real shadcn/ui
+
+## Goal
+
+Overhaul the whole interface onto real shadcn/ui components, with
+[shadcn-mockups/](shadcn-mockups/) as the visual reference. The user: color is
+"rare and deliberate", and panels should "not feel sterile". Every item below ships
+by itself and leaves the live app looking whole.
+
+**Before building any item:** read this page down to "Items", the item's own section,
+and [the mockups' README](shadcn-mockups/README.md). Then look at the item's pictures.
+
+**Which source wins:**
+
+1. This plan. The user answered the README's open questions on 2026-12-29, and those
+   answers are here. Treat its "Proposed" and "Still open" lists as settled by this plan.
+2. The README, for everything this plan doesn't mention, including "Decided by the user",
+   the component table and "Easy to get wrong".
+3. The pictures, for look, layout, wording and color values. Never copy the mockup code.
+4. The app as it is today. A setting, state or behavior that the pictures leave out
+   stays, unless this plan says it goes.
+
+## Rules for every item
+
+- **Real shadcn/ui components**, not lookalikes. The calendar grid, drag-to-book bar and
+  sparklines stay custom, on the same color variables.
+- **The app looks whole after each item.** Item 2 changes buttons → every button in the
+  app changes, not only those on one page.
+- **`src/lib/*` logic barely moves.** Free time, picks, budgets, PTO and trips give the
+  same results before and after.
+- **`createEvent` stays the only calendar write.**
+- **Text has at least 4.5:1 contrast**, in both themes, on every finish, also with a
+  custom tint or gradient. Example: tint `#ffff00` in the light theme → "14h" is readable.
+- **Old settings keep working.** A settings file exported before the item → imports without
+  an error, and every setting not named in this plan is unchanged.
+- **Appearance settings work after every item.** A saved accent `#fde047` → buttons are
+  yellow with dark text (B-86).
+- **No new emoji.** Icons come from lucide.
+- **Names that tests and screen readers use stay**, where the wording isn't meant to change.
+- **Mobile layouts stay frozen.** They get the new colors and components, no redesign.
+- "Robin" in the pictures is the demo partner. The app shows the name from settings.
+
+## Not included
+
+- Any change to how free time, picks, budgets, PTO or trips are worked out.
+- Any new or changed calendar write.
+- A redesign of the mobile layouts.
+- B-91 and B-92. They change what Getaway cards say and how they sort, and still count.
+  Whichever ships first, the other builds on it.
+
+## Decided without asking
+
+The user saw most of these in the playback and can still change them.
+
+- The demo badge says "DEMO" (B-89), not "Demo data" as in the pictures.
+- Layers that are on show as icons on the day, no longer as a wash or ring over it. A day
+  shows at most three, in the order of the Layers list, then "+1".
+- Colors the user can set for markers: Top picks, Days to protect, You and [partner],
+  Unbooked evenings, plus Getaway windows (B-93). Other layers are gray, so the per-metric
+  highlight colors, "Partner not working" and "Fallback calendar color" settings go away.
+- A custom accent that was saved before the overhaul also becomes the free-time tint,
+  because the accent colors the free-time blocks today.
+- Unused calendars sit in a closed "Not used" group.
+- The list of day events ("Show events"), time-of-day filters, overlap sub-layers and
+  picking a whole month stay, though the pictures leave them out.
+- The right column opens on Defense. Settings opens on Calendars, or on Account and backup when
+  not signed in.
+- Choices for text size, spacing and corners, the icon list and the emoji match table.
+
+## Items
+
+### B-94: shadcn/ui foundation, no visible change
+
+- Add the `@/` alias (`tsconfig.json`, `vite.config.ts`), shadcn/ui and lucide, following
+  <https://ui.shadcn.com/docs/installation/vite> for an existing Tailwind v4 project.
+- shadcn's setup must not overwrite `src/index.css`. Bridge its variables (`--primary`,
+  `--card`, `--border`, …) to today's remapped `emerald-*` and `slate-*`, in both themes and
+  through `applyTokenVars`.
+- **Nothing looks different.** Screenshots before and after, both themes → the same.
+- **The bridge follows the accent.** Saved accent `#fde047` → `--primary` is that yellow and
+  `--primary-foreground` is dark. Accent reset → both are the built-in values again.
+
+### B-95: Buttons, filters, cards and the Geist font
+
+Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
+[light](shadcn-mockups/screenshots/calendar-daylight-light-layers.png)
+
+- Every button, icon button, chip, filter and panel in the app uses Button, Toggle Group,
+  Badge or Card, with the pictures' colors, borders, corners and sizes.
+- Geist is bundled with the app, never loaded from Google. Offline → text is still Geist.
+- Geist is the new "default" font. A font the user picked before stays picked.
+- **A filter that is off still looks like a button** (B-80). Dark theme, "This weekend"
+  picked, "evening" off → the shape of "evening" shows against the card.
+- **On and off are easy to tell apart.** "evening" on, "morning" off → "evening" is clearly
+  the stronger one.
+- Dark theme main buttons still change visibly under the mouse (B-85).
+
+### B-96: Switches, dropdowns, inputs, messages and dialogs
+
+Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
+[Budgets](shadcn-mockups/screenshots/settings-budgets.png)
+
+- Every checkbox for a setting becomes a Switch, every dropdown a Select, every text, number
+  and time box an Input, everywhere in the app. Settings pages keep today's layout until B-104.
+- Explainers ("i" buttons) open on click and by keyboard, not only on hover.
+- **Booked, held and protected messages use Sonner.** Hold an evening → "Evening held" with the
+  day and times, bottom right, and it can be closed. A failed booking → an error message that
+  stays until it's closed.
+- The "sign in again" and loading-error banners stay banners.
+- **Importing settings asks first**, in an Alert Dialog. Cancel → nothing changed.
+- A number box can still be cleared to type a new number (B-73).
+
+### B-97: Metric icons replace emoji
+
+Picture: [Metrics](shadcn-mockups/screenshots/settings-metrics.png), the Icon row
+
+- Each metric gets a line icon, picked from a small set (about 20: travel, food and drink,
+  heart, fitness, coffee, star, music, book, home, health, pets, games, and so on).
+- **Saved emoji become the closest icon.** ✈️ → plane, 🏋️ → dumbbell, ❤️ → heart, 🍷 → glass.
+- **No match gets a plain tag icon.** 🦑 or a typed "GYM" → tag. Name and keywords unchanged.
+- An older exported file with emoji → imports, with the same matching.
+- The icon shows everywhere the emoji did: Layers, Defense, Settings, the year view.
+- **A new date event is titled "Date"** (the user: "they may not be at night"). The default
+  `dateEventTitle` was "Date ❤️".
+  - Saved title is exactly "Date ❤️" → becomes "Date".
+  - Saved title "Dinner date" → stays.
+  - Events already on the calendar don't change.
+  - The week of an event titled "Date" → still stops being suggested (keyword "date").
+- The metric named "Date nights" keeps its name.
+
+### B-98: Calendar days with Milky blocks, date and icons above
+
+Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
+[light](shadcn-mockups/screenshots/calendar-milky-light.png),
+[Milky is row E](shadcn-mockups/screenshots/free-time-options.png). Feedback: **ask**.
+
+- The day number and its icons sit in a row above the free-time block, not on top of it.
+- Free time is drawn in the Milky finish. Busy time is empty.
+- Top picks, date options and the what-if "moves up" marker become line icons in that row.
+  The large star in the middle of the day goes.
+- **Every free gap is drawn, as today.** The user: "keep the gap handling the way it already
+  is". The mockup hides gaps under two hours; don't. Work 9 to 5, parts of the day 8am to
+  10pm → a sliver at 8–9am and a block at 5–10pm.
+- **Each day from today on shows its free hours at the bottom of the block**, the same number
+  that hovering the day shows today (`freeHours(slotsForDate(date))`):
+  - Work 9 to 5 → "6h" in the month, on hover and in the day card. The mockup's "5h" is wrong.
+  - Free only 8–9:30am, 1–2:30pm and 6–7:30pm → three slivers and "4.5h" in all three places.
+  - One event 10–11am → "12h" in all three, because each part of the day counts its longest
+    gap. The mockup's "13h" for Jan 5 is wrong.
+  - Fully booked → no block, no number.
+- **A saved custom accent becomes the free-time tint.** Accent `#3b82f6` before this item →
+  blocks are Milky with that blue, and buttons stay blue. No custom accent → gray Milky.
+  Changing the accent later → only buttons change.
+- Kept: past and other-month days are faded but readable (B-81), greyed days show only trip
+  highlights (B-64), the what-if stripes (B-82), today's passed hours look passed, and all
+  Getaway window rules (B-45, B-63, B-83, B-90, B-93).
+- At 1280 px wide, the number and three icons fit in a day without overlapping.
+
+### B-99: Glass, color tints and the quick Appearance panel
+
+Pictures: [panel, light](shadcn-mockups/screenshots/calendar-appearance-panel-glass-light.png),
+[panel, dark](shadcn-mockups/screenshots/calendar-appearance-panel-dark.png),
+[Glass is row F](shadcn-mockups/screenshots/free-time-options.png)
+
+- A paintbrush button next to refresh opens the panel (Sheet), with no dimming, so the
+  calendar shows each change at once. The gear next to it still goes straight to Settings.
+- The panel offers Milky (default) and Glass, then a tint: None, Sky, Mint, Gold, Rose, Violet
+  or a custom color. "All settings" at the bottom opens Settings → Appearance.
+- **The tint colors free time only.** Tint Mint → blocks and "You" in the day card turn mint,
+  buttons don't.
+- Finish and tint are saved. Glass with Sky, then reload → still Glass with Sky. They are also
+  in an exported settings file.
+- The same choices appear in Settings → Appearance.
+- B-100 adds Daylight. Until then it isn't offered.
+
+### B-100: Daylight, with gradients you can change
+
+Pictures: [dark](shadcn-mockups/screenshots/calendar-daylight-dark-layers.png),
+[light](shadcn-mockups/screenshots/calendar-daylight-light-layers.png),
+[panel](shadcn-mockups/screenshots/calendar-appearance-panel-dark.png). Feedback: **ask**.
+
+- One sky gradient runs through the whole day. Free time shows it, busy time is frosted over.
+  Free 5–10pm only → that part shows the evening colors, not a whole small sky.
+- Presets Daylight, Sunset and Meadow, and a color each for morning, midday, afternoon and
+  evening. Reset goes back to Daylight.
+- **Dark and light keep separate gradients.** Morning set to green in dark → light still has
+  its own morning color.
+- **Morning is gold, not orange**, and doesn't turn muddy on its way to blue: keep the pale
+  step. Values: `P`, `grad`, `frost` and `slice` in `renderVals()` of
+  [calendar.html](shadcn-mockups/calendar.html).
+- With Daylight on, the tint choices are hidden. Back to Milky → the earlier tint is back.
+
+### B-101: Defense and grouped Layers
+
+Pictures: [Defense](shadcn-mockups/screenshots/calendar-milky-dark.png),
+[Layers, dark](shadcn-mockups/screenshots/calendar-daylight-dark-layers.png),
+[Layers, light](shadcn-mockups/screenshots/calendar-daylight-light-layers.png).
+Feedback: **ask**.
+
+- The right column has two tabs, Defense and Layers.
+- Layers are grouped: Picks, You and [partner], Free time, Tracked (the user's own metrics).
+  "Date nights", or whichever metric dates come from, sits under You and [partner].
+- Relationship rows sit together in one faintly tinted section, in both tabs. Relationship mode
+  off → no such section, and the date metric is under Tracked.
+- **A layer that is on puts its icon on its days.** Top picks and Gym on, Gym on Jan 6 → Jan 6
+  shows a gray dumbbell, and nothing washes over the day.
+- **At most three icons, then a count.** Shield, star, heart and moon all apply → shield, star,
+  heart, "+1". The day's accessible name lists all four.
+- Shield is red, star gold, heart and overlap pink, moon violet. Every other icon is gray.
+- **"Our overlap" is the exception: it turns the shared hours pink inside the block**, on every
+  finish, with no icon. You're free 5–10pm and your partner 7–10pm → 7–10pm is pink, 5–7pm keeps
+  the finish. The user chose this over the mockup's icon.
+- Weekends, Weeknights and Both off still appear under "Our overlap" while it's on.
+- Defense rows keep their numbers, texts, bars, sparklines and actions, Protect's confirm step
+  included. Good news stays green, warnings amber and red (B-87).
+
+### B-102: Day card and next moves together
+
+Picture: [left column](shadcn-mockups/screenshots/calendar-milky-dark.png)
+
+- The day card and "Your next moves" are both visible, the card on top. Today one replaces the
+  other.
+- **With no day clicked, the card shows the next top pick.** Today is Tue Dec 29, and the next
+  top pick is Sat Jan 2 → "Sat, Jan 2". That day is outlined on the calendar.
+- **No top picks → the card shows today.**
+- Opening the app doesn't change the month on screen: it is still today's month.
+- Clicking a day → the card shows that day. Escape → back to the next top pick.
+- A date search, Getaway or What if still takes over the column. Clear it → both cards are back.
+- Kept in the card: the event list for "Show events" calendars, holiday notes, warnings, Hold,
+  Share, Plan date and What if.
+- The share list, when it has items, stays above both.
+
+### B-103: Top bar and date filters
+
+Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
+[light](shadcn-mockups/screenshots/calendar-milky-light.png)
+
+- A top bar with the Scheddy name, the DEMO badge (demo mode only), refresh, light/dark,
+  paintbrush and gear. It stays on screen when the page scrolls (B-89).
+- **The gear opens Settings in one click.** The mockup has one button for both; the user chose
+  two.
+- In Settings, the bar shows "‹ Calendar" and "Changes save as you make them".
+- Refresh still shows when calendars are being updated.
+- Date filters: Today, Tomorrow, This weekend, Next week, then "Pick dates", Getaway and Both of
+  us. Clicking the filter that is on turns it off, like Clear and Escape.
+- **"Pick dates" replaces "Month…" and "Custom…"**, in a Popover with a Calendar. Pick Jan 5 to
+  Jan 9 → that range is searched. Pick "January" → the whole month is.
+- Time-of-day filters still appear while a date filter is on.
+- Links that already open a search (`#/…`) still work.
+
+### B-104: Settings menu, page groups and "You and [partner]"
+
+Picture: [You and Robin](shadcn-mockups/screenshots/settings-you-and-partner.png)
+
+- The menu has three groups. **Your time:** Calendars, Availability, Work and PTO. **What matters
+  to you:** Budgets, Metrics, You and [partner]. **App:** Appearance, Account and backup.
+- Panels are about 380 px wide, in up to two columns. Menu and panels are centered as a group. A
+  control never drifts away from its label.
+- "You and [partner]" holds every relationship setting, including Overlap and Date picking, which
+  move here from Metrics. Relationship mode off → only its switch shows, and the menu says
+  "Relationship".
+- Work and PTO becomes its own page, with those settings moved from Availability.
+- Old links still work: `#/settings/relationship` → You and [partner]. `#/settings/account` →
+  Account and backup.
+- Settings opens on Calendars. Not signed in yet → on Account and backup.
+- Calendars, Availability, Budgets, Metrics, Appearance and Account move into the new frame with
+  their contents as they are. B-105 to B-107 rebuild them.
+
+### B-105: Calendars page as a list with details
+
+Picture: [Calendars](shadcn-mockups/screenshots/settings-calendars.png). Feedback: **ask**.
+
+- **The list replaces the table**, B-79's row shading included. No table view stays behind.
+- Each row names its roles: "Work: Blocks time, Work, Show events, Sets the horizon". Clicking a
+  row shows its switches beside the list.
+- **A search box is always there**, above the list. Type "hol" → "Holidays" and "US bank
+  holidays". A match in the closed group shows too. No match → it says so.
+- Groups, first match wins:
+  - Partner is busy, Partner's work or Joint → You and [partner]
+  - Blocks time, Work, Show events, Sets the horizon or All-day events block → Yours
+  - only Holiday or Day off → Holidays and days off
+  - nothing on → Not used, closed at first
+- Relationship mode off → no partner group or partner switches, and those roles don't count for
+  grouping.
+- Turning a role on can move the row to another group; it stays selected.
+- Switches that can't apply are greyed out, as today: Work without Blocks time → greyed out. A
+  built-in calendar shows only Holiday and Day off.
+- The Holds panel stays on this page.
+
+### B-106: Availability, Work and PTO, Budgets, Metrics and Account pages
+
+Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
+[Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
+[Budgets](shadcn-mockups/screenshots/settings-budgets.png),
+[Metrics](shadcn-mockups/screenshots/settings-metrics.png),
+[Account and backup](shadcn-mockups/screenshots/settings-account.png)
+
+- Each page gets the pictures' panels, order, wording and explainers.
+- **Nothing you can set today disappears**, also where the picture leaves it out. "Every two weeks"
+  picked → the payday field shows. A part of the day can still be removed. Every rhythm that can be
+  set today can still be set.
+- **Saved values that aren't in a dropdown are kept.** Free threshold 65% → the page shows 65%, not
+  the nearest option.
+- Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
+
+### B-107: Appearance page
+
+Picture: [Appearance](shadcn-mockups/screenshots/settings-appearance.png)
+
+- Free time (finish, preview, tint or gradient) on top, then Theme, Marker colors, and Text and
+  spacing. The free-time settings are the same ones as in the quick panel: change one, both change.
+- **Three choices each, no sliders:**
+
+  | | | | |
+  |---|---|---|---|
+  | Text size | Small 0.9 rem | Medium 1 rem | Large 1.15 rem |
+  | Spacing | Tight 0.21 rem | Normal 0.25 rem | Roomy 0.29 rem |
+  | Corners (large radius) | Square 0 | Soft 0.25 rem | Round 0.5 rem |
+
+  Medium, Normal and Round are today's built-in values. The other radius sizes keep today's
+  proportions.
+- **Saved values move to the nearest choice.** Text size 1.1 → Large. Text size 1.05 → Medium.
+  Spacing 0.4 → Roomy. Corners 0.1 → Square. Never changed → the middle ones, and Round.
+- The monospace font choice goes. A saved one is dropped without an error.
+- **Marker colors:** Top picks, Days to protect, You and [partner], Unbooked evenings and Getaway
+  windows. Colors the user already saved for these carry over: "Default highlight" → Top picks,
+  "Date candidate marker" → You and [partner], and the evenings metric color → Unbooked evenings.
+- Each color can be reset, and so can everything at once.
+
+### B-108: Getaway search, results and calendar windows
+
+No picture: extend the same style. Feedback: **ask**.
+
+- The trip length, "Ignore short events", "Search ahead", trip cards, PTO math, blockers and the
+  empty result use the new components and icons.
+- What cards say, their order and their math don't change.
+- The windows and day tags on the calendar stay easy to tell apart from free time, on all three
+  finishes and in both themes.
+- Kept: hover and keyboard open the math pop-up, a click closes it (B-65, B-84).
+
+### B-109: Every other view in the new style
+
+No picture: extend the same style.
+
+- What if, the share list, date search results, hold and plan editing on the day bar, the year
+  view, the hover card, the welcome card, banners and errors, the crash screen and the loading
+  skeleton.
+- The skeleton has the shape of the new layout: three columns, two cards on the left.
+- What-if lines use line icons instead of characters such as ★ and 🛡.
+- Texts, numbers and behavior don't change.
+- The frozen mobile layouts are readable and whole in the new colors. Nothing more.
+
+### B-110: Cleanup
+
+- **No emoji left in the interface.** A test scans `src/` for them. Event titles from the user's
+  calendar can still contain any.
+- The `emerald-*` and `slate-*` remaps leave `src/index.css`, and no component uses those classes.
+  `applyTokenVars` writes only to the new variables.
+- Unused components, styles and settings from before the overhaul are gone. Older settings files
+  still import.
+- `docs/ARCHITECTURE.md`, `docs/VISION.md` ("Where the current UI stands") and `CLAUDE.md` describe
+  the new interface.
+- **Nothing looks different** from before this item, in both themes and all three finishes.
+
+## Approach
+
+- Settings that change shape get a step in `MIGRATIONS` (`src/store/settings.ts`), with tests on
+  the examples above.
+- `src/lib/designTokens.ts`, `src/index.css` and `tests/helpers/themeColors.ts` know the old
+  variable names. Move them together.
+- Drawing layers as icons touches `OverlayLayer` in `src/components/FreeCalendar.tsx` and
+  `legendItems` in `src/pages/FreePage.tsx`.
+- Add each new view to `scripts/screenshots.cjs`, in both themes.

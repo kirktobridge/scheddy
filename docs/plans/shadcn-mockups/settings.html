@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scheddy settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.sc{--bg:#fff;--fg:#0a0a0a;--card:#fff;--muted:#f5f5f5;--mfg:#636363;--bd:#e5e5e5;--pri:#171717;--pfg:#fafafa;--free:#404040;--ffg:#fff;--busy:#ececec;--warn:#a34a00;--bad:#c01525;--ok:#0a7048;--love:#c2185b;--star:#a35c00;--veil:rgba(255,255,255,.84);--eve:#6b4bc4;--milkin:inset 0 0 0 1px rgba(0,0,0,.05),inset 0 0 8px rgba(255,255,255,.8);--glassin:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.9)}
+.sc.dark{--bg:#0a0a0a;--fg:#fafafa;--card:#171717;--muted:#262626;--mfg:#a3a3a3;--bd:#2e2e2e;--pri:#e5e5e5;--pfg:#171717;--free:#d4d4d4;--ffg:#171717;--busy:#2a2a2a;--warn:#fbbf24;--bad:#ff7b84;--ok:#4ade9b;--love:#ff7eb0;--star:#fbbf24;--veil:rgba(23,23,23,.8);--eve:#a994ff;--milkin:inset 0 0 12px rgba(255,255,255,.12);--glassin:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.55)}
+.sc *{box-sizing:border-box}
+.sc button{font:inherit;color:inherit;cursor:pointer}
+.sc button:focus-visible{outline:2px solid var(--mfg);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.sc .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:transparent;font-size:13px;font-weight:500;white-space:nowrap}
+.sc .btn:hover{background:var(--muted)}
+.sc .pri{background:var(--pri);color:var(--pfg);border-color:transparent}
+.sc .pri:hover{background:var(--pri);opacity:.9}
+.sc .ghost{border-color:transparent}
+.sc .icon{width:32px;padding:0}
+.sc .field{height:32px;max-width:100%;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);color-scheme:light;font:inherit;font-size:13px}
+.sc.dark .field{color-scheme:dark}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--bd);font-size:12px;font-weight:500;white-space:nowrap}
+.sc svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="min-height: 100vh; background: var(--bg); color: var(--fg); font-family: Geist, system-ui, sans-serif; font-size: 14px; line-height: 1.4">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 8px 24px; border-bottom: 1px solid var(--bd)">
+<a href="calendar.html" class="btn ghost" style="margin-left: -12px; color: var(--fg); text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Calendar</a>
+<span style="flex: 1"></span>
+<span style="font-size: 13px; color: var(--mfg)">Changes save as you make them</span>
+<span class="badge" style="color: var(--warn)">Demo data</span>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 32px; padding: 32px 24px">
+<nav aria-label="Settings" style="flex: 0 1 216px">
+<h1 style="margin: 0 0 12px; padding: 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">Settings</h1>
+<sc-for list="{{navGroups}}" as="g" hint-placeholder-count="3">
+<div style="padding: 8px 0"><div style="padding: 4px 12px; font-size: 12px; font-weight: 500; color: var(--mfg)">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="n" hint-placeholder-count="3"><button aria-current="{{n.cur}}" onClick="{{n.pick}}" style="display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: {{n.bg}}; font-size: 14px; font-weight: 500; text-align: left; color: {{n.fg}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="color: {{n.color}}"><path d="{{n.d}}"></path></svg>{{n.label}}</button></sc-for>
+</div>
+</sc-for>
+</nav>
+<main style="flex: 0 1 780px; min-width: min(100%, 320px)">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px">
+<div><h2 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em">{{page.title}}</h2><p style="margin: 4px 0 0; color: var(--mfg)">{{page.sub}}</p></div>
+<sc-if value="{{page.add}}" hint-placeholder-val="{{ false }}"><button class="btn"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>{{page.add}}</button></sc-if>
+</div>
+
+<sc-if value="{{isLook}}" hint-placeholder-val="{{ false }}">
+<section class="card" style="margin-bottom: 20px; padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px 32px">
+<div>
+<h3 style="margin: 0 0 2px; font-size: 15px; font-weight: 600">Free time</h3><p style="margin: 0 0 14px; font-size: 13px; color: var(--mfg)">How open time looks on the calendar</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{finishes}}" as="f" hint-placeholder-count="3">
+<button aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border: 1px solid {{f.border}}; box-shadow: {{f.ring}}; border-radius: 10px; background: transparent; text-align: left">
+<span style="position: relative; flex: none; width: 52px; height: 60px; border-radius: 6px; overflow: hidden; background: {{f.base}}"><sc-for list="{{f.blocks}}" as="g" hint-placeholder-count="2"><span style="position: absolute; left: 0; right: 0; top: {{g.l}}; height: {{g.w}}; background: {{g.bg}}; border-radius: {{g.radius}}; box-shadow: {{g.shadow}}; backdrop-filter: {{g.blur}}"></span></sc-for></span>
+<span style="flex: 1"><span style="display: block; font-size: 14px; font-weight: 500">{{f.label}}</span><span style="display: block; font-size: 12px; color: var(--mfg)">{{f.note}}</span></span>
+</button>
+</sc-for>
+
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div><h3 style="margin: 0 0 10px; font-size: 13px; font-weight: 600">Preview</h3>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{preview}}" as="d" hint-placeholder-count="7"><div style="height: 92px; padding: 5px; border: 1px solid var(--bd); border-radius: 8px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 500">{{d.num}}</span><span style="position: relative; flex: 1; border-radius: 4px; overflow: hidden; background: {{cellBase}}"><sc-for list="{{d.blocks}}" as="g" hint-placeholder-count="2"><span style="position: absolute; left: 0; right: 0; top: {{g.l}}; height: {{g.w}}; background: {{g.bg}}; border-radius: {{g.radius}}; box-shadow: {{g.shadow}}; backdrop-filter: {{g.blur}}"></span></sc-for></span></div></sc-for>
+</div></div>
+<sc-if value="{{hasTint}}" hint-placeholder-val="{{ true }}">
+<div>
+<h3 style="margin: 0 0 10px; font-size: 13px; font-weight: 600">Color tint</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tints}}" as="t" hint-placeholder-count="6"><button class="btn" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="border-color: {{t.border}}; box-shadow: {{t.ring}}"><span style="width: 14px; height: 14px; border-radius: 7px; border: 1px solid var(--bd); background: {{t.c}}"></span>{{t.label}}</button></sc-for>
+</div>
+<label style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 13px; font-weight: 500">Custom color<input type="color" value="{{tintValue}}" onChange="{{setTint}}" style="width: 44px; height: 32px; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: transparent"></label>
+</div>
+</sc-if>
+<sc-if value="{{isDaylight}}" hint-placeholder-val="{{ false }}">
+<div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px"><h3 style="margin: 0; font-size: 13px; font-weight: 600">Gradient</h3><button class="btn ghost" style="height: 28px; padding: 0 8px" onClick="{{resetStops}}">Reset</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="3"><button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex: 1 1 80px; padding: 5px 5px 6px; border: 1px solid {{p.border}}; box-shadow: {{p.ring}}; border-radius: 9px; background: transparent; font-size: 12px; font-weight: 500"><span style="display: block; height: 28px; border-radius: 5px; margin-bottom: 5px; background: {{p.bg}}"></span>{{p.label}}</button></sc-for>
+</div>
+<sc-for list="{{stops}}" as="p" hint-placeholder-count="4"><label style="display: flex; align-items: center; justify-content: space-between; height: 44px; border-top: 1px solid var(--bd); font-size: 13px; font-weight: 500">{{p.label}}<input type="color" value="{{p.c}}" onChange="{{p.set}}" style="width: 44px; height: 32px; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: transparent"></label></sc-for>
+</div>
+</sc-if>
+
+</div>
+</section>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start">
+<sc-for list="{{cols}}" as="col" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<sc-if value="{{col.cal}}" hint-placeholder-val="{{ true }}">
+<section class="card" style="padding: 8px">
+<sc-for list="{{calGroups}}" as="g" hint-placeholder-count="2">
+<div style="background: {{g.bg}}; border-radius: 8px; padding: 4px; margin-bottom: 4px">
+<h3 style="margin: 0; padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: {{g.ink}}">{{g.name}}</h3>
+<sc-for list="{{g.items}}" as="c" hint-placeholder-count="3">
+<button aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="display: flex; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: {{c.bg}}; text-align: left">
+<span style="flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 3px; background: {{c.color}}"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 500">{{c.name}}</span><span style="display: block; font-size: 13px; color: var(--mfg)">{{c.summary}}</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 2px; color: var(--mfg)"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-for list="{{col.cards}}" as="c" hint-placeholder-count="2">
+<section class="card" style="padding: 20px; background: {{c.bg}}">
+<div style="display: flex; align-items: flex-start; gap: 10px">
+<sc-if value="{{c.d}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-top: 1px; color: {{c.color}}"><path d="{{c.d}}"></path></svg></sc-if>
+<div style="flex: 1; min-width: 0"><h3 style="margin: 0; font-size: 15px; font-weight: 600">{{c.title}}</h3><sc-if value="{{c.note}}" hint-placeholder-val="{{ false }}"><p style="margin: 2px 0 0; font-size: 13px; color: {{c.tone}}">{{c.note}}</p></sc-if></div>
+<sc-if value="{{c.removable}}" hint-placeholder-val="{{ false }}"><button class="btn ghost icon" aria-label="Remove {{c.title}}" style="margin: -6px -8px 0 0; color: var(--mfg)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button></sc-if>
+</div>
+<sc-if value="{{c.parts}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 16px">
+<div style="display: flex; gap: 3px; height: 34px"><sc-for list="{{c.parts}}" as="p" hint-placeholder-count="3"><span style="flex: {{p.w}} 1 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--muted); font-size: 12px; font-weight: 500">{{p.name}}</span></sc-for></div>
+<div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; color: var(--mfg)"><span>8am</span><span>10pm</span></div>
+</div>
+</sc-if>
+<div style="margin-top: 10px">
+<sc-for list="{{c.rows}}" as="r" hint-placeholder-count="4">
+<div style="border-top: 1px solid {{r.line}}; padding: 8px 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 36px">
+<sc-if value="{{r.isHead}}" hint-placeholder-val="{{ false }}"><h4 style="margin: 0; font-size: 12px; font-weight: 600; color: var(--love)">{{r.label}}</h4></sc-if>
+<sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 4px; flex: 1 1 76px; font-weight: 500">{{r.label}}<sc-if value="{{r.help}}" hint-placeholder-val="{{ false }}"><button aria-label="About {{r.label}}" aria-expanded="{{r.helpOn}}" onClick="{{r.toggleHelp}}" style="display: inline-flex; padding: 6px; border: 0; background: transparent; color: var(--mfg)"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01"></path></svg></button></sc-if></span></sc-if>
+<sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{ false }}"><button role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" onClick="{{r.flip}}" style="padding: 8px 0; border: 0; background: transparent"><span style="display: flex; justify-content: {{r.side}}; width: 36px; height: 20px; padding: 2px; border-radius: 10px; background: {{r.track}}"><span style="width: 16px; height: 16px; border-radius: 8px; background: {{r.knob}}"></span></span></button></sc-if>
+<sc-if value="{{r.isSelect}}" hint-placeholder-val="{{ false }}"><select class="field" aria-label="{{r.label}}" value="{{r.value}}" onChange="{{r.set}}"><sc-for list="{{r.options}}" as="o" hint-placeholder-count="3"><option value="{{o}}">{{o}}</option></sc-for></select></sc-if>
+<sc-if value="{{r.isText}}" hint-placeholder-val="{{ false }}"><input class="field" aria-label="{{r.label}}" value="{{r.value}}" onChange="{{r.set}}" style="width: {{r.width}}"></sc-if>
+<sc-if value="{{r.unit}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: var(--mfg)">{{r.unit}}</span></sc-if>
+<sc-if value="{{r.isTime}}" hint-placeholder-val="{{ false }}"><input type="time" class="field" style="padding: 0 6px" aria-label="{{r.label}} starts" value="{{r.a}}" onChange="{{r.setA}}"><span style="color: var(--mfg)">to</span><input type="time" class="field" style="padding: 0 6px" aria-label="{{r.label}} ends" value="{{r.b}}" onChange="{{r.setB}}"></sc-if>
+<sc-if value="{{r.isStep}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; border: 1px solid var(--bd); border-radius: 8px"><button class="btn ghost icon" aria-label="Less: {{r.label}}" onClick="{{r.dec}}">−</button><span style="min-width: 28px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums">{{r.value}}</span><button class="btn ghost icon" aria-label="More: {{r.label}}" onClick="{{r.inc}}">+</button></span></sc-if>
+<sc-if value="{{r.isSeg}}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--muted)"><sc-for list="{{r.segs}}" as="q" hint-placeholder-count="3"><button aria-pressed="{{q.on}}" onClick="{{q.pick}}" style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 6px; font-size: 13px; font-weight: 500; background: {{q.bg}}; color: {{q.fg}}">{{q.label}}</button></sc-for></span></sc-if>
+<sc-if value="{{r.isIcons}}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 2px"><sc-for list="{{r.icons}}" as="k" hint-placeholder-count="6"><button class="btn ghost icon" aria-label="{{k.label}}" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="background: {{k.bg}}; color: {{k.fg}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{k.d}}"></path></svg></button></sc-for></span></sc-if>
+<sc-if value="{{r.isColor}}" hint-placeholder-val="{{ false }}"><input type="color" aria-label="{{r.label}}" value="{{r.value}}" onChange="{{r.set}}" style="width: 44px; height: 32px; padding: 2px; border: 1px solid var(--bd); border-radius: 8px; background: transparent"></sc-if>
+<sc-if value="{{r.isRank}}" hint-placeholder-val="{{ false }}"><span style="display: flex"><button class="btn ghost icon" aria-label="Move {{r.label}} up" onClick="{{r.up}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button><button class="btn ghost icon" aria-label="Move {{r.label}} down" onClick="{{r.down}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></span></sc-if>
+<sc-if value="{{r.isBtn}}" hint-placeholder-val="{{ false }}"><button class="btn">{{r.value}}</button></sc-if>
+</div>
+<sc-if value="{{r.helpOn}}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 0 6px; font-size: 13px; color: var(--mfg); max-width: 60ch">{{r.help}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark"}, "page": {"editor": "enum", "options": ["Calendars", "Availability", "Work and PTO", "Budgets", "Metrics", "You and Robin", "Appearance", "Account and backup"], "default": "Calendars"}, "finish": {"editor": "enum", "options": ["Milky", "Glass", "Daylight"], "default": "Milky"}, "tint": {"editor": null}, "$preview": {"width": 1440, "height": 960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { page: null, theme: null, cal: 'Work', help: null, v: {}, finish: null, tint: undefined, stops: {} };
+  }
+  renderVals() {
+    const st = this.state, set = (o) => this.setState(o);
+    const theme = st.theme ?? this.props.theme ?? 'dark';
+    const pc = (x) => (x * 100).toFixed(2) + '%';
+    const fmt = (h) => (h === 12 ? '12pm' : h > 12 ? h - 12 + 'pm' : h + 'am');
+    const gaps = (busy) => {
+      const out = []; let t = 8;
+      [...busy].sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { if (a > t) out.push([t, Math.min(a, 22)]); t = Math.max(t, b); });
+      if (t < 22) out.push([t, 22]);
+      return out;
+    };
+    const bars = (g) => g.map(([a, b]) => ({ l: pc((a - 8) / 14), w: pc((b - a) / 14) }));
+    const dark = theme === 'dark';
+    const finish = st.finish ?? this.props.finish ?? 'Milky';
+    const tint = st.tint === undefined ? this.props.tint ?? null : st.tint;
+    const P = dark ? {
+      Daylight: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'],
+      Sunset: ['#e9a07c', '#c9607c', '#8d4a92', '#443a80'],
+      Meadow: ['#d9c65a', '#4fa583', '#2f7d84', '#2d4f80'],
+    } : {
+      Daylight: ['#ffd76a', '#cbe5fb', '#c2d8fb', '#c3b5ef'],
+      Sunset: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'],
+      Meadow: ['#fdeb9a', '#c9ecd3', '#b5e0df', '#b3cdee'],
+    };
+    const cur = st.stops[theme] ?? P.Daylight;
+    // The pale step between morning and midday keeps gold from graying into blue.
+    const pale = (a, b) => `color-mix(in oklab, color-mix(in oklab, ${a}, ${b}), #fff ${dark ? 38 : 60}%)`;
+    const grad = (deg, c) => `linear-gradient(${deg}deg, ${c[0]} 0%, ${c[0]} 5%, ${pale(c[0], c[1])} 17%, ${c[1]} 34%, ${c[2]} 62%, ${c[3]} 100%)`;
+    const mix = (t, n) => `color-mix(in srgb, ${t} ${n}%, transparent)`;
+    const fill = (f, t) => f === 'Glass'
+      ? (t ? `linear-gradient(135deg, ${mix(t, dark ? 72 : 22)}, ${mix(t, dark ? 26 : 62)} 60%, ${mix(t, dark ? 46 : 34)})`
+        : dark ? 'linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.07) 60%,rgba(255,255,255,.17))' : 'linear-gradient(135deg,rgba(0,0,0,.02),rgba(0,0,0,.17) 60%,rgba(0,0,0,.07))')
+      : (t ? `linear-gradient(180deg, ${mix(t, dark ? 58 : 30)}, ${mix(t, dark ? 42 : 48)})`
+        : dark ? 'linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.17))' : 'linear-gradient(180deg,#f0f0f0,#d6d6d6)');
+    // Daylight cuts free time out of one full-day sky; busy time keeps a frosted trace of it.
+    const frost = `linear-gradient(180deg, ${mix(cur[0], 16)}, ${mix(cur[1], 16)} 34%, ${mix(cur[2], 16)} 62%, ${mix(cur[3], 16)})`;
+    const slice = ([a, b]) => { const h = (b - a) / 14, at = h === 1 ? 0 : ((a - 8) / 14 / (1 - h)) * 100; return `${grad(180, cur)} 0 ${at.toFixed(2)}% / 100% ${(100 / h).toFixed(2)}% no-repeat`; };
+    const paint = (f, busy, free) => f === 'Daylight'
+      ? bars(free).map((x, i) => ({ ...x, bg: slice(free[i]), radius: '0', shadow: 'none', blur: 'none' }))
+      : bars(free).map((x) => ({ ...x, bg: fill(f, tint), radius: '5px', shadow: f === 'Glass' ? 'var(--glassin)' : 'var(--milkin)', blur: 'none' }));
+    const outline = (on) => ({ on, border: on ? 'var(--fg)' : 'var(--bd)', ring: on ? '0 0 0 1px var(--fg)' : 'none' });
+    const D = {
+      star: 'm12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.100l1.4-7L2 9.300l7-.8Z',
+      medal: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8.500 14 7 22l5-3 5 3-1.500-8',
+      shield: 'M12 22c5-2 8-5 8-10V5l-8-3-8 3v7c0 5 3 8 8 10Z',
+      moon: 'M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500Z',
+      sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',
+      plane: 'M17.800 19.200 16 11l3.500-3.500C21 6 21.500 4 21 3c-1-.5-3 0-4.500 1.500L13 8 4.800 6.200c-.5-.1-.9.1-1.100.5l-.3.5c-.2.5-.1 1 .3 1.300L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.500 5.300c.3.4.8.5 1.300.3l.5-.2c.4-.3.6-.7.5-1.200Z',
+      gym: 'M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12',
+      cup: 'M5 8h12v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM17 9h1a3 3 0 0 1 0 6h-1M8 2v2M12 2v2',
+      rings: 'M9 18A6 6 0 1 0 9 6a6 6 0 0 0 0 12ZM15 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z',
+      glass: 'M8 22h8M12 15v7M7 3h10l.5 5a5.500 5.500 0 0 1-11 0Z',
+      heart: 'M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7-10 13Z',
+    };
+    const demo = [[8, 17]];
+    const finishes = [['Milky', 'Default. Soft and quiet'], ['Glass', 'Crisp, with a sheen'], ['Daylight', 'Sky colors, busy time frosted over']].map(([k, note]) => ({
+      label: k, note, base: k === 'Daylight' ? frost : 'transparent', blocks: paint(k, demo, gaps(demo)), pick: () => set({ finish: k }), ...outline(finish === k) }));
+    const tints = [['None', null], ['Sky', '#4a9be0'], ['Mint', '#2fae86'], ['Gold', '#dfa62a'], ['Rose', '#dd5f88'], ['Violet', '#8b74e6']].map(([label, c]) => ({ label, c: c ?? 'transparent', pick: () => set({ tint: c }), ...outline(tint === c) }));
+    const setStops = (c) => set({ stops: { ...st.stops, [theme]: c } });
+    const presets = Object.entries(P).map(([label, c]) => ({ label, bg: grad(90, c), pick: () => setStops(c), ...outline(c.join() === cur.join()) }));
+    const stops = ['Morning', 'Midday', 'Afternoon', 'Evening'].map((label, i) => ({ label, c: cur[i], set: (e) => setStops(cur.map((x, j) => (j === i ? e.target.value : x))) }));
+    const setV = (k, x) => set({ v: { ...st.v, [k]: x } });
+    const V = (k, d) => (k in st.v ? st.v[k] : d);
+    const base = { isRow: true, isHead: false, isSwitch: false, isSelect: false, isText: false, isTime: false, isStep: false, isSeg: false, isIcons: false, isColor: false, isRank: false, isBtn: false, unit: null, help: null };
+    const row = (key, label, help, o) => ({ ...base, label, help: help || null, helpOn: !!help && st.help === key, toggleHelp: () => set({ help: st.help === key ? null : key }), ...o });
+    const typed = (key, d) => ({ value: V(key, d), set: (e) => setV(key, e.target.value) });
+    const sw = (key, label, d, help) => { const on = V(key, d); return row(key, label, help, { isSwitch: true, on, flip: () => setV(key, !on), side: on ? 'flex-end' : 'flex-start', track: on ? 'var(--pri)' : 'var(--bd)', knob: on ? 'var(--pfg)' : 'var(--mfg)' }); };
+    const sel = (key, label, d, options, help) => row(key, label, help, { isSelect: true, options, ...typed(key, d) });
+    const txt = (key, label, d, help, width, unit) => row(key, label, help, { isText: true, width: width ?? '180px', unit: unit ?? null, ...typed(key, d) });
+    const num = (key, label, d, help, unit) => txt(key, label, d, help, '72px', unit ?? 'hours');
+    const time = (key, label, a, b) => row(key, label, null, { isTime: true, a: V(key + 'a', a), b: V(key + 'b', b), setA: (e) => setV(key + 'a', e.target.value), setB: (e) => setV(key + 'b', e.target.value) });
+    const step = (key, label, d, lo, hi, help) => { const x = V(key, d); return row(key, label, help, { isStep: true, value: x, dec: () => setV(key, Math.max(lo, x - 1)), inc: () => setV(key, Math.min(hi, x + 1)) }); };
+    const segs = (value, options, pick) => options.map((o) => ({ label: o, on: value === o, pick: () => pick(o), bg: value === o ? 'var(--card)' : 'transparent', fg: value === o ? 'var(--fg)' : 'var(--mfg)' }));
+    const seg = (key, label, d, options, help) => row(key, label, help, { isSeg: true, segs: segs(V(key, d), options, (o) => setV(key, o)) });
+    const icons = (key, d) => row(key, 'Icon', null, { isIcons: true, icons: ['plane', 'glass', 'heart', 'gym', 'cup', 'star'].map((k) => { const on = V(key, d) === k; return { d: D[k], label: k, on, pick: () => setV(key, k), bg: on ? 'var(--muted)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--mfg)' }; }) });
+    const color = (key, label, d) => row(key, label, null, { isColor: true, ...typed(key, d) });
+    const btn = (label, value, help) => row('b' + label, label, help, { isBtn: true, value });
+    const head = (label) => ({ ...base, isRow: false, isHead: true, label });
+    const card = (title, note, rows, o) => ({ title, note: note || null, tone: 'var(--mfg)', bg: 'var(--card)', d: null, color: 'var(--mfg)', removable: false, parts: null, ...o, rows: rows.filter(Boolean).map((r, i) => ({ ...r, line: i ? 'var(--bd)' : 'transparent' })) });
+
+    const page = st.page ?? this.props.page ?? 'Calendars';
+    Object.assign(D, {
+      cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+      clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 6v6l4 2',
+      bag: 'M8 7V4h8v3M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM2 13h20',
+      target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+      brush: 'M9 12 19 2l3 3-10 10M9 12a4 4 0 0 0-4 4c0 2-1 3-3 4 5 2 10 0 10-4a4 4 0 0 0-3-4Z',
+      user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
+    });
+    const love = 'color-mix(in srgb, var(--love) 6%, transparent)';
+    const NAV = [
+      ['Your time', [['Calendars', 'cal'], ['Availability', 'clock'], ['Work and PTO', 'bag']]],
+      ['What matters to you', [['Budgets', 'shield', 'var(--bad)'], ['Metrics', 'target'], ['You and Robin', 'heart', 'var(--love)']]],
+      ['App', [['Appearance', 'brush'], ['Account and backup', 'user']]],
+    ];
+    const navGroups = NAV.map(([name, xs]) => ({ name, items: xs.map(([label, d, c]) => { const on = page === label; return { label, d: D[d], color: c ?? 'currentColor', cur: on ? 'page' : 'false', pick: () => set({ page: label, help: null }), bg: on ? 'var(--muted)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--mfg)' }; }) }));
+    const SUB = {
+      Calendars: ['What each calendar means to Scheddy'],
+      Availability: ['What counts as free, and how far ahead to look'],
+      'Work and PTO': ['Used to work out what a getaway costs you'],
+      Budgets: ['Floors for your free time. Each one gets a row in Defense', 'Add budget'],
+      Metrics: ['Things to count by keyword, and how top picks are chosen', 'Add metric'],
+      'You and Robin': ['Everything about time together, in one place'],
+      Appearance: ['Theme, free-time style and fine tuning'],
+      'Account and backup': ['Sign-in and moving your settings'],
+    };
+
+    // Calendars: roles that are on, in words
+    const YOU = [['block', 'Blocks time', 'Events here mark you busy.'], ['work', 'Work', 'Still busy, but evenings with only work read “free after work”. Needs Blocks time.'], ['hol', 'Holiday', 'Adds notes like “2 days before Memorial Day”.'], ['off', 'Day off', "Its all-day events are days you don't work, so Getaway doesn't count them as PTO."], ['show', 'Show events', "Lists this calendar's events in the day card."], ['hor', 'Sets the horizon', 'The latest event here sets how far ahead the calendar looks.'], ['all', 'All-day events block', "Counts this calendar's all-day events as busy, even with the global setting off."]];
+    const US = [['pb', 'Robin is busy', "Used to find time you're both free."], ['pw', "Robin's work", 'Drives the “Robin off work” layer. Needs Robin is busy.'], ['joint', 'Joint', 'Shared events that block both of you.']];
+    const CALS = [['Personal', '#10b981', ['block', 'show'], 'Yours'], ['Work', '#6366f1', ['block', 'work', 'show', 'hor'], 'Yours'], ['Us', '#ec4899', ['show', 'joint'], 'You and Robin'], ['Robin', '#a855f7', ['show', 'pb', 'pw'], 'You and Robin'], ['Holidays', '#f59e0b', ['hol', 'off'], 'Holidays and days off'], ['US bank holidays', '#64748b', ['off'], 'Holidays and days off']];
+    const curCal = CALS.find((c) => c[0] === st.cal);
+    const on = (c, k) => V(`c-${c[0]}-${k}`, c[2].includes(k));
+    const calGroups = ['Yours', 'You and Robin', 'Holidays and days off'].map((name) => ({ name, bg: name === 'You and Robin' ? love : 'transparent', ink: name === 'You and Robin' ? 'var(--love)' : 'var(--mfg)', items: CALS.filter((c) => c[3] === name).map((c) => ({ name: c[0], color: c[1], on: st.cal === c[0], bg: st.cal === c[0] ? 'var(--muted)' : 'transparent', pick: () => set({ cal: c[0], help: null }), summary: [...YOU, ...US].filter(([k]) => on(c, k)).map(([, l]) => l).join(', ') || 'Not used' })) }));
+    const roles = (c, xs) => xs.map(([k, l, h]) => sw(`c-${c[0]}-${k}`, l, c[2].includes(k), h));
+    const builtIn = st.cal === 'US bank holidays';
+
+    const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    const parts = [['Morning', '08:00', '12:00'], ['Afternoon', '12:00', '17:00'], ['Evening', '17:00', '22:00']].map(([name, a, b]) => ({ name, w: Math.max(1, mins(V(name + 'b', b)) - mins(V(name + 'a', a))) }));
+    const DAYS = ['7 days', '14 days', '21 days', '30 days', '45 days', '60 days', '90 days', '120 days', '180 days', '365 days'];
+    const loc = V('loc', 'Hybrid');
+    const budget = (id, name, what, min, max, d, clr, note) => { const n = V(id + 'n', min), w = V(id + 'w', what), p = V(id + 'p', 'week'); return card(V(id + 't', name), `At least ${n} ${n === 1 ? w.replace(/s$/, '') : w} a ${p}`, [txt(id + 't', 'Name', name), sel(id + 'w', 'Count', what, ['free mornings', 'free afternoons', 'free evenings', 'free weekend days', 'clear weekends']), step(id + 'n', 'At least', min, 1, max), seg(id + 'p', 'Per', 'week', ['week', 'month'])], { d: D.shield, color: clr, removable: true }); };
+    const metric = (id, name, kw, ic, rhythm, clr, o) => card(V(id + 't', name), rhythm === 'No rhythm' ? 'Counted, with no target' : V(id + 'r', rhythm), [txt(id + 't', 'Name', name), icons(id + 'i', ic), txt(id + 'k', 'Keywords', kw, 'Separate keywords with commas. An event counts when its title has any of them.'), sw(id + 'd', 'Search descriptions too', false), sel(id + 'c', 'Calendars', o ?? 'All calendars', ['All calendars', 'Us only', 'Personal only']), sel(id + 'r', 'Rhythm', rhythm, ['No rhythm', '3 times a week', 'Every 14 days', 'Every 4 weeks'], "How often you want this. Scheddy shows how you're doing and suggests a free time."), sw(id + 'b', 'Always busy', false, 'Timed events this finds count as busy, even ones Google shows as Free.'), sel(id + 'a', 'All-day events', 'Use my all-day setting', ['Use my all-day setting', 'Busy', 'Free'])], { d: D[V(id + 'i', ic)], color: clr, removable: true });
+    const rank = V('rank', ["Robin's days off", 'Most open calendar', 'Day preference', 'Most shared free time']);
+    const move = (i, by) => { const j = i + by; if (j < 0 || j >= rank.length) return; const a = [...rank]; [a[i], a[j]] = [a[j], a[i]]; setV('rank', a); };
+    const together = V('rel', true);
+
+    const CARDS = {
+      Calendars: () => [
+        card(curCal[0], builtIn ? 'Built into Scheddy' : 'From your Google account', [
+          ...roles(curCal, builtIn ? YOU.filter(([k]) => k === 'hol' || k === 'off') : YOU), ...(builtIn ? [] : [head('You and Robin'), ...roles(curCal, US)])]),
+        card('Holds', 'Where Hold puts protected time', [sel('ht', 'Add holds to', 'Personal', ['Personal', 'Work', 'Us']), txt('hn', 'Title', 'Hold')])],
+      Availability: () => [
+        card('Parts of the day', 'Each part counts as free or busy on its own', [time('Morning', 'Morning', '08:00', '12:00'), time('Afternoon', 'Afternoon', '12:00', '17:00'), time('Evening', 'Evening', '17:00', '22:00'), btn('Need another part, like lunch?', 'Add part')], { parts }),
+        card('What counts as free', null, [sel('open', 'A part must be at least', '75%', ['50%', '60%', '75%', '90%', '100%'], 'At 75%, an evening with a short call still counts as free. At 100%, any event makes it busy.'), sw('allday', 'All-day events block time', false, "Off by default so bill reminders and birthdays don't book your day. You can also turn it on for one calendar."), sel('start', 'Day starts at', '8:00 am', ['6:00 am', '7:00 am', '8:00 am', '9:00 am'], 'Free time before this is never shown.')]),
+        card('How far ahead to look', 'Up to the last event on your horizon calendars, within these limits', [sel('hmin', 'At least', '45 days', DAYS), sel('hmax', 'At most', '90 days', DAYS)])],
+      'Work and PTO': () => [
+        card('Where you work', null, [seg('loc', 'Location', 'Hybrid', ['Onsite', 'Hybrid', 'Remote'], "Onsite and Remote count every weekday away as a PTO day, unless it's a day off. Hybrid doesn't count your home days."), loc === 'Hybrid' && step('home', 'Home days a week', 2, 1, 5, 'Home days are picked to cost the least PTO on a trip.'), loc === 'Hybrid' && sw('b2b', 'Home days can be back to back', false, 'Off means never two home days in a row, Friday to Monday included.')]),
+        card('PTO balance', 'As of Dec 29', [num('bal', 'Balance', '64', 'What you have at the start of today. PTO from today on comes out of it.'), num('hpd', 'Hours in a workday', '8')]),
+        card('How it builds up', null, [num('acc', 'You earn', '10', 'Added on the 1st of each month, or on payday every two weeks.'), seg('per', 'Every', 'Month', ['Month', 'Two weeks'])]),
+        card('Carrying over', 'Carried hours are used first, since they can expire', [num('co', 'From last year', '16'), num('cl', 'Most you can carry', '40'), txt('ce', 'Expires every year on', 'Mar 31', null, '90px')]),
+        card('Finding PTO on your calendar', 'Future events with these words count as planned PTO', [txt('words', 'Words', 'PTO, OOO, vacation, trip', null, '220px')])],
+      Budgets: () => [budget('b1', 'Downtime', 'free evenings', 3, 7, 0, 'var(--ok)'), budget('b2', 'Weekend off', 'clear weekends', 1, 5, 0, 'var(--warn)')],
+      Metrics: () => [
+        metric('m1', 'Date nights', 'date', 'heart', 'Every 14 days', 'var(--love)', 'Us only'),
+        metric('m2', 'Gym', 'gym, workout', 'gym', '3 times a week', 'var(--fg)'),
+        metric('m3', 'Trips', 'trip', 'plane', 'No rhythm', 'var(--fg)'),
+        card('Top picks', 'The starred days worth keeping open', [step('tp', 'Days to star', 10, 0, 10), step('tw', 'Picks this week', 3, 0, 7), step('iso', 'Spacing, in days', 3, 0, 7, 'Prefers days with the most empty calendar this many days either side.'), sw('fw', 'Favor weekends', true)], { d: D.star, color: 'var(--star)' })],
+      'You and Robin': () => [
+        card('Relationship mode', 'Adds time together to the calendar, Layers and Defense', [sw('rel', 'On', true), together && txt('pn', "Partner's name", 'Robin')], { d: D.heart, color: 'var(--love)', bg: `linear-gradient(${love}, ${love}), var(--card)` }),
+        ...(together ? [
+          card('Overlap', null, [num('ov', 'Shared time needed', '2', 'The least shared free time for a day to count as overlap.')], { d: D.rings, color: 'var(--love)' }),
+          card('Choosing date options', null, [step('dc', 'Options to show', 3, 1, 10), num('dm', 'Shortest date', '3'), sel('dp', 'Prefer', 'Weekends', ['Weekends', 'Weekdays', 'No preference']), sw('po', "Favor Robin's days off", true), sw('pbz', 'Aim my top picks at times Robin is busy', false, 'Keeps your shared free time open. It never beats a clearly more open day.'), sel('dr', 'Count dates from', 'Date nights', ['Date nights', 'Gym', 'Trips'], 'Which metric finds your dates. Its keywords and rhythm are under Metrics.')]),
+          card('What matters most', 'Date options are ranked in this order', rank.map((label, i) => row('rk' + i, `${i + 1}. ${label}`, null, { isRank: true, up: () => move(i, -1), down: () => move(i, 1) }))),
+          card('Booking a date', 'What Plan date adds to your calendar', [sel('dt', 'Add dates to', 'Us', ['Us', 'Personal']), txt('de', 'Title', 'Date night', 'Keep a date keyword in the title so that week stops being suggested.')])] : [])],
+      Appearance: () => [
+        card('Theme', null, [row('theme', 'Mode', null, { isSeg: true, segs: segs(dark ? 'Dark' : 'Light', ['Light', 'Dark'], (o) => set({ theme: o.toLowerCase() })) }), color('acc2', 'Buttons and highlights', dark ? '#e5e5e5' : '#404040')]),
+        card('Marker colors', 'Icons on the calendar and in Layers', [color('k1', 'Top picks', dark ? '#fbbf24' : '#a35c00'), color('k2', 'Days to protect', dark ? '#ff7b84' : '#c01525'), color('k3', 'You and Robin', dark ? '#ff7eb0' : '#c2185b'), color('k4', 'Unbooked evenings', dark ? '#a994ff' : '#6b4bc4')]),
+        card('Text and spacing', null, [sel('font', 'Font', 'Geist', ['Geist', 'System default', 'Helvetica / Arial', 'Verdana', 'Georgia (serif)']), seg('ts', 'Text size', 'Medium', ['Small', 'Medium', 'Large']), seg('sp', 'Spacing', 'Normal', ['Tight', 'Normal', 'Roomy']), seg('rd', 'Corners', 'Round', ['Square', 'Soft', 'Round'])])],
+      'Account and backup': () => [
+        card('Google account', 'You need this to see your own calendars', [txt('cid', 'OAuth client ID', '', 'Create one in the Google Cloud Console under APIs and Services, then Credentials. Choose Web application.', '240px'), btn('Not signed in', 'Sign in with Google')]),
+        card('Back up', 'Every preference and your monthly history, but not your sign-in', [btn('Save a file', 'Download'), btn('Copy as text', 'Copy')]),
+        card('Restore', 'Replaces your current settings', [btn('From a file', 'Choose file'), txt('paste', 'From copied text', '', null, '200px'), btn('Use the copied text', 'Restore')])],
+    };
+
+    const week = [[], [[9, 17]], [[10, 11]], [[9, 17], [18, 19]], [[9, 17]], [[9, 17]], []];
+    const preview = week.map((b, i) => { const big = gaps(b).filter(([x, y]) => y - x >= 2); return { num: i + 3, blocks: paint(finish, gaps(big), big) }; });
+    const [sub, add] = SUB[page];
+    // Each card goes to the shorter column, so uneven cards leave no holes.
+    const cols = [{ cal: page === 'Calendars', cards: [], h: page === 'Calendars' ? 470 : 0 }, { cal: false, cards: [], h: 0 }];
+    CARDS[page]().forEach((c) => { const k = cols[0].h <= cols[1].h ? cols[0] : cols[1]; k.cards.push(c); k.h += 90 + c.rows.length * 52 + (c.parts ? 80 : 0); });
+    return { rootClass: dark ? 'sc dark' : 'sc', navGroups, page: { title: page, sub, add: add ?? null }, cols, calGroups, isCal: page === 'Calendars', isLook: page === 'Appearance',
+      finishes, tints, presets, stops, preview, cellBase: finish === 'Daylight' ? frost : 'transparent', resetStops: () => setStops(P.Daylight), hasTint: finish !== 'Daylight', isDaylight: finish === 'Daylight', tintValue: tint ?? '#888888', setTint: (e) => set({ tint: e.target.value }) };
+  }
+}
+</script>
+</body>
+</html>

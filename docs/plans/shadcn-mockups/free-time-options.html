@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Free-time block options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.th{--bg:#fff;--fg:#0a0a0a;--mfg:#636363;--bd:#e5e5e5;--free:#404040;--ffg:#fff;--busy:#ececec;--soft:#dedede;--faint:#f5f5f5;--hatch:#c4c4c4;--line:#737373;--milk:linear-gradient(180deg,#f0f0f0,#d6d6d6);--milkin:inset 0 0 0 1px rgba(0,0,0,.06),inset 0 0 8px rgba(255,255,255,.8);--glass:linear-gradient(135deg,rgba(0,0,0,.02),rgba(0,0,0,.17) 60%,rgba(0,0,0,.07));--glassin:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.9);--sky:linear-gradient(180deg,#ffdfb8,#cbe5fb 35%,#c6dbfa 62%,#c3b5ef);--veil:rgba(255,255,255,.84)}
+.th.dark{--bg:#171717;--fg:#fafafa;--mfg:#a3a3a3;--bd:#2e2e2e;--free:#d4d4d4;--ffg:#171717;--busy:#2a2a2a;--soft:#454545;--faint:#1f1f1f;--hatch:#4a4a4a;--line:#a3a3a3;--milk:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.17));--milkin:inset 0 0 12px rgba(255,255,255,.12);--glass:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.07) 60%,rgba(255,255,255,.17));--glassin:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.55);--sky:linear-gradient(180deg,#8a6238,#3f6a92 35%,#3b5c90 62%,#55438f);--veil:rgba(23,23,23,.8)}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1248px; box-sizing: border-box; padding: 32px; background: #f5f5f5; color: #0a0a0a; font-family: Geist, system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em">{{r.name}}</h2>
+<sc-for list="{{r.themes}}" as="t" hint-placeholder-count="2">
+<div class="{{t.cls}}" style="background: var(--bg); color: var(--fg); border: 1px solid var(--bd); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7">
+<div style="box-sizing: border-box; height: 104px; padding: 5px; border: 1px solid var(--bd); border-radius: 8px; display: flex; flex-direction: column; gap: 5px">
+<span style="font-size: 12px; font-weight: 500; line-height: 16px">{{c.num}}</span>
+<div style="position: relative; flex: 1; border-radius: 4px; overflow: hidden; background: {{r.base}}">
+<sc-for list="{{c.blocks}}" as="b" hint-placeholder-count="2"><div style="position: absolute; box-sizing: border-box; left: 0; width: {{b.width}}; top: {{b.top}}; height: {{b.h}}; background: {{b.bg}}; border: {{b.border}}; border-radius: {{b.radius}}; box-shadow: {{b.shadow}}; backdrop-filter: {{b.blur}}"></div></sc-for>
+<span style="position: absolute; left: {{r.lx}}; bottom: 1px; font-size: 11px; font-weight: 500; line-height: 13px; color: {{r.ink}}">{{c.label}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1248}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const work = [[9, 17]];
+    // win: morning, afternoon, evening. 2 = free, 1 = partly free, 0 = booked
+    const week = [
+      { num: 3, busy: [], win: [2, 2, 2], when: 'All day' },
+      { num: 4, busy: work, win: [0, 0, 2], when: 'After 5' },
+      { num: 5, busy: [[10, 11]], win: [1, 2, 2], when: 'After 11' },
+      { num: 6, busy: [[9, 17], [18, 19]], win: [0, 0, 1], when: 'After 7' },
+      { num: 7, busy: work, win: [0, 0, 2], when: 'After 5' },
+      { num: 8, busy: work, win: [0, 0, 2], when: 'After 5' },
+      { num: 9, busy: [], win: [2, 2, 2], when: 'All day' },
+    ];
+    const gaps = (busy) => { const o = []; let t = 8; busy.forEach(([a, b]) => { if (a > t) o.push([t, a]); t = b; }); if (t < 22) o.push([t, 22]); return o; };
+    const hrs = (d) => gaps(d.busy).reduce((n, [a, b]) => n + b - a, 0) + 'h';
+    const blk = ([a, b], bg, more) => ({ top: ((a - 8) / 14 * 100).toFixed(2) + '%', h: ((b - a) / 14 * 100).toFixed(2) + '%', bg, width: '100%', border: '0', radius: '0', shadow: 'none', blur: 'none', ...more });
+    const hatch = 'repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px)';
+    const winStyle = [{ bg: 'var(--faint)' }, { bg: 'transparent', border: '1px dashed var(--line)' }, { bg: 'var(--soft)' }];
+    const make = (name, base, ink, lx, blocks, label) => ({ name, base, ink, lx,
+      themes: [{ cls: 'th dark' }, { cls: 'th' }],
+      cells: week.map((d) => ({ num: d.num, blocks: blocks(d), label: label(d) })) });
+    return { rows: [
+      make('Now: solid', 'var(--busy)', 'var(--ffg)', '5px', (d) => gaps(d.busy).map((g) => blk(g, 'var(--free)')), hrs),
+      make('A. Soft tint', 'transparent', 'var(--fg)', '5px', (d) => gaps(d.busy).map((g) => blk(g, 'var(--soft)', { radius: '3px' })), hrs),
+      make('B. Shade the busy time', 'transparent', 'var(--fg)', '5px', (d) => d.busy.map((g) => blk(g, hatch)), hrs),
+      make('C. Three windows', 'transparent', 'var(--fg)', '5px', (d) => d.win.map((w, i) => ({ top: i * 35 + '%', h: '30%', width: '100%', radius: '4px', border: '0', shadow: 'none', blur: 'none', ...winStyle[w] })), () => ''),
+      make('D. Slim bar and words', 'transparent', 'var(--fg)', '11px', (d) => [blk([8, 22], 'var(--busy)', { width: '4px', radius: '2px' }), ...gaps(d.busy).map((g) => blk(g, 'var(--free)', { width: '4px' }))], (d) => d.when),
+      make('E. Milky', 'transparent', 'var(--fg)', '6px', (d) => gaps(d.busy).map((g) => blk(g, 'var(--milk)', { radius: '5px', shadow: 'var(--milkin)' })), hrs),
+      make('F. Clear glass', 'transparent', 'var(--fg)', '6px', (d) => gaps(d.busy).map((g) => blk(g, 'var(--glass)', { radius: '5px', shadow: 'var(--glassin)' })), hrs),
+      make('G. Daylight behind frosted glass', 'var(--sky)', 'var(--fg)', '6px', (d) => d.busy.map((g) => blk(g, 'var(--veil)', { blur: 'blur(6px)' })), hrs),
+    ] };
+  }
+}
+</script>
+</body>
+</html>
