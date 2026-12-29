@@ -13,6 +13,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-117 | Default grey free-time blocks are about 50% lighter in both themes | S | [Plan 34](plans/plan-34-lighter-milky-grey.md) | | |
 | B-112 | Layers you turn on stay on when you change months | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
 | B-113 | A Today button on the calendar brings back this month and today | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
 | B-116 | Pick your own gradient and tint colours on a colour wheel | M | [Plan 33](plans/plan-33-color-wheel.md) | ask | |
