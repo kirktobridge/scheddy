@@ -22,9 +22,20 @@ describe('Milky free-time finish (B-98)', () => {
   })
 
   it('no tint is grey Milky; a tint colours the block', () => {
-    expect(milkyBackground('', 'light')).toBe('linear-gradient(180deg, #f0f0f0, #d6d6d6)')
-    expect(milkyBackground('', 'dark')).toContain('rgba(255,255,255,.26)')
+    expect(milkyBackground('', 'light')).toBe('linear-gradient(180deg, #f8f8f8, #ebebeb)')
+    expect(milkyBackground('', 'dark')).toBe('linear-gradient(180deg, rgba(255,255,255,.39), rgba(255,255,255,.26))')
     expect(milkyBackground('#3b82f6', 'light')).toContain('#3b82f6')
+  })
+
+  // B-117: the default grey is about 50% lighter; the number keeps the theme text colour.
+  it('untinted grey is lighter and the hours number keeps the theme text colour', () => {
+    expect(milkyBottomColor('', 'light')).toEqual([0xeb, 0xeb, 0xeb])
+    expect(milkyBottomColor('', 'dark').map(Math.round)).toEqual([94, 94, 94])
+    for (const theme of themes) {
+      expect(hoursTextColor('', theme)).toBe(theme === 'light' ? '#0a0a0a' : '#fafafa')
+      const ratio = contrastRatio(hexToRgb(hoursTextColor('', theme)), milkyBottomColor('', theme))
+      expect(ratio, theme).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 

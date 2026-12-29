@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Lighter default grey
+Refs: B-117, plan-34
+
+From the B-98 UAT: the untinted Milky free blocks are about 50% lighter in both themes (light
+stops halfway to white, dark white ×1.5), so a month reads calmer at a glance while the
+free-hours number keeps its 4.5:1 contrast.
+
 ## 2026-12-29 — Top bar and Pick dates
 Refs: B-103, plan-31
 
