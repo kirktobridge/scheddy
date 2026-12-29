@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — What-if drops knock-on top picks
+Refs: B-88, plan-30
+
+Testing an event no longer says it "drops" top picks on other days because
+they have less room around them, or strikes those days in red. Only picks on
+the event's own day count, so an event that costs nothing else now says it fits.
+
 ## 2026-12-29 — Dark theme buttons react to the mouse
 Refs: B-85, plan-30
 

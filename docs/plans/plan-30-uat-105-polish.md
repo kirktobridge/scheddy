@@ -150,6 +150,17 @@ them)' this is unnecessary to show/say/visualize, remove it."
 - Kept: "Knocks Sat 1/16 off your top picks" for the event's own days, and
   "moves up into your top picks".
 
+**Shipped 2026-12-29.** `simulateWhatIf` (src/lib/whatIf.ts) now keeps only
+picks on the event's own days in `picksLost`, so the `pick-knock` line, the
+red strike on those days (FreePage's `ghostLayers` reads `picksLost`) and their
+weight in `noImpact` all go at once. Deviation: a pick only moves up to replace
+one that dropped, so when no pick on the event's own days drops, `picksGained`
+is empty too; otherwise a knock-on loss alone would still show "Sat 1/23 moves
+up into your top picks" (and its ⬆️ marker) instead of "fits". When an own-day
+pick does drop, every promotion is still listed, including any that replaces a
+knock-on loss. Tests in tests/whatIf.test.ts: the knock-on case reports no pick
+change, and an event that only shrinks another pick's runway says it fits.
+
 ## B-89: A "DEMO" badge that is always on screen in demo mode
 
 User: "There should be a clear visual indicator I can see at all times

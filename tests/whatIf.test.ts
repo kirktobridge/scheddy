@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type WhatIfContext } from '../src/lib/whatIf'
 import { computeRelationshipOverlays } from '../src/lib/relationship'
-import { mergeIntervals, type BusyInterval, type Slot, type Windows } from '../src/lib/availability'
+import { blockedDates, mergeIntervals, rankFreeDays, type BusyInterval, type Slot, type Windows } from '../src/lib/availability'
+import { freeSlotsByDate } from '../src/lib/annotate'
 import type { Budget } from '../src/lib/budgets'
 import { DEFAULT_SETTINGS } from '../src/store/settings'
 
@@ -91,11 +92,33 @@ describe('simulateWhatIf', () => {
     const busy = [block('2027-07-01', '08:00', '22:00'), block('2027-07-15', '08:00', '22:00')]
     const c = ctx({ nonWorkBusy: busy, combinedBusy: busy, rank: { count: 1, isolationWindow: 3, favorWeekends: true } })
     const diff = simulateWhatIf(c, { start: t('2027-07-05', '09:00'), end: t('2027-07-05', '10:00') })
-    expect(diff.picksLost).toEqual(['2027-07-04'])
-    expect(diff.picksGained).toEqual(['2027-07-10'])
-    expect(describeWhatIf(diff).find((l) => l.key === 'pick-knock')?.text).toBe(
-      'Drops Sun 7/4 from your top picks (less room around it)',
-    )
+    // B-88: a pick lost on another day (Sun 7/4 → Sat 7/10) isn't reported,
+    // nor is the promotion that replaces it.
+    expect(diff.picksLost).toEqual([])
+    expect(diff.picksGained).toEqual([])
+    const lines = describeWhatIf(diff)
+    expect(lines.map((l) => l.text).join('\n')).not.toMatch(/top picks/)
+  })
+
+  it('knock-on pick loss alone: the panel says it fits', () => {
+    // Booked 7/1, 7/5 and 7/15, one pick (Sat 7/10). An early-morning event on
+    // Thu 7/8, outside every window, costs no free time; it only shrinks the
+    // pick's runway, so the pick moves — which no longer counts (B-88).
+    const busy = [
+      block('2027-07-01', '08:00', '22:00'),
+      block('2027-07-05', '08:00', '22:00'),
+      block('2027-07-15', '08:00', '22:00'),
+    ]
+    const c = ctx({ nonWorkBusy: busy, combinedBusy: busy, rank: { count: 1, isolationWindow: 3, favorWeekends: true } })
+    const h = { start: t('2027-07-08', '06:00'), end: t('2027-07-08', '07:00') }
+    // Guard: the raw ranking really does move the pick off another day.
+    const pool = freeSlotsByDate(busy, [], windows, c.horizonStart, c.horizonEnd, { threshold: c.threshold, now: c.now })
+    const top = (b: BusyInterval[]) => rankFreeDays([...pool.entries()], blockedDates(b), c.rank).map(([d]) => d)
+    expect(top(busy)).not.toEqual(top([...busy, h]))
+    expect(top(busy)).not.toContain('2027-07-08')
+    const diff = simulateWhatIf(c, h)
+    expect(diff.noImpact).toBe(true)
+    expect(describeWhatIf(diff)).toEqual([expect.objectContaining({ key: 'ok', tone: 'ok' })])
   })
 
   it('relationship mode reports lost time together and lost date options', () => {
