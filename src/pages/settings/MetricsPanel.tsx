@@ -345,7 +345,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
           }}
-          className="w-12 rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
+          className="h-auto w-12 px-1 py-0.5 text-xs md:text-xs"
         />
       )}
       <select
