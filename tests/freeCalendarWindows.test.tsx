@@ -79,7 +79,7 @@ describe('FreeCalendar window blocks (B-45)', () => {
     const card = singleCard(container)
     const num = card.querySelector<HTMLElement>('[data-piece-day="2027-02-01"]')!
     expect(num.className).not.toMatch(/text-slate-300/)
-    expect(num.className).toMatch(/text-slate-700/)
+    expect(num.className).toMatch(/font-semibold text-slate-800/)
     // The cell itself stays faded (B-64's legible faded look).
     expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] span:last-child')!.className).toMatch(/text-slate-500/)
   })
