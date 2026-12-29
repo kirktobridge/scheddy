@@ -111,7 +111,10 @@ a name or open the pull request yourself: the loop doesn't see other names, and 
 would wait forever. It's only saved once the script prints `SAVED:` and a link. Give the
 user that link. If it prints anything else, say plainly that it isn't saved.
 
-This is not for backlog changes that belong to code you're building with the user.
+Before you ask the user a question from "Needs you", look in the closed issues labeled
+`playtest`: they may have answered it there. Then save that answer instead of asking again.
+
+The script is not for backlog changes that belong to code you're building with the user.
 
 The interview is not for fixes, for something the user wants built right now, or for runs that
 nobody is watching, such as in GitHub Actions.
