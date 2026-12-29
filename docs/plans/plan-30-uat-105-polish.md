@@ -54,6 +54,15 @@ demo), the day's `ring-2 ring-offset-1` is taller than the window block and
 pokes out above and below. Inside a window, the selected day shows no ring of
 its own, or one drawn inside the block. Outside a window, it is unchanged.
 
+**Shipped 2026-12-29.** In src/components/FreeCalendar.tsx a day covered by
+any window piece drops the cell's `ring-2 ring-offset-1`; the piece draws an
+`inset-1` emerald outline (`data-piece-selected`) on that day instead, inside
+the block's 3 px border. Deviation: this applies to every window, not only the
+picked one, since an unpicked window's opaque block clips the ring the same
+way. Tests in tests/freeCalendarWindows.test.tsx; the B-45 mock test now finds
+the selected day by that outline. Checked in the `getaway-picked` screenshots,
+both themes.
+
 ## B-84: Clicking a Getaway card closes its PTO math pop-up
 
 Ticked as written: Tab to a card, then click it, and the pop-up stays open over

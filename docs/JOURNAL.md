@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Selected day's outline stays inside a Getaway window
+Refs: B-83, plan-30
+
+The selected day's outline (Dec 31 in the demo) was taller than the Getaway
+window block it sat in and poked out above and below. Inside a window the day is
+now outlined within the block; outside one it keeps its usual ring.
+
 ## 2026-12-29 — Clicking a Getaway card closes its PTO math
 Refs: B-84, plan-30
 
