@@ -20,6 +20,12 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Dark theme buttons react to the mouse
+Refs: B-85, plan-30
+
+In the dark theme the main buttons went from 95% to 97% white on hover, which
+nobody could see. They now dim to 85% white; the light theme is unchanged.
+
 ## 2026-12-29 — Button text readable on a light custom accent
 Refs: B-86, plan-30
 
