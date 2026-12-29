@@ -136,6 +136,22 @@ lines (`tone: 'ok'`) and "booked" messages. Use `green-*`, not `emerald-*`,
 since emerald is the remapped monochrome accent (B-57). Everything else stays
 grey and white. Warnings stay amber and red.
 
+**Shipped 2026-12-29.** The good-news colours are shared classes in the new
+src/components/tones.ts: `GOOD_TEXT` (`green-700`, dark `green-400`) for "No
+PTO" and a balance after that didn't drop (TripResults' `StatBlock`) and the
+what-if `ok` tone (WhatIfCard), and `GOOD_BANNER` for FreePage's
+Booked / Held / Protected banner. Read "stays healthy" as the existing
+not-dropped case: a balance that drops but stays above zero is still amber
+(B-44's warning), a shortfall rose. Deviation: the same banner also showed a
+failed Protect's error in green; it now takes `WARN_BANNER` (rose). Not
+changed: other green-meaning text that isn't in the list (Settings → Account's
+"Downloaded…" / "Imported…" notes, "free after work" in the day card) is
+still the grey accent; a later item could move them to `GOOD_TEXT`. Tests:
+tests/goodNewsColours.test.ts (real greens in both themes, ≥ 4.5:1 on cards,
+page and banner), tests/goodNews.test.tsx (which elements are green and which
+stay amber/rose), tests/quickHold.mock.test.tsx (the Held banner);
+`getaway-goodnews-*` browser-check shots.
+
 ## B-88: What-if stops mentioning knock-on top picks
 
 User: "'Drops Sat 1/16 and Sun 1/17 from your top picks (less room around

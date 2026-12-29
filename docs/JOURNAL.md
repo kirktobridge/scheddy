@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Good news is green again
+Refs: B-87, plan-30
+
+Text that means "fine" is green again in both themes: "No PTO" and a balance
+that holds on Getaway cards, what-if's "fits" line, and the Booked/Held banner.
+It had turned grey when the accent went monochrome; a failed hold's message is
+now red instead of green.
+
 ## 2026-12-29 — Getaway windows are green
 Refs: B-93, plan-30
 
