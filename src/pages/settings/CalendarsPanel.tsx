@@ -22,6 +22,15 @@ import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
+// B-79 row colours. All solid: the sticky name cell takes its row's colour
+// (bg-inherit) and must hide the checkboxes scrolling under it. The card behind
+// the table is slate-800 in the dark theme, so plain rows match it, shaded rows
+// sit a step lighter and the hovered row is a stronger grey still.
+export const ROW_PLAIN = 'bg-white dark:bg-slate-800'
+export const ROW_SHADED = 'bg-slate-50 dark:bg-[oklch(32%_0_0)]'
+export const ROW_HOVER = 'hover:bg-slate-100 dark:hover:bg-slate-700'
+export const GROUP_HEADING = 'border-t border-slate-200 bg-slate-200 dark:border-slate-700 dark:bg-slate-900'
+
 export default function CalendarsPanel({
   signedIn,
   calendars,
@@ -239,7 +248,7 @@ export default function CalendarsPanel({
                   const open = !collapsed.has(g.key)
                   return (
                     <Fragment key={g.key}>
-                      <tr className="bg-slate-50 dark:bg-slate-800/40">
+                      <tr className={GROUP_HEADING}>
                         <th colSpan={1 + cols.length} scope="colgroup" className="sticky left-0 px-1 py-1 text-left">
                           <button
                             onClick={() => toggleGroup(g.key)}
@@ -253,11 +262,19 @@ export default function CalendarsPanel({
                         </th>
                       </tr>
                       {open &&
-                        g.cals.map((cal) => (
-                          <tr key={cal.id} className="border-t border-slate-100 dark:border-slate-800">
+                        g.cals.map((cal, i) => (
+                          // Shading restarts in each group and counts only the rows
+                          // the search left, so it follows what is on screen.
+                          <tr
+                            key={cal.id}
+                            data-shaded={i % 2 === 1 ? '' : undefined}
+                            className={`border-t border-slate-100 dark:border-slate-700 ${
+                              i % 2 === 1 ? ROW_SHADED : ROW_PLAIN
+                            } ${ROW_HOVER}`}
+                          >
                             <th
                               scope="row"
-                              className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-normal dark:bg-slate-800"
+                              className="sticky left-0 z-10 bg-inherit px-3 py-1.5 text-left font-normal"
                             >
                               <span className="flex items-center gap-2">
                                 <span
@@ -273,7 +290,7 @@ export default function CalendarsPanel({
                               <td
                                 key={c.key}
                                 className={`px-2 py-1.5 text-center ${
-                                  rel && c.key === relStart ? 'border-l border-slate-100 dark:border-slate-800' : ''
+                                  rel && c.key === relStart ? 'border-l border-slate-200 dark:border-slate-600' : ''
                                 }`}
                               >
                                 <CellToggle

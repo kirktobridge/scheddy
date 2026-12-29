@@ -4,7 +4,12 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import { MOCK_CALENDARS } from '../src/api/mock'
-import CalendarsPanel from '../src/pages/settings/CalendarsPanel'
+import CalendarsPanel, {
+  GROUP_HEADING,
+  ROW_HOVER,
+  ROW_PLAIN,
+  ROW_SHADED,
+} from '../src/pages/settings/CalendarsPanel'
 import { getSettings, useSettings, type Settings } from '../src/store/settings'
 import { BANK_HOLIDAYS_ID } from '../src/lib/builtinCalendars'
 
@@ -93,6 +98,73 @@ describe('CalendarsPanel — grouped settings table', () => {
   it('shows the built-in row even with no Google calendars', () => {
     renderMock(<CalendarsPanel signedIn calendars={[]} settings={getSettings()} update={() => {}} />)
     expect(cell('US bank holidays', 'Day off').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  describe('banded rows (B-79)', () => {
+    const four = {
+      blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-holidays', 'mock-us'],
+      partnerBlockingCalendarIds: ['mock-partner'],
+      relationshipMode: true,
+    }
+    const rowOf = (name: string) => within(screen.getByRole('table')).getByText(name).closest('tr')!
+    const shaded = (name: string) => rowOf(name).hasAttribute('data-shaded')
+
+    it('shades every other row, starting over in each group', () => {
+      renderPanel(four)
+      expect(shaded('Personal (mock)')).toBe(false)
+      expect(shaded('Work (mock)')).toBe(true)
+      expect(shaded('Holidays (mock)')).toBe(false)
+      expect(shaded('Us (mock)')).toBe(true)
+      // Blocking held 4 rows; the first row of "Other roles" is still plain.
+      const otherHeading = screen.getByRole('button', { name: /Other roles/ }).closest('tr')!
+      const firstOther = otherHeading.nextElementSibling as HTMLElement
+      expect(firstOther.hasAttribute('data-shaded')).toBe(false)
+      expect(firstOther.className).toContain(ROW_PLAIN)
+      expect(rowOf('Work (mock)').className).toContain(ROW_SHADED)
+    })
+
+    it('shading follows the rows the search leaves', async () => {
+      const user = userEvent.setup()
+      renderPanel(four)
+      // "l" keeps Personal and Holidays (the 1st and 3rd).
+      await user.type(screen.getByPlaceholderText('Search calendars…'), 'l')
+      expect(within(screen.getByRole('table')).queryByText('Work (mock)')).toBeNull()
+      expect(shaded('Personal (mock)')).toBe(false)
+      expect(shaded('Holidays (mock)')).toBe(true)
+    })
+
+    it('every calendar row highlights all the way across; headings do not', () => {
+      renderPanel(four)
+      for (const name of ['Personal (mock)', 'Work (mock)']) {
+        const row = rowOf(name)
+        expect(row.className).toContain(ROW_HOVER)
+        // The sticky name cell takes its row's colour (incl. the hover) and stays solid.
+        expect(row.querySelector('th')!.className).toContain('bg-inherit')
+      }
+      const heading = screen.getByRole('button', { name: /Blocking/ }).closest('tr')!
+      expect(heading.className).toBe(GROUP_HEADING)
+      expect(heading.className).not.toContain('hover:')
+    })
+
+    it('uses greys that differ from what is behind them, in both themes', () => {
+      // Light: plain white < shaded slate-50 < hover slate-100 < heading slate-200.
+      expect(ROW_PLAIN).toContain('bg-white')
+      expect(ROW_SHADED).toContain('bg-slate-50')
+      expect(ROW_HOVER).toContain('hover:bg-slate-100')
+      expect(GROUP_HEADING).toContain('bg-slate-200')
+      // Dark: the card is slate-800. Shaded, hover and heading all differ from it,
+      // and from each other; every background is solid (no "/" opacity).
+      const darkBg = (cls: string) => cls.match(/dark:(?:hover:)?bg-(\S+)/)![1]
+      const darks = [ROW_SHADED, ROW_HOVER, GROUP_HEADING].map(darkBg)
+      expect(new Set(darks).size).toBe(3)
+      expect(darks).not.toContain('slate-800')
+      for (const c of [ROW_PLAIN, ROW_SHADED, ROW_HOVER, GROUP_HEADING]) expect(c).not.toMatch(/bg-[^\s]*\/\d/)
+      // Row lines and the partner divider no longer match the slate-800 card.
+      renderPanel(four)
+      const row = rowOf('Work (mock)')
+      expect(row.className).toContain('dark:border-slate-700')
+      expect(row.querySelector('td.border-l')!.className).toContain('dark:border-slate-600')
+    })
   })
 
   it('starts the Unused group collapsed and expands on click', async () => {

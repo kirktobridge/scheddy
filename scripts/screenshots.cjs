@@ -104,6 +104,9 @@ const SHOTS = [
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },
+  // B-79: banded rows, and the row under the mouse highlighted all the way across.
+  { name: 'settings-calendars-hover-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true }, hover: 'tbody tr[data-shaded] td:visible', expect: ['Partner busy'] },
+  { name: 'settings-calendars-hover-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', hover: 'tbody tr:not([data-shaded]) td:visible' },
   // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
   // B-74: the row's text fits on two lines beside its value, in both themes.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true, railLines: 2, expect: ['1/3'] },

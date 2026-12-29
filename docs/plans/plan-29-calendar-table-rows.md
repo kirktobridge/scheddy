@@ -61,3 +61,21 @@ themes.
 - The name cell stays put when the table scrolls sideways, and has its own solid
   background. It needs the same shading and highlight as its row, and must stay
   solid so checkboxes don't show through it.
+
+## Shipped
+
+### B-79 (2026-12-29)
+
+- `src/pages/settings/CalendarsPanel.tsx` exports the row colours as
+  `ROW_PLAIN`, `ROW_SHADED`, `ROW_HOVER` and `GROUP_HEADING`, all solid. Light:
+  white → slate-50 shaded → slate-100 under the mouse; headings slate-200. Dark
+  (card is slate-800): plain rows match the card, shaded rows are a step lighter
+  (`oklch(32% 0 0)`), the hovered row is slate-700, headings are slate-900 with a
+  slate-700 line above. Row lines are slate-700 and the partner divider slate-600.
+- The sticky name cell uses `bg-inherit`, so it takes its row's shading and hover
+  and stays solid. Shaded rows carry `data-shaded` for tests and screenshots.
+- Tests: four "banded rows (B-79)" cases in `tests/calendarSettings.mock.test.tsx`
+  cover the plan's examples (restart per group, follows the search, hover on every
+  row but not on headings, dark greys differ). Screenshots
+  `settings-calendars-hover-1600-{dark,light}` show a hovered row.
+- No deviations. B-80 (time-of-day filters) remains.
