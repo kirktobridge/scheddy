@@ -22,7 +22,20 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
 import { placePopover, type Placement } from '../lib/popoverPlacement'
-import { freeBackground, freeHoursColor, freeShadow, type Finish } from '../lib/freeFill'
+import {
+  CARD_HEX,
+  DEFAULT_DAYLIGHT,
+  daylightHoursColor,
+  freeBackground,
+  freeHoursColor,
+  freeShadow,
+  HOURS_TEXT,
+  skyFrost,
+  skyGradient,
+  skySlice,
+  type DaylightStops,
+} from '../lib/freeFill'
+import type { FreeFinish } from '../store/settings'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 /** Top-pick star in a day's icon row (B-98): gold, like the mockup's `--star`. */
@@ -87,8 +100,10 @@ interface Props {
   windowColor?: string
   /** Free-time tint for the Milky blocks (B-98): a hex colour, or '' for grey. */
   freeTint?: string
-  /** Free-time finish (B-99): Milky (default) or Glass. */
-  freeFinish?: Finish
+  /** Free-time finish (B-99, B-100): Milky (default), Glass or Daylight. */
+  freeFinish?: FreeFinish
+  /** Daylight's sky colours per theme (B-100). */
+  daylightStops?: DaylightStops
 }
 
 export interface WindowBlock {
@@ -149,6 +164,7 @@ function DayFill({
   dayStart,
   overlapBusy,
   overlapShadeColor,
+  daylight,
 }: {
   busy: BusyInterval[]
   windows: Windows
@@ -157,6 +173,8 @@ function DayFill({
   dayStart: string
   overlapBusy?: BusyInterval[]
   overlapShadeColor?: string
+  /** B-100: cut each block out of the full-day sky instead of a rounded block. */
+  daylight?: boolean
 }) {
   const { segments, nowFrac } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -164,14 +182,21 @@ function DayFill({
     <>
       {segments
         .filter((s) => s.kind === 'free')
-        .map((s, i) => (
-          <div
-            key={i}
-            data-free-block
-            className="milky-block absolute inset-x-0 rounded-[5px]"
-            style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%` }}
-          />
-        ))}
+        .map((s, i) => {
+          const slice = daylight ? skySlice(s.startFrac, s.endFrac) : null
+          return (
+            <div
+              key={i}
+              data-free-block
+              className={`milky-block absolute inset-x-0${slice ? '' : ' rounded-[5px]'}`}
+              style={{
+                top: `${s.startFrac * 100}%`,
+                height: `${(s.endFrac - s.startFrac) * 100}%`,
+                ...(slice ? { backgroundSize: slice.size, backgroundPosition: slice.position, backgroundRepeat: 'no-repeat' } : {}),
+              }}
+            />
+          )
+        })}
       {overlapShadeColor &&
         overlapSegments
           .filter((s) => s.kind === 'free')
@@ -293,20 +318,36 @@ export default function FreeCalendar({
   windowColor = '#6ee7b7',
   freeTint = '',
   freeFinish = 'milky',
+  daylightStops = DEFAULT_DAYLIGHT,
 }: Props) {
   // B-98/B-99: the free-time finish's per-theme values, picked by the theme class in index.css.
-  const milkyVars = useMemo(
-    () =>
-      ({
-        '--milky-bg-light': freeBackground(freeFinish, freeTint, 'light'),
-        '--milky-bg-dark': freeBackground(freeFinish, freeTint, 'dark'),
-        '--milky-shadow-light': freeShadow(freeFinish, 'light'),
-        '--milky-shadow-dark': freeShadow(freeFinish, 'dark'),
-        '--milky-hours-light': freeHoursColor(freeFinish, freeTint, 'light'),
-        '--milky-hours-dark': freeHoursColor(freeFinish, freeTint, 'dark'),
-      }) as CSSProperties,
-    [freeTint, freeFinish],
-  )
+  // B-100: Daylight cuts free blocks out of one full-day sky and frosts busy
+  // time; the tint doesn't apply (it is kept for when Milky or Glass is back).
+  const milkyVars = useMemo(() => {
+    if (freeFinish === 'daylight') {
+      const vars: Record<string, string> = {}
+      for (const t of ['light', 'dark'] as const) {
+        const c = daylightStops[t]
+        const text = daylightHoursColor(c, t)
+        vars[`--milky-bg-${t}`] = skyGradient(c, t)
+        vars[`--milky-shadow-${t}`] = 'none'
+        vars[`--milky-fill-${t}`] = skyFrost(c)
+        vars[`--milky-hours-${t}`] = text ?? HOURS_TEXT[t]
+        // No text colour reads on every part of this evening: the number gets a card chip.
+        vars[`--milky-hours-bg-${t}`] = text ? 'transparent' : CARD_HEX[t]
+      }
+      return vars as CSSProperties
+    }
+    return {
+      '--milky-bg-light': freeBackground(freeFinish, freeTint, 'light'),
+      '--milky-bg-dark': freeBackground(freeFinish, freeTint, 'dark'),
+      '--milky-shadow-light': freeShadow(freeFinish, 'light'),
+      '--milky-shadow-dark': freeShadow(freeFinish, 'dark'),
+      '--milky-hours-light': freeHoursColor(freeFinish, freeTint, 'light'),
+      '--milky-hours-dark': freeHoursColor(freeFinish, freeTint, 'dark'),
+    } as CSSProperties
+  }, [freeTint, freeFinish, daylightStops])
+  const daylight = freeFinish === 'daylight'
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
   const picksByMonth = useMemo(() => {
@@ -592,8 +633,9 @@ export default function FreeCalendar({
                 )}
               </span>
               {active && (
-                <span data-day-fill className="relative block min-h-0 flex-1 overflow-hidden rounded">
+                <span data-day-fill className={`relative block min-h-0 flex-1 overflow-hidden rounded${daylight ? ' milky-fill' : ''}`}>
                   <DayFill
+                    daylight={daylight}
                     busy={busy}
                     windows={windows}
                     date={dateStr}

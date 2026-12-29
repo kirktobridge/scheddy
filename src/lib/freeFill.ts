@@ -171,3 +171,129 @@ export function freeHoursColor(finish: Finish, tint: string, theme: 'light' | 'd
   if (finish === 'milky') return hoursTextColor(tint, theme)
   return bestText(freeTextBackdrops(finish, tint, theme), theme) ?? HOURS_TEXT[theme]
 }
+
+/* ---------- B-100: the Daylight finish ---------- */
+
+/** Morning, midday, afternoon, evening. */
+export type SkyStops = [string, string, string, string]
+/** Daylight's colours, one set per theme: they are changed separately. */
+export type DaylightStops = { light: SkyStops; dark: SkyStops }
+
+/** The three gradient presets (mockup `P`), per theme. Daylight is the default and Reset. */
+export const DAYLIGHT_PRESETS: { label: string; stops: DaylightStops }[] = [
+  {
+    label: 'Daylight',
+    stops: { dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'], light: ['#ffd76a', '#cbe5fb', '#c2d8fb', '#c3b5ef'] },
+  },
+  {
+    label: 'Sunset',
+    stops: { dark: ['#e9a07c', '#c9607c', '#8d4a92', '#443a80'], light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'] },
+  },
+  {
+    label: 'Meadow',
+    stops: { dark: ['#d9c65a', '#4fa583', '#2f7d84', '#2d4f80'], light: ['#fdeb9a', '#c9ecd3', '#b5e0df', '#b3cdee'] },
+  },
+]
+export const DEFAULT_DAYLIGHT: DaylightStops = DAYLIGHT_PRESETS[0].stops
+
+/** The pale step between morning and midday that keeps gold from greying into blue. */
+const pale = (a: string, b: string, theme: 'light' | 'dark') =>
+  `color-mix(in oklab, color-mix(in oklab, ${a}, ${b}), #fff ${theme === 'dark' ? 38 : 60}%)`
+
+/** The full-day sky (mockup `grad`): 180deg runs down a calendar day, 90deg along the day card. */
+export function skyGradient(c: readonly string[], theme: 'light' | 'dark', deg = 180): string {
+  return `linear-gradient(${deg}deg, ${c[0]} 0%, ${c[0]} 5%, ${pale(c[0], c[1], theme)} 17%, ${c[1]} 34%, ${c[2]} 62%, ${c[3]} 100%)`
+}
+
+/** Busy time under Daylight: a frosted trace of the same sky (mockup `frost`). */
+export function skyFrost(c: readonly string[]): string {
+  return `linear-gradient(180deg, ${mix(c[0], 16)}, ${mix(c[1], 16)} 34%, ${mix(c[2], 16)} 62%, ${mix(c[3], 16)})`
+}
+
+/**
+ * Background size and position that cut one free block out of the full-day
+ * sky (mockup `slice`), so a 5–10pm block shows the evening colours rather
+ * than a whole small sky. Fractions of the day, 0 = start, 1 = end.
+ */
+export function skySlice(startFrac: number, endFrac: number): { size: string; position: string } {
+  const h = Math.max(endFrac - startFrac, 1e-6)
+  const at = h >= 1 ? 0 : (startFrac / (1 - h)) * 100
+  return { size: `100% ${(100 / h).toFixed(2)}%`, position: `0 ${at.toFixed(2)}%` }
+}
+
+/* Oklab mixing, to check the contrast of what the browser's color-mix(in oklab) draws. */
+const toLin = (v: number) => {
+  const s = v / 255
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+}
+const fromLin = (v: number) => {
+  const s = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055
+  return Math.min(255, Math.max(0, Math.round(s * 255)))
+}
+function toOklab([r, g, b]: RGB): RGB {
+  const [R, G, B] = [r, g, b].map(toLin)
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B)
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B)
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B)
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ]
+}
+function fromOklab([L, a, b]: RGB): RGB {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return [
+    fromLin(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    fromLin(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    fromLin(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  ]
+}
+/** p = share of `b` (0..1), in oklab. */
+export function mixOklab(a: RGB, b: RGB, p: number): RGB {
+  const [x, y] = [toOklab(a), toOklab(b)]
+  return fromOklab(x.map((v, i) => v * (1 - p) + y[i] * p) as RGB)
+}
+const mixRgb = (a: RGB, b: RGB, p: number): RGB => a.map((v, i) => v * (1 - p) + b[i] * p) as RGB
+
+/** Solid colours along the sky: the stops, the pale step, and points between them. */
+export function skySamples(c: readonly string[], theme: 'light' | 'dark'): RGB[] {
+  const [m, d, a, e] = c.map(hexToRgb)
+  const p = mixOklab(mixOklab(m, d, 0.5), [255, 255, 255], theme === 'dark' ? 0.38 : 0.6)
+  const out: RGB[] = [m, p, d, a, e]
+  const pairs: [RGB, RGB][] = [[m, p], [p, d], [d, a], [a, e]]
+  for (const [x, y] of pairs) for (const t of [0.25, 0.5, 0.75]) out.push(mixRgb(x, y, t))
+  return out
+}
+
+/** Busy-time frost colours over the card (16% of each stop). */
+function frostSamples(c: readonly string[], theme: 'light' | 'dark'): RGB[] {
+  return c.map((x) => blendOnCard(hexToRgb(x), 0.16, theme))
+}
+
+/**
+ * What the free-hours number can sit on under Daylight. The sky keeps its
+ * place in the day, and the number sits at the bottom of the day, so it is
+ * always over the evening end: afternoon→evening from about 70% of the day
+ * down, free (the sky) or busy (its frost).
+ */
+export function daylightHoursBackdrops(c: readonly string[], theme: 'light' | 'dark'): RGB[] {
+  const [, , a, e] = c.map(hexToRgb)
+  const sky = [0.25, 0.5, 0.75, 1].map((t) => mixRgb(a, e, t))
+  return [...sky, ...frostSamples([c[2], c[3]], theme)]
+}
+
+/**
+ * Colour for the free-hours number on Daylight: theme text, black or white,
+ * whichever reaches 4.5:1 on every backdrop; null when none does (a custom
+ * gradient whose evening end mixes a very light and a very dark colour), and
+ * then the number gets a card-coloured chip.
+ */
+export function daylightHoursColor(c: readonly string[], theme: 'light' | 'dark'): string | null {
+  return bestText(daylightHoursBackdrops(c, theme), theme)
+}
+
+/** The card colour, as hex, behind the free-hours chip fallback. */
+export const CARD_HEX = { light: '#ffffff', dark: '#262626' } as const

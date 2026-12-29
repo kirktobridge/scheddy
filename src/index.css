@@ -178,9 +178,18 @@ body {
 }
 .milky-hours {
   color: var(--milky-hours-light);
+  background: var(--milky-hours-bg-light, transparent);
 }
 .dark .milky-hours {
   color: var(--milky-hours-dark);
+  background: var(--milky-hours-bg-dark, transparent);
+}
+/* B-100: Daylight frosts busy time with a faint trace of the same sky. */
+.milky-fill {
+  background: var(--milky-fill-light);
+}
+.dark .milky-fill {
+  background: var(--milky-fill-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {

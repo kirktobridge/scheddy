@@ -207,6 +207,18 @@ const SHOTS = [
   { name: 'glass-plain-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'glass' } },
   { name: 'glass-mint-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'glass', freeTint: '#2fae86' } },
   { name: 'settings-appearance-freetime-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', expect: ['Free time', 'Glass'] },
+  // B-100: Daylight, one sky through free time with busy time frosted, in both
+  // themes; the panel with its gradient presets and colours; Sunset in light.
+  { name: 'daylight-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' }, expect: [/^\d+(\.\d)?h$/] },
+  { name: 'daylight-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'daylight' }, expect: [/^\d+(\.\d)?h$/] },
+  {
+    name: 'daylight-panel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' },
+    tap: 'button[aria-label="Appearance"]', expect: ['Gradient', 'Sunset', 'Meadow', 'Evening', 'Reset'],
+  },
+  {
+    name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
+    patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },
+  },
 ]
 
 ;(async () => {

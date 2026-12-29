@@ -86,8 +86,8 @@ describe('saved finish (B-99)', () => {
     expect(r.ok && r.settings.theme).toBe('dark')
   })
 
-  it('an unknown finish (e.g. Daylight before B-100) falls back to Milky', () => {
-    const r = parseSettingsImport(JSON.stringify({ settingsVersion: SETTINGS_VERSION, freeFinish: 'daylight' }), DEFAULT_SETTINGS)
+  it('an unknown finish falls back to Milky', () => {
+    const r = parseSettingsImport(JSON.stringify({ settingsVersion: SETTINGS_VERSION, freeFinish: 'sparkle' }), DEFAULT_SETTINGS)
     expect(r.ok && r.settings.freeFinish).toBe('milky')
   })
 })

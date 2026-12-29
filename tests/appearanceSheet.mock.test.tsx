@@ -26,9 +26,9 @@ describe('quick Appearance panel (B-99)', () => {
     expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull()
     // The calendar stays on the page behind it.
     expect(grid()).toBeTruthy()
-    // Milky is the default; Daylight isn't offered until B-100.
+    // Milky is the default; Daylight is the third choice (B-100).
     expect(panel.getByRole('button', { name: /Milky/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(panel.queryByRole('button', { name: /Daylight/ })).toBeNull()
+    expect(panel.getByRole('button', { name: /^Daylight/ }).getAttribute('aria-pressed')).toBe('false')
     expect(panel.getAllByRole('button', { name: /^(None|Sky|Mint|Gold|Rose|Violet)$/ })).toHaveLength(6)
 
     await user.click(panel.getByRole('button', { name: 'Close' }))
