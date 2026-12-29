@@ -590,12 +590,14 @@ export default function FreeCalendar({
           const iconNames = icons.flatMap((ic) => (ic.label ? [ic.label] : []))
           // The same number the hover preview and day card show (B-98).
           const hours = active && slotsForDate ? freeHours(slotsForDate(dateStr)) : 0
-          // B-101: overlap is solid shading under the hours number; on days that
-          // have any, pick black or white text by contrast so it stays readable.
+          // B-101: overlap is solid shading. The hours number sits at the bottom of
+          // the day, so only when shared time runs to the end of the day is the
+          // pink under it: then pick black or white text by contrast. Otherwise
+          // the number sits on the finish and keeps the finish's colours.
           const dayOverlap = overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy
           const shaded =
             active && hours > 0 && !!dayOverlap && !!overlapShadeColor &&
-            dayTimeline(dayOverlap, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free')
+            dayTimeline(dayOverlap, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999)
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.

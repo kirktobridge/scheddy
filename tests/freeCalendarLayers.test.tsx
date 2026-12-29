@@ -98,6 +98,21 @@ describe('FreeCalendar overlap shading (B-101)', () => {
     expect(contrastRatio(hex, PINK)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('overlap 5:30–6pm then busy 8–10pm → the hours number keeps the finish colours', () => {
+    const { container } = renderJan({
+      busy: [{ start: at('08:00'), end: at('17:00') }],
+      overlapBusy: [
+        { start: at('08:00'), end: at('17:30') },
+        { start: at('18:00'), end: at('22:00') },
+      ],
+    })
+    const day = cell(container, JAN6)
+    expect(day.querySelectorAll('[data-overlap]')).toHaveLength(1)
+    const hours = day.querySelector<HTMLElement>('[data-free-hours]')!
+    expect(hours.hasAttribute('data-on-overlap')).toBe(false)
+    expect(hours.style.color).toBe('')
+  })
+
   it('without overlap the hours number keeps the finish colours', () => {
     const { container } = renderJan({ busy: [{ start: at('08:00'), end: at('17:00') }] })
     const hours = cell(container, JAN6).querySelector<HTMLElement>('[data-free-hours]')!
