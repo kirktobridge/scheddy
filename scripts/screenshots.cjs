@@ -9,6 +9,9 @@ const { chromium } = require('playwright')
 
 const [base, out] = process.argv.slice(2)
 
+// B-101: the right column opens on Defense; layer rows are behind this tab.
+const LAYERS_TAB = '[role="tab"]:has-text("Layers")'
+
 const SHOTS = [
   { name: 'home-1600-dark', width: 1600, height: 1000 },
   { name: 'home-1280-dark', width: 1280, height: 800 },
@@ -132,9 +135,9 @@ const SHOTS = [
   { name: 'primary-hover-1600-light', width: 1600, height: 1000, theme: 'light', patch: { blockingCalendarIds: [] }, hover: 'button:text-is("Open Settings")', expect: ['Open Settings'] },
   // B-94: shadcn/ui's variables resolve to the colors the app already uses, in both
   // themes, and --primary follows a saved accent (yellow → dark text on it).
-  { name: 'shadcn-bridge-1600-light', width: 1600, height: 1000, theme: 'light', bridge: {}, expect: ['Top picks'] },
-  { name: 'shadcn-bridge-1600-dark', width: 1600, height: 1000, bridge: {}, expect: ['Top picks'] },
-  { name: 'shadcn-bridge-yellow-1600-light', width: 1600, height: 1000, theme: 'light', patch: { tokens: { 'accent.primary': '#fde047' } }, bridge: { primary: 'rgb(253, 224, 71)', 'primary-foreground': 'rgb(0, 0, 0)' }, expect: ['Top picks'] },
+  { name: 'shadcn-bridge-1600-light', width: 1600, height: 1000, theme: 'light', bridge: {}, tap: LAYERS_TAB, expect: ['Top picks'] },
+  { name: 'shadcn-bridge-1600-dark', width: 1600, height: 1000, bridge: {}, tap: LAYERS_TAB, expect: ['Top picks'] },
+  { name: 'shadcn-bridge-yellow-1600-light', width: 1600, height: 1000, theme: 'light', patch: { tokens: { 'accent.primary': '#fde047' } }, bridge: { primary: 'rgb(253, 224, 71)', 'primary-foreground': 'rgb(0, 0, 0)' }, tap: LAYERS_TAB, expect: ['Top picks'] },
   { name: 'accent-dark-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#1e3a8a' } }, expect: ['Primary accent'] },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
@@ -152,7 +155,7 @@ const SHOTS = [
     expect: ['Which rule\'s events count as dates', 'Date nights'],
   },
   // B-72: "None" picked: no date row on the rail and no "Date Options" layer.
-  { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, expect: ['Top picks'] },
+  { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, tap: LAYERS_TAB, expect: ['Top picks'] },
   // B-89: the DEMO badge stays on screen with the page scrolled to the bottom,
   // and is gone with ?mock=0.
   { name: 'demo-badge-scrolled-1280-dark', width: 1280, height: 800, hash: '#/settings/metrics', scrollEnd: true, expect: ['DEMO'] },
@@ -163,7 +166,7 @@ const SHOTS = [
   // fit. A stored choice holds on a fresh load sideways, and through a reload on
   // Settings (the light shot reloads to apply its theme).
   { name: 'phone-mobile-dark', phone: true, width: 390, height: 844, expect: ['Desktop layout'], layoutWidth: 390 },
-  { name: 'phone-desktop-dark', phone: true, width: 390, height: 844, button: 'Desktop layout', expect: ['Mobile layout', 'Top picks'], layoutWidth: 1280 },
+  { name: 'phone-desktop-dark', phone: true, width: 390, height: 844, button: 'Desktop layout', expect: ['Mobile layout', 'Defense'], layoutWidth: 1280 },
   { name: 'phone-desktop-sideways-dark', phone: true, width: 844, height: 390, layout: 'desktop', expect: ['Mobile layout'], layoutWidth: 1280 },
   { name: 'phone-desktop-settings-light', phone: true, width: 390, height: 844, layout: 'desktop', theme: 'light', hash: '#/settings', expect: ['Mobile layout', 'Availability'], layoutWidth: 1280 },
   { name: 'phone-back-to-mobile-dark', phone: true, width: 390, height: 844, layout: 'desktop', button: 'Mobile layout', expect: ['Desktop layout'], layoutWidth: 390 },
@@ -185,7 +188,7 @@ const SHOTS = [
   // in Layers and Defense on the calendar page.
   { name: 'settings-metric-icons-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', tap: 'button[aria-label="Icon: Fitness"]:visible' },
   { name: 'settings-metric-icons-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', theme: 'light', tap: 'button[aria-label="Icon: Fitness"]:visible' },
-  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, expect: ['Date nights', 'Gym'] },
+  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, tap: LAYERS_TAB, expect: ['Date nights', 'Gym'] },
   // B-98: Milky free-time blocks, the number and icons above them, free hours
   // at the bottom. Grey in both themes, a saved blue tint, and 1280 px wide.
   { name: 'milky-1600-dark', width: 1600, height: 1000, expect: [/^\d+(\.\d)?h$/] },
@@ -218,6 +221,17 @@ const SHOTS = [
   {
     name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },
+  },
+  // B-101: Defense and Layers tabs; Layers grouped with the tinted "You and
+  // [partner]" section, and layers drawn as icons on the days.
+  { name: 'defense-tab-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true }, expect: ['Defense', 'Layers'] },
+  {
+    name: 'layers-tab-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true, freeFinish: 'daylight' },
+    tap: '[role="tab"]:has-text("Layers")', expect: ['Top picks', 'Free time', 'Tracked'],
+  },
+  {
+    name: 'layers-tab-1600-light', width: 1600, height: 1000, theme: 'light', patch: { relationshipMode: true, freeFinish: 'daylight' },
+    tap: '[role="tab"]:has-text("Layers")', expect: ['Top picks', 'Free time', 'Tracked'],
   },
 ]
 
