@@ -186,6 +186,13 @@ const SHOTS = [
   { name: 'settings-metric-icons-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', tap: 'button[aria-label="Icon: Fitness"]:visible' },
   { name: 'settings-metric-icons-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', theme: 'light', tap: 'button[aria-label="Icon: Fitness"]:visible' },
   { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, expect: ['Date nights', 'Gym'] },
+  // B-98: Milky free-time blocks, the number and icons above them, free hours
+  // at the bottom. Grey in both themes, a saved blue tint, and 1280 px wide.
+  { name: 'milky-1600-dark', width: 1600, height: 1000, expect: [/^\d+(\.\d)?h$/] },
+  { name: 'milky-1600-light', width: 1600, height: 1000, theme: 'light', expect: [/^\d+(\.\d)?h$/] },
+  { name: 'milky-tint-1600-dark', width: 1600, height: 1000, patch: { freeTint: '#3b82f6' } },
+  { name: 'milky-tint-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeTint: '#ffff00' } },
+  { name: 'milky-1280-light', width: 1280, height: 800, theme: 'light', patch: { relationshipMode: true } },
 ]
 
 ;(async () => {

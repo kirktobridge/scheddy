@@ -90,7 +90,7 @@ export const TOKEN_GROUPS: TokenGroup[] = [
     id: 'accent',
     category: 'color',
     title: 'Accent',
-    description: 'The primary highlight color used across buttons, tabs, rings and free-time bars.',
+    description: 'The primary highlight color used across buttons, tabs and rings.',
     entries: [
       {
         key: 'accent.primary',
