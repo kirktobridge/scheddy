@@ -80,7 +80,7 @@ describe('B-61 desktop layout on a phone', () => {
     setLayoutChoice('desktop')
     render(<CornerControls onSettings={noop} settingsOpen={true} onRefresh={noop} />)
     const btn = screen.getByRole('button', { name: 'Mobile layout' })
-    // Normal size, like the "demo data" chip: no inline scaling, chip size classes.
+    // Normal size, like the "DEMO" chip: no inline scaling, chip size classes.
     expect(btn.getAttribute('style')).toBeNull()
     for (const c of ['text-xs', 'px-2', 'py-0.5']) expect(btn.classList.contains(c)).toBe(true)
     expect(btn.className).not.toMatch(/min-h-/)

@@ -175,6 +175,18 @@ disappears when not in mock mode."
   top-right corner, or make the corner controls sticky; builder's choice.
 - A test proves it is absent with `?mock=0` and with no mock flag.
 
+**Shipped 2026-12-29.** The whole corner cluster (DEMO, refresh, settings) is
+pinned: `position: fixed` at the spot `<main>`'s padding used to put it, with a
+translucent page-coloured backing so it reads over content scrolled beneath.
+The row it leaves keeps the cluster's height, so nothing on the page moves.
+Not `sticky`: the window, not `<main>`, scrolls, and `<main>`'s
+`overflow-y-auto` would stop a sticky child sticking (it would also start the
+FreePage side panels sticking, a separate change). The chip is semibold with a
+little letter spacing for the caps. Tests: tests/mockBadge.mock.test.tsx (DEMO
+text, pinned classes, absent with no flag and after `?mock=0`); the browser
+check scrolls Settings → Metrics to the bottom at 1280×800 in both themes and
+checks the badge is wholly on screen, and loads `?mock=0` to check it's gone.
+
 ## B-90: The picked Getaway window tags every day with its kind
 
 User, about the "Show days" list (its day list and the calendar shading it
