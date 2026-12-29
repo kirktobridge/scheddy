@@ -146,7 +146,7 @@ export default function FreePage({
     const keys = [
       { key: 'evenings', label: 'Unbooked evenings' },
       { key: 'weekend', label: 'Free weekend days' },
-      ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: `${r.icon} ${r.name}`.trim() })),
+      ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: r.name.trim(), icon: r.icon })),
     ]
     return yearReview(history.records, last, keys)
   }, [history.records, nowMs, settings.metricRules])
@@ -1004,7 +1004,8 @@ export default function FreePage({
       },
       ...metrics.ruleResults.map(({ rule, matched }) => ({
         key: `rule:${rule.id}`,
-        label: `${rule.icon} ${rule.name}`,
+        label: rule.name,
+        icon: rule.icon,
         count: matched.length,
         color: colorFor(`rule:${rule.id}`),
         active: metrics.activeKeys.has(`rule:${rule.id}`),
@@ -1231,7 +1232,8 @@ export default function FreePage({
         rows.push({
           key: `ritual:${rule.id}`,
           value: `${have}/${rhythm.target}`,
-          label: `${rule.icon ? rule.icon + ' ' : ''}${name} ${period}`,
+          label: `${name} ${period}`,
+          icon: rule.icon,
           detail: parts.length ? parts.join(' · ') : cadenceLabel(rule.cadence!),
           accent: colorFor(`rule:${rule.id}`),
           meter: { value: have, max: rhythm.target },
@@ -1247,6 +1249,7 @@ export default function FreePage({
             : rhythm.dueIn !== null && rhythm.dueIn > 0
               ? `${plural(rhythm.dueIn, 'day', 'days')} until ${name} is due`
               : `${name} is due`,
+          icon: rule.icon,
           detail: `${cadenceLabel(rule.cadence!)} · ${lastPart}`,
           accent: colorFor(`rule:${rule.id}`),
           action: plan,

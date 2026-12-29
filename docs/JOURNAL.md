@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Metric line icons; date events titled "Date"
+Refs: B-97, plan-31
+
+Each metric now carries a line icon from a set of 24, picked in Settings → Metrics,
+instead of a typed emoji; saved and imported emoji become the closest icon (or a plain
+tag), and the icon shows in Layers, Defense, the stat cards and the year view. New date
+events are titled "Date", and a saved title that was exactly the old "Date ❤️" follows.
+
 ## 2026-12-29 — Switches, dropdowns, inputs, toasts and dialogs on shadcn/ui
 Refs: B-96, plan-31
 

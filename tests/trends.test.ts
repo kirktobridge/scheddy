@@ -82,9 +82,10 @@ describe('yearReview', () => {
     expect(ev.trend?.direction).toBe('down')
   })
 
-  it('keeps a deleted rule under its stored label', () => {
+  it('keeps a deleted rule under its stored label, its emoji drawn as an icon (B-97)', () => {
     const out = yearReview(recs, '2026-04', [{ key: 'evenings', label: 'Unbooked evenings' }], 4)
-    expect(out.map((m) => m.label)).toEqual(['Unbooked evenings', '🎾 Tennis'])
+    expect(out.map((m) => m.label)).toEqual(['Unbooked evenings', 'Tennis'])
+    expect(out[1].icon).toBe('bike')
   })
 })
 
@@ -114,7 +115,7 @@ describe('summarizeMonths', () => {
     expect(feb.perMetric.evenings).toBe(26)
     expect(feb.perMetric.weekend).toBe(7)
     expect(feb.perMetric['rule:dn']).toBe(1)
-    expect(feb.labels['rule:dn']).toBe('❤️ Date nights')
+    expect(feb.labels['rule:dn']).toBe('Date nights')
     const mar = out.get('2026-03')!
     expect(mar.perMetric.evenings).toBe(30)
     expect(mar.perMetric['rule:dn']).toBe(1)

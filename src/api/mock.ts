@@ -30,11 +30,11 @@ export const MOCK_SETTINGS: Partial<Settings> = {
   // Work events run ~55 days out, anchoring the Free view horizon past the floor.
   horizonCalendarIds: ['mock-work'],
   metricRules: [
-    { id: 'trips', name: 'Trips', keyword: 'trip', icon: '✈️', matchDescription: false },
+    { id: 'trips', name: 'Trips', keyword: 'trip', icon: 'plane', matchDescription: false },
     // Dates live on the shared "Us" calendar — scoped so only those count.
-    { id: 'date-nights', name: 'Date nights', keyword: 'Date,date', icon: '❤️', matchDescription: false, calendarIds: ['mock-us'], cadence: { every: 14, unit: 'days' } },
+    { id: 'date-nights', name: 'Date nights', keyword: 'Date,date', icon: 'heart', matchDescription: false, calendarIds: ['mock-us'], cadence: { every: 14, unit: 'days' } },
     // A ritual (B-20): gym three times a week.
-    { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: '🏋️', matchDescription: false, cadence: { every: 1, unit: 'weeks', count: 3 } },
+    { id: 'gym', name: 'Gym', keyword: 'gym,workout', icon: 'dumbbell', matchDescription: false, cadence: { every: 1, unit: 'weeks', count: 3 } },
   ],
   // Relationship mode wired up so the Free page's "Me & Robin" card is demoable.
   relationshipMode: true,
@@ -291,9 +291,9 @@ export function mockMonthlyHistory(today = new Date()): MonthlyRecord[] {
   const labels = {
     evenings: 'Unbooked evenings',
     weekend: 'Free weekend days',
-    'rule:trips': '✈️ Trips',
-    'rule:date-nights': '❤️ Date nights',
-    'rule:gym': '🏋️ Gym',
+    'rule:trips': 'Trips',
+    'rule:date-nights': 'Date nights',
+    'rule:gym': 'Gym',
   }
   return evenings.map((_, i) => ({
     v: 1 as const,

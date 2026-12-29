@@ -18,7 +18,7 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
   const metricEntries = [
     { key: 'evenings', label: 'Unbooked evenings' },
     { key: 'weekend', label: 'Free weekend days' },
-    ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: `${r.icon} ${r.name}` })),
+    ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: r.name })),
   ]
   const setMetricColor = (key: string, value: string) =>
     update({ metricColors: { ...settings.metricColors, [key]: value } })

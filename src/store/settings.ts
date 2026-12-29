@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
 import type { Budget } from '../lib/budgets'
 import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
+import { isMetricIcon, toMetricIcon } from '../lib/metricIcons'
 import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
 import { TRIP_SORTS, type TripSort } from '../lib/trips'
 
@@ -170,7 +171,7 @@ export function leaveRules(s: Pick<Settings, 'workLocation' | 'homeDaysPerWeek' 
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 5
+export const SETTINGS_VERSION = 6
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -198,7 +199,7 @@ export const DEFAULT_SETTINGS: Settings = {
       id: 'date-nights',
       name: 'Date nights',
       keyword: 'date',
-      icon: '❤️',
+      icon: 'heart',
       matchDescription: false,
       cadence: { every: 14, unit: 'days' },
     },
@@ -220,7 +221,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dateRuleId: 'date-nights',
   relationshipPanelOpen: false,
   dateTargetCalendarId: '',
-  dateEventTitle: 'Date ❤️',
+  dateEventTitle: 'Date',
   holdTargetCalendarId: '',
   holdEventTitle: 'Hold',
   budgets: [],
@@ -267,7 +268,22 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   // v4 → v5 (B-50): "Holiday" calendars stop meaning day off; that moves to
   // the Day off column, and the bank-holidays checkbox becomes the built-in calendar.
   splitDayOff,
+  // v5 → v6 (B-97): metric emoji become line-icon names, and the untouched
+  // default date title loses its emoji.
+  emojiToIcons,
 ]
+
+/** The default `dateEventTitle` before B-97. */
+const LEGACY_DATE_TITLE = 'Date ❤️'
+
+function emojiToIcons(raw: Raw): Raw {
+  const out = { ...raw }
+  if (Array.isArray(raw.metricRules)) {
+    out.metricRules = raw.metricRules.map((r) => (isPlainObject(r) ? { ...r, icon: toMetricIcon(r.icon) } : r))
+  }
+  if (raw.dateEventTitle === LEGACY_DATE_TITLE) out.dateEventTitle = DEFAULT_SETTINGS.dateEventTitle
+  return out
+}
 
 function splitDayOff({ bankHolidaysOff, ...rest }: Raw): Raw {
   const holidays = Array.isArray(rest.holidayCalendarIds)
@@ -385,6 +401,8 @@ function normalize(parsed: Raw): Settings {
     }
   }
   out.budgets = sanitizeBudgets(out.budgets)
+  // B-97: whatever got stored, every rule draws an icon from the set.
+  out.metricRules = out.metricRules.map((r) => (isPlainObject(r) && !isMetricIcon(r.icon) ? { ...r, icon: toMetricIcon(r.icon) } : r))
   out.homeDaysPerWeek = Number.isFinite(out.homeDaysPerWeek) ? Math.min(5, Math.max(0, Math.floor(out.homeDaysPerWeek))) : 0
   // B-60: settings saved before the toggle read as hybrid when they had home days.
   if (!WORK_LOCATIONS.includes(raw.workLocation as WorkLocation)) {

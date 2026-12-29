@@ -21,7 +21,7 @@ const custom: Settings = {
   relationshipMode: true,
   partnerName: 'Sam',
   tokens: { accent: '#ff0000' },
-  metricRules: [{ id: 'gym', name: 'Gym', keyword: 'gym', icon: '🏋️', matchDescription: true }],
+  metricRules: [{ id: 'gym', name: 'Gym', keyword: 'gym', icon: 'dumbbell', matchDescription: true }],
   budgets: [
     { id: 'b1', name: 'Evenings', window: 'evening', min: 2, per: 'week' },
     { id: 'b2', name: 'Weekend', window: 'clear-weekend', min: 1, per: 'month' },

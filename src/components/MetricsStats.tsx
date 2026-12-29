@@ -97,7 +97,8 @@ export default function MetricsStats({
               <StatCard
                 key={rule.id}
                 value={matched.length}
-                label={`${rule.icon} ${rule.name}`}
+                label={rule.name}
+                icon={rule.icon}
                 active={activeKeys.has(`rule:${rule.id}`)}
                 color={colorFor(`rule:${rule.id}`)}
                 dense={compact}

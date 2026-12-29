@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import MetricIcon from './MetricIcon'
 
 /** A contextual verb attached to a defense row (Show/Hide a layer, Plan a date, …). */
 export interface DefenseAction {
@@ -25,6 +26,8 @@ export interface DefenseRow {
   value: number | string
   /** What the number counts, phrased defensively ("free weekend days"). */
   label: string
+  /** Metric icon name (B-97), drawn before the label. */
+  icon?: string
   /** A quieter second line (scope or cadence context, e.g. "left in July"). */
   detail?: string
   /** Layer color echoed as a left accent bar, tying the row to its map overlay. */
@@ -94,7 +97,10 @@ export default function DefenseRail({ rows }: { rows: DefenseRow[] }) {
                 {row.value}
               </span>
               <div className="min-w-0 flex-1" data-rail-text>
-                <p className="text-sm font-medium leading-tight text-slate-700 dark:text-slate-200">{row.label}</p>
+                <p className="text-sm font-medium leading-tight text-slate-700 dark:text-slate-200">
+                  {row.icon && <MetricIcon name={row.icon} className="mr-1 text-slate-400 dark:text-slate-500" />}
+                  {row.label}
+                </p>
                 {row.detail && <p className="text-xs text-slate-400 dark:text-slate-500">{row.detail}</p>}
               </div>
               {row.action && <ActionButton action={row.action} />}
