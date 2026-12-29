@@ -36,8 +36,41 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     mockMatch(true)
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
-    expect(screen.getByRole('heading', { name: 'Layers' })).toBeTruthy()
+    // B-101: two tabs, opening on Defense; Layers is one click away.
+    expect(screen.getByRole('tab', { name: 'Defense' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Defense' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Layers' })).toBeNull()
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Layers' }))
+    expect(screen.getByRole('heading', { name: 'Layers' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Defense' })).toBeNull()
+  })
+
+  it('groups the layers, relationship ones in the tinted section, in both tabs (B-101)', async () => {
+    mockMatch(true)
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    const together = () => [...document.querySelectorAll<HTMLElement>('[data-together]')]
+    // Defense: overlap and date rhythm rows sit in "You and <partner>".
+    expect(together()).toHaveLength(2)
+    expect(within(together()[0]).getByText(/days? free together/)).toBeTruthy()
+    const layers = together()[1]
+    expect(within(layers).getByText('Date options')).toBeTruthy()
+    expect(within(layers).getByText('Our overlap')).toBeTruthy()
+    // The date metric sits there, not under Tracked.
+    expect(within(layers).getByText('Date nights')).toBeTruthy()
+    const groups = [...document.querySelectorAll('[data-layer-group]')].map((g) => g.getAttribute('data-layer-group'))
+    expect(groups).toEqual(['Picks', 'Free time', 'Tracked'])
+    const tracked = document.querySelector<HTMLElement>('[data-layer-group="Tracked"]')!
+    expect(within(tracked).queryByText('Date nights')).toBeNull()
+  })
+
+  it('relationship mode off: no tinted section, the date metric is under Tracked (B-101)', async () => {
+    mockMatch(true)
+    renderMock(<FreePage />, { relationshipMode: false })
+    await screen.findByText(/Top picks/)
+    expect(document.querySelector('[data-together]')).toBeNull()
+    const tracked = document.querySelector<HTMLElement>('[data-layer-group="Tracked"]')!
+    expect(within(tracked).getByText('Date nights')).toBeTruthy()
   })
 
   it('phrases a count defensively as a number-led status row', async () => {
@@ -97,27 +130,23 @@ describe('B-25 right rail — layers legend + defense column (desktop)', () => {
     expect(within(defenseSection()).queryByText(/date nights/i)).toBeNull()
   })
 
-  it('a legend toggle drives a canvas overlay ring', async () => {
+  it('a layer that is on puts its icon on its days, with no wash or ring (B-101)', async () => {
     mockMatch(true)
     const user = userEvent.setup()
     const { container } = renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
+    await user.click(screen.getByRole('tab', { name: 'Layers' }))
 
-    // "unbooked evenings" is a legend toggle now; lighting it tints matching cells.
-    const legendToggle = screen.getByRole('button', { name: /unbooked evenings/ })
+    const legendToggle = screen.getByRole('button', { name: /Unbooked evenings/ })
     expect(legendToggle.getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelector('[data-day-icon="evenings"]')).toBeNull()
     await user.click(legendToggle)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /unbooked evenings/ }).getAttribute('aria-pressed')).toBe('true'),
-    )
-    // At least one calendar cell now carries a metric tint overlay (inline bg color).
-    await waitFor(() =>
-      expect(container.querySelector('[style*="background-color"]')).toBeTruthy(),
-    )
-    // The ring is its own layer above the availability fill (an inset shadow on
-    // the cell button was painted under the fill and hidden on fully free days).
-    const ring = container.querySelector('[data-ring]') as HTMLElement
-    expect(ring?.style.boxShadow).toMatch(/inset/)
-    expect((ring.parentElement as HTMLElement).style.boxShadow).toBe('')
+    await waitFor(() => expect(container.querySelector('[data-day-icon="evenings"]')).toBeTruthy())
+    const moon = container.querySelector<SVGElement>('[data-day-icon="evenings"]')!
+    // Violet moon; the day's accessible name lists it.
+    expect(moon.getAttribute('style')).toMatch(/rgb\(139, 92, 246\)|#8b5cf6/i)
+    const day = moon.closest('button')!
+    expect(day.textContent).toMatch(/Unbooked evening/)
+    expect(day.querySelector('[data-ring]')).toBeNull()
   })
 })

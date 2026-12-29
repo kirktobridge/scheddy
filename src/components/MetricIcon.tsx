@@ -55,6 +55,11 @@ const ICONS: Record<MetricIconName, LucideIcon> = {
   tag: Tag,
 }
 
+/** The lucide component for a saved metric icon name (B-101: drawn on calendar days). */
+export function metricIconComponent(name: string | undefined): LucideIcon {
+  return ICONS[toMetricIcon(name)]
+}
+
 /**
  * A metric's line icon (B-97). Decorative: the metric's name always sits next
  * to it, so it is hidden from screen readers. Any unknown value draws the tag.

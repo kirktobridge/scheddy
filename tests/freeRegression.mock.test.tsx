@@ -73,28 +73,29 @@ describe('Free page regression — desktop', () => {
     )
     expect(badged).toBe(true)
 
-    // Turning off "★ Top picks" hides all badges.
+    // Turning off "Top picks" (on the Layers tab, B-101) hides all badges.
+    await user.click(screen.getByRole('tab', { name: 'Layers' }))
     await user.click(screen.getByRole('button', { name: /Top picks/ }))
     expect(screen.getByTitle('Next month').textContent).not.toMatch(/★\s*\d/)
   })
 
-  it('drills "★ Top picks" down to a "Top N this week" sub-card', async () => {
+  it('lists "Top N this week" beside "Top picks" under Picks (B-101)', async () => {
     mockMatch(true)
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await waitFor(() => screen.getByTitle('Next month'))
+    await user.click(screen.getByRole('tab', { name: 'Layers' }))
 
-    // Expanded by default (★ Top picks starts active); the sub-card shows N₂ = 3.
-    const sub = await screen.findByRole('button', { name: /Top 3 this week/ })
+    // Its own row now (mockup), off by default; N₂ = 3.
+    const sub = await screen.findByRole('button', { name: /^Top 3 this week/ })
     expect(sub.getAttribute('aria-pressed')).toBe('false')
-
-    // Toggling the sub-card flips its highlight on.
     await user.click(sub)
-    expect(screen.getByRole('button', { name: /Top 3 this week/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /^Top 3 this week/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('[data-day-icon="week-picks"]')).toBeTruthy()
 
-    // Collapsing "★ Top picks" hides the sub-card.
-    await user.click(screen.getByRole('button', { name: /★ Top picks/ }))
-    expect(screen.queryByRole('button', { name: /Top 3 this week/ })).toBeNull()
+    // Turning Top picks off leaves the row in place.
+    await user.click(screen.getByRole('button', { name: /^Top picks/ }))
+    expect(screen.getByRole('button', { name: /^Top 3 this week/ })).toBeTruthy()
   })
 
   it('drops the selected-cell ring after navigating away from its month', async () => {

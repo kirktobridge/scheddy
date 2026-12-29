@@ -18,6 +18,7 @@ import {
 } from 'date-fns'
 import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } from '../lib/availability'
 import { fmtDay, fmtTime } from '../lib/format'
+import { onAccentColor } from '../lib/colorMix'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
@@ -145,8 +146,13 @@ export interface OverlayLayer {
    * are what-if ghost styles (B-22). A hatched cell draws no strike (B-82).
    */
   style: 'tint' | 'ring' | 'marker' | 'hatch' | 'strike'
-  /** Line icon for `marker` layers, drawn in the day's icon row (B-98). */
+  /**
+   * Line icon drawn in the day's icon row (B-98). Any layer with one shows as
+   * that icon instead of its wash or ring (B-101), in layer order, at most three.
+   */
   icon?: LucideIcon
+  /** Spoken name, listed in the day's accessible name when its icon shows (B-101). */
+  label?: string
   /**
    * Also draw on greyed next/previous-month days. Off by default: the metric
    * layers describe the month on screen, so only a direct answer (the query
@@ -203,6 +209,7 @@ function DayFill({
           .map((s, i) => (
             <div
               key={`o${i}`}
+              data-overlap
               className="absolute inset-x-0"
               style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%`, backgroundColor: overlapShadeColor }}
             />
@@ -562,22 +569,35 @@ export default function FreeCalendar({
 
           // Each channel stacks independently: metric overlay + tint layers wash
           // the background; ring layers nest as inset borders; markers sit in the corner.
+          const plain = cellLayers.filter((l) => !l.icon)
           const tints = [
             ...(overlayColor ? [overlayColor] : []),
-            ...cellLayers.filter((l) => l.style === 'tint').map((l) => l.color),
+            ...plain.filter((l) => l.style === 'tint').map((l) => l.color),
           ]
           const rings = [
             ...(overlayColor ? [overlayColor] : []),
-            ...cellLayers.filter((l) => l.style === 'ring').map((l) => l.color),
+            ...plain.filter((l) => l.style === 'ring').map((l) => l.color),
           ]
-          const markers = cellLayers.filter((l) => l.style === 'marker')
+          const markers = cellLayers.filter((l) => l.icon)
           // B-98: top picks and marker layers are line icons in the day's top row.
-          const icons: { key: string; Icon: LucideIcon; color: string }[] = [
-            ...(highlightPicks && pick && inMonth ? [{ key: 'pick', Icon: Star, color: PICK_COLOR }] : []),
-            ...markers.flatMap((l) => (l.icon ? [{ key: l.key, Icon: l.icon, color: l.color }] : [])),
+          // B-101: every layer with an icon is drawn that way, in layer order; a
+          // `picks` layer from the page replaces the built-in star.
+          const ownStar = highlightPicks && pick && inMonth && !(layers ?? []).some((l) => l.key === 'picks')
+          const icons: { key: string; Icon: LucideIcon; color: string; label?: string }[] = [
+            ...(ownStar ? [{ key: 'pick', Icon: Star, color: PICK_COLOR, label: 'Top pick' }] : []),
+            ...markers.map((l) => ({ key: l.key, Icon: l.icon!, color: l.color, label: l.label })),
           ]
+          const iconNames = icons.flatMap((ic) => (ic.label ? [ic.label] : []))
           // The same number the hover preview and day card show (B-98).
           const hours = active && slotsForDate ? freeHours(slotsForDate(dateStr)) : 0
+          // B-101: overlap is solid shading. The hours number sits at the bottom of
+          // the day, so only when shared time runs to the end of the day is the
+          // pink under it: then pick black or white text by contrast. Otherwise
+          // the number sits on the finish and keeps the finish's colours.
+          const dayOverlap = overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy
+          const shaded =
+            active && hours > 0 && !!dayOverlap && !!overlapShadeColor &&
+            dayTimeline(dayOverlap, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999)
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.
@@ -629,8 +649,14 @@ export default function FreeCalendar({
                     {icons.slice(0, 3).map(({ key, Icon, color }) => (
                       <Icon key={key} aria-hidden data-day-icon={key} className="size-2.5 min-w-0" strokeWidth={2.5} style={{ color }} />
                     ))}
+                    {icons.length > 3 && (
+                      <span aria-hidden data-day-more className="text-[9px] font-medium leading-none tabular-nums text-slate-500 dark:text-slate-400">
+                        +{icons.length - 3}
+                      </span>
+                    )}
                   </span>
                 )}
+                {iconNames.length > 0 && <span className="sr-only">, {iconNames.join(', ')}</span>}
               </span>
               {active && (
                 <span data-day-fill className={`relative block min-h-0 flex-1 overflow-hidden rounded${daylight ? ' milky-fill' : ''}`}>
@@ -641,11 +667,16 @@ export default function FreeCalendar({
                     date={dateStr}
                     now={now}
                     dayStart={dayStart}
-                    overlapBusy={overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy}
+                    overlapBusy={dayOverlap}
                     overlapShadeColor={overlapShadeColor}
                   />
                   {hours > 0 && (
-                    <span data-free-hours className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums">
+                    <span
+                      data-free-hours
+                      data-on-overlap={shaded || undefined}
+                      className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums"
+                      style={shaded ? { color: onAccentColor(overlapShadeColor!), background: 'transparent' } : undefined}
+                    >
                       {hours}h
                     </span>
                   )}

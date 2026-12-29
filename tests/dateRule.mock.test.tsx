@@ -36,7 +36,7 @@ describe('B-72 date rule on the Free view', () => {
     expect(within(r).queryByText(/overdue for a date|to next date|date cadence/)).toBeNull()
     // It stays an ordinary ritual row.
     expect(within(r).getByText('call mom is due')).toBeTruthy()
-    expect(screen.queryByText('❤️ Date Options')).toBeNull()
+    expect(screen.queryByText('Date options')).toBeNull()
   })
 
   it('None: no date row, no date candidates; the old date rule is a plain ritual', async () => {
@@ -44,14 +44,14 @@ describe('B-72 date rule on the Free view', () => {
     const r = await rail()
     expect(within(r).queryByText(/overdue for a date|to next date|date cadence/)).toBeNull()
     expect(within(r).getByText(/date nights/i)).toBeTruthy()
-    expect(screen.queryByText('❤️ Date Options')).toBeNull()
+    expect(screen.queryByText('Date options')).toBeNull()
   })
 
   it('with the date rule picked, the date row and candidates show', async () => {
     renderMock(<FreePage />)
     const r = await rail()
     expect(within(r).getByText(/overdue for a date|to next date/)).toBeTruthy()
-    expect(screen.getByText('❤️ Date Options')).toBeTruthy()
+    expect(screen.getByText('Date options')).toBeTruthy()
   })
 })
 

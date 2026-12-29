@@ -60,7 +60,8 @@ describe('metric icon picker (B-97)', () => {
 describe('metric icons on the calendar page (B-97)', () => {
   it('Layers and Defense show line icons, not emoji, for each metric', async () => {
     renderMock(<FreePage />)
-    const layers = (await screen.findByRole('heading', { name: 'Layers' })).closest('section')!
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Layers' }))
+    const layers = screen.getByRole('heading', { name: 'Layers' }).parentElement!
     for (const [name, icon] of [
       ['Trips', 'plane'],
       ['Date nights', 'heart'],
@@ -70,7 +71,7 @@ describe('metric icons on the calendar page (B-97)', () => {
       expect(row.querySelector(`[data-metric-icon="${icon}"]`), name).toBeTruthy()
       expect(row.textContent).not.toMatch(EMOJI)
     }
-    const defense = screen.getByRole('heading', { name: 'Defense' }).closest('section')!
+    const defense = document.querySelector('section[aria-label="Defense"]')!
     expect(defense.querySelector('[data-metric-icon="dumbbell"]')).toBeTruthy()
   })
 })
