@@ -60,6 +60,12 @@ Ticked as written: Tab to a card, then click it, and the pop-up stays open over
 the next card until you click elsewhere. A click on the card closes it. Hover
 and Tab still open it (B-65).
 
+**Shipped 2026-12-29.** The card's `onClick` in src/components/TripResults.tsx
+now closes its math before picking the run: a card already focused by Tab gets
+no new focus event on click, so B-65's pointer guard never ran. Test in
+tests/tripResults.test.tsx (Tab-focus, click → closed; blur and Tab back →
+open again). No deviations.
+
 ## B-85: Dark theme main buttons change visibly on hover
 
 Ticked as written: the primary buttons go from 95% to 97% white on hover. Make

@@ -336,6 +336,9 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
                     onPointerDown={() => (pointerFocus.current = true)}
                     onClick={() => {
                       pointerFocus.current = false
+                      // B-84: a card focused by Tab already shows its math; a click on
+                      // it closes that, so it can't stay open over the next card.
+                      hover(false)
                       onPick(run)
                     }}
                     onFocus={() => {

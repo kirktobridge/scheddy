@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-84 | Clicking a Getaway card closes its PTO math pop-up | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-83 | Selected day's outline stays inside the picked Getaway window, no lines poking out | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-82 | The previewed what-if day shows its grey stripes, not a pink wash | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-86 | Button text turns dark on a light custom accent colour, so it stays readable | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
@@ -109,5 +108,6 @@ under "Needs you" is skipped until it's answered.
 | B-76 | Pending budget bars and the what-if hatch use neutral grey | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-74 | Rhythm rows on the right-side panel fit on one or two lines | [Plan 28](plans/plan-28-uat-44-polish.md) | ✅ 2026-12-28 |
 | B-81 | Faded day numbers (other months, past days) readable in both themes, all faded alike | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-84 | Clicking a Getaway card closes its PTO math pop-up | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

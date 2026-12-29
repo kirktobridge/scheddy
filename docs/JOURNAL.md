@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Clicking a Getaway card closes its PTO math
+Refs: B-84, plan-30
+
+A card reached with Tab shows its PTO math pop-up; clicking that card left the
+pop-up open over the card below until you clicked elsewhere. A click on the
+card now closes it, while hover and Tab still open it.
+
 ## 2026-12-29 — Faded day numbers you can read
 Refs: B-81, plan-30
 
