@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Calendar table rows are easy to follow
+Refs: B-79, plan-29
+
+Settings → Calendars now shades every other row (starting over in each group and
+following the search) and highlights the row under the mouse all the way across,
+name included. Row lines, the partner divider and group headings, which had
+vanished into the dark theme's card, show again.
+
 ## 2026-12-29 — Good news is green again
 Refs: B-87, plan-30
 
