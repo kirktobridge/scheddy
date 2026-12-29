@@ -871,6 +871,7 @@ export default function FreePage({
   const dayCardEl = selected ? (
     <DayTimelineCard
       key={selected}
+      freeTint={settings.freeTint}
       date={selected}
       slots={selectedSlots}
       windows={settings.windows}
@@ -1399,6 +1400,7 @@ export default function FreePage({
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
             freeTint={settings.freeTint}
+            freeFinish={settings.freeFinish}
           />
         )
         if (!isDesktop) {

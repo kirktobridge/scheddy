@@ -68,3 +68,80 @@ export function hoursTextColor(tint: string, theme: 'light' | 'dark'): string {
   if (contrastRatio(hexToRgb(own), bg) >= 4.5) return own
   return contrastRatio([0, 0, 0], bg) >= contrastRatio([255, 255, 255], bg) ? '#000000' : '#ffffff'
 }
+
+/* ---------- B-99: the Glass finish, and finish-aware helpers ---------- */
+
+/** Free-time finish names, as stored in settings. */
+export type Finish = 'milky' | 'glass'
+
+/** The six tint choices of the quick Appearance panel (mockup `tints`). '' = None. */
+export const FREE_TINTS = [
+  { label: 'None', color: '' },
+  { label: 'Sky', color: '#4a9be0' },
+  { label: 'Mint', color: '#2fae86' },
+  { label: 'Gold', color: '#dfa62a' },
+  { label: 'Rose', color: '#dd5f88' },
+  { label: 'Violet', color: '#8b74e6' },
+] as const
+
+/** Tint percentages at the three stops (0%, 60%, 100%) of a Glass block's diagonal gradient. */
+const GLASS_MIX = { light: [22, 62, 34], dark: [72, 26, 46] } as const
+/** Untinted Glass: black (light) or white (dark) at these alphas, per stop. */
+const GLASS_PLAIN = { light: [0.02, 0.17, 0.07], dark: [0.34, 0.07, 0.17] } as const
+
+/** CSS background for one Glass free block (mockup `fill('Glass', t)`). */
+export function glassBackground(tint: string, theme: 'light' | 'dark'): string {
+  const [a, b, c] = GLASS_MIX[theme]
+  if (tint) return `linear-gradient(135deg, ${mix(tint, a)}, ${mix(tint, b)} 60%, ${mix(tint, c)})`
+  const [x, y, z] = GLASS_PLAIN[theme]
+  const ink = theme === 'dark' ? '255,255,255' : '0,0,0'
+  return `linear-gradient(135deg, rgba(${ink},${x}), rgba(${ink},${y}) 60%, rgba(${ink},${z}))`
+}
+
+/** Crisp edge and top sheen of a Glass block (mockup `--glassin`). */
+export const GLASS_SHADOW = {
+  light: 'inset 0 0 0 1px rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.9)',
+  dark: 'inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.55)',
+} as const
+
+/** Solid colours of a Glass block at each stop, over the card. */
+function glassStops(tint: string, theme: 'light' | 'dark'): RGB[] {
+  const card = CARD[theme]
+  const blend = (top: RGB, alpha: number): RGB => card.map((c, i) => top[i] * alpha + c * (1 - alpha)) as RGB
+  if (tint) return GLASS_MIX[theme].map((n) => blend(hexToRgb(tint), n / 100))
+  const ink: RGB = theme === 'dark' ? [255, 255, 255] : [0, 0, 0]
+  return GLASS_PLAIN[theme].map((a) => blend(ink, a))
+}
+
+/**
+ * Every solid colour the free-hours number can sit on. Milky's gradient is
+ * vertical, so only its bottom counts; Glass runs diagonally, so the number
+ * (bottom left) can land anywhere along it and every stop counts.
+ */
+export function freeTextBackdrops(finish: Finish, tint: string, theme: 'light' | 'dark'): RGB[] {
+  return finish === 'glass' ? glassStops(tint, theme) : [milkyBottomColor(tint, theme)]
+}
+
+/** CSS background for a free block in the given finish. */
+export function freeBackground(finish: Finish, tint: string, theme: 'light' | 'dark'): string {
+  return finish === 'glass' ? glassBackground(tint, theme) : milkyBackground(tint, theme)
+}
+
+/** Inner shadow for a free block in the given finish. */
+export function freeShadow(finish: Finish, theme: 'light' | 'dark'): string {
+  return (finish === 'glass' ? GLASS_SHADOW : MILKY_SHADOW)[theme]
+}
+
+/**
+ * The free-hours number colour for a finish: the theme's text colour when it
+ * reaches 4.5:1 on every backdrop, else black or white, whichever has the
+ * better worst case.
+ */
+export function freeHoursColor(finish: Finish, tint: string, theme: 'light' | 'dark'): string {
+  if (finish === 'milky') return hoursTextColor(tint, theme)
+  const bgs = freeTextBackdrops(finish, tint, theme)
+  const worst = (c: RGB) => Math.min(...bgs.map((bg) => contrastRatio(c, bg)))
+  const own = HOURS_TEXT[theme]
+  if (worst(hexToRgb(own)) >= 4.5) return own
+  return worst([0, 0, 0]) >= worst([255, 255, 255]) ? '#000000' : '#ffffff'
+}

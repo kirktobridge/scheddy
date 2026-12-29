@@ -34,6 +34,8 @@ interface Props {
   partnerBusy?: BusyInterval[]
   /** Partner's display name for the lane label. */
   partnerName?: string
+  /** Free-time tint (B-99): colours the "You" free time, or '' for the default. */
+  freeTint?: string
   /** Reason chips when this day is a date candidate. */
   reasons?: string[]
   /** That day's events for the schedule list; undefined hides the schedule entirely. */
@@ -86,7 +88,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
+export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, freeTint = '', reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -254,8 +256,14 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             .map((s, i) => (
               <div
                 key={i}
+                data-you-free
                 className="absolute inset-y-0 bg-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-2px_3px_rgba(0,0,0,0.25)]"
-                style={{ left: `${s.startFrac * 100}%`, width: `${(s.endFrac - s.startFrac) * 100}%` }}
+                style={{
+                  left: `${s.startFrac * 100}%`,
+                  width: `${(s.endFrac - s.startFrac) * 100}%`,
+                  // B-99: the free-time tint colours "You", never the buttons.
+                  ...(freeTint ? { backgroundColor: freeTint } : {}),
+                }}
               />
             ))}
           {overlapShadeColor &&

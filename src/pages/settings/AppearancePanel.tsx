@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import Section from '../../components/Section'
 import TokenField from '../../components/TokenField'
+import FreeTimeStyle from '../../components/FreeTimeStyle'
 import { TOKEN_GROUPS, getToken } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import type { Update } from './shared'
@@ -60,6 +61,12 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
             </Toggle>
           ))}
         </div>
+      </Section>
+
+      {/* B-99: the same finish and tint choices as the quick panel beside the calendar. */}
+      <Section title="Free time">
+        <p className="text-xs text-slate-500 dark:text-slate-400">How free time looks on the calendar.</p>
+        <FreeTimeStyle settings={settings} update={update} />
       </Section>
 
       <div className="flex items-center justify-between gap-3 xl:col-span-2">
