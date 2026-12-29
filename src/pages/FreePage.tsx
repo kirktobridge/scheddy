@@ -12,7 +12,7 @@ import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, 
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
-import type { OverlayLayer, WindowBlock } from '../components/FreeCalendar'
+import type { DayShade, OverlayLayer, WindowBlock } from '../components/FreeCalendar'
 import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
@@ -96,6 +96,9 @@ export default function FreePage({
   const colorFor = (key: string) => settings.metricColors[key] ?? getColor(settings, 'metric.default')
   /** B-119: a tracked metric's icon takes its Appearance colour; unset stays gray. */
   const iconColorFor = (key: string) => settings.metricColors[key] ?? LAYER_GRAY
+  /** B-114: the shading colours (and their legend icons): violet evenings, amber weekends unless set. */
+  const eveningColor = settings.metricColors.evenings ?? MOON_VIOLET
+  const weekendColor = colorFor('weekend')
   // "now" re-reads itself (visibility/interval) so a long-open PWA doesn't show
   // stale slots; bumpNow forces it (Refresh, post-booking).
   const [nowMs, bumpNow] = useNow()
@@ -425,8 +428,8 @@ export default function FreePage({
       const dr = dateKey ? ruleOf(dateKey) : undefined
       if (dateKey && dr) metricMark(dateKey, FilledHeart, dateColor, dr.name)
     }
-    metricMark('evenings', Moon, MOON_VIOLET, 'Unbooked evening')
-    metricMark('weekend', Sun, LAYER_GRAY, 'Free weekend day')
+    // B-114: Unbooked evenings and Free weekend days shade their free hours
+    // (`shades` below) instead of putting an icon on the day.
     for (const { rule } of metrics.ruleResults) {
       const key = `rule:${rule.id}`
       if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), iconColorFor(key), rule.name)
@@ -437,6 +440,18 @@ export default function FreePage({
     rel, showNotWorking, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, relationship, settings.freeSlotCountWeek,
     highlightPicks, topPickDates, metrics, dateRule, partnerName, dateColor, settings.metricColors,
   ])
+
+  // B-114: layers about how much time there really is shade their free hours
+  // inside the block. Lowest priority first: Free weekend days amber, then
+  // Unbooked evenings violet; Our overlap pink goes on top of both.
+  const shades = useMemo<DayShade[]>(() => {
+    const out: DayShade[] = []
+    if (metrics.activeKeys.has('weekend'))
+      out.push({ key: 'weekend', dates: new Set(metrics.weekendDates), color: weekendColor, label: 'Free weekend day' })
+    if (metrics.activeKeys.has('evenings'))
+      out.push({ key: 'evenings', dates: new Set(metrics.eveningDates), color: eveningColor, window: 'evening', label: 'Unbooked evening' })
+    return out
+  }, [metrics, weekendColor, eveningColor])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
   // its windows. "Both of us" runs the search against the mutual busy (partner +
@@ -1077,7 +1092,7 @@ export default function FreePage({
         label: 'Unbooked evenings',
         group: 'free',
         Icon: Moon,
-        iconColor: MOON_VIOLET,
+        iconColor: eveningColor,
         count: metrics.eveningDates.length,
         active: metrics.activeKeys.has('evenings'),
         onToggle: () => metrics.toggle('evenings'),
@@ -1087,6 +1102,7 @@ export default function FreePage({
         label: 'Free weekend days',
         group: 'free',
         Icon: Sun,
+        iconColor: weekendColor,
         count: metrics.weekendDates.length,
         active: metrics.activeKeys.has('weekend'),
         onToggle: () => metrics.toggle('weekend'),
@@ -1444,6 +1460,7 @@ export default function FreePage({
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
+            shades={shades}
             selectedMonth={selectedMonth}
             onSelectMonth={(m) => setSelectedMonth(startOfMonth(m))}
             headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}

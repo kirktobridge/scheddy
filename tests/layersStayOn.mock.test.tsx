@@ -7,9 +7,9 @@ import { renderMock } from './helpers/mockApp'
 
 // B-112: metric layers (Unbooked evenings, tracked metrics, …) stay on across ‹ ›.
 function evenings(): Element[] {
-  return [...document.querySelectorAll('[data-day-icon="evenings"]')]
+  return [...document.querySelectorAll('[data-shade="evenings"]')]
 }
-/** Months (yyyy-MM) of the days carrying the Unbooked evenings icon. */
+/** Months (yyyy-MM) of the days carrying the Unbooked evenings shading (B-114). */
 function eveningMonths(): Set<string> {
   return new Set(
     evenings().map((icon) => icon.closest<HTMLElement>('[data-date]')?.dataset.date?.slice(0, 7) ?? ''),
