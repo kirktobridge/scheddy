@@ -64,8 +64,24 @@ export function metricIconComponent(name: string | undefined): LucideIcon {
  * A metric's line icon (B-97). Decorative: the metric's name always sits next
  * to it, so it is hidden from screen readers. Any unknown value draws the tag.
  */
-export default function MetricIcon({ name, className }: { name: string | undefined; className?: string }) {
+export default function MetricIcon({
+  name,
+  className,
+  color,
+}: {
+  name: string | undefined
+  className?: string
+  /** Explicit icon colour (B-119); overrides any text colour in `className`. */
+  color?: string
+}) {
   const icon = toMetricIcon(name)
   const Icon = ICONS[icon]
-  return <Icon aria-hidden data-metric-icon={icon} className={cn('inline-block size-4 shrink-0 align-[-0.15em]', className)} />
+  return (
+    <Icon
+      aria-hidden
+      data-metric-icon={icon}
+      className={cn('inline-block size-4 shrink-0 align-[-0.15em]', className)}
+      style={color ? { color } : undefined}
+    />
+  )
 }

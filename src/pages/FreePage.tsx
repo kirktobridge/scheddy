@@ -94,6 +94,8 @@ export default function FreePage({
   const partnerOffColor = getColor(settings, 'relationship.partnerOff')
   const dateColor = getColor(settings, 'relationship.dateMarker')
   const colorFor = (key: string) => settings.metricColors[key] ?? getColor(settings, 'metric.default')
+  /** B-119: a tracked metric's icon takes its Appearance colour; unset stays gray. */
+  const iconColorFor = (key: string) => settings.metricColors[key] ?? LAYER_GRAY
   // "now" re-reads itself (visibility/interval) so a long-open PWA doesn't show
   // stale slots; bumpNow forces it (Refresh, post-booking).
   const [nowMs, bumpNow] = useNow()
@@ -427,12 +429,13 @@ export default function FreePage({
     metricMark('weekend', Sun, LAYER_GRAY, 'Free weekend day')
     for (const { rule } of metrics.ruleResults) {
       const key = `rule:${rule.id}`
-      if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), LAYER_GRAY, rule.name)
+      if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), iconColorFor(key), rule.name)
     }
     return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     rel, showNotWorking, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, relationship, settings.freeSlotCountWeek,
-    highlightPicks, topPickDates, metrics, dateRule, partnerName, dateColor,
+    highlightPicks, topPickDates, metrics, dateRule, partnerName, dateColor, settings.metricColors,
   ])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
@@ -1088,7 +1091,10 @@ export default function FreePage({
         active: metrics.activeKeys.has('weekend'),
         onToggle: () => metrics.toggle('weekend'),
       },
-      ...metrics.ruleResults.filter(({ rule }) => `rule:${rule.id}` !== dateKey).map((r) => ruleItem(r, 'tracked')),
+      ...metrics.ruleResults
+        .filter(({ rule }) => `rule:${rule.id}` !== dateKey)
+        // B-119: the colour set in Appearance; unset leaves the legend's own gray.
+        .map((r) => ({ ...ruleItem(r, 'tracked'), iconColor: settings.metricColors[`rule:${r.rule.id}`] })),
     )
     return items
     // eslint-disable-next-line react-hooks/exhaustive-deps

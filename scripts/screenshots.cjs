@@ -247,6 +247,16 @@ const SHOTS = [
   { name: 'pickdates-1600-dark', width: 1600, height: 1000, tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day', 'January'] },
   { name: 'pickdates-1280-light', width: 1280, height: 800, theme: 'light', tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day'] },
   { name: 'pickdates-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Jan 5–9'] },
+  // B-119: tracked-metric icons take the colour set in Appearance (Gym green, Trips unset gray),
+  // and the Appearance list where it is set.
+  {
+    name: 'tracked-icon-color-1600-dark', width: 1600, height: 1000, full: true, patch: { metricColors: { 'rule:gym': '#22c55e' } },
+    tap: LAYERS_TAB, expect: ['Gym', 'Trips'],
+  },
+  {
+    name: 'settings-metric-colors-1600-light', width: 1600, height: 1000, theme: 'light', full: true, hash: '#/settings', click: 'Appearance',
+    patch: { metricColors: { 'rule:gym': '#22c55e' } }, expect: ['Unset tracked metrics are gray.'],
+  },
 ]
 
 ;(async () => {

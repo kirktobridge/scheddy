@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Tracked-metric icon colours
+Refs: B-119, plan-35
+
+From issue #148: the per-metric colour in Settings → Appearance now colours a tracked metric's
+icon (Gym, Trips, …) on calendar days and in Layers. Unset stays gray, and its swatch shows that
+gray; the date rule is left off the list because it takes the You & Partner colour.
+
 ## 2026-12-29 — You & Partner icons and Planned dates
 Refs: B-118, plan-35
 
