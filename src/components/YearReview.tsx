@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
+import { PRIMARY_BUTTON } from './ActionButton'
 
 const mon = (m: string) => format(monthFromKey(m), 'MMM')
 const monYear = (m: string) => format(monthFromKey(m), 'MMM yyyy')
@@ -99,7 +100,7 @@ export default function YearReview({
             type="button"
             onClick={onBackfill}
             disabled={working}
-            className="rounded-md bg-emerald-500 px-3 py-1.5 text-sm font-medium text-emerald-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${PRIMARY_BUTTON}`}
           >
             {working ? 'Loading history…' : `Load past year (${missing.length} ${missing.length === 1 ? 'month' : 'months'} missing)`}
           </button>

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-85 | Dark theme main buttons visibly change when the mouse is on them | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-88 | What-if stops mentioning or marking top picks lost on other days | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-89 | Demo mode shows a "DEMO" badge that stays on screen; none outside demo mode | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-90 | Picked Getaway window tags each day PTO, HOME, HOL or WKD; "Show days" list and shading removed | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
@@ -109,5 +108,6 @@ under "Needs you" is skipped until it's answered.
 | B-83 | Selected day's outline stays inside the picked Getaway window, no lines poking out | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-82 | The previewed what-if day shows its grey stripes, not a pink wash | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-86 | Button text turns dark on a light custom accent colour, so it stays readable | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-85 | Dark theme main buttons visibly change when the mouse is on them | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

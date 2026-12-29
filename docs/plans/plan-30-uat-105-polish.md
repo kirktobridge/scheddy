@@ -89,6 +89,21 @@ Ticked as written: the primary buttons go from 95% to 97% white on hover. Make
 the hover step clearly visible (around 85% white, or a visible outline), in the
 dark theme only; light theme is unchanged.
 
+**Shipped 2026-12-29.** The primary button's colours are one shared class,
+`PRIMARY_BUTTON` (src/components/ActionButton.tsx), now also used by the Year
+view's "Load past year" button. It adds `dark:hover:bg-emerald-800`, 85% white
+in the dark theme's remapped scale, so hover goes 95% → 85% white; the light
+theme keeps `hover:bg-emerald-400` (37% → 50% grey). Changing the dark
+`emerald-400` itself was ruled out: it is the dark theme's accent text colour
+in about twenty places. tests/primaryButtonHover.test.ts reads the real theme
+colours (the resolver from tests/dayNumber.test.ts, moved to
+tests/helpers/themeColors.ts) and checks the dark step, the unchanged light
+values and ≥ 4.5:1 text on the hover fill; `primary-hover-*` browser-check
+screenshots show the hovered welcome-card button in both themes. Not changed:
+with a custom accent, the dark hover is still a fixed grey (85% white) rather
+than a shade of the accent (B-86 note). Buttons with no hover style before
+(Account panel) still have none. No deviations.
+
 ## B-86: Button text stays readable with a light custom accent
 
 Ticked as written: with a light Primary accent (Settings → Appearance), buttons
