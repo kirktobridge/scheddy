@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Groundwork for shadcn/ui
+Refs: B-94, plan-31
+
+The app now has shadcn/ui's packages, its `cn()` helper, an `@/` import alias and
+shadcn's color variables, each pointing at a color the app already uses and
+following a custom accent. Nothing looks different yet; later items move the
+interface onto real shadcn/ui components.
+
 ## 2026-12-29 — Time-of-day filters that are off still look like buttons
 Refs: B-80, plan-29
 

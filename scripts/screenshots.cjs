@@ -127,6 +127,11 @@ const SHOTS = [
   // dark theme steps down to 85% white; light is unchanged.
   { name: 'primary-hover-1600-dark', width: 1600, height: 1000, patch: { blockingCalendarIds: [] }, hover: 'button:text-is("Open Settings")', expect: ['Open Settings'] },
   { name: 'primary-hover-1600-light', width: 1600, height: 1000, theme: 'light', patch: { blockingCalendarIds: [] }, hover: 'button:text-is("Open Settings")', expect: ['Open Settings'] },
+  // B-94: shadcn/ui's variables resolve to the colors the app already uses, in both
+  // themes, and --primary follows a saved accent (yellow → dark text on it).
+  { name: 'shadcn-bridge-1600-light', width: 1600, height: 1000, theme: 'light', bridge: {}, expect: ['Top picks'] },
+  { name: 'shadcn-bridge-1600-dark', width: 1600, height: 1000, bridge: {}, expect: ['Top picks'] },
+  { name: 'shadcn-bridge-yellow-1600-light', width: 1600, height: 1000, theme: 'light', patch: { tokens: { 'accent.primary': '#fde047' } }, bridge: { primary: 'rgb(253, 224, 71)', 'primary-foreground': 'rgb(0, 0, 0)' }, expect: ['Top picks'] },
   { name: 'accent-dark-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#1e3a8a' } }, expect: ['Primary accent'] },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
@@ -167,7 +172,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', full = false, expect = [], columns, phone = false, layout, layoutWidth, bridge } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -340,6 +345,40 @@ const SHOTS = [
       for (const r of rows) {
         if (r.text > railLines) errors.push(`${name}: ${r.key} text takes ${r.text} lines, wanted at most ${railLines}`)
         if (r.value !== 1) errors.push(`${name}: ${r.key} value wraps (${r.value} lines)`)
+      }
+    }
+    // B-94: each shadcn variable paints the same color as the palette class it
+    // bridges to (resolved by the browser, so remaps and inline accents count),
+    // the page background is --background, and `bridge` lists exact values.
+    if (bridge) {
+      const PAIRS = {
+        background: ['slate-100', 'slate-900'], foreground: ['slate-900', 'slate-100'],
+        card: ['white', 'slate-800'], 'card-foreground': ['slate-900', 'slate-100'],
+        popover: ['white', 'slate-800'], primary: ['emerald-500', 'emerald-500'],
+        'primary-foreground': ['emerald-950', 'emerald-950'], secondary: ['slate-100', 'slate-700'],
+        muted: ['slate-100', 'slate-800'], 'muted-foreground': ['slate-500', 'slate-400'],
+        accent: ['slate-100', 'slate-700'], destructive: ['rose-600', 'rose-400'],
+        border: ['slate-200', 'slate-700'], input: ['slate-300', 'slate-600'], ring: ['emerald-500', 'emerald-500'],
+      }
+      const got = await page.evaluate(({ pairs, isDark }) => {
+        const probe = document.createElement('div')
+        document.body.append(probe)
+        const paint = (v) => {
+          probe.style.backgroundColor = `var(${v})`
+          return getComputedStyle(probe).backgroundColor
+        }
+        const out = { body: getComputedStyle(document.body).backgroundColor }
+        for (const [name, [l, d]] of Object.entries(pairs)) out[name] = [paint(`--${name}`), paint(`--color-${isDark ? d : l}`)]
+        probe.remove()
+        return out
+      }, { pairs: PAIRS, isDark: theme !== 'light' })
+      for (const v of Object.keys(PAIRS)) {
+        const [shadcn, palette] = got[v]
+        if (shadcn !== palette) errors.push(`${name}: --${v} is ${shadcn}, the app's color is ${palette}`)
+      }
+      if (got.body !== got.background[0]) errors.push(`${name}: page background ${got.body} is not --background ${got.background[0]}`)
+      for (const [v, want] of Object.entries(bridge)) {
+        if (got[v][0] !== want) errors.push(`${name}: --${v} is ${got[v][0]}, wanted ${want}`)
       }
     }
     const text = await page.locator('#root').innerText()
