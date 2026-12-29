@@ -96,6 +96,12 @@ interface Props {
   /** Opens the year-in-review (B-21); shows a "Year" control beside the month title. */
   onOpenYear?: () => void
   /**
+   * B-113: selects today when the "Today" button in the month header is
+   * clicked. Defaults to `onSelectDay`; FreePage passes a plain setter so the
+   * button never moves a What if event.
+   */
+  onSelectToday?: (date: string) => void
+  /**
    * Getaway windows (B-45): each is shaded and outlined as one block per week
    * row, bridging the gaps between cells. `strong` = the picked window.
    */
@@ -323,6 +329,7 @@ export default function FreeCalendar({
   selectedMonth,
   onSelectMonth,
   onOpenYear,
+  onSelectToday,
   headerSlot,
   queryRange,
   windowBlocks,
@@ -489,6 +496,14 @@ export default function FreeCalendar({
     }
     pendingFocus.current = toStr
     setFocusDate(toStr)
+  }
+
+  /** B-113: back to the current month, today selected and keyboard-focused. */
+  const goToday = () => {
+    if (viewMonth.getTime() !== nowMonth.getTime()) onSelectMonth(nowMonth)
+    ;(onSelectToday ?? onSelectDay)(todayStr)
+    pendingFocus.current = todayStr
+    setFocusDate(todayStr)
   }
 
   /** One month's grid card. `blankSpillover` blanks adjacent-month days that have
@@ -844,6 +859,16 @@ export default function FreeCalendar({
                 Year
               </Button>
             )}
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={goToday}
+              aria-label="Back to today"
+              title="Back to this month and today"
+            >
+              Today
+            </Button>
           </div>
           <Button
             type="button"

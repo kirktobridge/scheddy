@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Today button on the calendar
+Refs: B-113, plan-32
+
+From the B-101 UAT: a "Today" button beside "Year" brings the calendar back to this month,
+selects today and puts keyboard focus on it. It leaves a date search, Getaway and What if as
+they are.
+
 ## 2026-12-29 — Layers stay on across months
 Refs: B-112, plan-32
 

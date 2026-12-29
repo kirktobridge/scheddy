@@ -50,6 +50,12 @@ ways plus turning off with a click; Gym stays pressed). No deviations.
   screen readers, this button's accessible name is "Back to today" (visible text "Today").
 - Keyboard focus (B-13's roving tabindex) moves to today too.
 
+**Shipped 2026-12-29.** A secondary "Today" button (accessible name "Back to today") sits after
+"Year" in `FreeCalendar`'s single-month header. It pages to the current month, selects today
+and moves keyboard focus to today's cell. FreePage passes a new `onSelectToday` prop (a plain
+`setSelected`). That way the button doesn't go through `onSelectDay`, which would move a What if
+event to today. Covered by `tests/todayButton.mock.test.tsx`. No deviations.
+
 ### B-114: Unbooked evenings and Free weekend days shade their free hours
 
 The rule from the user, refined in issue #148: **icons are for goals with a yes/no outcome**
