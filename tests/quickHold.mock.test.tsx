@@ -55,6 +55,10 @@ describe('B-07 quick-block (mock mode, desktop)', () => {
     // Whole quarter hours (snapped to the planner grid).
     expect(start.getMinutes() % 15).toBe(0)
     expect(await screen.findByText(/Held "Gym"/)).toBeTruthy()
+    // B-87: the confirmation is good news, so it's green (not the grey accent).
+    const banner = screen.getByText(/Held "Gym"/).closest('[data-booked-msg]')!
+    expect(banner.className).toContain('text-green-800')
+    expect(banner.className).not.toMatch(/emerald|rose/)
   })
 
   it('Cancel closes the hold form without writing', async () => {
