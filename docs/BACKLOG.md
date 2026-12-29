@@ -13,6 +13,19 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-81 | Faded day numbers (other months, past days) readable in both themes, all faded alike | S | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
+| B-84 | Clicking a Getaway card closes its PTO math pop-up | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-83 | Selected day's outline stays inside the picked Getaway window, no lines poking out | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-82 | The previewed what-if day shows its grey stripes, not a pink wash | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-86 | Button text turns dark on a light custom accent colour, so it stays readable | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-85 | Dark theme main buttons visibly change when the mouse is on them | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-88 | What-if stops mentioning or marking top picks lost on other days | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-89 | Demo mode shows a "DEMO" badge that stays on screen; none outside demo mode | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-90 | Picked Getaway window tags each day PTO, HOME, HOL or WKD; "Show days" list and shading removed | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
+| B-93 | Getaway windows on the calendar are green instead of yellow | S | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
+| B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | Keep the number of days on the card? Today it reads "▼ 2 days". Options: "▼ 2 PTO" (recommended); "▼ PTO" with no number |
+| B-87 | Good-news text is green again: "No PTO", healthy balances, what-if "ok", "booked" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
+| B-92 | Sort Getaway cards by Best, Least PTO or Soonest | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | For "Best", how much waiting is one PTO day worth? With "a month": a no-PTO trip 3 weeks out beats a 1-PTO-day trip next week, but the 1-PTO-day trip next week beats a no-PTO trip 2 months out. Options: two weeks; a month (recommended); two months |
 | B-79 | Calendar settings table: shaded alternate rows, highlight under the mouse, lines visible in dark theme | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
 | B-80 | Dark theme: time-of-day filters that are off still look like buttons | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
 
