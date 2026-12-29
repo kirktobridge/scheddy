@@ -80,7 +80,7 @@ The user saw most of these in the playback and can still change them.
 - **The bridge follows the accent.** Saved accent `#fde047` → `--primary` is that yellow and
   `--primary-foreground` is dark. Accent reset → both are the built-in values again.
 
-**Status (2026-12-29, unattended run): partly built, blocked on npm packages.**
+**Status (2026-12-29, unattended run): shipped.**
 
 - Built: `@/` alias (`tsconfig.json` paths; `vite.config.ts` aliases `@/` to the
   root-relative `/src/`, so no Node path helpers), `components.json` (new-york, neutral,
@@ -99,11 +99,15 @@ The user saw most of these in the playback and can still change them.
   bridged variable to the same color as its palette class; yellow accent → `--primary`
   `rgb(253, 224, 71)`, text black). No class uses the new utilities yet, so nothing
   looks different. A pixel comparison against `main` wasn't possible in the sandbox.
-- **Remains:** add `clsx`, `tailwind-merge`, `class-variance-authority` and
-  `lucide-react` (shadcn's Vite guide also adds `tw-animate-css`; import it in
-  `index.css` only if no animation changes) and `src/lib/utils.ts` with `cn()`. The
-  unattended sandbox refuses `npm install`, so the user's answer under "Needs you"
-  decides how these get added.
+- Packages: `clsx`, `tailwind-merge`, `class-variance-authority` and `lucide-react`
+  are in `package.json` and the lockfile (added by version, then plain `npm install`,
+  per CLAUDE.md), and `src/lib/utils.ts` has shadcn's `cn()`. `tests/utils.test.ts`
+  checks `cn()` merges conflicting Tailwind classes (also with a `cva` variant) and
+  that lucide icons import.
+- Deviation: `tw-animate-css` (in shadcn's Vite guide) is left out. Nothing animates
+  yet; B-96 adds it with the first component that needs it (Dialog, Select, Sonner).
+- **Remains for later items:** no shadcn component files (`src/components/ui/*`) yet;
+  each later item adds the ones it uses.
 
 ### B-95: Buttons, filters, cards and the Geist font
 
