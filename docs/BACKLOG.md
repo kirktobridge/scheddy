@@ -13,6 +13,10 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-112 | Layers you turn on stay on when you change months | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
+| B-113 | A Today button on the calendar brings back this month and today | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
+| B-114 | Unbooked evenings shade their free evening hours instead of a moon icon | M | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | Where "Our overlap" and "Unbooked evenings" both cover the same hours, e.g. you and your partner are both free 7–10pm on an unbooked evening, which colour shows there? Options: overlap pink wins (recommended); evenings violet wins; stripes of both |
+| B-115 | Tracked metrics like Gym shade their event's hours instead of a gray icon | S | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | A Gym event 6–7pm is busy time, so it sits in the gap between free blocks, not inside one. How should Gym show on that day? Options: shade 6–7pm in the gap in gray, all-day events keep the icon (recommended); keep the gray icon for every tracked metric |
 | B-104 | Settings: new menu, compact panels, all relationship settings on one page | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-105 | Calendar settings: a searchable list with details replaces the table | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
 | B-106 | Availability, Work and PTO, Budgets, Metrics and Account pages in the new look | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
