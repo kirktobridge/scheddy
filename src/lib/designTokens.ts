@@ -112,6 +112,22 @@ export const TOKEN_GROUPS: TokenGroup[] = [
     entries: [{ key: 'metric.default', label: 'Default highlight', type: 'color', default: '#fbbf24' }],
   },
   {
+    id: 'getaway',
+    category: 'color',
+    title: 'Getaway',
+    description: 'Shading of the trip windows Getaway draws on the calendar.',
+    entries: [
+      {
+        key: 'getaway.window',
+        label: 'Trip windows',
+        type: 'color',
+        // B-93: green instead of the amber metric highlight; light enough that the
+        // HOL tag's darker green-600 stands apart from the window under it.
+        default: '#6ee7b7',
+      },
+    ],
+  },
+  {
     id: 'relationship',
     category: 'color',
     title: 'Relationship overlays',

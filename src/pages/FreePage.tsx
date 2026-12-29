@@ -1389,7 +1389,7 @@ export default function FreePage({
             overlay={metricOverlay}
             layers={ghostLayers}
             windowBlocks={windowBlocks}
-            windowColor={getColor(settings, 'metric.default')}
+            windowColor={getColor(settings, 'getaway.window')}
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}

@@ -77,7 +77,7 @@ interface Props {
    * row, bridging the gaps between cells. `strong` = the picked window.
    */
   windowBlocks?: WindowBlock[]
-  /** Colour for `windowBlocks` (hex). */
+  /** Colour for `windowBlocks` (hex): the `getaway.window` token, green (B-93). */
   windowColor?: string
 }
 
@@ -279,7 +279,7 @@ export default function FreeCalendar({
   headerSlot,
   queryRange,
   windowBlocks,
-  windowColor = '#fbbf24',
+  windowColor = '#6ee7b7',
 }: Props) {
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
