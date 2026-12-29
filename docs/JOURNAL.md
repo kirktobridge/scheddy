@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Getaway windows are green
+Refs: B-93, plan-30
+
+Getaway's trip windows on the calendar are now shaded mint green, from a new
+"Getaway" colour setting, instead of sharing the amber of the top-pick rings,
+which stay amber. The green is light enough that the HOL day tag still stands out.
+
 ## 2026-12-29 — Picked Getaway window tags every day
 Refs: B-90, plan-30
 

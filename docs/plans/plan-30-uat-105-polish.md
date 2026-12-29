@@ -255,6 +255,21 @@ green, and leave the rings amber. It must stay distinct from the HOL tag's
 green (B-90) and readable under white day numbers. Feedback **ask**: the user
 said "try it".
 
+**Shipped 2026-12-29.** New colour token `getaway.window` (src/lib/designTokens.ts,
+its own "Getaway" group in Settings → Appearance), default mint green
+`#6ee7b7` (Tailwind emerald-300, a literal hex, so the monochrome emerald remap
+doesn't touch it). FreePage passes it as FreeCalendar's `windowColor`; the
+top-pick, week-pick and query rings keep `metric.default` amber. Kept light so
+the HOL tag's darker, more saturated `green-600` stands apart: in the light
+theme by lightness (≥ 2:1), in the dark theme, where the 58% shade over the
+dark card lands near the tag's lightness, by saturation (OKLab ΔE ≥ 0.1).
+Day numbers already sit on opaque pills (B-81), so the shade can't affect
+them. Tests in tests/windowColor.test.ts (token is green, rings stay amber,
+HOL vs shade in both themes, far from the old amber) and
+tests/tripFinder.mock.test.tsx (every window block in the demo uses the green).
+Checked in the `getaway-tags-*` screenshots. No deviations. UAT in
+[docs/uat/B-93.md](../uat/B-93.md).
+
 ## Not an item: why the right panel has graphs in demo mode
 
 User: "Unsure why the Defense area looks pretty different in mock mode- it has
