@@ -15,9 +15,10 @@ under "Needs you" is skipped until it's answered.
 |----|-------|------|------|----------|-----------|
 | B-112 | Layers you turn on stay on when you change months | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
 | B-113 | A Today button on the calendar brings back this month and today | S | [Plan 32](plans/plan-32-uat-143-layers.md) | | |
+| B-118 | You & Partner: one icon colour, "Planned dates" filled heart, crossed-out briefcase | S | [Plan 35](plans/plan-35-you-and-partner-icons.md) | | |
+| B-119 | Tracked-metric icons like Gym take a colour you set in Settings | S | [Plan 35](plans/plan-35-you-and-partner-icons.md) | | |
 | B-116 | Pick your own gradient and tint colours on a colour wheel | M | [Plan 33](plans/plan-33-color-wheel.md) | ask | |
-| B-114 | Unbooked evenings shade their free evening hours instead of a moon icon | M | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | Where "Our overlap" and "Unbooked evenings" both cover the same hours, e.g. you and your partner are both free 7–10pm on an unbooked evening, which colour shows there? Options: overlap pink wins (recommended); evenings violet wins; stripes of both |
-| B-115 | Tracked metrics like Gym shade their event's hours instead of a gray icon | S | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | A Gym event 6–7pm is busy time, so it sits in the gap between free blocks, not inside one. How should Gym show on that day? Options: shade 6–7pm in the gap in gray, all-day events keep the icon (recommended); keep the gray icon for every tracked metric |
+| B-114 | Unbooked evenings and free weekend days shade their free hours instead of icons | M | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | |
 | B-104 | Settings: new menu, compact panels, all relationship settings on one page | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-105 | Calendar settings: a searchable list with details replaces the table | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
 | B-106 | Availability, Work and PTO, Budgets, Metrics and Account pages in the new look | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
@@ -133,5 +134,6 @@ under "Needs you" is skipped until it's answered.
 | B-102 | Day card and next moves both visible; the card starts on the next top pick | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-103 | Top bar with separate Appearance and Settings buttons; one Pick dates filter | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-117 | Default grey free-time blocks are about 50% lighter in both themes | [Plan 34](plans/plan-34-lighter-milky-grey.md) | ✅ 2026-12-29 |
+| B-115 | Tracked metrics like Gym shade their event's hours instead of a gray icon | [Plan 32](plans/plan-32-uat-143-layers.md) | ✂️ dropped by user 2026-12-29 (yes/no goals keep icons; colour setting is B-119) |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

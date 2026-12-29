@@ -648,9 +648,12 @@ Picture: [Appearance](shadcn-mockups/screenshots/settings-appearance.png)
 - **Saved values move to the nearest choice.** Text size 1.1 → Large. Text size 1.05 → Medium.
   Spacing 0.4 → Roomy. Corners 0.1 → Square. Never changed → the middle ones, and Round.
 - The monospace font choice goes. A saved one is dropped without an error.
-- **Marker colors:** Top picks, Days to protect, You and [partner], Unbooked evenings and Getaway
-  windows. Colors the user already saved for these carry over: "Default highlight" → Top picks,
-  "Date candidate marker" → You and [partner], and the evenings metric color → Unbooked evenings.
+- **Marker colors:** Top picks, Days to protect, You & [partner], Unbooked evenings, Free weekend
+  days, Getaway windows, then one per tracked metric (Gym, …; B-119 in
+  [Plan 35](plan-35-you-and-partner-icons.md): unset is gray). The date rule has no row of its
+  own: it uses the You & [partner] colour (B-118). Colors the user already saved for these carry
+  over: "Default highlight" → Top picks, "Date candidate marker" → You & [partner], and each
+  metric color → its own row.
 - Each color can be reset, and so can everything at once.
 
 ### B-108: Getaway search, results and calendar windows
