@@ -1,11 +1,123 @@
-import { Heart, Luggage, Minus, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { endOfMonth, format, isSameMonth, isSameYear, startOfDay } from 'date-fns'
+import type { DateRange } from 'react-day-picker'
+import { ChevronDown, Heart, Luggage, Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
-import { Input } from '@/components/ui/input'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SelectField } from '@/components/SelectField'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 import type { WindowKey } from '../lib/availability'
+
+const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
+const day = (iso: string) => new Date(iso + 'T12:00:00')
+
+/** What the Pick dates button reads while a range or month is on. */
+function pickedLabel(query: QueryState): string | null {
+  const { mode } = query
+  if (mode.kind === 'month') return format(day(mode.iso + '-01'), 'MMMM')
+  if (mode.kind !== 'custom') return null
+  const a = day(query.customStart)
+  const b = day(query.customEnd)
+  if (ymd(a) === ymd(b)) return format(a, 'MMM d')
+  if (isSameMonth(a, b)) return `${format(a, 'MMM d')}–${format(b, 'd')}`
+  return `${format(a, 'MMM d')} – ${format(b, isSameYear(a, b) ? 'MMM d' : 'MMM d, yyyy')}`
+}
+
+/**
+ * B-103: "Pick dates" replaces "Month…" and "Custom…". A Popover holds the
+ * months of the horizon (one click searches the whole month) and a range
+ * Calendar (two clicks search those days, inclusive).
+ */
+function PickDates({ query }: { query: QueryState }) {
+  const [open, setOpen] = useState(false)
+  // The first click of a range, while waiting for the second.
+  const [anchor, setAnchor] = useState<Date | null>(null)
+  const on = query.mode.kind === 'month' || query.mode.kind === 'custom'
+  const months = query.monthOptions
+  const first = months.length ? day(months[0].iso + '-01') : new Date()
+  const last = months.length ? endOfMonth(day(months[months.length - 1].iso + '-01')) : new Date()
+  const today = startOfDay(new Date())
+  // Month names alone are clear unless the horizon passes a year.
+  const monthLabel = (iso: string) => format(day(iso + '-01'), months.length > 12 ? 'MMM yyyy' : 'MMMM')
+  const selected: DateRange | undefined = anchor
+    ? { from: anchor, to: undefined }
+    : query.mode.kind === 'custom'
+      ? { from: day(query.customStart), to: day(query.customEnd) }
+      : undefined
+  const label = pickedLabel(query)
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (!o) setAnchor(null)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant={on ? 'default' : 'outline'}
+          size="sm"
+          aria-label="Pick dates"
+          aria-pressed={on}
+          title={label ? `Pick dates: ${label}` : 'Pick dates'}
+        >
+          {label ?? 'Pick dates'}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto p-3">
+        {months.length > 0 && (
+          <div role="group" aria-label="Whole month" className="mb-2 flex flex-wrap gap-1">
+            {months.map((m) => (
+              <Toggle
+                key={m.iso}
+                {...FILTER}
+                title={`Search all of ${m.label}`}
+                pressed={query.mode.kind === 'month' && query.mode.iso === m.iso}
+                onPressedChange={(pressed) => {
+                  if (pressed) query.setMonth(m.iso)
+                  else query.clear()
+                  setOpen(false)
+                }}
+              >
+                {monthLabel(m.iso)}
+              </Toggle>
+            ))}
+          </div>
+        )}
+        <p className="mb-1 px-1 text-xs text-muted-foreground">
+          {anchor ? `From ${format(anchor, 'EEE, MMM d')}: now pick the last day` : 'Or pick the first and last day'}
+        </p>
+        <Calendar
+          mode="range"
+          selected={selected}
+          onSelect={() => {}}
+          onDayClick={(d) => {
+            if (!anchor) {
+              setAnchor(d)
+              return
+            }
+            const [a, b] = d < anchor ? [d, anchor] : [anchor, d]
+            query.setCustomStart(ymd(a))
+            query.setCustomEnd(ymd(b))
+            query.setCustom()
+            setAnchor(null)
+            setOpen(false)
+          }}
+          defaultMonth={query.mode.kind === 'custom' ? day(query.customStart) : today}
+          startMonth={first}
+          endMonth={last}
+          disabled={[{ before: today }, { after: last }]}
+        />
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 interface Props {
   query: QueryState
@@ -36,40 +148,30 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs font-semibold tracking-wide text-slate-400 dark:text-slate-500">
-          When are we free?
-        </span>
-        {QUERY_PRESETS.map((p) => (
-          <Toggle
-            key={p.id}
-            {...FILTER}
-            pressed={mode.kind === 'preset' && mode.preset === p.id}
-            onPressedChange={() => query.setPreset(p.id)}
-          >
-            {p.label}
-          </Toggle>
-        ))}
-        {query.monthOptions.length > 0 && (
-          <SelectField
-            aria-label="Month"
-            value={mode.kind === 'month' ? mode.iso : ''}
-            onValueChange={(v) => v && query.setMonth(v)}
-            data-state={mode.kind === 'month' ? 'on' : 'off'}
-            className={`${SELECT} data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:font-medium data-[state=on]:text-primary-foreground`}
-          >
-            <option value="">Month…</option>
-            {query.monthOptions.map((m) => (
-              <option key={m.iso} value={m.iso}>
-                {m.label}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        <Toggle {...FILTER} pressed={mode.kind === 'custom'} onPressedChange={query.setCustom}>
-          Custom…
-        </Toggle>
-        <Toggle {...FILTER} pressed={mode.kind === 'getaway'} onPressedChange={query.setGetaway}>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* B-103: the mockup draws no label; screen readers still get one. */}
+        <span className="sr-only">When are we free?</span>
+        {/* B-103: the four presets sit together in one segmented box, as in the mockup. */}
+        <div data-presets="" className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
+          {QUERY_PRESETS.map((p) => (
+            <Toggle
+              key={p.id}
+              size="sm"
+              className="data-[state=off]:text-muted-foreground"
+              pressed={mode.kind === 'preset' && mode.preset === p.id}
+              // Clicking the filter that is on turns it off, like Clear and Escape.
+              onPressedChange={(on) => (on ? query.setPreset(p.id) : query.clear())}
+            >
+              {p.label}
+            </Toggle>
+          ))}
+        </div>
+        <PickDates query={query} />
+        <Toggle
+          {...FILTER}
+          pressed={mode.kind === 'getaway'}
+          onPressedChange={(on) => (on ? query.setGetaway() : query.clear())}
+        >
           <Luggage aria-hidden="true" />
           Getaway
         </Toggle>
@@ -86,26 +188,6 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           </Button>
         )}
       </div>
-
-      {mode.kind === 'custom' && (
-        <div className="flex items-center gap-2 text-xs">
-          <Input
-            type="date"
-            value={query.customStart}
-            onChange={(e) => query.setCustomStart(e.target.value)}
-            aria-label="Range start"
-            className="h-auto bg-background px-2 py-1"
-          />
-          <span className="text-slate-500">to</span>
-          <Input
-            type="date"
-            value={query.customEnd}
-            onChange={(e) => query.setCustomEnd(e.target.value)}
-            aria-label="Range end"
-            className="h-auto bg-background px-2 py-1"
-          />
-        </div>
-      )}
 
       {mode.kind === 'getaway' && (
         <div className="flex flex-wrap items-center gap-2 text-xs">

@@ -1,20 +1,17 @@
-import { Paintbrush, RefreshCw, Settings, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Moon, Paintbrush, RefreshCw, Settings, Sun } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { isMockMode } from '../api/mock'
-import { canSwitchLayout, desktopLayoutActive } from '../lib/layoutChoice'
 import LayoutSwitch from './LayoutSwitch'
 
 /**
- * The app's only chrome (B-27): a quiet icon cluster in the top-right corner.
- * With Check dissolved into the canvas query layer there are no tabs left to
- * navigate — just the canvas, a way into Settings, and a manual refresh that
- * doubles as the staleness indicator. In mock mode it also carries a
- * "DEMO" chip (B-14, B-89) so fixtures are never mistaken for real calendars.
+ * The app's top bar (B-103; was the corner icon cluster of B-27). Left: the
+ * Scheddy name, or "‹ Calendar" while Settings is open. Right: the DEMO badge
+ * (B-14, B-89), refresh (doubles as the staleness indicator), light/dark, the
+ * quick Appearance panel (B-99) and the gear, which opens Settings in one click.
  *
- * B-89: the cluster is pinned to the viewport's top-right corner (fixed, at the
- * spot `<main>`'s padding used to put it), so the DEMO chip stays on screen when
- * the page scrolls. The outer row keeps the cluster's height so nothing moves.
+ * B-89: the bar is fixed to the top of the viewport, so the DEMO badge stays on
+ * screen when the page scrolls. The row it leaves behind keeps its height.
  */
 export default function CornerControls({
   onSettings,
@@ -23,7 +20,10 @@ export default function CornerControls({
   busy = false,
   onAppearance,
   appearanceOpen = false,
+  theme,
+  onToggleTheme,
 }: {
+  /** The gear on the calendar; "‹ Calendar" in Settings. */
   onSettings: () => void
   /** Toggles the quick Appearance panel (B-99); the gear still goes straight to Settings. */
   onAppearance?: () => void
@@ -32,68 +32,106 @@ export default function CornerControls({
   onRefresh: () => void
   /** Data is loading or being revalidated — the refresh icon glows instead of a banner. */
   busy?: boolean
+  theme?: 'light' | 'dark'
+  onToggleTheme?: () => void
 }) {
-  // B-95: shadcn icon buttons (ghost) with lucide icons instead of ↻ / ⚙️ / ×.
   const btn = 'text-slate-500 dark:text-slate-400'
   // Mock mode is decided before first render (main.tsx), so read it once here.
   const mock = isMockMode()
-  // The (frozen) mobile layout's switch button is ~44px tall; otherwise ~24px.
-  const rowHeight = canSwitchLayout() && !desktopLayoutActive() ? 'h-11' : 'h-6'
   return (
-    <div className={rowHeight}>
-      <div
+    <div className="h-14">
+      <header
         data-corner-controls=""
-        className="fixed top-2 right-4 z-40 flex items-center justify-end gap-0.5 rounded-lg bg-slate-100/90 lg:top-3 lg:right-8 dark:bg-slate-900/90"
+        className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur lg:px-8"
       >
-        {mock && (
-          <Badge
-            data-demo-badge=""
-            title="Showing bundled demo data, not your calendars. Load with ?mock=0 to turn it off."
-            className="mr-1 border-transparent bg-amber-100 font-semibold tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
-          >
-            DEMO
-          </Badge>
+        {settingsOpen ? (
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onSettings}
+              aria-label="Back to the calendar"
+              title="Back to the calendar"
+              className="-ml-2"
+            >
+              <ChevronLeft aria-hidden="true" />
+              Calendar
+            </Button>
+            <span className="text-xs text-muted-foreground">Changes save as you make them</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <CalendarDays aria-hidden="true" className="size-5" />
+            Scheddy
+          </div>
         )}
-        <LayoutSwitch />
-        {!settingsOpen && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={onRefresh}
-            title={busy ? 'Updating calendars…' : 'Reload calendars'}
-            aria-label={busy ? 'Updating calendars' : 'Reload calendars'}
-            className={`${btn} ${busy ? 'animate-pulse text-amber-500 dark:text-amber-400' : ''}`}
-          >
-            <RefreshCw aria-hidden="true" className="size-3.5" />
-          </Button>
-        )}
-        {!settingsOpen && onAppearance && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={onAppearance}
-            title="Appearance"
-            aria-label="Appearance"
-            aria-expanded={appearanceOpen}
-            className={btn}
-          >
-            <Paintbrush aria-hidden="true" className="size-3.5" />
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={onSettings}
-          title={settingsOpen ? 'Back to the calendar' : 'Settings'}
-          aria-label={settingsOpen ? 'Back to the calendar' : 'Settings'}
-          className={btn}
-        >
-          {settingsOpen ? <X aria-hidden="true" /> : <Settings aria-hidden="true" className="size-3.5" />}
-        </Button>
-      </div>
+        <div className="ml-auto flex items-center gap-1">
+          {mock && (
+            <Badge
+              data-demo-badge=""
+              title="Showing bundled demo data, not your calendars. Load with ?mock=0 to turn it off."
+              className="mr-1 border-transparent bg-amber-100 font-semibold tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+            >
+              DEMO
+            </Badge>
+          )}
+          <LayoutSwitch />
+          {!settingsOpen && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onRefresh}
+              title={busy ? 'Updating calendars…' : 'Reload calendars'}
+              aria-label={busy ? 'Updating calendars' : 'Reload calendars'}
+              className={`${btn} ${busy ? 'animate-pulse text-amber-500 dark:text-amber-400' : ''}`}
+            >
+              <RefreshCw aria-hidden="true" />
+            </Button>
+          )}
+          {onToggleTheme && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onToggleTheme}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              aria-label={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              className={btn}
+            >
+              {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+            </Button>
+          )}
+          {!settingsOpen && onAppearance && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onAppearance}
+              title="Appearance"
+              aria-label="Appearance"
+              aria-expanded={appearanceOpen}
+              className={btn}
+            >
+              <Paintbrush aria-hidden="true" />
+            </Button>
+          )}
+          {!settingsOpen && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onSettings}
+              title="Settings"
+              aria-label="Settings"
+              className={btn}
+            >
+              <Settings aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      </header>
     </div>
   )
 }

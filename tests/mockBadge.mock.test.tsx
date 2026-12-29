@@ -29,13 +29,13 @@ describe('B-14 / B-89 DEMO badge', () => {
     expect(screen.getByText('DEMO')).toBeTruthy()
   })
 
-  it('stays on screen when the page scrolls: pinned to the top-right corner', async () => {
+  it('stays on screen when the page scrolls: in the top bar, fixed to the top', async () => {
     renderMock(<App />)
     await screen.findByText(/Top picks/)
     const cluster = screen.getByText('DEMO').closest('[data-corner-controls]')!
     expect(cluster.className).toMatch(/\bfixed\b/)
-    expect(cluster.className).toMatch(/\btop-\d/)
-    expect(cluster.className).toMatch(/\bright-\d/)
+    expect(cluster.className).toMatch(/\btop-0\b/)
+    expect(cluster.className).toMatch(/\binset-x-0\b/)
     // The row it leaves behind keeps its height, so the page doesn't jump up.
     expect(cluster.parentElement!.className).toMatch(/\bh-\d/)
   })

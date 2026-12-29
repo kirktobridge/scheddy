@@ -26,7 +26,7 @@ export default function App() {
     ({ loading, stale }: { loading: boolean; stale: boolean }) => setBusy(loading || stale),
     [],
   )
-  const [settings] = useSettings()
+  const [settings, updateSettings] = useSettings()
   // B-99: the quick Appearance panel beside the calendar.
   const [appearanceOpen, setAppearanceOpen] = useState(false)
 
@@ -43,16 +43,18 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="flex-1 overflow-y-auto px-4 pt-2 pb-8 lg:px-8 lg:pt-3">
+      <CornerControls
+        settingsOpen={route === 'settings'}
+        onSettings={() => (route === 'settings' ? navigate('free', canvasParams.current) : navigate('settings'))}
+        onRefresh={() => setRefreshTick((t) => t + 1)}
+        busy={busy}
+        onAppearance={() => setAppearanceOpen((o) => !o)}
+        appearanceOpen={appearanceOpen && route === 'free'}
+        theme={settings.theme}
+        onToggleTheme={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+      />
+      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-8 lg:pt-5">
         <div className="w-full">
-          <CornerControls
-            settingsOpen={route === 'settings'}
-            onSettings={() => (route === 'settings' ? navigate('free', canvasParams.current) : navigate('settings'))}
-            onRefresh={() => setRefreshTick((t) => t + 1)}
-            busy={busy}
-            onAppearance={() => setAppearanceOpen((o) => !o)}
-            appearanceOpen={appearanceOpen && route === 'free'}
-          />
           <AppearanceSheet
             open={appearanceOpen && route === 'free'}
             onOpenChange={setAppearanceOpen}
