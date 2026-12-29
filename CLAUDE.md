@@ -24,6 +24,10 @@ npm run build      # production build in dist/
 npm run icons      # regenerate PWA icons (committed in public/)
 ```
 
+**Adding a package in GitHub Actions:** only the exact command `npm install` is allowed there,
+without a package name. Add the package and its version to `package.json` first, then run it.
+Commit `package-lock.json` too. Only add what the item's plan calls for.
+
 ## Mock mode
 The app needs Google calendars picked in Settings to show data. For dev/visual
 checks, force the bundled mock dataset with the `?mock=1` URL param
