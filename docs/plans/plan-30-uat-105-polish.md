@@ -27,6 +27,19 @@ label from B-64 (`dayNumClass` in src/components/FreeCalendar.tsx) is
   them.
 - Feedback **ask**: whether the new fade looks right is the user's call.
 
+**Shipped 2026-12-29.** The pill looks moved out of the component into
+`DAY_NUM` / `dayNumberClass` (src/components/FreeCalendar.tsx). Every pill is
+now opaque, so what's under it can't change its contrast: upcoming days are
+semibold `slate-800` on white (dark: `slate-100` on `slate-900`); faded days
+(past, and any day outside the card's month) are normal weight `slate-500` on
+a pill in the card's own colour (white / dark `slate-800`), so on a bare past
+cell it reads as no pill. Today gained an opaque pill too. tests/dayNumber.test.ts
+computes each pill's contrast from Tailwind's theme and index.css (≥ 4.5:1 in
+both themes) and pins Nov 29–30, past December days and Jan 1–2 to the one
+faded look. Kept from B-63: inside a Getaway window, next-month days in the
+data range still read as upcoming, so a window's days match. No deviations;
+UAT in [docs/uat/B-81.md](../uat/B-81.md).
+
 ## B-82: The previewed what-if day shows its grey stripes
 
 Ticked as written: the red "loses free time" strike (`whatif-lost`) is drawn
