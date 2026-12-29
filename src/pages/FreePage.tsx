@@ -55,6 +55,7 @@ import { cadenceLabel, computeRhythm, isQuota, validCadence } from '../lib/ritua
 import { horizonPhrase } from '../lib/countdown'
 import { metricSeries, yearReview } from '../lib/trends'
 import { monthKey } from '../lib/snapshots'
+import { skyGradient } from '../lib/freeFill'
 import MetricSparkline from '../components/MetricSparkline'
 import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -871,7 +872,8 @@ export default function FreePage({
   const dayCardEl = selected ? (
     <DayTimelineCard
       key={selected}
-      freeTint={settings.freeTint}
+      freeTint={settings.freeFinish === 'daylight' ? '' : settings.freeTint}
+      freeSky={settings.freeFinish === 'daylight' ? skyGradient(settings.daylightStops[settings.theme], settings.theme, 90) : undefined}
       date={selected}
       slots={selectedSlots}
       windows={settings.windows}
@@ -1401,6 +1403,7 @@ export default function FreePage({
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
             freeTint={settings.freeTint}
             freeFinish={settings.freeFinish}
+            daylightStops={settings.daylightStops}
           />
         )
         if (!isDesktop) {

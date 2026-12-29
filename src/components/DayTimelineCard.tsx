@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { dayTimeline, daySpan, freeGaps, mergeIntervals, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
 import { eventStart, fmtDay, fmtTime } from '../lib/format'
@@ -36,6 +36,11 @@ interface Props {
   partnerName?: string
   /** Free-time tint (B-99): colours the "You" free time, or '' for the default. */
   freeTint?: string
+  /**
+   * Daylight (B-100): the day's sky, left to right, as a CSS gradient. Each
+   * "You" free stretch shows its own part of it.
+   */
+  freeSky?: string
   /** Reason chips when this day is a date candidate. */
   reasons?: string[]
   /** That day's events for the schedule list; undefined hides the schedule entirely. */
@@ -88,7 +93,20 @@ function SectionLabel({ children }: { children: ReactNode }) {
   )
 }
 
-export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, freeTint = '', reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
+/** B-100: one stretch of the day card's free lane, cut out of the whole day's sky. */
+function skyLane(sky: string, startFrac: number, endFrac: number) {
+  const w = Math.max(endFrac - startFrac, 1e-6)
+  const at = w >= 1 ? 0 : (startFrac / (1 - w)) * 100
+  return {
+    '--sky': sky,
+    backgroundImage: 'var(--sky)',
+    backgroundSize: `${(100 / w).toFixed(2)}% 100%`,
+    backgroundPosition: `${at.toFixed(2)}% 0`,
+    backgroundRepeat: 'no-repeat',
+  } as CSSProperties
+}
+
+export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, freeTint = '', freeSky, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
   const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
@@ -263,6 +281,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                   width: `${(s.endFrac - s.startFrac) * 100}%`,
                   // B-99: the free-time tint colours "You", never the buttons.
                   ...(freeTint ? { backgroundColor: freeTint } : {}),
+                  ...(freeSky ? skyLane(freeSky, s.startFrac, s.endFrac) : {}),
                 }}
               />
             ))}

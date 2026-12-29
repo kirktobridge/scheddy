@@ -1,14 +1,31 @@
 import { Toggle } from '@/components/ui/toggle'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { FREE_TINTS, freeBackground, freeShadow } from '../lib/freeFill'
+import { Button } from '@/components/ui/button'
+import {
+  DAYLIGHT_PRESETS,
+  DEFAULT_DAYLIGHT,
+  FREE_TINTS,
+  freeBackground,
+  freeShadow,
+  skyFrost,
+  skyGradient,
+  skySlice,
+  type SkyStops,
+} from '../lib/freeFill'
 import type { FreeFinish, Settings } from '../store/settings'
 
-/** The finishes on offer, with the mockup's notes (B-99). B-100 adds Daylight. */
+/** The finishes on offer, with the mockup's notes (B-99, B-100). */
 const FINISHES: { key: FreeFinish; label: string; note: string }[] = [
   { key: 'milky', label: 'Milky', note: 'Default. Soft and quiet' },
   { key: 'glass', label: 'Glass', note: 'Crisp, with a sheen' },
+  { key: 'daylight', label: 'Daylight', note: 'Sky colors, busy time frosted over' },
 ]
+
+const STOP_LABELS = ['Morning', 'Midday', 'Afternoon', 'Evening'] as const
+
+/** The preview's day: busy until 5pm, free 5–10pm (as in the mockup). */
+const PREVIEW_FREE = { start: 9 / 14, end: 1 }
 
 const HEX = /^#[0-9a-f]{6}$/i
 
@@ -28,6 +45,22 @@ export default function FreeTimeStyle({
   const theme = settings.theme === 'dark' ? 'dark' : 'light'
   const tint = settings.freeTint
   const preset = FREE_TINTS.some((t) => t.color === tint)
+  const daylight = settings.freeFinish === 'daylight'
+  // Only this theme's sky changes here; the other theme keeps its own (B-100).
+  const sky = settings.daylightStops[theme]
+  const setSky = (stops: SkyStops) => update({ daylightStops: { ...settings.daylightStops, [theme]: stops } })
+  const slice = skySlice(PREVIEW_FREE.start, PREVIEW_FREE.end)
+  // backgroundImage, not the `background` shorthand: the Daylight swatch also
+  // sets size/position longhands, and React warns when the two are mixed.
+  const swatch = (key: FreeFinish) =>
+    key === 'daylight'
+      ? {
+          backgroundImage: skyGradient(sky, theme),
+          backgroundSize: slice.size,
+          backgroundPosition: slice.position,
+          backgroundRepeat: 'no-repeat',
+        }
+      : { backgroundImage: freeBackground(key, tint, theme), boxShadow: freeShadow(key, theme) }
   return (
     <div className="space-y-5">
       <div role="group" aria-label="Free-time finish" className="space-y-2">
@@ -45,10 +78,14 @@ export default function FreeTimeStyle({
                 on ? 'border-foreground ring-1 ring-foreground' : 'border-border',
               )}
             >
-              <span aria-hidden="true" className="relative h-14 w-12 shrink-0 overflow-hidden rounded-md">
+              <span
+                aria-hidden="true"
+                className="relative h-14 w-12 shrink-0 overflow-hidden rounded-md"
+                style={f.key === 'daylight' ? { background: skyFrost(sky) } : undefined}
+              >
                 <span
-                  className="absolute inset-x-0 bottom-0 h-5 rounded-[5px]"
-                  style={{ background: freeBackground(f.key, tint, theme), boxShadow: freeShadow(f.key, theme) }}
+                  className={cn('absolute inset-x-0 bottom-0 h-5', f.key === 'daylight' ? '' : 'rounded-[5px]')}
+                  style={swatch(f.key)}
                 />
               </span>
               <span className="min-w-0">
@@ -60,6 +97,54 @@ export default function FreeTimeStyle({
         })}
       </div>
 
+      {daylight ? (
+        <div data-daylight-gradient>
+          <h3 className="mb-2.5 text-sm font-semibold">Gradient</h3>
+          <div role="group" aria-label="Gradient presets" className="grid grid-cols-3 gap-2">
+            {DAYLIGHT_PRESETS.map((p) => {
+              const on = p.stops[theme].join() === sky.join()
+              return (
+                <button
+                  key={p.label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSky(p.stops[theme])}
+                  className={cn(
+                    'flex flex-col items-stretch gap-1.5 rounded-lg border bg-card p-1.5 text-xs font-medium',
+                    on ? 'border-foreground ring-1 ring-foreground' : 'border-border',
+                  )}
+                >
+                  <span aria-hidden="true" className="h-5 rounded" style={{ background: skyGradient(p.stops[theme], theme, 90) }} />
+                  {p.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className="mt-3.5 space-y-2">
+            {STOP_LABELS.map((label, i) => (
+              <label key={label} className="flex items-center justify-between text-sm font-medium">
+                <span>
+                  {label}
+                  <span className="ml-2 font-normal text-muted-foreground">{sky[i]}</span>
+                </span>
+                <Input
+                  type="color"
+                  aria-label={`${label} color`}
+                  value={sky[i]}
+                  onChange={(e) =>
+                    HEX.test(e.target.value) &&
+                    setSky(sky.map((c, j) => (j === i ? e.target.value.toLowerCase() : c)) as SkyStops)
+                  }
+                  className="h-8 w-11 cursor-pointer p-0.5"
+                />
+              </label>
+            ))}
+          </div>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setSky(DEFAULT_DAYLIGHT[theme])}>
+            Reset
+          </Button>
+        </div>
+      ) : (
       <div>
         <h3 className="mb-2.5 text-sm font-semibold">Color tint</h3>
         <div role="group" aria-label="Color tint" className="flex flex-wrap gap-2">
@@ -101,6 +186,7 @@ export default function FreeTimeStyle({
           />
         </label>
       </div>
+      )}
     </div>
   )
 }

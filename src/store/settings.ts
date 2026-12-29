@@ -3,6 +3,7 @@ import { DEFAULT_WINDOWS, type Windows } from '../lib/availability'
 import type { Budget } from '../lib/budgets'
 import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
 import { isMetricIcon, toMetricIcon } from '../lib/metricIcons'
+import { DEFAULT_DAYLIGHT, type DaylightStops } from '../lib/freeFill'
 import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
 import { TRIP_SORTS, type TripSort } from '../lib/trips'
 
@@ -85,8 +86,13 @@ export interface Settings {
    * for plain grey. Separate from the button accent (`tokens['accent.primary']`).
    */
   freeTint: string
-  /** How free-time blocks are drawn (B-99): Milky (default) or Glass. */
+  /** How free-time blocks are drawn (B-99, B-100): Milky (default), Glass or Daylight. */
   freeFinish: FreeFinish
+  /**
+   * Daylight's sky (B-100): morning, midday, afternoon and evening colours,
+   * kept separately for the light and dark themes.
+   */
+  daylightStops: DaylightStops
 
   /** Relationship mode: surfaces a partner's availability on the Free view (see relationship.ts). */
   relationshipMode: boolean
@@ -164,8 +170,8 @@ export interface Settings {
 }
 
 export type WorkLocation = 'onsite' | 'hybrid' | 'remote'
-/** Free-time finishes on offer (B-99). B-100 adds Daylight. */
-export const FREE_FINISHES = ['milky', 'glass'] as const
+/** Free-time finishes on offer (B-99, B-100). */
+export const FREE_FINISHES = ['milky', 'glass', 'daylight'] as const
 export type FreeFinish = (typeof FREE_FINISHES)[number]
 export const WORK_LOCATIONS: readonly WorkLocation[] = ['onsite', 'hybrid', 'remote']
 
@@ -218,6 +224,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tokens: {},
   freeTint: '',
   freeFinish: 'milky',
+  daylightStops: DEFAULT_DAYLIGHT,
   relationshipMode: false,
   partnerName: '',
   datePreference: 'weekend',
@@ -397,6 +404,18 @@ function isPlainObject(v: unknown): v is Raw {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
+/** Each theme's four sky colours, or that theme's Daylight preset when they aren't four hex colours. */
+function sanitizeDaylight(raw: unknown): DaylightStops {
+  const r = isPlainObject(raw) ? (raw as Raw) : {}
+  const pick = <T extends 'light' | 'dark'>(t: T): DaylightStops[T] => {
+    const v = r[t]
+    return Array.isArray(v) && v.length === 4 && v.every((c) => typeof c === 'string' && HEX_COLOR.test(c))
+      ? (v.map((c: string) => c.toLowerCase()) as DaylightStops[T])
+      : DEFAULT_DAYLIGHT[t]
+  }
+  return { light: pick('light'), dark: pick('dark') }
+}
+
 /** Same JSON kind as the default value (array / object / string / number / boolean). */
 function sameKind(value: unknown, def: unknown): boolean {
   if (Array.isArray(def)) return Array.isArray(value)
@@ -433,6 +452,7 @@ function normalize(parsed: Raw): Settings {
   }
   if (out.freeTint && !HEX_COLOR.test(out.freeTint)) out.freeTint = ''
   if (!FREE_FINISHES.includes(out.freeFinish)) out.freeFinish = DEFAULT_SETTINGS.freeFinish
+  out.daylightStops = sanitizeDaylight(out.daylightStops)
   if (!TRIP_SORTS.includes(out.tripSort)) out.tripSort = DEFAULT_SETTINGS.tripSort
   out.settingsVersion = SETTINGS_VERSION
   return out

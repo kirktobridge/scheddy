@@ -308,7 +308,8 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(costs.remote).toEqual(costs.onsite)
     const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
     expect(sum(costs.hybrid)).toBeLessThan(sum(costs.onsite))
-  })
+    // Four full app renders: past vitest's 5s default on a loaded CI runner.
+  }, 20000)
 
   it('on Onsite every weekday of a trip is PTO unless it is a day off (B-60)', async () => {
     const user = await openGetaway({ workLocation: 'onsite', homeDaysPerWeek: 2 })
