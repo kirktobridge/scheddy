@@ -45,33 +45,42 @@ stay on.
   screen readers, this button's accessible name is "Back to today" (visible text "Today").
 - Keyboard focus (B-13's roving tabindex) moves to today too.
 
-### B-114: Unbooked evenings shade their free evening hours
+### B-114: Unbooked evenings and Free weekend days shade their free hours
 
-The rule from the user: **a layer that covers a whole day gets an icon; a layer that covers part
-of a day shades those hours** inside the free-time block, as "Our overlap" already does (B-101).
+The rule from the user, refined in issue #148: **icons are for goals with a yes/no outcome**
+(did I go to the gym enough, do we have dates planned); **shading is for questions about how much
+time there really is**, like unbooked evenings and free weekend days. Shading goes inside the
+free-time block, as "Our overlap" already does (B-101).
 
-- Stay icons (whole day): Top picks, Top N this week, Days to protect, Date options,
-  [partner] off work, Free weekend days.
+> The time shading should only be for questions where we want to get a sense of how much time
+> there really is, like unbooked evenings, even free weekend days.
+
+- Stay icons: Top picks, Top N this week, Days to protect, Date options, Planned dates,
+  [partner] off work, and every tracked metric (Gym, …).
 - **Unbooked evenings** loses its moon icon. On each unbooked evening, the free evening hours are
   shaded in the Unbooked evenings colour (violet; the colour B-107 lets the user set). Free
   6–10pm in the evening window → 6–10pm shaded, earlier free hours keep the finish.
+- **Free weekend days** loses its sun icon. On each free weekend day, the day's free hours are
+  shaded in the Free weekend days colour (its colour in Settings → Appearance; unset → the
+  `metric.default` amber `#fbbf24`).
+- **Where layers cover the same hours, one colour wins.** The user's answer: Our overlap pink
+  wins over Unbooked evenings. Decided here to match: pink also wins over Free weekend days, and
+  Unbooked evenings violet wins over Free weekend days. E.g. you are both free 7–10pm on an
+  unbooked Saturday evening with all three on → 7–10pm pink, the day's other free hours amber.
 - Same drawing as the overlap shading (`overlapBusy` path in `FreeCalendar`): every finish, both
   themes, the free-hours number at 4.5:1 on the shading when it reaches the bottom of the day.
-- The day's accessible name still lists "Unbooked evening".
+- The day's accessible name still lists "Unbooked evening" and "Free weekend day".
+- The Layers list keeps the moon and sun beside the row names, coloured as the shading, as the
+  key to the colours.
 - With fewer icons left, the "at most three, then +N" rule stays.
 - Feedback: **ask** (whether the day now reads at a glance).
-- Open question under Needs you: what a day shows where Our overlap and Unbooked evenings cover
-  the same hours.
 
-### B-115: Tracked metrics shade their event's hours
+### B-115: dropped
 
-Tracked metrics (the user's own rules: Gym, Date nights, …) come from events, which can cover
-part of a day. Today they show a gray icon.
-
-- Open question under Needs you: an event is busy time, so its hours sit in the gap between free
-  blocks, not inside one. Shade the event's hours there (gray, all-day events keep the icon), or
-  keep the icon for every tracked metric.
-- Feedback: **ask**.
+Tracked metrics keep their icon (issue #148): "No, tracked metrics shouldn't always shade
+hours. For gym, because the intention is simply to track the fact that the user went to the gym,
+an icon is good." Their icon colour becomes a setting in B-119
+([Plan 35](plan-35-you-and-partner-icons.md)).
 
 ## Not included
 
