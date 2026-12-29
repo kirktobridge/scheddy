@@ -5,6 +5,7 @@ import { useSettings } from './store/settings'
 import { applyTokenVars } from './lib/designTokens'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import CornerControls from './components/CornerControls'
+import AppearanceSheet from './components/AppearanceSheet'
 import { Toaster } from '@/components/ui/sonner'
 import { useHashRoute } from './hooks/useHashRoute'
 
@@ -26,6 +27,8 @@ export default function App() {
     [],
   )
   const [settings] = useSettings()
+  // B-99: the quick Appearance panel beside the calendar.
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', settings.theme === 'dark')
@@ -47,6 +50,16 @@ export default function App() {
             onSettings={() => (route === 'settings' ? navigate('free', canvasParams.current) : navigate('settings'))}
             onRefresh={() => setRefreshTick((t) => t + 1)}
             busy={busy}
+            onAppearance={() => setAppearanceOpen((o) => !o)}
+            appearanceOpen={appearanceOpen && route === 'free'}
+          />
+          <AppearanceSheet
+            open={appearanceOpen && route === 'free'}
+            onOpenChange={setAppearanceOpen}
+            onAllSettings={() => {
+              setAppearanceOpen(false)
+              navigate('settings', '', 'appearance')
+            }}
           />
           {/* key={route} remounts the boundary on route change, so a crash on one
               route doesn't strand the other — the corner controls are the escape. */}

@@ -1,4 +1,4 @@
-import { RefreshCw, Settings, X } from 'lucide-react'
+import { Paintbrush, RefreshCw, Settings, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { isMockMode } from '../api/mock'
@@ -21,8 +21,13 @@ export default function CornerControls({
   settingsOpen,
   onRefresh,
   busy = false,
+  onAppearance,
+  appearanceOpen = false,
 }: {
   onSettings: () => void
+  /** Toggles the quick Appearance panel (B-99); the gear still goes straight to Settings. */
+  onAppearance?: () => void
+  appearanceOpen?: boolean
   settingsOpen: boolean
   onRefresh: () => void
   /** Data is loading or being revalidated — the refresh icon glows instead of a banner. */
@@ -61,6 +66,20 @@ export default function CornerControls({
             className={`${btn} ${busy ? 'animate-pulse text-amber-500 dark:text-amber-400' : ''}`}
           >
             <RefreshCw aria-hidden="true" className="size-3.5" />
+          </Button>
+        )}
+        {!settingsOpen && onAppearance && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={onAppearance}
+            title="Appearance"
+            aria-label="Appearance"
+            aria-expanded={appearanceOpen}
+            className={btn}
+          >
+            <Paintbrush aria-hidden="true" className="size-3.5" />
           </Button>
         )}
         <Button

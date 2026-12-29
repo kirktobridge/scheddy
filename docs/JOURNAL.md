@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Glass finish and a quick Appearance panel
+Refs: B-99, plan-31
+
+A paintbrush beside refresh opens an undimmed Appearance panel where free time can be
+Milky or Glass and tinted Sky, Mint, Gold, Rose, Violet or any colour, previewed live on
+the calendar. The tint colours only free time (blocks and "You" in the day card), never
+the buttons, and the same choices sit in Settings → Appearance.
+
 ## 2026-12-29 — Milky calendar days with free hours
 Refs: B-98, plan-31
 

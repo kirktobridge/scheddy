@@ -193,6 +193,20 @@ const SHOTS = [
   { name: 'milky-tint-1600-dark', width: 1600, height: 1000, patch: { freeTint: '#3b82f6' } },
   { name: 'milky-tint-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeTint: '#ffff00' } },
   { name: 'milky-1280-light', width: 1280, height: 800, theme: 'light', patch: { relationshipMode: true } },
+  // B-99: the quick Appearance panel (paintbrush in the corner) open beside the
+  // calendar with Glass + Sky picked, in both themes; Glass + Mint without the
+  // panel; and the same choices in Settings → Appearance.
+  {
+    name: 'appearance-panel-glass-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
+    tap: 'button[aria-label="Appearance"]', expect: ['How free time looks on the calendar', 'All settings'],
+  },
+  {
+    name: 'appearance-panel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
+    tap: 'button[aria-label="Appearance"]', expect: ['Color tint', 'Custom color'],
+  },
+  { name: 'glass-plain-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'glass' } },
+  { name: 'glass-mint-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'glass', freeTint: '#2fae86' } },
+  { name: 'settings-appearance-freetime-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', expect: ['Free time', 'Glass'] },
 ]
 
 ;(async () => {

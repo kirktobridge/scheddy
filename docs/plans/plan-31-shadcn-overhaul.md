@@ -349,6 +349,40 @@ Pictures: [panel, light](shadcn-mockups/screenshots/calendar-appearance-panel-gl
 - The same choices appear in Settings → Appearance.
 - B-100 adds Daylight. Until then it isn't offered.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: setting `freeFinish` (`'milky' | 'glass'`, default Milky; anything else, such as
+  a hand-edited "daylight", reads as Milky). No version bump: a missing key takes the
+  default, so older files import unchanged. `src/lib/freeFill.ts` gained the Glass values
+  (mockup `fill('Glass')` and `--glassin`), `FREE_TINTS` (None, Sky `#4a9be0`, Mint
+  `#2fae86`, Gold `#dfa62a`, Rose `#dd5f88`, Violet `#8b74e6`) and finish-aware
+  `freeBackground` / `freeShadow` / `freeHoursColor`; Milky through them is exactly B-98.
+  FreeCalendar takes `freeFinish` and marks its grid `data-free-finish`.
+- Panel: shadcn `Sheet` (`src/components/ui/sheet.tsx`, package `@radix-ui/react-dialog`)
+  with an `overlay` switch; `AppearanceSheet` opens it non-modal and without the overlay,
+  and outside clicks don't close it, so the calendar can be watched (and used) while
+  picking. The paintbrush ("Appearance") sits after refresh in `CornerControls`; the gear
+  is unchanged. "All settings" closes the panel and opens `#/settings/appearance`.
+- `FreeTimeStyle` holds the choices (finish cards with a preview swatch, tint toggles with
+  a ring when picked, a Custom color box) and is used by both the panel and a new "Free
+  time" card in Settings → Appearance.
+- Tint on "You": the day card's free lane uses the tint when one is set, else the
+  accent green as before. Buttons keep the accent.
+- Deviation: Glass spreads one tint from faint to strong, so for some colours no text
+  colour reaches 4.5:1 on every stop. The tint is then toned down in 10% steps until one
+  does. Presets keep the mockup values in the light theme; in the dark theme Mint is
+  toned one step (65/23/41% instead of 72/26/46%), and custom extremes like `#000000`
+  in light are toned more.
+- Checked: `tests/glassFinish.test.ts` (4.5:1 on every Glass stop for 14 tints in both
+  themes, `#ffff00` light, mockup values, Milky unchanged, export/import keeps Glass +
+  Sky, an older file → Milky), `tests/appearanceSheet.mock.test.tsx` (paintbrush opens
+  an undimmed panel, gear still goes to Settings, no Daylight, Glass + Sky shown on the
+  grid and saved to localStorage, Mint colours blocks and "You" but not the accent,
+  custom colour, "All settings" → Settings → Appearance with the same choices). Shots
+  `appearance-panel-glass-1600-light`, `appearance-panel-1600-dark`,
+  `glass-plain-1600-dark`, `glass-mint-1600-light`, `settings-appearance-freetime-1600-dark`.
+- Remains for B-100: Daylight as a third finish card (hiding the tint choices while on).
+
 ### B-100: Daylight, with gradients you can change
 
 Pictures: [dark](shadcn-mockups/screenshots/calendar-daylight-dark-layers.png),

@@ -22,7 +22,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
 import { placePopover, type Placement } from '../lib/popoverPlacement'
-import { hoursTextColor, MILKY_SHADOW, milkyBackground } from '../lib/freeFill'
+import { freeBackground, freeHoursColor, freeShadow, type Finish } from '../lib/freeFill'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 /** Top-pick star in a day's icon row (B-98): gold, like the mockup's `--star`. */
@@ -87,6 +87,8 @@ interface Props {
   windowColor?: string
   /** Free-time tint for the Milky blocks (B-98): a hex colour, or '' for grey. */
   freeTint?: string
+  /** Free-time finish (B-99): Milky (default) or Glass. */
+  freeFinish?: Finish
 }
 
 export interface WindowBlock {
@@ -290,19 +292,20 @@ export default function FreeCalendar({
   windowBlocks,
   windowColor = '#6ee7b7',
   freeTint = '',
+  freeFinish = 'milky',
 }: Props) {
-  // B-98: the Milky finish's per-theme values, picked by the theme class in index.css.
+  // B-98/B-99: the free-time finish's per-theme values, picked by the theme class in index.css.
   const milkyVars = useMemo(
     () =>
       ({
-        '--milky-bg-light': milkyBackground(freeTint, 'light'),
-        '--milky-bg-dark': milkyBackground(freeTint, 'dark'),
-        '--milky-shadow-light': MILKY_SHADOW.light,
-        '--milky-shadow-dark': MILKY_SHADOW.dark,
-        '--milky-hours-light': hoursTextColor(freeTint, 'light'),
-        '--milky-hours-dark': hoursTextColor(freeTint, 'dark'),
+        '--milky-bg-light': freeBackground(freeFinish, freeTint, 'light'),
+        '--milky-bg-dark': freeBackground(freeFinish, freeTint, 'dark'),
+        '--milky-shadow-light': freeShadow(freeFinish, 'light'),
+        '--milky-shadow-dark': freeShadow(freeFinish, 'dark'),
+        '--milky-hours-light': freeHoursColor(freeFinish, freeTint, 'light'),
+        '--milky-hours-dark': freeHoursColor(freeFinish, freeTint, 'dark'),
       }) as CSSProperties,
-    [freeTint],
+    [freeTint, freeFinish],
   )
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
@@ -482,6 +485,7 @@ export default function FreeCalendar({
         ref={fill ? gridRef : undefined}
         onKeyDown={fill ? onGridKeyDown : undefined}
         style={milkyVars}
+        data-free-finish={freeFinish}
         className={`grid grid-cols-7 gap-1${
           fill ? ' min-h-0 flex-1 [grid-auto-rows:1fr] [grid-template-rows:auto]' : ''
         }`}

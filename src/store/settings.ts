@@ -85,6 +85,8 @@ export interface Settings {
    * for plain grey. Separate from the button accent (`tokens['accent.primary']`).
    */
   freeTint: string
+  /** How free-time blocks are drawn (B-99): Milky (default) or Glass. */
+  freeFinish: FreeFinish
 
   /** Relationship mode: surfaces a partner's availability on the Free view (see relationship.ts). */
   relationshipMode: boolean
@@ -162,6 +164,9 @@ export interface Settings {
 }
 
 export type WorkLocation = 'onsite' | 'hybrid' | 'remote'
+/** Free-time finishes on offer (B-99). B-100 adds Daylight. */
+export const FREE_FINISHES = ['milky', 'glass'] as const
+export type FreeFinish = (typeof FREE_FINISHES)[number]
 export const WORK_LOCATIONS: readonly WorkLocation[] = ['onsite', 'hybrid', 'remote']
 
 /**
@@ -212,6 +217,7 @@ export const DEFAULT_SETTINGS: Settings = {
   metricColors: {},
   tokens: {},
   freeTint: '',
+  freeFinish: 'milky',
   relationshipMode: false,
   partnerName: '',
   datePreference: 'weekend',
@@ -426,6 +432,7 @@ function normalize(parsed: Raw): Settings {
     out.workLocation = out.homeDaysPerWeek > 0 ? 'hybrid' : 'onsite'
   }
   if (out.freeTint && !HEX_COLOR.test(out.freeTint)) out.freeTint = ''
+  if (!FREE_FINISHES.includes(out.freeFinish)) out.freeFinish = DEFAULT_SETTINGS.freeFinish
   if (!TRIP_SORTS.includes(out.tripSort)) out.tripSort = DEFAULT_SETTINGS.tripSort
   out.settingsVersion = SETTINGS_VERSION
   return out
