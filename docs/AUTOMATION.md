@@ -35,8 +35,10 @@ for the demo data and `?mock=0` to go back to your real calendars.
 - **Usage limit, back to back, pausing Scheddy:** in Biryani's
   [policy.json](https://github.com/kirktobridge/biryani/blob/main/policy.json). A
   change there counts from the next run on.
-- **Timer:** the home server starts a run every 2 hours. GitHub's own timer, in
-  `build-next.yml`, is the backup.
+- **Timer:** the home server starts a run every so many minutes: `every` in the same
+  [policy.json](https://github.com/kirktobridge/biryani/blob/main/policy.json), now 30.
+  Nothing else restarts Scheddy after a pause or a failure, so if runs stop, look there
+  first. [How it's set up](https://github.com/kirktobridge/biryani#the-timer).
 - **Everything off:** Actions → Build next backlog item → ⋯ → Disable workflow. Also
   works from a phone browser.
 - **Merge everything yourself:** in `pr.yml`, add `auto_merge: false` under `with:`.
