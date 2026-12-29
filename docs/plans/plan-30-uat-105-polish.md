@@ -241,7 +241,10 @@ replace `getaway-focus-*`. UAT in [docs/uat/B-90.md](../uat/B-90.md).
 
 User: "the down arrow indicator + 'N days' can be changed to indicator + 'PTO'".
 Today the card's stat block reads "▼ 2 days" (StatBlock in
-src/components/TripResults.tsx). Whether the number stays is under "Needs you".
+src/components/TripResults.tsx).
+
+**Answered (issue #109):** keep the number. A trip that costs 2 PTO days reads
+"▼ 2 PTO", and one that costs 1 reads "▼ 1 PTO".
 "No PTO" is unchanged. The screen-reader text keeps saying "2 days of PTO".
 
 ## B-92: Sort Getaway cards by Best, Least PTO or Soonest
@@ -255,8 +258,10 @@ optimize both".
   slack, then earliest).
 - **Soonest** orders by the window's first day.
 - **Best** weighs both: score = PTO days + (days from today to the window's
-  first day) ÷ (days one PTO day is worth), lowest first, ties by Least PTO
-  order. How many days of waiting one PTO day is worth is under "Needs you".
+  first day) ÷ 30, lowest first, ties by Least PTO order. **Answered (issue
+  #109):** one PTO day is worth a month of waiting. A no-PTO trip 21 days out
+  (0.7) beats a 1-PTO-day trip 7 days out (1.23), and that trip beats a no-PTO
+  trip 60 days out (2).
 - In every order, trips that would leave the balance short still go last
   (B-42). The sort applies before the top 8 are cut (`listedRuns`), so the
   calendar's windows follow the cards.
@@ -285,6 +290,25 @@ HOL vs shade in both themes, far from the old amber) and
 tests/tripFinder.mock.test.tsx (every window block in the demo uses the green).
 Checked in the `getaway-tags-*` screenshots. No deviations. UAT in
 [docs/uat/B-93.md](../uat/B-93.md).
+
+## B-111: Picking a Getaway card doesn't box the first day
+
+User, in the UAT of B-90 (issue #120): "now the first day of the highlighted
+travel window is boxed for some reason? I guess it's because clicking a getaway
+card selects the first day in its window by default."
+
+That guess is right: the picked window is the one that holds the selected day, so
+picking a card selects its first day, and B-83 draws that day's outline inside
+the block.
+
+- Clicking a card still picks its window and shows its month. No day inside the
+  window gets a box of its own (`data-piece-selected` in
+  src/components/FreeCalendar.tsx).
+- The picked window keeps its stronger outline, deeper shade and day tags.
+- Clicking a day inside another window still picks that window, also with no box
+  on the day.
+- A selected day outside every window keeps its usual outline.
+- Update the B-83 tests on purpose: they expect the box inside the block.
 
 ## Not an item: why the right panel has graphs in demo mode
 

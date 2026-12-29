@@ -45,8 +45,8 @@ and [the mockups' README](shadcn-mockups/README.md). Then look at the item's pic
 - Any change to how free time, picks, budgets, PTO or trips are worked out.
 - Any new or changed calendar write.
 - A redesign of the mobile layouts.
-- B-91 and B-92. They change what Getaway cards say and how they sort, and still count.
-  Whichever ships first, the other builds on it.
+- B-91, B-92 and B-111. They change what Getaway cards say, how they sort and how the picked
+  window looks, and still count. Whichever ships first, the other builds on it.
 
 ## Decided without asking
 
@@ -153,7 +153,7 @@ Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
   Changing the accent later → only buttons change.
 - Kept: past and other-month days are faded but readable (B-81), greyed days show only trip
   highlights (B-64), the what-if stripes (B-82), today's passed hours look passed, and all
-  Getaway window rules (B-45, B-63, B-83, B-90, B-93).
+  Getaway window rules (B-45, B-63, B-83 as changed by B-111, B-90, B-93).
 - At 1280 px wide, the number and three icons fit in a day without overlapping.
 
 ### B-99: Glass, color tints and the quick Appearance panel
