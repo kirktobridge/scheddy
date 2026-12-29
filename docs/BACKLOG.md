@@ -15,7 +15,7 @@ under "Needs you" is skipped until it's answered.
 |----|-------|------|------|----------|-----------|
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | Keep the number of days on the card? Today it reads "▼ 2 days". Options: "▼ 2 PTO" (recommended); "▼ PTO" with no number |
 | B-92 | Sort Getaway cards by Best, Least PTO or Soonest | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | For "Best", how much waiting is one PTO day worth? With "a month": a no-PTO trip 3 weeks out beats a 1-PTO-day trip next week, but the 1-PTO-day trip next week beats a no-PTO trip 2 months out. Options: two weeks; a month (recommended); two months |
-| B-94 | shadcn/ui foundation: alias, setup and color variables, with no visible change | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
+| B-94 | shadcn/ui foundation: alias, setup and color variables, with no visible change | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | The alias, setup file and color variables are built, but unattended runs can't install npm packages, so shadcn/ui and its icons can't go in. How should they be added? Options: let unattended runs run `npm install` (recommended); you add clsx, tailwind-merge, class-variance-authority and lucide-react to package.json and the lockfile yourself |
 | B-95 | Buttons, filters and cards in the new shadcn/ui look, with the Geist font | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-96 | Switches, dropdowns, inputs, messages and dialogs are shadcn/ui everywhere | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-97 | Metrics use line icons instead of emoji; new date events are titled Date | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |

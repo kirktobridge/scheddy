@@ -80,6 +80,31 @@ The user saw most of these in the playback and can still change them.
 - **The bridge follows the accent.** Saved accent `#fde047` → `--primary` is that yellow and
   `--primary-foreground` is dark. Accent reset → both are the built-in values again.
 
+**Status (2026-12-29, unattended run): partly built, blocked on npm packages.**
+
+- Built: `@/` alias (`tsconfig.json` paths; `vite.config.ts` aliases `@/` to the
+  root-relative `/src/`, so no Node path helpers), `components.json` (new-york, neutral,
+  lucide, CSS at `src/index.css`), and the bridge in `src/index.css`: `--background`,
+  `--card`, `--primary`, `--border`, … as `var(--color-slate-*/emerald-*)` references in
+  `:root` and `.dark`, plus `@theme inline` utilities (`bg-primary`, …).
+- Deviation: `applyTokenVars` is unchanged. The bridge variables are references resolved
+  on `<html>`, where both `.dark` and the inline custom accent land, so `--primary`
+  follows the accent and `--primary-foreground` its B-86 text color on their own.
+- Deviation: radius isn't bridged. shadcn's `rounded-*` classes already use Tailwind's
+  radius variables, which the Appearance radius tokens set. shadcn's base
+  `* { @apply border-border }` was left out because it would change how things look.
+- Checked: `tests/shadcnBridge.test.ts` (each role maps to today's color in both themes,
+  text contrast, the accent link, `#fde047` → dark text, reset) and the
+  `shadcn-bridge-*` shots in `scripts/screenshots.cjs` (the browser resolves every
+  bridged variable to the same color as its palette class; yellow accent → `--primary`
+  `rgb(253, 224, 71)`, text black). No class uses the new utilities yet, so nothing
+  looks different. A pixel comparison against `main` wasn't possible in the sandbox.
+- **Remains:** add `clsx`, `tailwind-merge`, `class-variance-authority` and
+  `lucide-react` (shadcn's Vite guide also adds `tw-animate-css`; import it in
+  `index.css` only if no animation changes) and `src/lib/utils.ts` with `cn()`. The
+  unattended sandbox refuses `npm install`, so the user's answer under "Needs you"
+  decides how these get added.
+
 ### B-95: Buttons, filters, cards and the Geist font
 
 Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),
