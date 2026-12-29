@@ -69,11 +69,15 @@ describe('B-15 budgets on the defense rail (mock mode)', () => {
     expect(created).toHaveLength(0)
   })
 
-  it('rings the days to protect on the canvas and lists them as a layer', async () => {
+  it('marks the days to protect with a red shield and lists them as a layer', async () => {
     renderMock(<FreePage />)
     await rail()
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Layers' }))
     const layer = await screen.findByRole('button', { name: /Days to protect/ })
     expect(within(layer).getByText('2')).toBeTruthy()
+    const shields = document.querySelectorAll<SVGElement>('[data-day-icon="budget-days"]')
+    expect(shields.length).toBeGreaterThan(0)
+    expect(shields[0].getAttribute('style')).toMatch(/rgb\(239, 68, 68\)|#ef4444/i)
   })
 
   it('stays silent with no budgets', async () => {

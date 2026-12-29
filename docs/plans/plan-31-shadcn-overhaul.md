@@ -480,16 +480,21 @@ Feedback: **ask**.
   - FreeCalendar: any layer with an `icon` draws as that icon (no wash/ring), at most three,
     then "+N" (`data-day-more`); an sr-only ", Day to protect, Top pick, …" joins the day's
     accessible name. A layer keyed `picks` replaces the built-in star.
-- Last `npm test`: 7 failing, all expected: defenseRail ("renders both…", "a legend toggle
-  drives a canvas overlay ring"), freeRegression ("★ pick badge…", "drills ★ Top picks…"),
-  budgets ("rings the days to protect…"), dateRule ("with the date rule picked…"),
-  metricIcons.mock ("Layers and Defense show line icons…").
-- Next: fix those (tests that click layer rows must first click the
-  Layers tab; old labels "★ Top picks", "Our Overlap", "Date Options", "unbooked evenings"
-  changed; week picks is no longer nested). Check the overlap shading's contrast under the
-  free-hours number (solid `#ec4899` with white dark-theme text is ~3.3:1). Then add B-101
-  tests (the plan's examples), screenshots in `scripts/screenshots.cjs`, the UAT
-  `docs/uat/B-101.md`, and close out.
+- Tests updated for the tabs and new labels (click the Layers tab before a layer row;
+  name regexes anchored with `^`, since a day's accessible name now carries layer names).
+  New: tabs open on Defense, groups and tinted section in both tabs, relationship mode off,
+  icon instead of wash/ring (violet moon), red shield. UAT written: `docs/uat/B-101.md`.
+- Deviation: layer rows stay a shadcn Toggle (role button, aria-pressed) with a switch-look
+  knob, not a Switch + Label, so every row keeps one click target and its accessible name.
+- Still to do before the pull request:
+  - A FreeCalendar unit test for the plan's examples: Top picks + Gym on → gray dumbbell, no
+    wash; shield, star, heart, moon → three icons and "+1", accessible name lists all four.
+  - "Our overlap": the shading (solid `#ec4899` from `relationship.overlap`) sits under the
+    free-hours number; white dark-theme text on it is ~3.3:1, under the 4.5:1 rule. Make
+    the hours text readable there (e.g. pick black/white by contrast on overlap days) and
+    test the 5–10pm / 7–10pm example. "Weekends / Weeknights / Both off" still show nested.
+  - Screenshots in `scripts/screenshots.cjs`: the Layers tab, dark and light.
+  - Close out: backlog row to Done, JOURNAL entry, ARCHITECTURE mention, run check-uat.
 
 ### B-102: Day card and next moves together
 
