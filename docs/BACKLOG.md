@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-89 | Demo mode shows a "DEMO" badge that stays on screen; none outside demo mode | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-90 | Picked Getaway window tags each day PTO, HOME, HOL or WKD; "Show days" list and shading removed | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
 | B-93 | Getaway windows on the calendar are green instead of yellow | S | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | Keep the number of days on the card? Today it reads "▼ 2 days". Options: "▼ 2 PTO" (recommended); "▼ PTO" with no number |
@@ -109,5 +108,6 @@ under "Needs you" is skipped until it's answered.
 | B-86 | Button text turns dark on a light custom accent colour, so it stays readable | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-85 | Dark theme main buttons visibly change when the mouse is on them | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-88 | What-if stops mentioning or marking top picks lost on other days | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-89 | Demo mode shows a "DEMO" badge that stays on screen; none outside demo mode | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

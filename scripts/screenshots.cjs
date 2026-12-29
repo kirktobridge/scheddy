@@ -135,6 +135,11 @@ const SHOTS = [
   },
   // B-72: "None" picked: no date row on the rail and no "Date Options" layer.
   { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, expect: ['Top picks'] },
+  // B-89: the DEMO badge stays on screen with the page scrolled to the bottom,
+  // and is gone with ?mock=0.
+  { name: 'demo-badge-scrolled-1280-dark', width: 1280, height: 800, hash: '#/settings/metrics', scrollEnd: true, expect: ['DEMO'] },
+  { name: 'demo-badge-scrolled-1280-light', width: 1280, height: 800, hash: '#/settings/metrics', theme: 'light', scrollEnd: true, expect: ['DEMO'] },
+  { name: 'no-demo-badge-1600-dark', width: 1600, height: 1000, mock: '0' },
   // B-61: a phone (touch, 390px) starts on the mobile layout with a "Desktop layout"
   // button; tapping it reloads at 1280px wide (min-width: 1280px matches), shrunk to
   // fit. A stored choice holds on a fresh load sideways, and through a reload on
@@ -152,7 +157,7 @@ const SHOTS = [
   const errors = []
   // SHOTS_ONLY=help runs just the shots whose name contains "help".
   const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
+  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', full = false, expect = [], columns, phone = false, layout, layoutWidth } of SHOTS.filter((s) => !only || s.name.includes(only))) {
     const context = await browser.newContext({
       viewport: { width, height },
       timezoneId: 'America/New_York',
@@ -173,7 +178,7 @@ const SHOTS = [
     }
     const page = await context.newPage()
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
-    await page.goto(`${base}/?mock=1${hash}`)
+    await page.goto(`${base}/?mock=${mock}${hash}`)
     if (theme || patch) {
       // Turning demo mode on replaces saved settings, so set these after that.
       await page.evaluate((p) => {
@@ -276,6 +281,24 @@ const SHOTS = [
           r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1
       }, null, { timeout: 5000 }).catch(() => false)
       if (!onScreen) errors.push(`${name}: the layout button is not wholly on screen`)
+    }
+    // B-89: scroll to the bottom; the DEMO badge must still be wholly on screen.
+    if (scrollEnd) {
+      const scrolled = await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight)
+        return { y: window.scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight }
+      })
+      await page.waitForTimeout(300)
+      if (!scrolled.y) errors.push(`${name}: the page does not scroll, so this proves nothing ${JSON.stringify(scrolled)}`)
+      const onScreen = await page.locator('[data-demo-badge]').first().evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+      }, null, { timeout: 5000 }).catch(() => false)
+      if (!onScreen) errors.push(`${name}: the DEMO badge scrolled off screen`)
+    }
+    // B-89: outside demo mode there is no DEMO badge.
+    if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {
+      errors.push(`${name}: the DEMO badge shows outside demo mode`)
     }
     for (const wanted of expect) {
       const shown = await page.getByText(wanted).filter({ visible: true }).count()

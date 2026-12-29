@@ -22,7 +22,7 @@ export default function LayoutSwitch() {
     window.location.reload()
   }
   // B-62: with the desktop layout on, the button is computer-sized, like the
-  // "demo data" chip beside it. In the (frozen) mobile layout it stays ~44px tall.
+  // "DEMO" chip beside it. In the (frozen) mobile layout it stays ~44px tall.
   const base = 'border border-slate-300 font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300'
   const sizing = desktop ? 'rounded-full px-2 py-0.5 text-xs' : 'rounded-lg min-h-11 px-3 text-base'
   return (

@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — DEMO badge stays on screen
+Refs: B-89, plan-30
+
+The demo-mode chip now reads "DEMO" and the top-right corner controls are
+pinned to the screen, so it can't scroll away on long pages or in Settings.
+Tests and the browser check confirm it is absent outside demo mode.
+
 ## 2026-12-29 — What-if drops knock-on top picks
 Refs: B-88, plan-30
 
