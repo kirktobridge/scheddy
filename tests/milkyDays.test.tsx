@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { endOfDay } from 'date-fns'
-import { Heart } from 'lucide-react'
+import { ArrowUp, Heart } from 'lucide-react'
 import FreeCalendar, { type OverlayLayer } from '../src/components/FreeCalendar'
 import { DEFAULT_WINDOWS, findFreeSlots, type BusyInterval } from '../src/lib/availability'
 
@@ -101,6 +101,55 @@ describe('Milky calendar days (B-98)', () => {
       layers: ['a', 'b', 'c'].map((key) => ({ key, dates: one, color: '#888888', style: 'marker' as const, icon: Heart })),
     })
     expect(d.cell.querySelectorAll('[data-day-icon]')).toHaveLength(3)
+  })
+
+  it('at 1280px a two-digit day with a pick, a date heart and a what-if arrow fits its row', () => {
+    // jsdom has no layout, so add up the row from its Tailwind classes. At 1280px
+    // the calendar column leaves a day cell ~65px wide: 55px inside its 1px border
+    // and p-1 padding (the cell clips anything wider).
+    const INNER_1280 = 65 - 2 - 8
+    const two = '2027-01-29'
+    const one = new Set([two])
+    render(
+      <FreeCalendar
+        days={[[two, []]]}
+        windows={DEFAULT_WINDOWS}
+        busy={[]}
+        now={new Date()}
+        maxDate={new Date('2027-03-31T12:00:00')}
+        dayStart="08:00"
+        highlightPicks
+        onSelectDay={() => {}}
+        layers={[
+          { key: 'dates', dates: one, color: '#ec4899', style: 'marker', icon: Heart },
+          { key: 'whatif', dates: one, color: '#0ea5e9', style: 'marker', icon: ArrowUp },
+        ]}
+        selectedMonth={new Date('2027-01-01T00:00:00')}
+        onSelectMonth={() => {}}
+      />,
+    )
+    const cell = document.querySelector<HTMLElement>(`[data-date="${two}"]`)!
+    const row = cell.querySelector<HTMLElement>('[data-day-row]')!
+    const num = row.querySelector<HTMLElement>('[data-day-num]')!
+    const icons = [...row.querySelectorAll<SVGElement>('[data-day-icon]')]
+    expect(icons.map((i) => i.getAttribute('data-day-icon'))).toEqual(['pick', 'dates', 'whatif'])
+
+    const px = (el: Element, re: RegExp, scale = 4) => {
+      const m = (el.getAttribute('class') ?? '').match(re)
+      expect(m, `${re} on ${el.getAttribute('class')}`).toBeTruthy()
+      return m![1].endsWith('px') ? parseFloat(m![1]) : parseFloat(m![1]) * scale
+    }
+    const font = px(num, /text-\[(\d+px)\]/)
+    const numW = num.textContent!.length * font * 0.6 + 2 * px(num, /\bpx-([\d.]+)\b/)
+    const rowGap = px(row, /\bgap-([\d.]+)\b/)
+    const iconGap = row.querySelector('[data-day-icons]')!.getAttribute('class')!.includes('gap-px') ? 1 : px(row.querySelector('[data-day-icons]')!, /\bgap-([\d.]+)\b/)
+    const iconW = px(icons[0], /\bsize-([\d.]+)\b/)
+    const total = numW + rowGap + icons.length * iconW + (icons.length - 1) * iconGap
+    expect(total).toBeLessThanOrEqual(INNER_1280)
+    // And if a cell is ever tighter, the icons shrink instead of the last being cut off.
+    for (const i of icons) expect(i.getAttribute('class')).not.toMatch(/\bshrink-0\b/)
+    for (const i of icons) expect(i.getAttribute('class')).toMatch(/\bmin-w-0\b/)
+    expect(num.getAttribute('class')).toMatch(/\bshrink-0\b/)
   })
 
   it('without a tint the blocks are grey Milky; a tint feeds the block colour', () => {

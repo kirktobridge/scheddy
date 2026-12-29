@@ -574,12 +574,18 @@ export default function FreeCalendar({
               } ${highlighted ? 'z-20' : ''}`}
             >
               {/* B-98: the day number and its icons in a row above the free-time block. */}
-              <span className="relative z-30 flex h-4 shrink-0 items-center gap-0.5">
-                <span data-day-num className={`rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}>{format(day, 'd')}</span>
-                <span className="flex-1" />
-                {icons.slice(0, 3).map(({ key, Icon, color }) => (
-                  <Icon key={key} aria-hidden data-day-icon={key} className="size-3 shrink-0" strokeWidth={2.25} style={{ color }} />
-                ))}
+              {/* At 1280px a day is ~55px inside its border and padding: a two-digit
+                  number (~16px) + gap + three 10px icons with 1px gaps is ~50px. The
+                  icons may shrink rather than be clipped if a cell is ever tighter. */}
+              <span data-day-row className="relative z-30 flex h-4 min-w-0 shrink-0 items-center gap-0.5">
+                <span data-day-num className={`shrink-0 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day)}`}>{format(day, 'd')}</span>
+                {icons.length > 0 && (
+                  <span data-day-icons className="ml-auto flex min-w-0 items-center gap-px">
+                    {icons.slice(0, 3).map(({ key, Icon, color }) => (
+                      <Icon key={key} aria-hidden data-day-icon={key} className="size-2.5 min-w-0" strokeWidth={2.5} style={{ color }} />
+                    ))}
+                  </span>
+                )}
               </span>
               {active && (
                 <span data-day-fill className="relative block min-h-0 flex-1 overflow-hidden rounded">
@@ -667,7 +673,7 @@ export default function FreeCalendar({
                   <div key={p.dates[k]} className="relative">
                     <span
                       data-piece-day={p.dates[k]}
-                      className={`absolute left-[5px] top-[6px] rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
+                      className={`absolute left-[5px] top-[6px] shrink-0 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
                     >
                       {format(day, 'd')}
                     </span>
