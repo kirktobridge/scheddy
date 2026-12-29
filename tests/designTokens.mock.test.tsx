@@ -105,7 +105,9 @@ describe('AppearancePanel — design tokens', () => {
   it('primary buttons draw their text in the on-accent color', () => {
     renderMock(<ActionButton variant="primary">Book</ActionButton>)
     const cls = screen.getByRole('button', { name: 'Book' }).className
-    expect(cls).toContain('bg-emerald-500')
-    expect(cls).toContain('text-emerald-950')
+    // B-95: shadcn Button; `primary` / `primary-foreground` are bridged to
+    // emerald-500 / emerald-950 (tests/shadcnBridge.test.ts).
+    expect(cls).toContain('bg-primary')
+    expect(cls).toContain('text-primary-foreground')
   })
 })

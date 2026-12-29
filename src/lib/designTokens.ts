@@ -39,6 +39,12 @@ export interface TokenEntry {
 /** Shared font-stack choices for the typography dropdowns. */
 const SANS_FONTS: { label: string; value: string }[] = [
   {
+    // Bundled with the app (B-95); the stylesheet's own --font-sans default.
+    label: 'Geist',
+    value:
+      '"Geist Variable", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+  },
+  {
     label: 'System default',
     value:
       'ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',

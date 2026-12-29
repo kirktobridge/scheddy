@@ -5,7 +5,12 @@ import { contrast, dark, light } from './helpers/themeColors'
 // B-85: in the dark theme the primary button's hover fill is clearly different
 // from its resting fill; the light theme is unchanged.
 
-const tokens = PRIMARY_BUTTON.split(/\s+/)
+// B-95: the primary button is shadcn's Button; its `bg-primary` /
+// `text-primary-foreground` are bridged to emerald-500 / emerald-950 (B-94).
+const BRIDGE: Record<string, string> = { primary: 'emerald-500', 'primary-foreground': 'emerald-950' }
+const tokens = PRIMARY_BUTTON.split(/\s+/).map((t) =>
+  t.replace(/(bg|text)-(primary(?:-foreground)?)$/, (_, k: string, v: string) => `${k}-${BRIDGE[v]}`),
+)
 /** The colour a `<prefix>bg-*` / `<prefix>text-*` class resolves to in a theme. */
 function colour(prefix: string, kind: 'bg' | 'text', pal: Record<string, string>): string {
   const re = new RegExp(`^${prefix.replace(/:/g, '\\:')}${kind}-([a-z]+-\\d+)$`)

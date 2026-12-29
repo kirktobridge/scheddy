@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
-import { PRIMARY_BUTTON } from './ActionButton'
+import { Button } from '@/components/ui/button'
 
 const mon = (m: string) => format(monthFromKey(m), 'MMM')
 const monYear = (m: string) => format(monthFromKey(m), 'MMM yyyy')
@@ -96,24 +96,14 @@ export default function YearReview({
           )}
         </div>
         {missing.length > 0 && (
-          <button
-            type="button"
-            onClick={onBackfill}
-            disabled={working}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${PRIMARY_BUTTON}`}
-          >
+          <Button type="button" size="sm" onClick={onBackfill} disabled={working}>
             {working ? 'Loading history…' : `Load past year (${missing.length} ${missing.length === 1 ? 'month' : 'months'} missing)`}
-          </button>
+          </Button>
         )}
         {hasData && (
-          <button
-            type="button"
-            onClick={() => setTable((v) => !v)}
-            aria-pressed={table}
-            className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
-          >
+          <Button type="button" variant="secondary" size="xs" onClick={() => setTable((v) => !v)} aria-pressed={table}>
             {table ? 'Charts' : 'Table'}
-          </button>
+          </Button>
         )}
       </header>
       {error && <p className="mb-2 text-sm text-rose-600 dark:text-rose-400">Couldn't load history: {error}</p>}

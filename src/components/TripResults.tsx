@@ -10,7 +10,7 @@ import {
   type TripRun,
   type TripSort,
 } from '../lib/trips'
-import { WINDOW_OFF, WINDOW_ON } from './QueryModeBar'
+import { Toggle } from '@/components/ui/toggle'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 import { GOOD_TEXT } from './tones'
@@ -74,16 +74,16 @@ function SortControl({ sort, onSort }: { sort: TripSort; onSort: (s: TripSort) =
     <div role="group" aria-label="Sort trips" className="flex items-center gap-1 text-xs">
       <span className="text-slate-500 dark:text-slate-400">Sort</span>
       {TRIP_SORTS.map((s) => (
-        <button
+        <Toggle
           key={s}
-          type="button"
-          aria-pressed={sort === s}
-          onClick={() => onSort(s)}
+          variant="outline"
+          size="sm"
+          pressed={sort === s}
+          onPressedChange={() => onSort(s)}
           title={SORT_TITLE[s]}
-          className={`rounded-full px-2 py-0.5 transition ${sort === s ? WINDOW_ON : WINDOW_OFF}`}
         >
           {TRIP_SORT_LABEL[s]}
-        </button>
+        </Toggle>
       ))}
     </div>
   )
