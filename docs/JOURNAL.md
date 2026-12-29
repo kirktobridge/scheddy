@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — What-if day keeps its grey stripes
+Refs: B-82, plan-30
+
+The red "loses free time" wash was drawn over the grey stripes on the day being
+tested, so that day read pink. A striped day now skips the red strike; other
+days that lose time keep it.
+
 ## 2026-12-29 — Selected day's outline stays inside a Getaway window
 Refs: B-83, plan-30
 

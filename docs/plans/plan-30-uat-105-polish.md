@@ -47,6 +47,14 @@ over the B-76 grey hatch on the day being tested, so it reads pink. On a day
 that has the hatch, draw the hatch on top (or skip the strike there); other
 days that lose time keep the strike.
 
+**Shipped 2026-12-29.** Took the "skip the strike there" option: in
+src/components/FreeCalendar.tsx a cell with a `hatch` layer draws no `strike`
+layer, since the strike's red wash would tint the stripes pink even under them.
+The cost still shows in the what-if panel. Tests in
+tests/freeCalendarGhost.test.tsx (hatched day: no strike; another lost day:
+strike kept) and tests/whatIf.mock.test.tsx. Checked in the `home-whatif`
+screenshots. No deviations.
+
 ## B-83: The selected day's outline stays inside the picked Getaway window
 
 Ticked as written: on the selected day inside the picked window (Dec 31 in the
