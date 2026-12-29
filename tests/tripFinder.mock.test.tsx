@@ -334,6 +334,14 @@ describe('Getaway query (B-17, mock mode)', () => {
     // No per-cell getaway ring any more (metric overlays may still ring cells).
     const rings = [...document.querySelectorAll<HTMLElement>('[data-date] [data-ring]')]
     expect(rings.some((r) => r.style.boxShadow.includes('#fbbf24'))).toBe(false)
+    // B-93: windows are shaded in the green `getaway.window` token, not the amber
+    // metric highlight (jsdom may keep the hex or turn it into rgba()).
+    const shadeRgb = (p: HTMLElement) => {
+      const bg = p.querySelector<HTMLElement>('[data-window-shade]')!.style.backgroundColor
+      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+      return m ? m.slice(1, 4).map(Number) : [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16))
+    }
+    for (const p of pieces()) expect(shadeRgb(p)).toEqual([0x6e, 0xe7, 0xb7])
     await user.click(cardsIn(list)[0])
     await waitFor(() => expect(pieces().some((p) => p.dataset.strong === 'true')).toBe(true))
     const strong = pieces().filter((p) => p.dataset.strong === 'true')
