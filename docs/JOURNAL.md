@@ -20,6 +20,15 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Top bar and Pick dates
+Refs: B-103, plan-31
+
+The corner icon cluster became a full-width top bar with the Scheddy name, DEMO, refresh,
+light/dark, the Appearance paintbrush and a gear that opens Settings in one click; in Settings it
+reads "‹ Calendar" and "Changes save as you make them". "Month…" and "Custom…" merged into one
+"Pick dates" popover with month buttons and a range calendar, and clicking a filter that is on
+now turns it off.
+
 ## 2026-12-29 — Day card and next moves together
 Refs: B-102, plan-31
 

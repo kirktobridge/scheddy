@@ -237,6 +237,14 @@ const SHOTS = [
   { name: 'daycard-nextmoves-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
   { name: 'daycard-nextmoves-1600-light', width: 1600, height: 1000, theme: 'light', patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
   { name: 'daycard-nextmoves-1280-dark', width: 1280, height: 800, expect: ['Your next moves'] },
+  // B-103: the top bar on the calendar and in Settings, and the Pick dates popover.
+  { name: 'topbar-1600-dark', width: 1600, height: 1000, expect: ['Scheddy', 'DEMO', 'Pick dates'] },
+  { name: 'topbar-1600-light', width: 1600, height: 1000, theme: 'light', expect: ['Scheddy', 'DEMO', 'Pick dates'] },
+  { name: 'topbar-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', expect: ['Changes save as you make them'] },
+  { name: 'topbar-settings-1280-light', width: 1280, height: 800, hash: '#/settings', theme: 'light', expect: ['Changes save as you make them'] },
+  { name: 'pickdates-1600-dark', width: 1600, height: 1000, tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day', 'January'] },
+  { name: 'pickdates-1280-light', width: 1280, height: 800, theme: 'light', tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day'] },
+  { name: 'pickdates-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Jan 5–9'] },
 ]
 
 ;(async () => {

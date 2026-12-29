@@ -37,9 +37,9 @@ describe('B-03 URL state (mock mode)', () => {
     window.location.hash = '#/?from=2026-12-20&to=2026-12-27&windows=evening&both=1'
     renderMock(<App />)
     await waitForCanvas()
-    expect(pressed('Custom…')).toBe('true')
-    expect((screen.getByLabelText('Range start') as HTMLInputElement).value).toBe('2026-12-20')
-    expect((screen.getByLabelText('Range end') as HTMLInputElement).value).toBe('2026-12-27')
+    // B-103: "Pick dates" replaced "Custom…"; it reads the linked range.
+    expect(pressed('Pick dates')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('Dec 20–27')
     expect(pressed('evening')).toBe('true')
     expect(pressed('morning')).toBe('false')
     expect(pressed(/Both of us/)).toBe('true')
@@ -97,7 +97,8 @@ describe('B-03 URL state (mock mode)', () => {
 
     await setHash('#/?month=2027-01')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
-    expect(screen.getByRole('combobox', { name: 'Month' }).getAttribute('data-value')).toBe('2027-01')
+    expect(pressed('Pick dates')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('January')
 
     await setHash('#/')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull())
