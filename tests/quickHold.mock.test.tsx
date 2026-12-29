@@ -44,7 +44,7 @@ describe('B-07 quick-block (mock mode, desktop)', () => {
     // Inline form, pre-filled from settings: default title, first blocking calendar.
     const title = screen.getByRole('textbox', { name: 'Hold title' }) as HTMLInputElement
     expect(title.value).toBe('Hold')
-    expect((screen.getByRole('combobox', { name: 'Hold calendar' }) as HTMLSelectElement).value).toBe('mock-personal')
+    expect(screen.getByRole('combobox', { name: 'Hold calendar' }).getAttribute('data-value')).toBe('mock-personal')
     await user.clear(title)
     await user.type(title, 'Gym')
 

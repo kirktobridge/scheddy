@@ -97,7 +97,7 @@ describe('B-03 URL state (mock mode)', () => {
 
     await setHash('#/?month=2027-01')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
-    expect(screen.getByRole('combobox')).toHaveProperty('value', '2027-01')
+    expect(screen.getByRole('combobox', { name: 'Month' }).getAttribute('data-value')).toBe('2027-01')
 
     await setHash('#/')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull())

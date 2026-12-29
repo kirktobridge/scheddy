@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
+import { optionTexts, pickOption } from './helpers/select'
 import MetricsPanel from '../src/pages/settings/MetricsPanel'
 import { useSettings } from '../src/store/settings'
 
@@ -32,14 +33,15 @@ describe('Metrics rule labels', () => {
     }
   })
 
-  it('drops the old long labels and option names', () => {
+  it('drops the old long labels and option names', async () => {
+    const user = userEvent.setup()
     renderMock(<Panel />)
     const text = document.body.textContent!
     for (const old of ['Matching events block time', 'All-day matches', 'Rhythm:', 'Use global setting', 'Always block time', 'Never block time']) {
       expect(text).not.toContain(old)
     }
     const select = screen.getByRole('combobox', { name: 'Gym: All-day events' })
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Use my all-day setting', 'Busy', 'Free'])
+    expect(await optionTexts(user, select)).toEqual(['Use my all-day setting', 'Busy', 'Free'])
   })
 
   it('opens each explainer on hover and on focus', async () => {
@@ -74,11 +76,11 @@ describe('Metrics rule labels', () => {
     expect(gym().blocking).toBe(true)
 
     const select = screen.getByRole('combobox', { name: 'Gym: All-day events' })
-    await user.selectOptions(select, 'block')
+    await pickOption(user, select, 'block')
     expect(gym().allDay).toBe('block')
-    await user.selectOptions(select, 'free')
+    await pickOption(user, select, 'free')
     expect(gym().allDay).toBe('free')
-    await user.selectOptions(select, 'inherit')
+    await pickOption(user, select, 'inherit')
     expect(gym().allDay).toBeUndefined()
   })
 })

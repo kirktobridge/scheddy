@@ -21,15 +21,22 @@ async function open(user: UserEvent, trigger: HTMLElement) {
 /** Open the Select and pick the option whose value is `value`. */
 export async function pickOption(user: UserEvent, trigger: HTMLElement, value: string) {
   const list = await open(user, trigger)
-  const opt = list.querySelector<HTMLElement>(`[role="option"][data-value="${CSS.escape(value)}"]`)
+  const opt = options(list).find((o) => o.getAttribute('data-value') === value)
   if (!opt) throw new Error(`No option with value ${JSON.stringify(value)}`)
   await user.click(opt)
 }
 
-/** Open the Select, read its option labels, and close it again. */
+const options = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'))
+
+/**
+ * Open the Select, read its option labels, and close it again by re-picking the
+ * current option (Escape would also reach the page's own Escape handling).
+ */
 export async function optionTexts(user: UserEvent, trigger: HTMLElement) {
   const list = await open(user, trigger)
-  const texts = Array.from(list.querySelectorAll('[role="option"]')).map((o) => o.textContent ?? '')
-  await user.keyboard('{Escape}')
+  const opts = options(list)
+  const texts = opts.map((o) => o.textContent ?? '')
+  const current = opts.find((o) => o.getAttribute('aria-selected') === 'true') ?? opts[0]
+  await user.click(current)
   return texts
 }

@@ -6,6 +6,7 @@ import { addDays, format, startOfDay } from 'date-fns'
 import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
+import { optionTexts, pickOption, selectText, selectValue } from './helpers/select'
 
 /** The trip cards in the results list. */
 const cardsIn = (list: HTMLElement) =>
@@ -157,11 +158,11 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('shows how far ahead it searches, not a "Through" sentence (B-52)', async () => {
     await openGetaway()
-    const ahead = screen.getByRole('combobox', { name: 'Search ahead' }) as HTMLSelectElement
+    const ahead = screen.getByRole('combobox', { name: 'Search ahead' })
     const horizonEnd = format(addDays(startOfDay(new Date()), 55), 'MMM d')
-    expect(ahead.selectedOptions[0].textContent).toMatch(/^Calendar \(\d+ days, to \w{3} \d+\)$/)
-    expect(ahead.selectedOptions[0].textContent).toContain(`55 days, to ${horizonEnd}`)
-    const labels = [...ahead.options].map((o) => o.textContent)
+    expect(selectText(ahead)).toMatch(/^Calendar \(\d+ days, to \w{3} \d+\)$/)
+    expect(selectText(ahead)).toContain(`55 days, to ${horizonEnd}`)
+    const labels = await optionTexts(userEvent.setup(), ahead)
     expect(labels).toContain(`180 days (to ${format(addDays(startOfDay(new Date()), 180), 'MMM d')})`)
     expect(screen.queryByText(/^Through /)).toBeNull()
     expect(screen.getByText(/^One-off all-day events count as busy/)).toBeTruthy()
@@ -175,7 +176,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
     await user.click(screen.getByRole('button', { name: /Getaway/ }))
     const before = await monthsAhead(user)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Search ahead' }), '180')
+    await pickOption(user, screen.getByRole('combobox', { name: 'Search ahead' }), '180')
     await waitFor(() => expect(window.location.hash).toContain('ahead=180'))
     // The demo's work events (the known schedule) run 55 days out.
     await waitFor(() => {
@@ -200,7 +201,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const windows = bestWindows()
     expect(windows.length).toBeGreaterThan(0)
     for (const [, hi] of windows) expect(hi).toBeLessThanOrEqual(30)
-    expect((screen.getByRole('combobox', { name: 'Search ahead' }) as HTMLSelectElement).value).toBe('30')
+    expect(selectValue(screen.getByRole('combobox', { name: 'Search ahead' }))).toBe('30')
     // The calendar keeps its normal months (to Feb) rather than shrinking to Jan.
     expect(await monthsAhead(userEvent.setup())).toBe(2)
   })
