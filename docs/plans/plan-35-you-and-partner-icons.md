@@ -48,6 +48,20 @@ for yes/no goals, shading is for "how much time is there".
   and off-work markers on a day carry the marker colour, and the rename of a saved
   "Date nights" rule (a renamed "Our dates" rule stays as is).
 
+**Shipped 2026-12-29.** As planned, with these notes:
+
+- The icons live in `src/components/RelationshipIcons.tsx` (`FilledHeart`, `BriefcaseX`), built
+  with Lucide's `createLucideIcon`. The briefcase's handle is trimmed to the lid so the X sits on
+  a clear body.
+- The rename runs in `normalize`, so it covers both load and import, and any rule named exactly
+  "Date nights" (not only the date rule).
+- The Defense date row still has no icon of its own (it never had a heart before its label);
+  only the section heading heart shows there, unchanged.
+- The test covers the date-rule icon and colour in the Layers list, but not the date-rule marker
+  on a calendar day: the mock has no planned date in the viewed month. It goes through the same
+  `mark()` path as the off-work and date-option markers, which are tested.
+- Mock history labels stay "Date nights" (closed months keep their saved label).
+
 ### B-119: Tracked-metric icons use a colour you set
 
 "For those metrics for which we show icons, the icon color should be configurable as a setting."

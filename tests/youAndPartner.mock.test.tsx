@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
@@ -45,10 +45,14 @@ describe('You & Partner section (B-118)', () => {
       const toggle = document.querySelector<HTMLElement>(`[data-layer-row="${row}"]`)!
       if (toggle.getAttribute('aria-pressed') !== 'true') await user.click(toggle)
     }
-    for (const key of ['dates', 'not-working']) {
+    const expectPink = async (key: string) => {
       await waitFor(() => expect(container.querySelector(`[data-day-icon="${key}"]`), key).toBeTruthy())
       expect(container.querySelector(`[data-day-icon="${key}"]`)!.getAttribute('style'), key).toMatch(PINK)
     }
+    await expectPink('dates')
+    await expectPink('not-working')
+    // The mock has no planned date in the viewed month, so the date-rule day
+    // marker isn't covered here; its Layers icon (same FilledHeart + colour) is above.
     // Off work is the briefcase with an X, not the coffee cup.
     expect(container.querySelector('[data-day-icon="not-working"]')!.getAttribute('class')).toMatch(/briefcase-x/)
   })
