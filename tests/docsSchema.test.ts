@@ -28,7 +28,8 @@ function expectValidDate(s: string, context: string) {
 }
 
 describe('BACKLOG.md schema', () => {
-  // The build workflow reads the Open table with a few lines of awk, so its
+  // Biryani writes this page from docs/backlog/ (see "backlog" in .github/biryani.json)
+  // and checks those files itself. The build workflow reads the Open table with a few lines of awk, so its
   // shape matters: see "Decide what to do" in Biryani's decide.sh.
   const section = (name: string) =>
     backlogRaw.split(/^## /m).find((s) => s.startsWith(`${name}\n`)) ?? ''
@@ -41,8 +42,8 @@ describe('BACKLOG.md schema', () => {
 
   function expectPlan(plan: string, id: string) {
     if (plan === '') return
-    const link = plan.match(/^\[Plan \d+\]\((plans\/plan-\d+-[a-z0-9-]+\.md)\)$/)
-    expect(link, `${id}: plan cell "${plan}" must be blank or [Plan N](plans/plan-N-slug.md)`).not.toBeNull()
+    const link = plan.match(/^\[Plan(?: \d+)?\]\((plans\/[a-z0-9-]+\.md)\)$/)
+    expect(link, `${id}: plan cell "${plan}" must be blank or a link such as [Plan](plans/slug.md)`).not.toBeNull()
     expect(planFiles, `${id}: linked plan file missing`).toContain(link![1])
   }
 
