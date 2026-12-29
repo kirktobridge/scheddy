@@ -220,6 +220,19 @@ const SHOTS = [
     name: 'daylight-panel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' },
     tap: 'button[aria-label="Appearance"]', expect: ['Gradient', 'Sunset', 'Meadow', 'Evening', 'Reset'],
   },
+  // B-116: the colour wheel open on Evening, in both themes, and on the tint's Custom color.
+  {
+    name: 'color-wheel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' },
+    button: 'Appearance', tap: 'button[aria-label="Evening color"]',
+  },
+  {
+    name: 'color-wheel-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'daylight' },
+    button: 'Appearance', tap: 'button[aria-label="Evening color"]',
+  },
+  {
+    name: 'color-wheel-tint-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'milky', freeTint: '#4a9be0' },
+    button: 'Appearance', tap: 'button[aria-label="Custom color"]',
+  },
   {
     name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },

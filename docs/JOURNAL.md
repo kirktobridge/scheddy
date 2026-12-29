@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Colour wheel for gradient and tint
+Refs: B-116, plan-33
+
+From the B-100 UAT: the Daylight stops and the tint's Custom color open a shadcn-styled colour
+wheel (hue/saturation disc, brightness slider, hex field) instead of the browser's own picker.
+Changes are live, it saves the same lowercase hex, and opening a colour never changes it.
+
 ## 2026-12-29 — Tracked-metric icon colours
 Refs: B-119, plan-35
 

@@ -37,6 +37,23 @@ in the same shadcn look as the rest of the app.
   Evening swatch, types a hex, and sees the stop and gradient change; Reset still restores the
   preset.
 
+### Shipped (2026-12-29)
+
+Built as planned: `ColorWheel` in `src/components/ui/color-wheel.tsx`, maths (`hexToHsv`,
+`hsvToHex`, `wheelPoint`, `pointToHueSat`, `parseHex`) in `src/lib/colorMix.ts`. Red sits at the
+top and hue runs clockwise. Small choices the plan left open:
+
+- The swatch button carries the stop's name ("Evening color"); the controls inside add what they
+  move: "Evening color: hue and saturation", "Evening color: brightness", "Evening color: hex".
+- Keys: ←/→ turn the hue 5° and ↑/↓ change saturation 5% on the wheel; arrows, Home and End move
+  the brightness slider. Shift makes each step three times bigger.
+- The popover opens aligned to the swatch's right edge so it stays inside the side panel.
+- The wheel keeps its own hue/saturation while open, so dragging brightness to black doesn't make
+  the handle jump to red.
+- Screenshots `color-wheel-*` show it open on Evening (both themes) and on Custom color.
+
+Nothing remains for B-116.
+
 ## Out of scope
 
 - Marker colours and the other colour fields that use `TokenField` keep their current picker.
