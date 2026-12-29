@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { windowKeys } from '../../lib/availability'
@@ -51,7 +53,7 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
           return (
             <div key={b.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900" data-testid="budget">
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                <input
+                <Input
                   type="text"
                   value={b.name}
                   onChange={(e) => set(b.id, { name: e.target.value })}
@@ -59,9 +61,9 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
                   aria-label="Budget name"
                   className={`min-w-0 flex-1 px-2 py-1 ${INPUT_NESTED}`}
                 />
-                <select
+                <SelectField
                   value={b.window}
-                  onChange={(e) => set(b.id, { window: e.target.value })}
+                  onValueChange={(v) => set(b.id, { window: v })}
                   aria-label="Budget counts"
                   className={`px-2 py-1 ${INPUT_NESTED}`}
                 >
@@ -73,16 +75,16 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
                   <option value="weekend-day">{budgetNoun('weekend-day', 2)}</option>
                   <option value="clear-weekend">{budgetNoun('clear-weekend', 2)}</option>
                   {!valid && <option value={b.window}>{b.window} (window removed)</option>}
-                </select>
-                <select
+                </SelectField>
+                <SelectField
                   value={b.per}
-                  onChange={(e) => set(b.id, { per: e.target.value as BudgetPer })}
+                  onValueChange={(v) => set(b.id, { per: v as BudgetPer })}
                   aria-label="Budget period"
                   className={`px-2 py-1 ${INPUT_NESTED}`}
                 >
                   <option value="week">per week</option>
                   <option value="month">per month</option>
-                </select>
+                </SelectField>
                 <Button
                   variant="outline"
                   size="icon-sm"

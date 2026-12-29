@@ -1,5 +1,6 @@
 import type { WhatIfLine } from '../lib/whatIf'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import ActionButton from './ActionButton'
 import { GOOD_TEXT } from './tones'
 
@@ -27,8 +28,8 @@ interface Props {
   onClear: () => void
 }
 
-const field =
-  'rounded-md border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
+// B-96: shadcn Input, kept compact for the card.
+const field = 'h-auto px-2 py-1 text-xs md:text-xs bg-background'
 
 const toneClass: Record<WhatIfLine['tone'], string> = {
   loss: 'text-rose-700 dark:text-rose-300',
@@ -54,7 +55,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           type="text"
           aria-label="What if title"
           placeholder="Dinner with Alex"
@@ -62,7 +63,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
           onChange={(e) => set({ title: e.target.value })}
           className={`${field} w-full`}
         />
-        <input
+        <Input
           type="date"
           aria-label="What if date"
           min={minDate}
@@ -72,7 +73,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
           className={`${field} flex-1`}
         />
         <span className="flex items-center gap-1.5">
-          <input
+          <Input
             type="time"
             aria-label="What if start"
             step={900}
@@ -81,7 +82,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
             className={field}
           />
           <span className="text-xs text-slate-400">–</span>
-          <input
+          <Input
             type="time"
             aria-label="What if end"
             step={900}

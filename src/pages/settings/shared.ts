@@ -3,7 +3,10 @@ import type { Settings } from '../../store/settings'
 /** Patch function passed to every settings panel. */
 export type Update = (patch: Partial<Settings>) => void
 
-export const INPUT =
-  'rounded-lg border border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-export const INPUT_NESTED =
-  'rounded-lg border border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+/**
+ * Size and colour for settings boxes, on the shadcn bridge variables (B-96).
+ * Used on `Input` (the size wins over its h-9 via tailwind-merge) and on the
+ * selects and textarea, so every box in Settings looks the same.
+ */
+export const INPUT = 'h-auto rounded-md border border-input bg-background text-foreground shadow-xs'
+export const INPUT_NESTED = 'h-auto rounded-md border border-input bg-muted text-foreground shadow-xs'

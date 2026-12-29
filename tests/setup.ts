@@ -6,3 +6,13 @@ import { beforeEach, vi } from 'vitest'
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-17T10:00:00') })
 })
+
+// jsdom has no pointer capture or scrollIntoView. Sonner toasts (B-96) call
+// setPointerCapture when pressed, and Radix Select needs all of them.
+if (typeof Element !== 'undefined') {
+  const proto = Element.prototype as Element & Record<string, unknown>
+  proto.setPointerCapture ??= () => {}
+  proto.releasePointerCapture ??= () => {}
+  proto.hasPointerCapture ??= () => false
+  proto.scrollIntoView ??= () => {}
+}

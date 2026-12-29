@@ -5,6 +5,7 @@ import { useSettings } from './store/settings'
 import { applyTokenVars } from './lib/designTokens'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import CornerControls from './components/CornerControls'
+import { Toaster } from '@/components/ui/sonner'
 import { useHashRoute } from './hooks/useHashRoute'
 
 export default function App() {
@@ -63,6 +64,7 @@ export default function App() {
           </ErrorBoundary>
         </div>
       </main>
+      <Toaster />
     </div>
   )
 }

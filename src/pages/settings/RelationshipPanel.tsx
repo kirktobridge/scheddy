@@ -1,5 +1,8 @@
 import type { GCalendar } from '../../api/calendar'
 import Section from '../../components/Section'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import type { Settings } from '../../store/settings'
 import { INPUT, type Update } from './shared'
 
@@ -20,11 +23,9 @@ export default function RelationshipPanel({
       <Section title="Relationship mode">
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Enable relationship mode
-          <input
-            type="checkbox"
+          <Switch
             checked={settings.relationshipMode}
-            onChange={(e) => update({ relationshipMode: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
+            onCheckedChange={(checked) => update({ relationshipMode: checked })}
           />
         </label>
         <p className="text-xs text-slate-500">
@@ -34,7 +35,7 @@ export default function RelationshipPanel({
         {settings.relationshipMode && (
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Partner name
-            <input
+            <Input
               type="text"
               value={settings.partnerName}
               onChange={(e) => update({ partnerName: e.target.value })}
@@ -49,9 +50,9 @@ export default function RelationshipPanel({
         <Section title="Book a date">
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Add dates to
-            <select
+            <SelectField
               value={settings.dateTargetCalendarId || targetFallback}
-              onChange={(e) => update({ dateTargetCalendarId: e.target.value })}
+              onValueChange={(v) => update({ dateTargetCalendarId: v })}
               className={`max-w-[60%] truncate px-2 py-1 ${INPUT}`}
             >
               {writable.length === 0 && <option value="">(sign in to pick a calendar)</option>}
@@ -60,11 +61,11 @@ export default function RelationshipPanel({
                   {c.summary}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Event title
-            <input
+            <Input
               type="text"
               value={settings.dateEventTitle}
               onChange={(e) => update({ dateEventTitle: e.target.value })}

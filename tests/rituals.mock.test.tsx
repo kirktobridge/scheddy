@@ -4,6 +4,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
+import { pickOption, selectValue } from './helpers/select'
 import SettingsPage from '../src/pages/SettingsPage'
 import { MOCK_SETTINGS } from '../src/api/mock'
 import { getSettings } from '../src/store/settings'
@@ -43,14 +44,14 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     renderMock(<SettingsPage />)
     await user.click(screen.getAllByRole('button', { name: /Metrics/ }).at(-1)!)
     const gym = () => getSettings().metricRules.find((r) => r.id === 'gym')!
-    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1) as HTMLSelectElement
-    expect(mode().value).toBe('perWeek')
+    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1)!
+    expect(selectValue(mode())).toBe('perWeek')
     const num = screen.getAllByRole('spinbutton', { name: 'Gym rhythm number' }).at(-1)!
     fireEvent.change(num, { target: { value: '4' } })
     expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 4 })
-    await user.selectOptions(mode(), 'everyDays')
+    await pickOption(user, mode(), 'everyDays')
     expect(gym().cadence).toEqual({ every: 4, unit: 'days' })
-    await user.selectOptions(mode(), 'none')
+    await pickOption(user, mode(), 'none')
     expect(gym().cadence).toBeUndefined()
     expect(screen.queryAllByRole('spinbutton', { name: 'Gym rhythm number' })).toHaveLength(0)
   })
@@ -60,7 +61,7 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     renderMock(<SettingsPage />)
     await user.click(screen.getAllByRole('button', { name: /Metrics/ }).at(-1)!)
     const gym = () => getSettings().metricRules.find((r) => r.id === 'gym')!
-    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1) as HTMLSelectElement
+    const mode = () => screen.getAllByRole('combobox', { name: 'Gym rhythm' }).at(-1)!
     const num = () => screen.getAllByRole('spinbutton', { name: 'Gym rhythm number' }).at(-1) as HTMLInputElement
     expect(num().value).toBe('3')
 
@@ -86,12 +87,12 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 10 })
 
     // Every … weeks caps at 52, every … days at 365.
-    await user.selectOptions(mode(), 'everyWeeks')
+    await pickOption(user, mode(), 'everyWeeks')
     await user.clear(num())
     await user.type(num(), '99')
     await user.tab()
     expect(gym().cadence).toEqual({ every: 52, unit: 'weeks' })
-    await user.selectOptions(mode(), 'everyDays')
+    await pickOption(user, mode(), 'everyDays')
     await user.clear(num())
     await user.type(num(), '1000')
     await user.tab()
@@ -99,7 +100,7 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     expect(gym().cadence).toEqual({ every: 365, unit: 'days' })
 
     // Switching to a smaller max caps the carried-over number too.
-    await user.selectOptions(mode(), 'perWeek')
+    await pickOption(user, mode(), 'perWeek')
     expect(gym().cadence).toEqual({ every: 1, unit: 'weeks', count: 10 })
     expect(num().value).toBe('10')
   })

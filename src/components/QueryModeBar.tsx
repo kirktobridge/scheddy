@@ -1,6 +1,8 @@
 import { Heart, Luggage, Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
+import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { QUERY_PRESETS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 import type { WindowKey } from '../lib/availability'
@@ -49,9 +51,10 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           </Toggle>
         ))}
         {query.monthOptions.length > 0 && (
-          <select
+          <SelectField
+            aria-label="Month"
             value={mode.kind === 'month' ? mode.iso : ''}
-            onChange={(e) => e.target.value && query.setMonth(e.target.value)}
+            onValueChange={(v) => v && query.setMonth(v)}
             data-state={mode.kind === 'month' ? 'on' : 'off'}
             className={`${SELECT} data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:font-medium data-[state=on]:text-primary-foreground`}
           >
@@ -61,7 +64,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
                 {m.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         )}
         <Toggle {...FILTER} pressed={mode.kind === 'custom'} onPressedChange={query.setCustom}>
           Custom…
@@ -86,20 +89,20 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
       {mode.kind === 'custom' && (
         <div className="flex items-center gap-2 text-xs">
-          <input
+          <Input
             type="date"
             value={query.customStart}
             onChange={(e) => query.setCustomStart(e.target.value)}
             aria-label="Range start"
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="h-auto bg-background px-2 py-1"
           />
           <span className="text-slate-500">to</span>
-          <input
+          <Input
             type="date"
             value={query.customEnd}
             onChange={(e) => query.setCustomEnd(e.target.value)}
             aria-label="Range end"
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="h-auto bg-background px-2 py-1"
           />
         </div>
       )}
@@ -143,9 +146,9 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             title="Calendar searches as far as the calendar shows. Past the last event on your Horizon calendars (a shift rota not out yet), days look clear but may not be."
           >
             <span className="text-slate-500 dark:text-slate-400">Search ahead:</span>
-            <select
+            <SelectField
               value={query.searchAhead ?? ''}
-              onChange={(e) => query.setSearchAhead(e.target.value ? Number(e.target.value) : null)}
+              onValueChange={(v) => query.setSearchAhead(v ? Number(v) : null)}
               aria-label="Search ahead"
               className={SELECT}
             >
@@ -154,7 +157,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
         </div>
       )}

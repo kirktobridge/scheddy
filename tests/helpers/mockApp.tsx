@@ -4,6 +4,7 @@ import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MOCK_CALENDARS, mockSettings } from '../../src/api/mock'
 import { DEFAULT_SETTINGS, updateSettings } from '../../src/store/settings'
+import { Toaster } from '../../src/components/ui/sonner'
 
 /**
  * Shared harness for validating the app against the mock calendar/event data
@@ -26,7 +27,13 @@ export function enableMockMode(overrides: Partial<typeof DEFAULT_SETTINGS> = {})
 /** Render under mock mode; returns Testing Library's render result. */
 export function renderMock(ui: ReactElement, overrides: Partial<typeof DEFAULT_SETTINGS> = {}) {
   enableMockMode(overrides)
-  return render(ui)
+  // B-96: booked/held/protected messages are Sonner toasts, mounted beside the page as in App.
+  return render(
+    <>
+      {ui}
+      <Toaster />
+    </>,
+  )
 }
 
 afterEach(() => {

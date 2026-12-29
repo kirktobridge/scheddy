@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
+import { pickOption, selectText } from './helpers/select'
 import AppearancePanel from '../src/pages/settings/AppearancePanel'
 import ActionButton from '../src/components/ActionButton'
 import { applyTokenVars, getToken } from '../src/lib/designTokens'
@@ -47,9 +48,10 @@ describe('AppearancePanel — design tokens', () => {
   it('fonts are dropdowns whose choice persists', async () => {
     const user = userEvent.setup()
     renderPanel()
-    const select = screen.getByLabelText('UI font value') as HTMLSelectElement
-    await user.selectOptions(select, 'Verdana, Geneva, Tahoma, sans-serif')
+    const select = screen.getByRole('combobox', { name: 'UI font value' })
+    await pickOption(user, select, 'Verdana, Geneva, Tahoma, sans-serif')
     expect(getSettings().tokens['font.sans']).toBe('Verdana, Geneva, Tahoma, sans-serif')
+    expect(selectText(select)).toBe('Verdana')
   })
 
   it('Reset all clears every override', async () => {

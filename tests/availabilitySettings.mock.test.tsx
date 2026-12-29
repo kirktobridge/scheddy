@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
+import { optionTexts, pickOption, selectText, selectValue } from './helpers/select'
 import AvailabilityPanel from '../src/pages/settings/AvailabilityPanel'
 import { useSettings, type Settings } from '../src/store/settings'
 
@@ -94,6 +95,30 @@ describe('Availability settings — names and explainers', () => {
     expect(tip().hidden).toBe(true)
   })
 
+  it('opens the explainer on click and by keyboard, not only on hover (B-96)', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const label = screen.getByText('Day starts at', { selector: '[aria-describedby]' })
+    const tip = () => document.getElementById(label.getAttribute('aria-describedby')!)!
+    // Click pins it open, even once the mouse leaves; a second click closes it.
+    await user.click(label)
+    await user.unhover(label)
+    expect(tip().hidden).toBe(false)
+    expect(label.getAttribute('aria-expanded')).toBe('true')
+    await user.click(label)
+    expect(tip().hidden).toBe(true)
+    // Keyboard: Enter toggles, Escape closes.
+    label.blur()
+    await user.unhover(label)
+    act(() => label.focus())
+    await user.keyboard('{Enter}')
+    expect(tip().hidden).toBe(false)
+    await user.keyboard('{Escape}')
+    expect(tip().hidden).toBe(true)
+    await user.keyboard(' ')
+    expect(tip().hidden).toBe(false)
+  })
+
   it('moves the old section paragraphs into the explainers', () => {
     renderPanel()
     const tips = Array.from(document.querySelectorAll('[role="tooltip"]')).map((t) => t.textContent).join(' ')
@@ -105,12 +130,22 @@ describe('Availability settings — names and explainers', () => {
     expect(screen.queryByText(/bill reminders and birthdays/, { selector: 'p' })).toBeNull()
   })
 
+  it('uses shadcn Switch and Input, no native checkboxes or bare inputs (B-96)', () => {
+    const { container } = renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, leaveAccrualPeriod: 'biweekly' })
+    expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    expect(container.querySelectorAll('[data-slot="switch"]').length).toBeGreaterThan(0)
+    const boxes = Array.from(container.querySelectorAll('input'))
+    expect(boxes.length).toBeGreaterThan(5)
+    for (const box of boxes) expect(box.getAttribute('data-slot')).toBe('input')
+  })
+
   it('keeps controls named by their setting and wired to the same keys', async () => {
     const user = userEvent.setup()
     renderPanel({ blockAllDayEvents: false, leaveAccrualPeriod: 'biweekly' })
-    const box = screen.getByRole('checkbox', { name: 'All-day events block time' }) as HTMLInputElement
+    // B-96: a setting checkbox is now a Switch.
+    const box = screen.getByRole('switch', { name: 'All-day events block time' })
     await user.click(box)
-    expect(box.checked).toBe(true)
+    expect(box.getAttribute('aria-checked')).toBe('true')
 
     expect(screen.getByLabelText('Pay date')).toBeTruthy()
     expect(screen.getByRole('combobox', { name: 'Day starts at' })).toBeTruthy()
@@ -247,25 +282,25 @@ describe('Availability settings — work location toggle', () => {
     const user = userEvent.setup()
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
     expect(screen.getByRole('combobox', { name: 'Home days per week' })).toBeTruthy()
-    expect(screen.getByRole('checkbox', { name: 'Home days can be back to back' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'Home days can be back to back' })).toBeTruthy()
 
     for (const other of ['Onsite', 'Remote']) {
       await user.click(btn(other))
       expect(stored().workLocation).toBe(other.toLowerCase())
       expect(screen.queryByRole('combobox', { name: 'Home days per week' })).toBeNull()
-      expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
+      expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
     }
 
     await user.click(btn('Hybrid'))
-    expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).value).toBe('2')
-    expect((screen.getByRole('checkbox', { name: 'Home days can be back to back' }) as HTMLInputElement).checked).toBe(false)
+    expect(selectValue(screen.getByRole('combobox', { name: 'Home days per week' }))).toBe('2')
+    expect(screen.getByRole('switch', { name: 'Home days can be back to back' }).getAttribute('aria-checked')).toBe('false')
     expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
   })
 
   it('hides "back to back" when home days per week is None (B-68)', () => {
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
-    expect((screen.getByRole('combobox', { name: 'Home days per week' }) as HTMLSelectElement).selectedOptions[0].textContent).toBe('None')
-    expect(screen.queryByRole('checkbox', { name: 'Home days can be back to back' })).toBeNull()
+    expect(selectText(screen.getByRole('combobox', { name: 'Home days per week' }))).toBe('None')
+    expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
   })
 
   it('switching to Hybrid with no home days sets one', async () => {
@@ -287,8 +322,8 @@ describe('Availability settings — work location toggle', () => {
 // B-48 / Plan 18: dropdowns replace sliders; panels share one width.
 describe('Availability settings — dropdowns and layout', () => {
   const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
-  const select = (name: string) => screen.getByRole('combobox', { name }) as HTMLSelectElement
-  const optionTexts = (name: string) => Array.from(select(name).options).map((o) => o.textContent)
+  const select = (name: string) => screen.getByRole('combobox', { name })
+  const value = (name: string) => selectValue(select(name))
 
   it('has no sliders left', () => {
     renderPanel()
@@ -297,46 +332,51 @@ describe('Availability settings — dropdowns and layout', () => {
 
   it('offers the planned values and stores the same values the sliders did', async () => {
     const user = userEvent.setup()
+    const opts = (name: string) => optionTexts(user, select(name))
     renderPanel({ dayStart: '08:00', minHorizonDays: 45, maxHorizonDays: 90, freeThreshold: 0.75, workLocation: 'hybrid', homeDaysPerWeek: 1 })
 
-    expect(select('Day starts at').options).toHaveLength(24)
-    expect(optionTexts('Day starts at')[0]).toBe('00:00')
-    expect(optionTexts('Day starts at')[23]).toBe('23:00')
-    await user.selectOptions(select('Day starts at'), '6')
+    const hours = await opts('Day starts at')
+    expect(hours).toHaveLength(24)
+    expect(hours[0]).toBe('00:00')
+    expect(hours[23]).toBe('23:00')
+    await pickOption(user, select('Day starts at'), '6')
     expect(stored().dayStart).toBe('06:00')
 
-    expect(optionTexts('How open must a window be?')).toHaveLength(21)
-    expect(select('How open must a window be?').value).toBe('75')
-    await user.selectOptions(select('How open must a window be?'), '50')
+    expect(await opts('How open must a window be?')).toHaveLength(21)
+    expect(value('How open must a window be?')).toBe('75')
+    await pickOption(user, select('How open must a window be?'), '50')
     expect(stored().freeThreshold).toBe(0.5)
 
     // B-60: 0 home days is what Onsite means, so Hybrid offers 1–5.
-    expect(optionTexts('Home days per week')).toEqual(['1 day', '2 days', '3 days', '4 days', '5 days'])
-    await user.selectOptions(select('Home days per week'), '2')
+    expect(await opts('Home days per week')).toEqual(['1 day', '2 days', '3 days', '4 days', '5 days'])
+    await pickOption(user, select('Home days per week'), '2')
     expect(stored().homeDaysPerWeek).toBe(2)
   })
 
   it('keeps the minimum horizon below the maximum', async () => {
     const user = userEvent.setup()
+    const opts = (name: string) => optionTexts(user, select(name))
     renderPanel({ minHorizonDays: 45, maxHorizonDays: 90 })
-    expect(optionTexts('Minimum horizon')).toEqual(['7 days', '14 days', '21 days', '30 days', '45 days', '60 days'])
-    expect(optionTexts('Maximum horizon')).toEqual(['60 days', '90 days', '120 days', '180 days', '270 days', '365 days'])
+    expect(await opts('Minimum horizon')).toEqual(['7 days', '14 days', '21 days', '30 days', '45 days', '60 days'])
+    expect(await opts('Maximum horizon')).toEqual(['60 days', '90 days', '120 days', '180 days', '270 days', '365 days'])
 
-    await user.selectOptions(select('Maximum horizon'), '60')
+    await pickOption(user, select('Maximum horizon'), '60')
     expect(stored().maxHorizonDays).toBe(60)
-    expect(optionTexts('Minimum horizon')).not.toContain('60 days')
+    expect(await opts('Minimum horizon')).not.toContain('60 days')
 
-    await user.selectOptions(select('Minimum horizon'), '7')
+    await pickOption(user, select('Minimum horizon'), '7')
     expect(stored().minHorizonDays).toBe(7)
-    expect(optionTexts('Maximum horizon')[0]).toBe('14 days')
+    expect((await opts('Maximum horizon'))[0]).toBe('14 days')
   })
 
-  it('shows a saved value that is not in the list as its own option', () => {
+  it('shows a saved value that is not in the list as its own option', async () => {
+    const user = userEvent.setup()
     renderPanel({ minHorizonDays: 50, maxHorizonDays: 100, freeThreshold: 0.73 })
-    expect(select('Minimum horizon').value).toBe('50')
-    expect(optionTexts('Minimum horizon')).toContain('50 days')
-    expect(select('Maximum horizon').value).toBe('100')
-    expect(select('How open must a window be?').value).toBe('73')
+    expect(value('Minimum horizon')).toBe('50')
+    expect(selectText(select('Minimum horizon'))).toBe('50 days')
+    expect(await optionTexts(user, select('Minimum horizon'))).toContain('50 days')
+    expect(value('Maximum horizon')).toBe('100')
+    expect(value('How open must a window be?')).toBe('73')
   })
 
   it('lays the panels out in equal fixed-width columns that stretch to one height', () => {

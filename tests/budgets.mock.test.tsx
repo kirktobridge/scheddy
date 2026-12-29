@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import SettingsPage from '../src/pages/SettingsPage'
 import { renderMock } from './helpers/mockApp'
+import { pickOption } from './helpers/select'
 import { getSettings } from '../src/store/settings'
 import type { NewEvent } from '../src/api/calendar'
 
@@ -113,10 +114,10 @@ describe('B-15 Settings → Budgets', () => {
 
     const card = screen.getAllByTestId('budget').at(-1)!
     await user.type(within(card).getByRole('textbox', { name: 'Budget name' }), 'Quiet')
-    await user.selectOptions(within(card).getByRole('combobox', { name: 'Budget counts' }), 'clear-weekend')
+    await pickOption(user, within(card).getByRole('combobox', { name: 'Budget counts' }), 'clear-weekend')
     // A week holds one weekend, so the floor clamps to 1.
     expect(getSettings().budgets[0]).toMatchObject({ name: 'Quiet', window: 'clear-weekend', min: 1, per: 'week' })
-    await user.selectOptions(within(card).getByRole('combobox', { name: 'Budget period' }), 'month')
+    await pickOption(user, within(card).getByRole('combobox', { name: 'Budget period' }), 'month')
     expect(getSettings().budgets[0].per).toBe('month')
 
     await user.click(within(card).getByRole('button', { name: /Delete budget/ }))

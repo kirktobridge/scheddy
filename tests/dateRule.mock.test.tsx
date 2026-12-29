@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import MetricsPanel from '../src/pages/settings/MetricsPanel'
 import { renderMock } from './helpers/mockApp'
+import { optionTexts, pickOption, selectValue } from './helpers/select'
 import { useSettings } from '../src/store/settings'
 
 // B-72 / Plan 28: date nights come only from the rule picked in Settings.
@@ -62,15 +63,15 @@ function Panel() {
 }
 
 describe('B-72 date rule picker in Settings → Metrics', () => {
-  const picker = () => screen.getByRole('combobox', { name: '"Date" events come from' }) as HTMLSelectElement
+  const picker = () => screen.getByRole('combobox', { name: '"Date" events come from' })
 
   it('offers None first, sits at the top of Date picking and has an explainer', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />)
-    const opts = within(picker()).getAllByRole('option').map((o) => o.textContent)
+    const opts = await optionTexts(user, picker())
     expect(opts[0]).toBe('None')
     expect(opts).toHaveLength(latest.metricRules.length + 1)
-    expect(picker().value).toBe('date-nights')
+    expect(selectValue(picker())).toBe('date-nights')
     // First control in the Date picking section.
     const section = screen.getByText('Date picking').closest('section') ?? screen.getByText('Date picking').parentElement!.parentElement!
     expect(within(section).getAllByRole('combobox')[0]).toBe(picker())
@@ -87,11 +88,11 @@ describe('B-72 date rule picker in Settings → Metrics', () => {
     expect(tags()).toHaveLength(1)
     // The tag sits on the chosen rule's row.
     expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Date nights')
-    await user.selectOptions(picker(), '')
+    await pickOption(user, picker(), '')
     expect(latest.dateRuleId).toBe('')
-    expect(picker().value).toBe('')
+    expect(selectValue(picker())).toBe('')
     expect(tags()).toHaveLength(0)
-    await user.selectOptions(picker(), 'gym')
+    await pickOption(user, picker(), 'gym')
     expect(latest.dateRuleId).toBe('gym')
     expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Gym')
   })

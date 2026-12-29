@@ -1,6 +1,9 @@
 import type { GCalendar } from '../../api/calendar'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
@@ -42,14 +45,14 @@ export default function MetricsPanel({
         {settings.metricRules.map((rule) => (
           <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
             <div className="flex gap-2">
-              <input
+              <Input
                 type="text"
                 value={rule.icon}
                 onChange={(e) => updateRule(rule.id, { icon: e.target.value })}
                 className={`w-12 px-2 py-1 text-center text-sm ${INPUT_NESTED}`}
                 aria-label="Icon"
               />
-              <input
+              <Input
                 type="text"
                 value={rule.name}
                 onChange={(e) => updateRule(rule.id, { name: e.target.value })}
@@ -75,7 +78,7 @@ export default function MetricsPanel({
               </Button>
             </div>
             <div className="flex items-center gap-3">
-              <input
+              <Input
                 type="text"
                 value={rule.keyword}
                 onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
@@ -83,11 +86,9 @@ export default function MetricsPanel({
                 className={`flex-1 px-2 py-1 text-sm ${INPUT_NESTED}`}
               />
               <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={rule.matchDescription}
-                  onChange={(e) => updateRule(rule.id, { matchDescription: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-emerald-500"
+                  onCheckedChange={(checked) => updateRule(rule.id, { matchDescription: checked })}
                 />
                 + description
               </label>
@@ -100,23 +101,21 @@ export default function MetricsPanel({
             />
             <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <input
-                type="checkbox"
+              <Switch
                 aria-label={`${rule.name || 'Rule'}: Always busy`}
                 checked={!!rule.blocking}
-                onChange={(e) => updateRule(rule.id, { blocking: e.target.checked })}
-                className="h-3.5 w-3.5 accent-emerald-500"
+                onCheckedChange={(checked) => updateRule(rule.id, { blocking: checked })}
               />
               <HelpLabel help={RULE_HELP.alwaysBusy}>Always busy</HelpLabel>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <HelpLabel help={RULE_HELP.allDay}>All-day events</HelpLabel>
-              <select
+              <SelectField
                 aria-label={`${rule.name || 'Rule'}: All-day events`}
                 value={rule.allDay ?? 'inherit'}
-                onChange={(e) =>
+                onValueChange={(v) =>
                   updateRule(rule.id, {
-                    allDay: e.target.value === 'inherit' ? undefined : (e.target.value as 'block' | 'free'),
+                    allDay: v === 'inherit' ? undefined : (v as 'block' | 'free'),
                   })
                 }
                 className={`px-2 py-1 ${INPUT_NESTED}`}
@@ -124,7 +123,7 @@ export default function MetricsPanel({
                 <option value="inherit">Use my all-day setting</option>
                 <option value="block">Busy</option>
                 <option value="free">Free</option>
-              </select>
+              </SelectField>
             </div>
           </div>
         ))}
@@ -178,12 +177,7 @@ export default function MetricsPanel({
         />
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Favor weekends
-          <input
-            type="checkbox"
-            checked={settings.favorWeekends}
-            onChange={(e) => update({ favorWeekends: e.target.checked })}
-            className="h-4 w-4 accent-emerald-500"
-          />
+          <Switch checked={settings.favorWeekends} onCheckedChange={(checked) => update({ favorWeekends: checked })} />
         </label>
         <p className="text-xs text-slate-500">
           Picks prefer days with the most empty calendar within ± this many days, then the most free time, then
@@ -195,7 +189,7 @@ export default function MetricsPanel({
         <Section title="Overlap">
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Overlap threshold (hours)
-            <input
+            <Input
               type="number"
               min={0}
               max={24}
@@ -213,10 +207,10 @@ export default function MetricsPanel({
           <p className="text-xs text-slate-500">How the ❤️ date candidates are chosen and ranked.</p>
           <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             <HelpLabel help={DATE_RULE_HELP}>"Date" events come from</HelpLabel>
-            <select
+            <SelectField
               aria-label={'"Date" events come from'}
               value={dateRule?.id ?? ''}
-              onChange={(e) => update({ dateRuleId: e.target.value })}
+              onValueChange={(v) => update({ dateRuleId: v })}
               className={`px-2 py-1 ${INPUT}`}
             >
               <option value="">None</option>
@@ -225,11 +219,11 @@ export default function MetricsPanel({
                   {r.icon} {r.name || r.keyword || r.id}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Minimum date length (hours)
-            <input
+            <Input
               type="number"
               min={0}
               max={24}
@@ -240,7 +234,7 @@ export default function MetricsPanel({
           </label>
           <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
             Date candidates to show
-            <input
+            <Input
               type="number"
               min={1}
               max={10}
@@ -251,20 +245,16 @@ export default function MetricsPanel({
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Prefer days {partner} is off work
-            <input
-              type="checkbox"
+            <Switch
               checked={settings.dateFavorPartnerOff}
-              onChange={(e) => update({ dateFavorPartnerOff: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              onCheckedChange={(checked) => update({ dateFavorPartnerOff: checked })}
             />
           </label>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Favor times {partner} is busy for my Top picks
-            <input
-              type="checkbox"
+            <Switch
               checked={settings.freeFavorPartnerBusy}
-              onChange={(e) => update({ freeFavorPartnerBusy: e.target.checked })}
-              className="h-4 w-4 accent-emerald-500"
+              onCheckedChange={(checked) => update({ freeFavorPartnerBusy: checked })}
             />
           </label>
           <p className="text-xs text-slate-500">
@@ -273,15 +263,15 @@ export default function MetricsPanel({
           </p>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Day preference
-            <select
+            <SelectField
               value={settings.datePreference}
-              onChange={(e) => update({ datePreference: e.target.value as Settings['datePreference'] })}
+              onValueChange={(v) => update({ datePreference: v as Settings['datePreference'] })}
               className={`px-2 py-1 ${INPUT}`}
             >
               <option value="weekend">Prefer weekends</option>
               <option value="weekday">Prefer weekdays</option>
               <option value="either">No preference</option>
-            </select>
+            </SelectField>
           </label>
           <RankPriority settings={settings} update={update} />
           <p className="text-xs text-slate-500">
@@ -341,7 +331,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
     <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
       <HelpLabel help={RULE_HELP.rhythm}>Rhythm</HelpLabel>
       {mode !== 'none' && (
-        <input
+        <Input
           type="number"
           min={1}
           max={max}
@@ -356,15 +346,15 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
           }}
-          className="w-12 rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
+          className="h-auto w-12 px-1 py-0.5 text-xs md:text-xs"
         />
       )}
-      <select
+      <SelectField
         value={mode}
         aria-label={`${rule.name || 'Rule'} rhythm`}
-        onChange={(e) => {
+        onValueChange={(v) => {
           setDraft(null)
-          onChange(toCadence(e.target.value as RhythmMode, n))
+          onChange(toCadence(v as RhythmMode, n))
         }}
         className="rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
       >
@@ -372,7 +362,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
         <option value="perWeek">times a week</option>
         <option value="everyWeeks">every … weeks</option>
         <option value="everyDays">every … days</option>
-      </select>
+      </SelectField>
     </div>
   )
 }
