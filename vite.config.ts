@@ -37,5 +37,8 @@ export default defineConfig({
     environment: 'node',
     env: { TZ: 'America/New_York' },
     setupFiles: ['./tests/setup.ts'],
+    // The default of 5 s is about what the slowest app tests take on GitHub's machines,
+    // so they failed at random. A test that hangs still fails, only later.
+    testTimeout: 20_000,
   },
 })
