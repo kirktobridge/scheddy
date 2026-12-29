@@ -99,7 +99,7 @@ instead of making up your own version.
 `rm -rf /tmp/biryani && git clone -q --depth 1 --branch v1 https://github.com/kirktobridge/biryani /tmp/biryani`
 
 **Save every backlog change with Biryani's script.** That means anything a chat changes in
-`docs/BACKLOG.md` or `docs/plans/` by itself: a new idea, an answer to a question under
+`docs/BACKLOG.md`, `docs/backlog/` or `docs/plans/` by itself: a new idea, an answer to a question under
 "Needs you", a new order. Get Biryani with the command above, then run this inside the
 project:
 
