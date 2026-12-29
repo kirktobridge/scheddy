@@ -1,8 +1,13 @@
+import { Button } from '@/components/ui/button'
+import { Toggle } from '@/components/ui/toggle'
 import Section from '../../components/Section'
 import TokenField from '../../components/TokenField'
 import { TOKEN_GROUPS, getToken } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import type { Update } from './shared'
+
+/** Quiet underlined text action ("Reset group"). */
+const LINK = 'h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400'
 
 export default function AppearancePanel({ settings, update }: { settings: Settings; update: Update }) {
   const setToken = (key: string, value: string) =>
@@ -44,17 +49,15 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
       <Section title="Appearance" className="xl:col-span-2">
         <div className="flex gap-2">
           {(['light', 'dark'] as const).map((mode) => (
-            <button
+            <Toggle
               key={mode}
-              onClick={() => update({ theme: mode })}
-              className={`flex-1 rounded-lg py-2 text-sm capitalize ${
-                settings.theme === mode
-                  ? 'bg-emerald-500 font-medium text-emerald-950'
-                  : 'bg-slate-50 text-slate-600 dark:bg-slate-900 dark:text-slate-300'
-              }`}
+              variant="outline"
+              pressed={settings.theme === mode}
+              onPressedChange={() => update({ theme: mode })}
+              className="flex-1 capitalize"
             >
               {mode === 'light' ? '☀️ Light' : '🌙 Dark'}
-            </button>
+            </Toggle>
           ))}
         </div>
       </Section>
@@ -69,12 +72,14 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
           </p>
         </div>
         {hasOverrides && (
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => update({ tokens: {} })}
-            className="shrink-0 rounded-lg bg-rose-500/20 px-3 py-1.5 text-sm text-rose-600 dark:text-rose-400"
+            className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
           >
             Reset all
-          </button>
+          </Button>
         )}
       </div>
 
@@ -86,12 +91,9 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
             title={group.title}
             action={
               groupHasOverrides(keys) && (
-                <button
-                  onClick={() => resetGroup(keys)}
-                  className="text-xs text-slate-500 underline dark:text-slate-400"
-                >
+                <Button variant="link" size="xs" onClick={() => resetGroup(keys)} className={LINK}>
                   Reset group
-                </button>
+                </Button>
               )
             }
           >
@@ -117,12 +119,9 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
         title="Metric highlight colors"
         action={
           metricHasOverrides && (
-            <button
-              onClick={resetMetricGroup}
-              className="text-xs text-slate-500 underline dark:text-slate-400"
-            >
+            <Button variant="link" size="xs" onClick={resetMetricGroup} className={LINK}>
               Reset group
-            </button>
+            </Button>
           )
         }
       >

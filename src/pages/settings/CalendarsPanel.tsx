@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import type { GCalendar } from '../../api/calendar'
 import CellToggle from '../../components/CellToggle'
 import Section from '../../components/Section'
@@ -250,15 +251,17 @@ export default function CalendarsPanel({
                     <Fragment key={g.key}>
                       <tr className={GROUP_HEADING}>
                         <th colSpan={1 + cols.length} scope="colgroup" className="sticky left-0 px-1 py-1 text-left">
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="xs"
                             onClick={() => toggleGroup(g.key)}
                             aria-expanded={open}
-                            className="flex w-full items-center gap-1.5 px-2 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                            className="w-full justify-start gap-1.5 font-semibold text-slate-600 dark:text-slate-300"
                           >
                             <span className="text-[10px]">{open ? '▾' : '▸'}</span>
                             {g.label}
                             <span className="font-normal text-slate-400">({g.cals.length})</span>
-                          </button>
+                          </Button>
                         </th>
                       </tr>
                       {open &&
@@ -314,14 +317,16 @@ export default function CalendarsPanel({
         )}
 
         <div className="pt-1 text-xs text-slate-500">
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={() => setLegendOpen((v) => !v)}
             aria-expanded={legendOpen}
-            className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-400"
+            className="-ml-2 gap-1.5 text-slate-600 dark:text-slate-400"
           >
             <span className="text-[10px]">{legendOpen ? '▾' : '▸'}</span>
             What do these mean?
-          </button>
+          </Button>
           {legendOpen && (
             <div className="space-y-1 pt-2">
               {cols.map((c) => (

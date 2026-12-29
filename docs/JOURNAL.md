@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Buttons, filters and cards on shadcn/ui, Geist font
+Refs: B-95, plan-31
+
+Every button, filter pill and panel is now a real shadcn/ui Button, Toggle or
+Card, with lucide icons in place of the old glyphs, and Geist ships with the app
+as the default font so it works offline. Off filters still show against the dark
+card and on is clearly stronger.
+
 ## 2026-12-29 — Sort Getaway cards
 Refs: B-92, plan-30
 

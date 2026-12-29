@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { hasEverSignedIn, signIn, signOut } from '../auth/google'
 import { listCalendars, type GCalendar } from '../api/calendar'
 import { isMockMode } from '../api/mock'
@@ -123,27 +124,30 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
             <h1 className="mb-4 text-xl font-bold">Settings</h1>
             <div className="space-y-1">
               {CATEGORIES.map((c) => (
-                <button
+                <Button
                   key={c.key}
+                  variant="ghost"
                   onClick={() => setActive(c.key)}
-                  className="flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 text-left text-sm shadow-sm dark:bg-slate-800 dark:shadow-none"
+                  className="h-auto w-full justify-start gap-3 rounded-lg bg-white px-4 py-3 text-left font-normal shadow-sm dark:bg-slate-800 dark:shadow-none"
                 >
                   <span className="text-xl leading-none">{c.icon}</span>
                   <span className="font-medium text-slate-800 dark:text-slate-200">{c.label}</span>
                   <span className="ml-auto text-slate-400">›</span>
-                </button>
+                </Button>
               ))}
             </div>
           </>
         ) : (
           <>
             <div className="mb-4 flex items-center gap-2">
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setActive(null)}
-                className="-ml-1 rounded-lg px-2 py-1 text-sm text-emerald-600 dark:text-emerald-400"
+                className="-ml-1 px-2 font-normal text-emerald-600 dark:text-emerald-400"
               >
                 ‹ Back
-              </button>
+              </Button>
               <h1 className="text-xl font-bold">{CATEGORIES.find((c) => c.key === active)?.label}</h1>
             </div>
             {error && <div className="mb-4"><ErrorBanner message={error} /></div>}
@@ -157,18 +161,19 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
         <nav className="w-56 shrink-0 space-y-1">
           <h1 className="mb-4 text-xl font-bold">Settings</h1>
           {CATEGORIES.map((c) => (
-            <button
+            <Button
               key={c.key}
+              variant="ghost"
               onClick={() => setActive(c.key)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${
+              className={`h-auto w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-left ${
                 desktopActive === c.key
-                  ? 'bg-emerald-500/10 font-medium text-emerald-600 dark:text-emerald-400'
-                  : 'text-slate-500 hover:bg-slate-500/5 dark:text-slate-400'
+                  ? 'bg-emerald-500/10 font-medium text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400'
+                  : 'font-normal text-slate-500 dark:text-slate-400'
               }`}
             >
               <span className="text-lg leading-none">{c.icon}</span>
               {c.label}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="min-w-0 flex-1 space-y-5">

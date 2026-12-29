@@ -1,5 +1,6 @@
 import type { GCalendar } from '../../api/calendar'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
@@ -63,13 +64,15 @@ export default function MetricsPanel({
                   Date nights
                 </span>
               )}
-              <button
+              <Button
+                variant="outline"
+                size="icon-sm"
                 onClick={() => update({ metricRules: settings.metricRules.filter((r) => r.id !== rule.id) })}
-                className="rounded-lg bg-rose-500/20 px-2 text-sm text-rose-600 dark:text-rose-300"
+                className="text-rose-600 hover:text-rose-700 dark:text-rose-300 dark:hover:text-rose-200"
                 aria-label={`Delete ${rule.name}`}
               >
                 ✕
-              </button>
+              </Button>
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -125,7 +128,8 @@ export default function MetricsPanel({
             </div>
           </div>
         ))}
-        <button
+        <Button
+          variant="outline"
           onClick={() =>
             update({
               metricRules: [
@@ -134,10 +138,10 @@ export default function MetricsPanel({
               ],
             })
           }
-          className="w-full rounded-lg border border-dashed border-slate-400 py-2 text-sm text-slate-500 dark:border-slate-600 dark:text-slate-400"
+          className="w-full border-dashed font-normal text-slate-500 dark:text-slate-400"
         >
           + Add metric
-        </button>
+        </Button>
       </Section>
 
       <div className="xl:col-span-2">
@@ -476,22 +480,26 @@ function RankPriority({ settings, update }: { settings: Settings; update: Update
             {labels[f]}
             {inactive[f] && <span className="ml-1 text-xs text-slate-400">· off</span>}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             onClick={() => move(i, -1)}
             disabled={i === 0}
             aria-label={`Move ${labels[f]} up`}
-            className="rounded px-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700"
+            className="text-slate-500 disabled:opacity-30 dark:text-slate-400"
           >
             ↑
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
             onClick={() => move(i, 1)}
             disabled={i === order.length - 1}
             aria-label={`Move ${labels[f]} down`}
-            className="rounded px-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700"
+            className="text-slate-500 disabled:opacity-30 dark:text-slate-400"
           >
             ↓
-          </button>
+          </Button>
         </div>
       ))}
     </div>

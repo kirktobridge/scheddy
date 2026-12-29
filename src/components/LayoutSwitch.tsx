@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import {
   applyLayoutChoice,
   canSwitchLayout,
@@ -23,8 +24,8 @@ export default function LayoutSwitch() {
   }
   // B-62: with the desktop layout on, the button is computer-sized, like the
   // "DEMO" chip beside it. In the (frozen) mobile layout it stays ~44px tall.
-  const base = 'border border-slate-300 font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300'
-  const sizing = desktop ? 'rounded-full px-2 py-0.5 text-xs' : 'rounded-lg min-h-11 px-3 text-base'
+  const tone = 'text-slate-600 dark:text-slate-300'
+  const sizing = desktop ? 'rounded-full py-0.5' : 'rounded-lg min-h-11 px-3 text-base'
   return (
     <div className="mr-1 flex items-center gap-2">
       {blocked && (
@@ -32,14 +33,16 @@ export default function LayoutSwitch() {
           Still narrow: turn off your browser's "Desktop site" option.
         </span>
       )}
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size={desktop ? 'xs' : 'default'}
         onClick={toggle}
         data-layout-switch=""
-        className={`${base} ${sizing}`}
+        className={`${tone} ${sizing}`}
       >
         {desktop ? 'Mobile layout' : 'Desktop layout'}
-      </button>
+      </Button>
     </div>
   )
 }

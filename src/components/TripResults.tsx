@@ -10,6 +10,7 @@ import {
   type TripRun,
   type TripSort,
 } from '../lib/trips'
+import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
@@ -321,15 +322,17 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
             {lenient ? '; nor do events under an hour.' : '.'}
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onClear}
           title="Clear query (Esc)"
           aria-label="Clear query"
-          className="shrink-0 rounded-lg px-2 py-1 text-sm text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
         >
           ✕
-        </button>
+        </Button>
       </div>
       {shown.length === 0 ? (
         <div className="space-y-2">
