@@ -207,6 +207,20 @@ home, holiday, weekend, etc. keep pill labels short: HOME, HOL, WKD, etc."
   only the calendar tags use the short labels.
 - Feedback **ask**: it replaces a view.
 
+**Shipped 2026-12-29.** `WindowBlock.pto` became `tags` (date → kind): FreePage
+gives every listed window its PTO days, and the picked (strong) one every day.
+FreeCalendar's `DayTag` draws them in the old PTO tag's place and style,
+labelled from the new `KIND_SHORT` (src/components/dayKinds.ts) on `KIND_TAG`'s
+hue. Removed: the "Show days" button and `DayBreakdown` (TripResults), the
+`openDays`/`onOpenDays` props, FreePage's `daysOpen`/`focusDays`, the
+focused-piece branch in FreeCalendar, and `KIND_SHADE` / `KIND_CHIP`.
+Deviation: `KIND_LABEL` is gone too, since nothing else used it (the hover
+stats and math pop-up never did). With no "Show days" button between cards,
+Tab now goes card to card. Tests in tests/freeCalendarWindows.test.tsx,
+tests/tripFinder.mock.test.tsx (picked window tags, others PTO only, moving
+and clearing), tests/dayKinds.test.ts; `getaway-tags-*` browser-check shots
+replace `getaway-focus-*`. UAT in [docs/uat/B-90.md](../uat/B-90.md).
+
 ## B-91: Getaway card cost says "PTO" instead of "days"
 
 User: "the down arrow indicator + 'N days' can be changed to indicator + 'PTO'".

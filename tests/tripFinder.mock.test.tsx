@@ -7,9 +7,30 @@ import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
 
-/** The trip cards in the results list (not their "Show days" toggles). */
+/** The trip cards in the results list. */
 const cardsIn = (list: HTMLElement) =>
   within(list).getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'))
+
+type Kind = 'leave' | 'home' | 'weekend' | 'holiday'
+
+/** The day tags on the picked (strong) window, [date, kind] in date order (B-90). */
+const pickedTags = () => {
+  // Across every calendar copy (the hidden multi-month grid repeats the window
+  // whole, where the single-month card may cut it at the month's end).
+  const m = new Map<string, Kind>()
+  for (const t of document.querySelectorAll<HTMLElement>('[data-strong] [data-tag]')) m.set(t.dataset.tagDay!, t.dataset.tag as Kind)
+  return [...m].sort(([a], [b]) => a.localeCompare(b))
+}
+
+/** Pick card `i` and return its window's day tags (B-90). */
+async function pickCard(user: ReturnType<typeof userEvent.setup>, list: HTMLElement, i = 0) {
+  await user.click(cardsIn(list)[i])
+  return waitFor(() => {
+    const t = pickedTags()
+    expect(t.length).toBeGreaterThan(0)
+    return t
+  })
+}
 
 /** Each card's best window as [first, last] day offsets from today. */
 function bestWindows(): [number, number][] {
@@ -236,7 +257,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(list.textContent).toMatch(/\w{3} \w{3} \d+: (.*; )?Robin: "Robin — work" 8:00–19:00/)
   })
 
-  it('home days cut the leave count and a card opens to its days (B-41)', async () => {
+  it('home days cut the leave count and a picked card tags its days (B-41, B-90)', async () => {
     const leaveOf = (list: HTMLElement) =>
       cardsIn(list).map((c) => {
         const m = c.textContent!.match(/▼ (\d+) days? of PTO|No PTO/)!
@@ -249,10 +270,9 @@ describe('Getaway query (B-17, mock mode)', () => {
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     const after = leaveOf(list)
     expect(after.reduce((a, b) => a + b, 0)).toBeLessThan(before.reduce((a, b) => a + b, 0))
-    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
-    const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    expect(days).toHaveLength(3)
-    for (const d of days) expect(d.textContent).toMatch(/(PTO|Home day|Weekend|Holiday)$/)
+    const tags = await pickCard(user, list)
+    expect(tags).toHaveLength(3)
+    for (const [, k] of tags) expect(['leave', 'home', 'weekend', 'holiday']).toContain(k)
   })
 
   it('Onsite and Remote cost PTO for every weekday away, whatever the stored home days (B-60)', async () => {
@@ -278,10 +298,9 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('on Onsite every weekday of a trip is PTO unless it is a day off (B-60)', async () => {
     const user = await openGetaway({ workLocation: 'onsite', homeDaysPerWeek: 2 })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
-    const days = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    for (const d of days) expect(d.textContent).not.toMatch(/Home day$/)
-    const pto = days.filter((d) => d.textContent!.endsWith('PTO')).length
+    const tags = await pickCard(user, list)
+    for (const [, k] of tags) expect(k).not.toBe('home')
+    const pto = tags.filter(([, k]) => k === 'leave').length
     const card = cardsIn(list)[0].textContent!
     expect(card).toMatch(pto ? new RegExp(`▼ ${pto} days? of PTO`) : /No PTO/)
   })
@@ -295,19 +314,15 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(await screen.findByText('When can I get away for 5 days?')).toBeTruthy()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     await waitFor(() => expect(cardsIn(list).length).toBeGreaterThan(0))
-    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
-    const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    const kinds = chips.map((c) => (c.textContent!.endsWith('Home day') ? 'home' : c.textContent!.endsWith('PTO') ? 'leave' : 'off'))
+    const tags = await pickCard(user, list)
+    const kinds = tags.map(([, k]) => (k === 'home' || k === 'leave' ? k : 'off'))
     expect(kinds).toHaveLength(5)
     expect(kinds).toContain('home')
     const workdays = kinds.filter((k) => k !== 'off')
     expect(kinds.filter((k) => k === 'leave').length).toBeLessThan(workdays.length)
     // Never two home days on consecutive workdays (weekends and holidays aside, which
     // only break runs): within the trip, no two neighbouring workdays are both home.
-    const seq = chips
-      .map((c, i) => ({ k: kinds[i], weekend: c.textContent!.endsWith('Weekend') }))
-      .filter((d) => !d.weekend)
-      .map((d) => d.k)
+    const seq = kinds.filter((_, i) => tags[i][1] !== 'weekend')
     for (let i = 1; i < seq.length; i++) expect(seq[i - 1] === 'home' && seq[i] === 'home').toBe(false)
   })
 
@@ -334,107 +349,83 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
   })
 
-  it('tags every leave day "PTO" on the calendar, with or without Show days (B-55)', async () => {
+  it('tags only leave days "PTO" until a card is picked (B-55)', async () => {
     // No home days, so every weekday of a trip costs leave (the demo's home days
     // cover all of a 3-day trip's weekdays).
-    const user = await openGetaway({ homeDaysPerWeek: 0 })
-    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await openGetaway({ homeDaysPerWeek: 0 })
+    await screen.findByRole('list', { name: 'Getaway options' })
     // The single-month card only (the hidden multi-month grid repeats the windows).
     const card = () => document.querySelector<HTMLElement>('[data-date]')!.parentElement!
-    const tags = () => [...card().querySelectorAll<HTMLElement>('[data-pto]')]
-
-    // With Show days: the tags match exactly the days the card lists as PTO.
-    const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
-    for (const item of items) {
-      await user.click(within(item).getByRole('button', { name: 'Show days' }))
-      const segs = await waitFor(() => {
-        const s = [...card().querySelectorAll<HTMLElement>('[data-focus] [data-kind]')]
-        expect(s.length).toBeGreaterThan(0)
-        return s
-      })
-      const leaveDays = segs.filter((s) => s.dataset.kind === 'leave').map((s) => s.dataset.day!)
-      const focusTags = [...card().querySelectorAll<HTMLElement>('[data-focus] [data-pto]')].map((t) => t.dataset.pto!)
-      expect(focusTags).toEqual(leaveDays)
-      const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-      expect(chips.filter((c) => c.textContent!.endsWith('PTO')).length).toBe(leaveDays.length)
-      if (leaveDays.length > 0) {
-        await user.click(within(item).getByRole('button', { name: 'Hide days' }))
-        // Without Show days the same days stay tagged, each inside its window's piece.
-        expect(card().querySelector('[data-focus]')).toBeNull()
-        const shown = new Set(tags().map((t) => t.dataset.pto!))
-        for (const d of leaveDays) expect(shown.has(d)).toBe(true)
-        for (const t of tags()) {
-          expect(t.textContent).toBe('PTO')
-          expect(t.closest<HTMLElement>('[data-window-piece]')!.dataset.windowPiece!.split(' ')).toContain(t.dataset.pto)
-        }
-        return
-      }
-      await user.click(within(item).getByRole('button', { name: 'Hide days' }))
+    const tags = [...card().querySelectorAll<HTMLElement>('[data-tag]')]
+    expect(tags.length).toBeGreaterThan(0)
+    expect(card().querySelector('[data-strong]')).toBeNull()
+    for (const t of tags) {
+      expect(t.dataset.tag).toBe('leave')
+      expect(t.textContent).toBe('PTO')
+      expect(t.dataset.pto).toBe(t.dataset.tagDay)
+      expect(t.closest<HTMLElement>('[data-window-piece]')!.dataset.windowPiece!.split(' ')).toContain(t.dataset.pto)
     }
-    throw new Error('no listed trip in the current month costs leave')
   })
 
-  it('"Show days" shades the window by kind without greying the rest (B-51, B-56)', async () => {
+  it('the picked window tags every day PTO, HOME, HOL or WKD; others keep PTO only (B-90)', async () => {
     const user = await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    const items = within(list).getAllByRole('listitem').filter((li) => li.dataset.trip)
-    expect(items.length).toBeGreaterThan(1)
-    expect(document.querySelector('.grayscale')).toBeNull()
-    await user.click(within(items[1]).getByRole('button', { name: 'Show days' }))
+    const cards = cardsIn(list)
+    expect(cards.length).toBeGreaterThan(1)
+    // The "Show days" list and its kind shading are gone.
+    expect(within(list).queryByRole('button', { name: /Show days|Hide days/ })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Trip days' })).toBeNull()
 
-    // The calendar jumps to the window and selects its first day, as a card click does.
-    const chips = within(screen.getByRole('list', { name: 'Trip days' })).getAllByRole('listitem')
-    const segs = () => [...document.querySelectorAll<HTMLElement>('[data-focus] [data-kind]')]
-    await waitFor(() => expect(segs().length).toBeGreaterThan(0))
-    const windowDays = new Set(segs().map((s) => s.dataset.day!))
-    expect(windowDays.size).toBe(chips.length)
-    // The selected day's ring would poke out past the window outline, so inside
-    // the focus it is marked by the accent day-number pill on its shade instead.
-    expect(document.querySelector('[data-date].ring-2')).toBeNull()
-    const selDays = new Set(segs().filter((s) => s.querySelector('span.bg-emerald-500')).map((s) => s.dataset.day!))
-    expect(selDays.size).toBe(1)
-    expect(windowDays.has([...selDays][0])).toBe(true)
-
-    // Each window day is shaded with its chip's hue; weekend now has its own (violet).
-    // The shade is opaque (no /alpha) so the green free fill under it can't shift
-    // the hue toward another kind's, and it repeats the day number it covers.
+    const label = { leave: 'PTO', home: 'HOME', holiday: 'HOL', weekend: 'WKD' } as const
     const hue = { leave: 'amber', home: 'sky', weekend: 'violet', holiday: 'green' } as const
-    for (const s of segs()) {
-      const bg = s.className.split(' ').filter((c) => /^(dark:)?bg-/.test(c))
-      expect(bg.length).toBeGreaterThan(0)
-      for (const c of bg) expect(c).toMatch(new RegExp(`bg-${hue[s.dataset.kind as keyof typeof hue]}-\\d+$`))
-      // (plus the "PTO" tag on leave days, B-55)
-      expect(s.textContent).toBe(String(Number(s.dataset.day!.slice(8))) + (s.dataset.kind === 'leave' ? 'PTO' : ''))
+    const pieceDays = () =>
+      new Set([...document.querySelectorAll<HTMLElement>('[data-strong]')].flatMap((p) => p.dataset.windowPiece!.split(' ')))
+    const checkPicked = async (i: number) => {
+      const tags = await pickCard(user, list, i)
+      // Every day of the picked window has exactly one tag, labelled by its kind.
+      expect(tags.map(([d]) => d)).toEqual([...pieceDays()].sort())
+      expect(tags).toHaveLength(3)
+      // The card's leave count matches its PTO tags.
+      const pto = tags.filter(([, k]) => k === 'leave').length
+      expect(cards[i].textContent).toMatch(pto ? new RegExp(`▼ ${pto} days? of PTO`) : /No PTO/)
+      for (const t of document.querySelectorAll<HTMLElement>('[data-strong] [data-tag]')) {
+        const k = t.dataset.tag as keyof typeof label
+        expect(t.textContent).toBe(label[k])
+        expect(t.className).toContain(`bg-${hue[k]}-600`)
+      }
+      // Unpicked windows still tag only their PTO days.
+      for (const t of document.querySelectorAll<HTMLElement>('[data-window-piece]:not([data-strong]) [data-tag]')) {
+        expect(t.dataset.tag).toBe('leave')
+      }
+      // No kind shading: every piece keeps its getaway shade.
+      expect(document.querySelector('[data-focus], [data-kind]')).toBeNull()
+      for (const p of document.querySelectorAll<HTMLElement>('[data-window-piece]')) {
+        expect(p.querySelector<HTMLElement>('[data-window-shade]')!.style.backgroundColor).not.toBe('')
+      }
+      return tags
     }
-    for (const c of chips) {
-      const kind = Object.entries({ PTO: 'leave', 'Home day': 'home', Weekend: 'weekend', Holiday: 'holiday' }).find(([l]) => c.textContent!.endsWith(l))![1]
-      expect(c.lastElementChild!.className).toContain(`bg-${hue[kind as keyof typeof hue]}-100`)
-    }
-
-    // B-56: nothing goes grey. Other cells, cards, windows and the rail keep colour,
-    // and the other windows keep their normal getaway shade.
-    expect(document.querySelector('.grayscale')).toBeNull()
-    const others = [...document.querySelectorAll<HTMLElement>('[data-window-piece]:not([data-focus])')]
-    expect(others.length).toBeGreaterThan(0)
-    for (const p of others) expect(p.querySelector<HTMLElement>('[data-window-shade]')!.style.backgroundColor).not.toBe('')
-
-    // "Hide days" ends the focus.
-    await user.click(within(items[1]).getByRole('button', { name: 'Hide days' }))
-    expect(document.querySelector('.grayscale')).toBeNull()
-    expect(segs()).toHaveLength(0)
+    const first = await checkPicked(0)
+    // Picking another card moves the tags to its window.
+    const second = await checkPicked(1)
+    expect(second.map(([d]) => d)).not.toEqual(first.map(([d]) => d))
+    for (const [d] of first) expect(document.querySelector(`[data-strong] [data-tag-day="${d}"]`)).toBeNull()
   })
 
-  it('clearing the query ends the "Show days" focus (B-51)', async () => {
+  it('the demo has picked windows with HOME and WKD tags (B-90)', async () => {
     const user = await openGetaway()
     const list = await screen.findByRole('list', { name: 'Getaway options' })
-    await user.click(within(list).getAllByRole('button', { name: 'Show days' })[0])
-    await waitFor(() => expect(document.querySelector('[data-focus]')).not.toBeNull())
+    const kinds = new Set<string>()
+    for (let i = 0; i < cardsIn(list).length; i++) for (const [, k] of await pickCard(user, list, i)) kinds.add(k)
+    expect(kinds.has('home')).toBe(true)
+    expect(kinds.has('weekend')).toBe(true)
+  })
+
+  it('clearing the query removes the day tags (B-90)', async () => {
+    const user = await openGetaway()
+    const list = await screen.findByRole('list', { name: 'Getaway options' })
+    await pickCard(user, list)
     await user.click(screen.getByRole('button', { name: 'Clear query' }))
-    expect(document.querySelector('[data-focus]')).toBeNull()
-    expect(document.querySelector('.grayscale')).toBeNull()
-    await user.click(screen.getByRole('button', { name: /Getaway/ }))
-    await screen.findByRole('list', { name: 'Getaway options' })
-    expect(document.querySelector('[data-focus]')).toBeNull()
+    expect(document.querySelector('[data-tag]')).toBeNull()
   })
 
   it('hovering a window day shows its card stats, not free slots (B-46)', async () => {
@@ -536,9 +527,12 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(document.activeElement).toBe(cardsIn(list)[0])
     const tip = screen.getByRole('tooltip')
     expect(cardsIn(list)[0].getAttribute('aria-describedby')).toBe(tip.id)
-    // Tabbing away closes it.
+    // Tabbing away closes it (B-90: Tab now lands on the next card, which may
+    // show its own math, but never this card's).
+    const firstTip = tip.id
     await user.tab()
-    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(document.getElementById(firstTip)).toBeNull()
+    expect(screen.queryAllByRole('tooltip').length).toBeLessThanOrEqual(1)
   })
 
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {

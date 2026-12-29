@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Picked Getaway window tags every day
+Refs: B-90, plan-30
+
+The "Show days" list and its calendar shading are gone. Picking a Getaway card
+now tags each day of its window PTO, HOME, HOL or WKD right on the calendar,
+in the PTO tag's style; the other windows still tag only their PTO days.
+
 ## 2026-12-29 — DEMO badge stays on screen
 Refs: B-89, plan-30
 
