@@ -183,8 +183,10 @@ Pictures: [Work and PTO](shadcn-mockups/screenshots/settings-work-pto.png),
   option value (None, Month…, Calendar) is carried as a sentinel inside the wrapper.
   The trigger carries `data-value`; the "Month…" select got `aria-label="Month"`.
   Tests drive them with `tests/helpers/select.ts` (`pickOption`, `selectValue`,
-  `selectText`, `optionTexts`); `optionTexts` closes by re-picking the current option,
-  because Escape also reaches the page and cleared the Getaway query.
+  `selectText`, `optionTexts`); `optionTexts` closes the list with Escape. Radix
+  marks that Escape handled (`defaultPrevented`), and the Free page's Escape handler
+  now skips handled keys, so closing a Select no longer also clears the What-if, the
+  query or the selected day (review fix on #136; tested in `tripFinder.mock.test.tsx`).
 - Deviation: the font picker's options keep their per-font `style`, but the open list
   is a Radix popover, not the OS menu.
 - Switches: every setting checkbox (relationship mode, the Availability toggles, the

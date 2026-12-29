@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import { expect } from 'vitest'
 import type { UserEvent } from '@testing-library/user-event'
 
 /**
@@ -28,15 +29,11 @@ export async function pickOption(user: UserEvent, trigger: HTMLElement, value: s
 
 const options = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'))
 
-/**
- * Open the Select, read its option labels, and close it again by re-picking the
- * current option (Escape would also reach the page's own Escape handling).
- */
+/** Open the Select, read its option labels, and close it again with Escape. */
 export async function optionTexts(user: UserEvent, trigger: HTMLElement) {
   const list = await open(user, trigger)
-  const opts = options(list)
-  const texts = opts.map((o) => o.textContent ?? '')
-  const current = opts.find((o) => o.getAttribute('aria-selected') === 'true') ?? opts[0]
-  await user.click(current)
+  const texts = options(list).map((o) => o.textContent ?? '')
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
   return texts
 }

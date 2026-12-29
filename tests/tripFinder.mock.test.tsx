@@ -170,6 +170,20 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(screen.queryByText(/past your known schedule/i)).toBeNull()
   })
 
+  it('Escape closes the Search ahead list without clearing the Getaway query (B-96)', async () => {
+    const user = await openGetaway()
+    expect(await screen.findByText('When can I get away for 3 days?')).toBeTruthy()
+    await user.click(screen.getByRole('combobox', { name: 'Search ahead' }))
+    expect(await screen.findByRole('listbox')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    expect(screen.getByText('When can I get away for 3 days?')).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Getaway options' })).toBeTruthy()
+    // A second Escape, with no list open, still clears the query as before.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByText('When can I get away for 3 days?')).toBeNull())
+  })
+
   it('180 days finds trips past the horizon, in the URL; leaving restores it (B-52)', async () => {
     const user = userEvent.setup()
     renderMock(<App />)

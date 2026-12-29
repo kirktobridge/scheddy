@@ -905,7 +905,9 @@ export default function FreePage({
   useEffect(() => {
     if (!isDesktop || (!selected && !query.active && !whatIf)) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      // A popover (e.g. a Radix Select) that closed on this Escape already
+      // handled it; don't also clear the page state underneath.
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       if (whatIf) setWhatIf(null)
       else if (query.active) query.clear()
       else setSelected(undefined)
