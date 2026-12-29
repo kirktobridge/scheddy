@@ -155,7 +155,7 @@ describe('Milky calendar days (B-98)', () => {
   it('without a tint the blocks are grey Milky; a tint feeds the block colour', () => {
     renderDay([])
     const grid = document.querySelector<HTMLElement>('[data-date="2027-01-05"]')!.parentElement!
-    expect(grid.style.getPropertyValue('--milky-bg-light')).toContain('#f0f0f0')
+    expect(grid.style.getPropertyValue('--milky-bg-light')).toContain('#f8f8f8')
     cleanup()
     render(
       <FreeCalendar

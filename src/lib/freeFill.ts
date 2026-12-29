@@ -25,9 +25,11 @@ export function milkyBackground(tint: string, theme: 'light' | 'dark'): string {
     const [a, b] = TINT_MIX[theme]
     return `linear-gradient(180deg, ${mix(tint, a)}, ${mix(tint, b)})`
   }
+  // B-117: about 50% lighter than B-98's grey (light stops halfway to white,
+  // dark white ×1.5).
   return theme === 'dark'
-    ? 'linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.17))'
-    : 'linear-gradient(180deg, #f0f0f0, #d6d6d6)'
+    ? 'linear-gradient(180deg, rgba(255,255,255,.39), rgba(255,255,255,.26))'
+    : 'linear-gradient(180deg, #f8f8f8, #ebebeb)'
 }
 
 /** Inner sheen of a Milky block. */
@@ -41,7 +43,7 @@ export function milkyBottomColor(tint: string, theme: 'light' | 'dark'): RGB {
   const card = CARD[theme]
   const blend = (top: RGB, alpha: number): RGB => card.map((c, i) => top[i] * alpha + c * (1 - alpha)) as RGB
   if (tint) return blend(hexToRgb(tint), TINT_MIX[theme][1] / 100)
-  return theme === 'dark' ? blend([255, 255, 255], 0.17) : [0xd6, 0xd6, 0xd6]
+  return theme === 'dark' ? blend([255, 255, 255], 0.26) : [0xeb, 0xeb, 0xeb]
 }
 
 function luminance([r, g, b]: RGB): number {

@@ -16,6 +16,8 @@ const SHOTS = [
   { name: 'home-1600-dark', width: 1600, height: 1000 },
   { name: 'home-1280-dark', width: 1280, height: 800 },
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
+  // B-117: the lighter default grey at the minimum width (tint None).
+  { name: 'home-grey-1280-light', width: 1280, height: 800, theme: 'light', patch: { freeTint: '' } },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
   { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['When can I get away for 3 days?'] },
   // B-67: the "Ignore…" link counts the repeats inside the listed trips (weekly "Trash day").
