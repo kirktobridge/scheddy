@@ -115,7 +115,7 @@ export interface OverlayLayer {
   /**
    * `hatch` stripes the cell (a tentative event on that day) and `strike` washes
    * it red with a diagonal rule (something the tentative event would cost); both
-   * are what-if ghost styles (B-22).
+   * are what-if ghost styles (B-22). A hatched cell draws no strike (B-82).
    */
   style: 'tint' | 'ring' | 'marker' | 'hatch' | 'strike'
   /** Glyph for `marker` layers (e.g. ❤️). */
@@ -499,7 +499,9 @@ export default function FreeCalendar({
           ]
           const markers = cellLayers.filter((l) => l.style === 'marker')
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
-          const strikes = cellLayers.filter((l) => l.style === 'strike')
+          // B-82: a hatched day (the what-if event's own day) skips the red strike,
+          // whose wash would turn the grey stripes pink; the hatch already says it.
+          const strikes = hatches.length ? [] : cellLayers.filter((l) => l.style === 'strike')
           const boxShadow = rings.map((c, i) => `inset 0 0 0 ${2 + i * 2}px ${c}`).join(', ')
           const highlighted = tints.length > 0 || rings.length > 0 || markers.length > 0 || hatches.length > 0 || strikes.length > 0
 

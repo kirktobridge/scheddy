@@ -43,7 +43,10 @@ describe('B-22 what-if (mock mode, desktop)', () => {
 
     // Ghost mode: the day is hatched and the cost is struck on the canvas.
     expect(layer('whatif-event').length).toBe(1)
-    expect(layer('whatif-lost').length).toBeGreaterThan(0)
+    // B-82: the hatched day itself carries no red strike (it would turn the grey
+    // stripes pink); the cost still shows in the panel.
+    const hatchedCell = layer('whatif-event')[0].closest('[data-date]') as HTMLElement
+    expect(hatchedCell.querySelector('[data-layer="whatif-lost"]')).toBeNull()
     // B-76: the hatch is neutral grey (#737373), not blue-tinted slate (#64748b).
     const hatch = (layer('whatif-event')[0] as HTMLElement).style.backgroundImage
     expect(hatch).toMatch(/#73737399|rgba\(115, 115, 115/)
