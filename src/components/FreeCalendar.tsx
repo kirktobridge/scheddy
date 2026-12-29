@@ -442,8 +442,9 @@ export default function FreeCalendar({
         pieces.push(cur)
       })
     }
-    // B-83: a selected day under a window piece draws its outline inside the
-    // block instead of the cell's offset ring, which would poke out above and below.
+    // B-83/B-111: a selected day under a window piece gets no box: the cell's
+    // offset ring would poke out of the block, and picking a card selects its
+    // window's first day, so a box there reads as a stray highlight.
     const underPiece = new Set(pieces.flatMap((p) => p.dates))
     /** The day-number pill's look. Shared by the cell and the window piece that
      *  repeats it on top of its shade (B-63). `onShade`: inside a window piece a
@@ -631,9 +632,6 @@ export default function FreeCalendar({
               <div className="absolute grid gap-1" style={{ inset: -bw, gridTemplateColumns: `repeat(${p.span}, minmax(0, 1fr))` }}>
                 {p.days.map((day, k) => (
                   <div key={p.dates[k]} className="relative">
-                    {p.dates[k] === selected && (
-                      <div data-piece-selected className="absolute inset-1 rounded-md ring-2 ring-emerald-500" />
-                    )}
                     <span
                       data-piece-day={p.dates[k]}
                       className={`absolute left-1 top-0.5 rounded px-0.5 text-[10px] leading-tight ${dayNumClass(day, true)}`}
