@@ -50,15 +50,17 @@ export default function FreeTimeStyle({
   const sky = settings.daylightStops[theme]
   const setSky = (stops: SkyStops) => update({ daylightStops: { ...settings.daylightStops, [theme]: stops } })
   const slice = skySlice(PREVIEW_FREE.start, PREVIEW_FREE.end)
+  // backgroundImage, not the `background` shorthand: the Daylight swatch also
+  // sets size/position longhands, and React warns when the two are mixed.
   const swatch = (key: FreeFinish) =>
     key === 'daylight'
       ? {
-          background: skyGradient(sky, theme),
+          backgroundImage: skyGradient(sky, theme),
           backgroundSize: slice.size,
           backgroundPosition: slice.position,
           backgroundRepeat: 'no-repeat',
         }
-      : { background: freeBackground(key, tint, theme), boxShadow: freeShadow(key, theme) }
+      : { backgroundImage: freeBackground(key, tint, theme), boxShadow: freeShadow(key, theme) }
   return (
     <div className="space-y-5">
       <div role="group" aria-label="Free-time finish" className="space-y-2">
