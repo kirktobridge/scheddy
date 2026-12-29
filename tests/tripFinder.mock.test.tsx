@@ -500,7 +500,8 @@ describe('Getaway query (B-17, mock mode)', () => {
   })
 
   it('hovering a card\'s stat block shows the balance math (B-44)', async () => {
-    const user = await openGetaway()
+    // Least PTO order puts a January trip first (B-92 made Best the default).
+    const user = await openGetaway({ tripSort: 'leastPto' })
     const list = await screen.findByRole('list', { name: 'Getaway options' })
     const card = cardsIn(list)[0]
     await user.hover(card.querySelector('[data-stat]')!)

@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-92 | Sort Getaway cards by Best, Least PTO or Soonest; for Best, one PTO day is worth a month of waiting | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | |
 | B-95 | Buttons, filters and cards in the new shadcn/ui look, with the Geist font | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-96 | Switches, dropdowns, inputs, messages and dialogs are shadcn/ui everywhere | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-97 | Metrics use line icons instead of emoji; new date events are titled Date | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
@@ -127,5 +126,6 @@ under "Needs you" is skipped until it's answered.
 | B-94 | shadcn/ui foundation: alias, setup and color variables, with no visible change | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-111 | Picking a Getaway card no longer boxes the first day of its window | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-92 | Sort Getaway cards by Best, Least PTO or Soonest; for Best, one PTO day is worth a month of waiting | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |

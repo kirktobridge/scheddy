@@ -79,7 +79,7 @@ export default function FreePage({
   /** Reports load/staleness up to the shell's corner refresh control (B-27). */
   onStatus?: (status: { loading: boolean; stale: boolean }) => void
 }) {
-  const [settings] = useSettings()
+  const [settings, updateSettings] = useSettings()
   /** Shared accent for the "Our Overlap" + "Date Options" controls and overlap bar shading. */
   const overlapColor = getColor(settings, 'relationship.overlap')
   const partnerOffColor = getColor(settings, 'relationship.partnerOff')
@@ -151,6 +151,8 @@ export default function FreePage({
     return yearReview(history.records, last, keys)
   }, [history.records, nowMs, settings.metricRules])
   const startMs = startOfDay(new Date(nowMs)).getTime()
+  /** Today as yyyy-MM-dd; the Getaway Best order counts waiting from it (B-92). */
+  const todayYmd = format(startMs, 'yyyy-MM-dd')
   // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
   // Its ranges clamp to the normal horizon, except Getaway's Search ahead (B-52).
   const query = useQueryMode(
@@ -567,8 +569,8 @@ export default function FreePage({
   // 8), each shaded and outlined as one block. The window holding the selected
   // day (picking a card selects its first day) is the picked one, drawn stronger.
   const listed = useMemo(
-    () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances) : []),
-    [query.mode.kind, trip.runs, trip.balances],
+    () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances, settings.tripSort, todayYmd) : []),
+    [query.mode.kind, trip.runs, trip.balances, settings.tripSort, todayYmd],
   )
   // Every window tags its PTO days (B-55); the picked one tags every day with
   // its kind, PTO / HOME / HOL / WKD (B-90, replacing B-51's "Show days").
@@ -1454,6 +1456,9 @@ export default function FreePage({
                         setSelected(run.best.start)
                       }}
                       onClear={query.clear}
+                      sort={settings.tripSort}
+                      today={todayYmd}
+                      onSort={(tripSort) => updateSettings({ tripSort })}
                     />
                   ) : query.active && query.range ? (
                     <QueryResults

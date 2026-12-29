@@ -1,6 +1,16 @@
 import { format } from 'date-fns'
 import { useRef, useState } from 'react'
-import { ignoredInRuns, type BlockReason, type NearMiss, type TripRun } from '../lib/trips'
+import {
+  ignoredInRuns,
+  sortRuns,
+  TRIP_SORT_LABEL,
+  TRIP_SORTS,
+  type BlockReason,
+  type NearMiss,
+  type TripRun,
+  type TripSort,
+} from '../lib/trips'
+import { WINDOW_OFF, WINDOW_ON } from './QueryModeBar'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 import { GOOD_TEXT } from './tones'
@@ -30,19 +40,58 @@ interface Props {
   /** Show this run on the calendar. */
   onPick: (run: TripRun) => void
   onClear: () => void
+  /** Card order (B-92); Least PTO when omitted. */
+  sort?: TripSort
+  /** yyyy-MM-dd the Best order counts waiting from. */
+  today?: string
+  /** Pick a card order; the control shows only when given. */
+  onSort?: (s: TripSort) => void
 }
 
 const MAX_CARDS = 8
 
 /**
- * The runs that get a card, in card order: trips that would leave the balance
- * short sort after all others (B-42), then the top 8. The calendar's window
- * blocks and hover stats (B-45/B-46) use the same list.
+ * The runs that get a card, in card order: the picked order (B-92; Least PTO
+ * when none is given), trips that would leave the balance short after all
+ * others (B-42), then the top 8. The calendar's window blocks and hover stats
+ * (B-45/B-46) use the same list.
  */
-export function listedRuns(runs: TripRun[], balances?: Map<string, TripBalance>): TripRun[] {
+export function listedRuns(
+  runs: TripRun[],
+  balances?: Map<string, TripBalance>,
+  sort: TripSort = 'leastPto',
+  today: string = format(new Date(), 'yyyy-MM-dd'),
+): TripRun[] {
   const isShort = (r: TripRun) => (balances?.get(r.start)?.shortBy ?? 0) > 0
-  const ordered = balances ? [...runs].sort((a, b) => Number(isShort(a)) - Number(isShort(b))) : runs
+  const sorted = sortRuns(runs, sort, today)
+  const ordered = balances ? sorted.sort((a, b) => Number(isShort(a)) - Number(isShort(b))) : sorted
   return ordered.slice(0, MAX_CARDS)
+}
+
+/** B-92: the Best / Least PTO / Soonest switch above the cards. */
+function SortControl({ sort, onSort }: { sort: TripSort; onSort: (s: TripSort) => void }) {
+  return (
+    <div role="group" aria-label="Sort trips" className="flex items-center gap-1 text-xs">
+      <span className="text-slate-500 dark:text-slate-400">Sort</span>
+      {TRIP_SORTS.map((s) => (
+        <button
+          key={s}
+          type="button"
+          aria-pressed={sort === s}
+          onClick={() => onSort(s)}
+          title={SORT_TITLE[s]}
+          className={`rounded-full px-2 py-0.5 transition ${sort === s ? WINDOW_ON : WINDOW_OFF}`}
+        >
+          {TRIP_SORT_LABEL[s]}
+        </button>
+      ))}
+    </div>
+  )
+}
+const SORT_TITLE: Record<TripSort, string> = {
+  best: 'Weighs PTO against waiting: one PTO day counts the same as a month further away',
+  leastPto: 'Fewest PTO days first',
+  soonest: 'Earliest trips first',
 }
 /**
  * B-43: a short link to Settings → Metrics, where keyword rules decide which
@@ -248,12 +297,12 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
 
 /**
  * Left-rail results for the Getaway query (B-17 / Plan 8): one card per clear
- * run, best first (fewest leave days, then most breathing room, then soonest).
+ * run, in the picked order (B-92: Best, Least PTO or Soonest).
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear }: Props) {
-  const shown = listedRuns(runs, balances)
+export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, sort = 'leastPto', today, onSort }: Props) {
+  const shown = listedRuns(runs, balances, sort, today)
   // B-67: name and count only repeats inside trips that get a card.
   const ignored = skipped ? ignoredInRuns(shown, skipped) : []
   /** Run (by start) whose stat-block math is showing (B-44). */
@@ -291,6 +340,8 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
           {misses.length > 0 && <NearMisses misses={misses} />}
         </div>
       ) : (
+        <>
+        {onSort && runs.length > 1 && <SortControl sort={sort} onSort={onSort} />}
         <ul className="space-y-2" aria-label="Getaway options">
           {shown.map((run) => {
             const note = holidayNote?.(run.best.start) ?? holidayNote?.(run.best.end)
@@ -350,6 +401,7 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
             )
           })}
         </ul>
+        </>
       )}
       {runs.length > shown.length && (
         <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>

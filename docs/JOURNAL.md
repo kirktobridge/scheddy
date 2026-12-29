@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Sort Getaway cards
+Refs: B-92, plan-30
+
+Getaway cards can be sorted by Best, Least PTO or Soonest, and the calendar's
+windows follow. Best, the new default, weighs one PTO day the same as a month
+of waiting, so a free trip soon no longer sinks below a free trip months away.
+
 ## 2026-12-29 — Getaway cards say "PTO" for the cost
 Refs: B-91, plan-30
 

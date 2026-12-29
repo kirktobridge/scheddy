@@ -1,4 +1,4 @@
-import { addDays, format, isWeekend, startOfDay } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, isWeekend, startOfDay } from 'date-fns'
 import type { GEvent } from '../api/calendar'
 import { atTime, mergeIntervals, type BusyInterval } from './availability'
 import { applyRuleOverrides, matchRule, type BusyOpts } from './metrics'
@@ -492,8 +492,43 @@ export function findFreeRuns(busy: BusyInterval[], from: Date, to: Date, opts: T
     }
   })
 
-  return runs.sort(
-    (a, b) => a.best.leaveDays - b.best.leaveDays || b.slack - a.slack || a.best.start.localeCompare(b.best.start),
-  )
+  return runs.sort(byLeastPto)
+}
+
+/** Least PTO order: fewest PTO days, then most slack, then earliest. */
+function byLeastPto(a: TripRun, b: TripRun): number {
+  return a.best.leaveDays - b.best.leaveDays || b.slack - a.slack || a.best.start.localeCompare(b.best.start)
+}
+
+/** Getaway card orders (B-92). */
+export type TripSort = 'best' | 'leastPto' | 'soonest'
+export const TRIP_SORTS: readonly TripSort[] = ['best', 'leastPto', 'soonest']
+export const TRIP_SORT_LABEL: Record<TripSort, string> = { best: 'Best', leastPto: 'Least PTO', soonest: 'Soonest' }
+
+/** Days of waiting worth one PTO day in the Best order (B-92, issue #109). */
+export const WAIT_DAYS_PER_PTO = 30
+
+/**
+ * B-92 Best score: PTO days + days from `today` to the window's first day ÷ 30,
+ * lower is better. A no-PTO trip 21 days out scores 0.7.
+ */
+export function bestScore(run: TripRun, today: string): number {
+  const wait = differenceInCalendarDays(new Date(run.best.start + 'T12:00:00'), new Date(today + 'T12:00:00'))
+  return run.best.leaveDays + Math.max(0, wait) / WAIT_DAYS_PER_PTO
+}
+
+/**
+ * Runs in the picked card order (B-92). Least PTO is findFreeRuns' own order;
+ * Soonest goes by the window's first day; Best by `bestScore`, ties in Least
+ * PTO order. Returns a new array.
+ */
+export function sortRuns(runs: TripRun[], sort: TripSort, today: string): TripRun[] {
+  const out = [...runs]
+  if (sort === 'soonest') return out.sort((a, b) => a.best.start.localeCompare(b.best.start) || byLeastPto(a, b))
+  if (sort === 'best') {
+    const score = new Map(out.map((r) => [r, bestScore(r, today)]))
+    return out.sort((a, b) => score.get(a)! - score.get(b)! || byLeastPto(a, b))
+  }
+  return out.sort(byLeastPto)
 }
 
