@@ -15,6 +15,8 @@ covers what a run does, your part in it, and the diagram of the whole loop.
   how to install and test it, and what must never be merged.
 - The issue types in `.github/ISSUE_TEMPLATE/`, and the marked part at the end of
   [CLAUDE.md](../CLAUDE.md), belong to Biryani. Changes to them here get replaced.
+- [screenshots.cjs](../scripts/screenshots.cjs) lists the views to check in a browser. Biryani's
+  [screens.cjs](../.github/biryani/screens.cjs) opens them, and gets replaced the same way.
 
 ## The live site
 

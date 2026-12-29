@@ -9,6 +9,7 @@
   ],
   "commands": ["npm install", "npm test", "npm run typecheck", "npm run build", "npm run browser-check"],
   "checks": ["npm run typecheck", "npm test", "npm run browser-check"],
+  "screens": "scripts/screenshots.cjs",
   "always_block": [
     "any calendar write other than `createEvent`",
     "a wider Google OAuth scope"

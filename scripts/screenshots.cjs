@@ -1,13 +1,9 @@
-// Clicks through the main views with the demo data, checks what they show, and takes
-// screenshots. Part of the pull request checks. Run it with: npm run browser-check
+// The views that every pull request checks and takes pictures of, with the demo data, and what
+// must be true in each. Biryani's script (.github/biryani/screens.cjs) opens them, several at a
+// time, and looks for the `expect` texts, page errors and blank pages. Run it with:
+// npm run browser-check
 // A view can say what must be on screen after its clicks: expect: ['1 leave day'].
 // Whatever this can check should not be left for the user's UAT.
-// Playwright is deliberately not a project dependency (see the visual-check skill).
-const { mkdirSync } = require('node:fs')
-const { join } = require('node:path')
-const { chromium } = require('playwright')
-
-const [base, out] = process.argv.slice(2)
 
 // B-101: the right column opens on Defense; layer rows are behind this tab.
 const LAYERS_TAB = '[role="tab"]:has-text("Layers")'
@@ -249,231 +245,224 @@ const SHOTS = [
   { name: 'pickdates-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Jan 5–9'] },
 ]
 
-;(async () => {
-  mkdirSync(out, { recursive: true })
-  const browser = await chromium.launch()
-  const errors = []
-  // SHOTS_ONLY=help runs just the shots whose name contains "help".
-  const only = process.env.SHOTS_ONLY
-  for (const { name, width, height, theme, hash = '', click, patch, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', full = false, expect = [], columns, phone = false, layout, layoutWidth, bridge } of SHOTS.filter((s) => !only || s.name.includes(only))) {
-    const context = await browser.newContext({
-      viewport: { width, height },
-      timezoneId: 'America/New_York',
-      // B-61: phone emulation honours the viewport meta tag and reports touch input.
-      ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3, screen: { width, height } } : {}),
+// Gets to a view: demo mode on, then the settings the view asks for.
+async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url }) {
+  // B-61: a stored layout choice is in place before the first load, like a phone
+  // that chose it earlier and now opens a link. Storing it on a page already shown
+  // at the phone layout and then reloading brings back that page's 100% zoom, a
+  // state no real phone reaches (the button changes the viewport before its own
+  // reload). Only once per tab, so "Mobile layout" can clear it.
+  if (layout) {
+    await page.addInitScript((layout) => {
+      if (sessionStorage.getItem('shots.seeded')) return
+      sessionStorage.setItem('shots.seeded', '1')
+      localStorage.setItem('scheddy.layout', layout)
+    }, layout)
+  }
+  await page.goto(`${url}?mock=${mock}${hash}`)
+  if (theme || patch) {
+    // Turning demo mode on replaces saved settings, so set these after that.
+    await page.evaluate((p) => {
+      const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
+      localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
+    }, { ...patch, ...(theme ? { theme } : {}) })
+    await page.reload()
+  }
+}
+
+// What a view asks for once it's open: clicks, and checks that need more than a text.
+async function act(page, view, { fail }) {
+  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
+  // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
+  if (click) {
+    await page.locator('nav button', { hasText: click }).click()
+    await page.waitForTimeout(300)
+  }
+  // Open something inside the view (first matching button).
+  if (button) {
+    // A phone page shrunk to fit confuses click's hit test; tap like a finger.
+    const target = page.getByRole('button', { name: button }).first()
+    await (phone ? target.tap({ force: true }) : target.click())
+    await page.waitForTimeout(300)
+  }
+  // Click something by CSS selector (the nth match, default first).
+  if (tap) {
+    await page.locator(tap).nth(nth).click()
+    await page.waitForTimeout(300)
+  }
+  // Hover something (first match of a CSS selector), e.g. to show a popover.
+  if (hover) {
+    // Playwright waits forever by default outside its test runner; fail instead.
+    await page.locator(hover).first().hover({ timeout: 10000 }).catch((e) => fail(`hover failed: ${e.message.split('\n').slice(0, 12).join(' | ')}`))
+    await page.waitForTimeout(300)
+  }
+  // Type into a text box found by its accessible name (B-69), e.g. { label, text }.
+  if (fill) {
+    await page.getByRole('textbox', { name: fill.label }).filter({ visible: true }).first().fill(fill.text)
+    await page.waitForTimeout(300)
+  }
+  // Hover the first day of the first Getaway window on the calendar (B-46).
+  if (hoverWindow) {
+    const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
+    await page.locator(`[data-date="${date}"]`).hover()
+    await page.waitForTimeout(300)
+  }
+  // B-66: hover the bottom-right day cell (or the last Getaway window day) and
+  // check the hover card stays wholly on screen.
+  if (hoverCorner) {
+    const cells = page.locator(hoverCorner === 'window' ? '[data-window-piece]' : '[data-date]:visible')
+    const pick = await cells.evaluateAll((els, kind) => {
+      if (kind === 'window') return els.at(-1).getAttribute('data-window-piece').split(' ').at(-1)
+      let best = null
+      for (const e of els) {
+        const r = e.getBoundingClientRect()
+        if (!best || r.bottom > best.b + 1 || (Math.abs(r.bottom - best.b) <= 1 && r.right > best.r)) best = { d: e.getAttribute('data-date'), b: r.bottom, r: r.right }
+      }
+      return best && best.d
+    }, hoverCorner)
+    await page.locator(`[data-date="${pick}"]`).first().hover()
+    await page.waitForTimeout(300)
+    const box = await page.locator('[data-hover-preview]').first().evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return { top: r.top, left: r.left, bottom: r.bottom, right: r.right, vw: innerWidth, vh: innerHeight }
+    }, null, { timeout: 5000 }).catch(() => null)
+    if (!box) fail(`no hover card on ${pick}`)
+    else if (box.top < 0 || box.left < 0 || box.bottom > box.vh || box.right > box.vw)
+      fail(`hover card on ${pick} runs off screen ${JSON.stringify(box)}`)
+  }
+  // B-65: click the first Getaway card, move the pointer away: its math pop-up
+  // must not stay open. Then Shift+Tab, Tab back onto it (keyboard focus): it shows.
+  if (clickCard) {
+    const card = page.locator('[data-trip] button:not([aria-expanded])').first()
+    const box = await card.boundingBox()
+    await page.mouse.click(box.x + 20, box.y + box.height / 2)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 300)
+    await page.waitForTimeout(300)
+    if (await page.locator('[role="tooltip"]:visible').count()) fail(`the math pop-up stays open after a click`)
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await page.waitForTimeout(300)
+    if (!(await page.locator('[role="tooltip"]:visible').count())) fail(`keyboard focus does not show the math pop-up`)
+  }
+  // B-61: computers never get the layout switch; phones are laid out at layoutWidth.
+  if (!phone && (await page.getByRole('button', { name: /^(Desktop|Mobile) layout$/ }).count())) {
+    fail(`a layout switch shows on a computer`)
+  }
+  if (layoutWidth) {
+    await page.waitForTimeout(phone && button ? 2500 : 0) // the switch reloads the page
+    const w = await page.evaluate(() => document.documentElement.clientWidth)
+    const xl = await page.evaluate(() => matchMedia('(min-width: 1280px)').matches)
+    if (w !== layoutWidth) fail(`laid out ${w}px wide, wanted ${layoutWidth}`)
+    if (xl !== layoutWidth >= 1280) fail(`(min-width: 1280px) is ${xl}`)
+    // Plan 27 rule 2: the whole width fits the screen, not zoomed in on part of it.
+    const shown = await page.evaluate(() => Math.round(visualViewport.width))
+    if (Math.abs(shown - layoutWidth) > 2) fail(`zoomed in, shows ${shown}px of the ${w}px page`)
+    // And the whole layout button is on screen (filter({ visible }) also counts
+    // things scrolled or zoomed off it).
+    const onScreen = await page.locator('[data-layout-switch]').first().evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const v = visualViewport
+      return r.left >= v.offsetLeft - 1 && r.right <= v.offsetLeft + v.width + 1 &&
+        r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1
+    }, null, { timeout: 5000 }).catch(() => false)
+    if (!onScreen) fail(`the layout button is not wholly on screen`)
+  }
+  // B-89: scroll to the bottom; the DEMO badge must still be wholly on screen.
+  if (scrollEnd) {
+    const scrolled = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      return { y: window.scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight }
     })
-    // B-61: a stored layout choice is in place before the first load, like a phone
-    // that chose it earlier and now opens a link. Storing it on a page already shown
-    // at the phone layout and then reloading brings back that page's 100% zoom, a
-    // state no real phone reaches (the button changes the viewport before its own
-    // reload). Only once per tab, so "Mobile layout" can clear it.
-    if (layout) {
-      await context.addInitScript((layout) => {
-        if (sessionStorage.getItem('shots.seeded')) return
-        sessionStorage.setItem('shots.seeded', '1')
-        localStorage.setItem('scheddy.layout', layout)
-      }, layout)
-    }
-    const page = await context.newPage()
-    page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
-    await page.goto(`${base}/?mock=${mock}${hash}`)
-    if (theme || patch) {
-      // Turning demo mode on replaces saved settings, so set these after that.
-      await page.evaluate((p) => {
-        const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
-        localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
-      }, { ...patch, ...(theme ? { theme } : {}) })
-      await page.reload()
-    }
-    await page.waitForTimeout(2500) // mock data + first paint
-    // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
-    if (click) {
-      await page.locator('nav button', { hasText: click }).click()
-      await page.waitForTimeout(300)
-    }
-    // Open something inside the view (first matching button).
-    if (button) {
-      // A phone page shrunk to fit confuses click's hit test; tap like a finger.
-      const target = page.getByRole('button', { name: button }).first()
-      await (phone ? target.tap({ force: true }) : target.click())
-      await page.waitForTimeout(300)
-    }
-    // Click something by CSS selector (the nth match, default first).
-    if (tap) {
-      await page.locator(tap).nth(nth).click()
-      await page.waitForTimeout(300)
-    }
-    // Hover something (first match of a CSS selector), e.g. to show a popover.
-    if (hover) {
-      // Playwright waits forever by default outside its test runner; fail instead.
-      await page.locator(hover).first().hover({ timeout: 10000 }).catch((e) => errors.push(`${name}: hover failed: ${e.message.split('\n').slice(0, 12).join(' | ')}`))
-      await page.waitForTimeout(300)
-    }
-    // Type into a text box found by its accessible name (B-69), e.g. { label, text }.
-    if (fill) {
-      await page.getByRole('textbox', { name: fill.label }).filter({ visible: true }).first().fill(fill.text)
-      await page.waitForTimeout(300)
-    }
-    // Hover the first day of the first Getaway window on the calendar (B-46).
-    if (hoverWindow) {
-      const date = (await page.locator('[data-window-piece]').first().getAttribute('data-window-piece')).split(' ')[0]
-      await page.locator(`[data-date="${date}"]`).hover()
-      await page.waitForTimeout(300)
-    }
-    // B-66: hover the bottom-right day cell (or the last Getaway window day) and
-    // check the hover card stays wholly on screen.
-    if (hoverCorner) {
-      const cells = page.locator(hoverCorner === 'window' ? '[data-window-piece]' : '[data-date]:visible')
-      const pick = await cells.evaluateAll((els, kind) => {
-        if (kind === 'window') return els.at(-1).getAttribute('data-window-piece').split(' ').at(-1)
-        let best = null
-        for (const e of els) {
-          const r = e.getBoundingClientRect()
-          if (!best || r.bottom > best.b + 1 || (Math.abs(r.bottom - best.b) <= 1 && r.right > best.r)) best = { d: e.getAttribute('data-date'), b: r.bottom, r: r.right }
-        }
-        return best && best.d
-      }, hoverCorner)
-      await page.locator(`[data-date="${pick}"]`).first().hover()
-      await page.waitForTimeout(300)
-      const box = await page.locator('[data-hover-preview]').first().evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        return { top: r.top, left: r.left, bottom: r.bottom, right: r.right, vw: innerWidth, vh: innerHeight }
-      }, null, { timeout: 5000 }).catch(() => null)
-      if (!box) errors.push(`${name}: no hover card on ${pick}`)
-      else if (box.top < 0 || box.left < 0 || box.bottom > box.vh || box.right > box.vw)
-        errors.push(`${name}: hover card on ${pick} runs off screen ${JSON.stringify(box)}`)
-    }
-    // B-65: click the first Getaway card, move the pointer away: its math pop-up
-    // must not stay open. Then Shift+Tab, Tab back onto it (keyboard focus): it shows.
-    if (clickCard) {
-      const card = page.locator('[data-trip] button:not([aria-expanded])').first()
-      const box = await card.boundingBox()
-      await page.mouse.click(box.x + 20, box.y + box.height / 2)
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height + 300)
-      await page.waitForTimeout(300)
-      if (await page.locator('[role="tooltip"]:visible').count()) errors.push(`${name}: the math pop-up stays open after a click`)
-      await page.keyboard.press('Shift+Tab')
-      await page.keyboard.press('Tab')
-      await page.waitForTimeout(300)
-      if (!(await page.locator('[role="tooltip"]:visible').count())) errors.push(`${name}: keyboard focus does not show the math pop-up`)
-    }
-    // B-61: computers never get the layout switch; phones are laid out at layoutWidth.
-    if (!phone && (await page.getByRole('button', { name: /^(Desktop|Mobile) layout$/ }).count())) {
-      errors.push(`${name}: a layout switch shows on a computer`)
-    }
-    if (layoutWidth) {
-      await page.waitForTimeout(phone && button ? 2500 : 0) // the switch reloads the page
-      const w = await page.evaluate(() => document.documentElement.clientWidth)
-      const xl = await page.evaluate(() => matchMedia('(min-width: 1280px)').matches)
-      if (w !== layoutWidth) errors.push(`${name}: laid out ${w}px wide, wanted ${layoutWidth}`)
-      if (xl !== layoutWidth >= 1280) errors.push(`${name}: (min-width: 1280px) is ${xl}`)
-      // Plan 27 rule 2: the whole width fits the screen, not zoomed in on part of it.
-      const shown = await page.evaluate(() => Math.round(visualViewport.width))
-      if (Math.abs(shown - layoutWidth) > 2) errors.push(`${name}: zoomed in, shows ${shown}px of the ${w}px page`)
-      // And the whole layout button is on screen (filter({ visible }) also counts
-      // things scrolled or zoomed off it).
-      const onScreen = await page.locator('[data-layout-switch]').first().evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        const v = visualViewport
-        return r.left >= v.offsetLeft - 1 && r.right <= v.offsetLeft + v.width + 1 &&
-          r.top >= v.offsetTop - 1 && r.bottom <= v.offsetTop + v.height + 1
-      }, null, { timeout: 5000 }).catch(() => false)
-      if (!onScreen) errors.push(`${name}: the layout button is not wholly on screen`)
-    }
-    // B-89: scroll to the bottom; the DEMO badge must still be wholly on screen.
-    if (scrollEnd) {
-      const scrolled = await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight)
-        return { y: window.scrollY, doc: document.documentElement.scrollHeight, vh: innerHeight }
-      })
-      await page.waitForTimeout(300)
-      if (!scrolled.y) errors.push(`${name}: the page does not scroll, so this proves nothing ${JSON.stringify(scrolled)}`)
-      const onScreen = await page.locator('[data-demo-badge]').first().evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
-      }, null, { timeout: 5000 }).catch(() => false)
-      if (!onScreen) errors.push(`${name}: the DEMO badge scrolled off screen`)
-    }
-    // B-89: outside demo mode there is no DEMO badge.
-    if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {
-      errors.push(`${name}: the DEMO badge shows outside demo mode`)
-    }
-    for (const wanted of expect) {
-      const shown = await page.getByText(wanted).filter({ visible: true }).count()
-      if (!shown) errors.push(`${name}: "${wanted}" is not on screen`)
-    }
-    // B-48: Availability panels — how many columns, and all the same width.
-    if (columns) {
-      const boxes = await page.locator('[data-testid="availability-panels"]:visible > section').evaluateAll((els) =>
-        els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) } }))
-      const xs = new Set(boxes.map((b) => b.x))
-      const ws = new Set(boxes.map((b) => b.w))
-      if (xs.size !== columns) errors.push(`${name}: ${xs.size} panel columns, wanted ${columns}`)
-      if (ws.size !== 1) errors.push(`${name}: panels differ in width (${[...ws].join(', ')})`)
-    }
-    // B-74: each rhythm row's label and detail together take at most two lines,
-    // and the value stays on one.
-    if (railLines) {
-      const rows = await page.locator('[data-rail-row^="ritual:"]').evaluateAll((els) =>
-        els.map((row) => {
-          const lines = (el) => {
-            if (!el) return 0
-            const lh = parseFloat(getComputedStyle(el).lineHeight)
-            return Math.round(el.getBoundingClientRect().height / lh)
-          }
-          const ps = [...row.querySelectorAll('[data-rail-text] p')]
-          return { key: row.dataset.railRow, text: ps.reduce((n, p) => n + lines(p), 0), value: lines(row.querySelector('[data-rail-value]')) }
-        }))
-      if (!rows.length) errors.push(`${name}: no rhythm rows`)
-      for (const r of rows) {
-        if (r.text > railLines) errors.push(`${name}: ${r.key} text takes ${r.text} lines, wanted at most ${railLines}`)
-        if (r.value !== 1) errors.push(`${name}: ${r.key} value wraps (${r.value} lines)`)
-      }
-    }
-    // B-94: each shadcn variable paints the same color as the palette class it
-    // bridges to (resolved by the browser, so remaps and inline accents count),
-    // the page background is --background, and `bridge` lists exact values.
-    if (bridge) {
-      const PAIRS = {
-        background: ['slate-100', 'slate-900'], foreground: ['slate-900', 'slate-100'],
-        card: ['white', 'slate-800'], 'card-foreground': ['slate-900', 'slate-100'],
-        popover: ['white', 'slate-800'], primary: ['emerald-500', 'emerald-500'],
-        'primary-foreground': ['emerald-950', 'emerald-950'], secondary: ['slate-100', 'slate-700'],
-        muted: ['slate-100', 'slate-800'], 'muted-foreground': ['slate-500', 'slate-400'],
-        accent: ['slate-100', 'slate-700'], destructive: ['rose-600', 'rose-400'],
-        border: ['slate-200', 'slate-700'], input: ['slate-300', 'slate-600'], ring: ['emerald-500', 'emerald-500'],
-      }
-      const got = await page.evaluate(({ pairs, isDark }) => {
-        const probe = document.createElement('div')
-        document.body.append(probe)
-        const paint = (v) => {
-          probe.style.backgroundColor = `var(${v})`
-          return getComputedStyle(probe).backgroundColor
-        }
-        const out = { body: getComputedStyle(document.body).backgroundColor }
-        for (const [name, [l, d]] of Object.entries(pairs)) out[name] = [paint(`--${name}`), paint(`--color-${isDark ? d : l}`)]
-        probe.remove()
-        return out
-      }, { pairs: PAIRS, isDark: theme !== 'light' })
-      for (const v of Object.keys(PAIRS)) {
-        const [shadcn, palette] = got[v]
-        if (shadcn !== palette) errors.push(`${name}: --${v} is ${shadcn}, the app's color is ${palette}`)
-      }
-      if (got.body !== got.background[0]) errors.push(`${name}: page background ${got.body} is not --background ${got.background[0]}`)
-      for (const [v, want] of Object.entries(bridge)) {
-        if (got[v][0] !== want) errors.push(`${name}: --${v} is ${got[v][0]}, wanted ${want}`)
-      }
-    }
-    const text = await page.locator('#root').innerText()
-    if (!text.trim()) errors.push(`${name}: the page is blank`)
-    const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
-    if (isDark !== (theme !== 'light')) errors.push(`${name}: wrong theme`)
-    await page.screenshot({ path: join(out, `${name}.png`), fullPage: full })
-    await context.close()
+    await page.waitForTimeout(300)
+    if (!scrolled.y) fail(`the page does not scroll, so this proves nothing ${JSON.stringify(scrolled)}`)
+    const onScreen = await page.locator('[data-demo-badge]').first().evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+    }, null, { timeout: 5000 }).catch(() => false)
+    if (!onScreen) fail(`the DEMO badge scrolled off screen`)
   }
-  await browser.close()
-  if (errors.length) {
-    console.error(errors.join('\n'))
-    process.exit(1)
+  // B-89: outside demo mode there is no DEMO badge.
+  if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {
+    fail(`the DEMO badge shows outside demo mode`)
   }
-})()
+  // B-48: Availability panels — how many columns, and all the same width.
+  if (columns) {
+    const boxes = await page.locator('[data-testid="availability-panels"]:visible > section').evaluateAll((els) =>
+      els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) } }))
+    const xs = new Set(boxes.map((b) => b.x))
+    const ws = new Set(boxes.map((b) => b.w))
+    if (xs.size !== columns) fail(`${xs.size} panel columns, wanted ${columns}`)
+    if (ws.size !== 1) fail(`panels differ in width (${[...ws].join(', ')})`)
+  }
+  // B-74: each rhythm row's label and detail together take at most two lines,
+  // and the value stays on one.
+  if (railLines) {
+    const rows = await page.locator('[data-rail-row^="ritual:"]').evaluateAll((els) =>
+      els.map((row) => {
+        const lines = (el) => {
+          if (!el) return 0
+          const lh = parseFloat(getComputedStyle(el).lineHeight)
+          return Math.round(el.getBoundingClientRect().height / lh)
+        }
+        const ps = [...row.querySelectorAll('[data-rail-text] p')]
+        return { key: row.dataset.railRow, text: ps.reduce((n, p) => n + lines(p), 0), value: lines(row.querySelector('[data-rail-value]')) }
+      }))
+    if (!rows.length) fail(`no rhythm rows`)
+    for (const r of rows) {
+      if (r.text > railLines) fail(`${r.key} text takes ${r.text} lines, wanted at most ${railLines}`)
+      if (r.value !== 1) fail(`${r.key} value wraps (${r.value} lines)`)
+    }
+  }
+  // B-94: each shadcn variable paints the same color as the palette class it
+  // bridges to (resolved by the browser, so remaps and inline accents count),
+  // the page background is --background, and `bridge` lists exact values.
+  if (bridge) {
+    const PAIRS = {
+      background: ['slate-100', 'slate-900'], foreground: ['slate-900', 'slate-100'],
+      card: ['white', 'slate-800'], 'card-foreground': ['slate-900', 'slate-100'],
+      popover: ['white', 'slate-800'], primary: ['emerald-500', 'emerald-500'],
+      'primary-foreground': ['emerald-950', 'emerald-950'], secondary: ['slate-100', 'slate-700'],
+      muted: ['slate-100', 'slate-800'], 'muted-foreground': ['slate-500', 'slate-400'],
+      accent: ['slate-100', 'slate-700'], destructive: ['rose-600', 'rose-400'],
+      border: ['slate-200', 'slate-700'], input: ['slate-300', 'slate-600'], ring: ['emerald-500', 'emerald-500'],
+    }
+    const got = await page.evaluate(({ pairs, isDark }) => {
+      const probe = document.createElement('div')
+      document.body.append(probe)
+      const paint = (v) => {
+        probe.style.backgroundColor = `var(${v})`
+        return getComputedStyle(probe).backgroundColor
+      }
+      const out = { body: getComputedStyle(document.body).backgroundColor }
+      for (const [name, [l, d]] of Object.entries(pairs)) out[name] = [paint(`--${name}`), paint(`--color-${isDark ? d : l}`)]
+      probe.remove()
+      return out
+    }, { pairs: PAIRS, isDark: theme !== 'light' })
+    for (const v of Object.keys(PAIRS)) {
+      const [shadcn, palette] = got[v]
+      if (shadcn !== palette) fail(`--${v} is ${shadcn}, the app's color is ${palette}`)
+    }
+    if (got.body !== got.background[0]) fail(`page background ${got.body} is not --background ${got.background[0]}`)
+    for (const [v, want] of Object.entries(bridge)) {
+      if (got[v][0] !== want) fail(`--${v} is ${got[v][0]}, wanted ${want}`)
+    }
+  }
+  const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+  if (isDark !== (theme !== 'light')) fail('wrong theme')
+}
+
+module.exports = {
+  build: 'npx vite build',
+  serve: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort',
+  url: 'http://localhost:4173/',
+  // The demo data follows the date, so a fixed one keeps the pictures the same every day.
+  now: '2026-12-29T10:00:00-05:00',
+  timezone: 'America/New_York',
+  views: SHOTS.map((shot) => ({
+    ...shot,
+    // B-61: phone emulation honours the viewport meta tag and reports touch input.
+    ...(shot.phone ? { context: { isMobile: true, hasTouch: true, deviceScaleFactor: 3, screen: { width: shot.width, height: shot.height } } } : {}),
+  })),
+  open,
+  act,
+}
