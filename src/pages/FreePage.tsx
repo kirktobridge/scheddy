@@ -1439,6 +1439,7 @@ export default function FreePage({
             headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
+            onSelectToday={setSelected}
             freeTint={settings.freeTint}
             freeFinish={settings.freeFinish}
             daylightStops={settings.daylightStops}
