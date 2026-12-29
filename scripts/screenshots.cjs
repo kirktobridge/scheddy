@@ -181,6 +181,11 @@ const SHOTS = [
     name: 'getaway-select-open-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
     tap: '[role="combobox"][aria-label="Search ahead"]:visible', expect: ['180 days'],
   },
+  // B-97: metrics use line icons. The Gym rule's icon picker open, and the icons
+  // in Layers and Defense on the calendar page.
+  { name: 'settings-metric-icons-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', tap: 'button[aria-label="Icon: Fitness"]:visible' },
+  { name: 'settings-metric-icons-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', theme: 'light', tap: 'button[aria-label="Icon: Fitness"]:visible' },
+  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, expect: ['Date nights', 'Gym'] },
 ]
 
 ;(async () => {

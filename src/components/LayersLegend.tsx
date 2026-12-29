@@ -1,10 +1,13 @@
 import { Toggle } from '@/components/ui/toggle'
 import { cn } from '@/lib/utils'
+import MetricIcon from './MetricIcon'
 
 /** A single toggleable overlay layer in the legend. */
 export interface LegendItem {
   key: string
   label: string
+  /** Metric icon name (B-97), drawn before the label. */
+  icon?: string
   count: number
   /** Swatch color; omit for glyph-led rows (e.g. ★ Top picks) that carry no tint. */
   color?: string
@@ -34,6 +37,7 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
         }`}
         style={item.color ? { backgroundColor: item.active ? item.color : 'transparent', borderColor: item.color } : undefined}
       />
+      {item.icon && <MetricIcon name={item.icon} className="text-slate-400 dark:text-slate-500" />}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <span className="shrink-0 tabular-nums text-xs text-slate-400 dark:text-slate-500">{item.count}</span>
     </Toggle>

@@ -241,6 +241,39 @@ Picture: [Metrics](shadcn-mockups/screenshots/settings-metrics.png), the Icon ro
   - The week of an event titled "Date" → still stops being suggested (keyword "date").
 - The metric named "Date nights" keeps its name.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: `src/lib/metricIcons.ts` holds the set (24 lucide names: plane, utensils, wine,
+  heart, dumbbell, coffee, star, music, book-open, house, heart-pulse, paw-print,
+  gamepad-2, bike, users, briefcase, graduation-cap, palette, film, trees, baby,
+  shopping-cart, party-popper, tag), their spoken names, and the emoji match table. `toMetricIcon` passes icon names through, matches an emoji after
+  dropping variation selectors, skin tones and ZWJ tails (🏋🏽‍♀️ → dumbbell), and
+  falls back to `tag`. `src/components/MetricIcon.tsx` draws one, `aria-hidden`, with
+  `data-metric-icon` for tests.
+- Settings v5 → v6 (`emojiToIcons` in `MIGRATIONS`): every rule's emoji becomes an icon
+  name; `dateEventTitle` exactly "Date ❤️" becomes "Date". `normalize` also maps any
+  icon outside the set, so a hand-edited current-version file can't show an emoji.
+  Default `dateEventTitle` is "Date", the default date rule's icon is `heart`, and a new
+  metric starts on `tag`.
+- Settings → Metrics: the emoji text box is a button with the icon (`aria-label`
+  "Icon: Fitness") that opens a Popover grid of the set. Settings keep today's layout
+  until B-104, so the mockup's inline row of six isn't drawn; the grid shows all 24.
+- Shows: Layers rows, Defense ritual rows (both kinds), the stat cards, the year view
+  (cards and table). Labels and accessible names lose the emoji ("Date nights", "gym
+  this week"); the icon is drawn beside them. The Appearance colour list and the
+  "Date" events select show the plain name.
+- Monthly history saved with "❤️ Date nights" labels: new records store the plain name;
+  a deleted rule's old label is split into icon + text in the year view
+  (`splitLegacyLabel`).
+- Checked: `tests/metricIcons.test.ts` (the plan's examples unchanged, the migration,
+  "Dinner date" stays, an event titled "Date" still matches "date", legacy history
+  labels), `tests/metricIcons.mock.test.tsx` (picker, Layers and Defense icons).
+  Screenshots `settings-metric-icons-1600-{dark,light}` (picker open) and
+  `home-metric-icons-1600-light`.
+- Left for later items: emoji that are not metric icons — the ❤️ date marker and
+  "❤️ Date Options" layer, ★/⇄ glyphs, Settings menu emoji and What-if line glyphs —
+  belong to B-101, B-104, B-109 and B-110.
+
 ### B-98: Calendar days with Milky blocks, date and icons above
 
 Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),

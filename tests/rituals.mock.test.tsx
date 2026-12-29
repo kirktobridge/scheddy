@@ -27,7 +27,9 @@ describe('B-20 rituals on the defense rail (mock mode)', () => {
     renderMock(<FreePage />)
     const r = await rail()
     // The mock Gym rule is 3× a week; "Morning gym" is booked tomorrow (Fri 12/18).
-    const row = rowOf(await within(r).findByText('🏋️ gym this week'))
+    const row = rowOf(await within(r).findByText('gym this week'))
+    // B-97: the Gym rule's dumbbell icon sits before the label, not an emoji.
+    expect(row.querySelector('[data-metric-icon="dumbbell"]')).toBeTruthy()
     const value = within(row).getByText('1/3')
     // B-74: the short detail, and a wide value that can't wrap or squeeze the label.
     expect(within(row).getByText('1 booked · next Sat 12/19')).toBeTruthy()

@@ -1,4 +1,5 @@
 import { subMonths } from 'date-fns'
+import { splitLegacyLabel } from './metricIcons'
 import { monthFromKey, monthKey, monthRange, type MonthlyRecord } from './snapshots'
 
 /**
@@ -79,6 +80,8 @@ export function trendPhrase(t: Trend): string {
 export interface MetricYear {
   key: string
   label: string
+  /** Metric icon name (B-97), for rule metrics. */
+  icon?: string
   series: SeriesPoint[]
   /** Sum over recorded months. */
   total: number
@@ -97,18 +100,21 @@ export interface MetricYear {
 export function yearReview(
   records: MonthlyRecord[],
   endMonth: string,
-  keys: { key: string; label: string }[],
+  keys: { key: string; label: string; icon?: string }[],
   months = 12,
 ): MetricYear[] {
-  const labels = new Map(keys.map((k) => [k.key, k.label]))
+  const labels = new Map(keys.map((k) => [k.key, { label: k.label, icon: k.icon }]))
   const window = metricSeries(records, 'evenings', endMonth, months).map((p) => p.month)
   const inWindow = records.filter((r) => window.includes(r.month))
   for (const r of inWindow) {
     for (const key of Object.keys(r.perMetric)) {
-      if (!labels.has(key)) labels.set(key, r.labels[key] ?? key)
+      if (labels.has(key)) continue
+      // Records saved before B-97 carry "❤️ Date nights"; show the icon, not the emoji.
+      const { icon, text } = splitLegacyLabel(r.labels[key] ?? key)
+      labels.set(key, { label: text, icon })
     }
   }
-  return [...labels].map(([key, label]) => {
+  return [...labels].map(([key, { label, icon }]) => {
     const series = metricSeries(records, key, endMonth, months)
     const recorded = series.filter((p) => p.value !== null)
     const pick = (better: (a: number, b: number) => boolean) =>
@@ -116,6 +122,7 @@ export function yearReview(
     return {
       key,
       label,
+      ...(icon ? { icon } : {}),
       series,
       total: recorded.reduce((s, p) => s + p.value!, 0),
       // `!better(acc, p)` keeps the later month on ties.

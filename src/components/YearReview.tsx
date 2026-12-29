@@ -4,6 +4,7 @@ import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import MetricIcon from './MetricIcon'
 
 const mon = (m: string) => format(monthFromKey(m), 'MMM')
 const monYear = (m: string) => format(monthFromKey(m), 'MMM yyyy')
@@ -132,7 +133,10 @@ export default function YearReview({
             <tbody>
               {metrics.map((m) => (
                 <tr key={m.key} className="border-t border-slate-100 text-slate-700 dark:border-slate-700 dark:text-slate-200">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-medium">{m.label}</th>
+                  <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-slate-400 dark:text-slate-500" />}
+                    {m.label}
+                  </th>
                   {m.series.map((p) => (
                     <td key={p.month} className="px-1 py-1.5 text-right">
                       {p.value ?? '–'}
@@ -149,7 +153,10 @@ export default function YearReview({
               <article key={m.key} aria-label={m.label}>
                 <div className="mb-1 flex items-baseline gap-2">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: colorFor(m.key) }} />
-                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{m.label}</h3>
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
+                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-slate-400 dark:text-slate-500" />}
+                    {m.label}
+                  </h3>
                   <span className="text-lg font-bold tabular-nums text-slate-800 dark:text-white">{m.total}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">total</span>
                 </div>

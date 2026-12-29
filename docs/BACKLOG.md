@@ -13,7 +13,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-97 | Metrics use line icons instead of emoji; new date events are titled Date | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-98 | Calendar days: Milky free-time blocks with free hours, date and icons above | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
 | B-99 | Glass finish, color tints and a quick Appearance panel beside the calendar | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-100 | Daylight finish: a sky gradient through free time, with colors you can change | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
@@ -123,6 +122,7 @@ under "Needs you" is skipped until it's answered.
 | B-80 | Dark theme: time-of-day filters that are off still look like buttons | [Plan 29](plans/plan-29-calendar-table-rows.md) | ✅ 2026-12-29 |
 | B-94 | shadcn/ui foundation: alias, setup and color variables, with no visible change | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-96 | Switches, dropdowns, inputs, messages and dialogs are shadcn/ui everywhere | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
+| B-97 | Metrics use line icons instead of emoji; new date events are titled Date | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-95 | Buttons, filters and cards in the new shadcn/ui look, with the Geist font | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-29 |
 | B-111 | Picking a Getaway card no longer boxes the first day of its window | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |

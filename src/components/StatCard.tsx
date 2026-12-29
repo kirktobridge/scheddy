@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { readableTextColor } from '../lib/colorMix'
+import MetricIcon from './MetricIcon'
 
 /** A toggleable stat card: big count + label, optional color-dot picker, active ring. */
 export default function StatCard({
   value,
   label,
+  icon,
   active,
   color,
   dense,
@@ -18,6 +20,8 @@ export default function StatCard({
 }: {
   value: number
   label: string
+  /** Metric icon name (B-97), drawn before the label. */
+  icon?: string
   active: boolean
   color: string
   dense?: boolean
@@ -70,6 +74,7 @@ export default function StatCard({
           className={`text-xs ${wide ? '' : 'mt-1'} ${active ? '' : 'text-slate-500 dark:text-slate-400'}`}
           style={active ? { color: text, opacity: 0.7 } : undefined}
         >
+          {icon && <MetricIcon name={icon} className="mr-1 size-3.5" />}
           {label}
         </p>
         {footer && <div className="mt-1 flex justify-center">{footer}</div>}

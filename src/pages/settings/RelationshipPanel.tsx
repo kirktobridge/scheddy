@@ -69,7 +69,7 @@ export default function RelationshipPanel({
               type="text"
               value={settings.dateEventTitle}
               onChange={(e) => update({ dateEventTitle: e.target.value })}
-              placeholder="Date ❤️"
+              placeholder="Date"
               className={`w-44 px-2 py-1 text-sm ${INPUT}`}
             />
           </label>

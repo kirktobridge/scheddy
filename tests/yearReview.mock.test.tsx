@@ -43,7 +43,10 @@ describe('B-21 Year view', () => {
     expect(within(evenings).getByText('196')).toBeTruthy()
     expect(evenings.textContent).toMatch(/Most: \w{3} \d{4} \(21\) · Fewest: \w{3} \d{4} \(11\)/)
     expect(within(evenings).getAllByRole('listitem')).toHaveLength(12)
-    expect(screen.getByRole('article', { name: '❤️ Date nights' })).toBeTruthy()
+    const dates = screen.getByRole('article', { name: 'Date nights' })
+    // B-97: a line icon, not an emoji.
+    expect(dates.querySelector('[data-metric-icon="heart"]')).toBeTruthy()
+    expect(dates.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
     // The fixture year is complete: nothing to backfill.
     expect(screen.queryByRole('button', { name: /Load past year/ })).toBeNull()
 

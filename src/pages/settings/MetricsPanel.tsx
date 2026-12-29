@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
 import HelpLabel from '../../components/HelpLabel'
+import MetricIconPicker from '../../components/MetricIconPicker'
 import Section from '../../components/Section'
 import SliderField from '../../components/SliderField'
 import { getColor } from '../../lib/designTokens'
@@ -45,13 +46,7 @@ export default function MetricsPanel({
         {settings.metricRules.map((rule) => (
           <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
             <div className="flex gap-2">
-              <Input
-                type="text"
-                value={rule.icon}
-                onChange={(e) => updateRule(rule.id, { icon: e.target.value })}
-                className={`w-12 px-2 py-1 text-center text-sm ${INPUT_NESTED}`}
-                aria-label="Icon"
-              />
+              <MetricIconPicker value={rule.icon} onChange={(icon) => updateRule(rule.id, { icon })} />
               <Input
                 type="text"
                 value={rule.name}
@@ -133,7 +128,7 @@ export default function MetricsPanel({
             update({
               metricRules: [
                 ...settings.metricRules,
-                { id: crypto.randomUUID(), name: '', keyword: '', icon: '📌', matchDescription: false },
+                { id: crypto.randomUUID(), name: '', keyword: '', icon: 'tag', matchDescription: false },
               ],
             })
           }
@@ -216,7 +211,7 @@ export default function MetricsPanel({
               <option value="">None</option>
               {settings.metricRules.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.icon} {r.name || r.keyword || r.id}
+                  {r.name || r.keyword || r.id}
                 </option>
               ))}
             </SelectField>

@@ -207,7 +207,8 @@ export function summarizeMonths(events: GEvent[], months: string[], opts: MonthS
     const labels: Record<string, string> = { evenings: 'Unbooked evenings', weekend: 'Free weekend days' }
     for (const { rule, dates } of matched) {
       perMetric[`rule:${rule.id}`] = dates.filter((ds) => ds.some((d) => d.startsWith(key))).length
-      labels[`rule:${rule.id}`] = `${rule.icon} ${rule.name}`.trim()
+      // B-97: the plain name; the icon is drawn from the rule, not baked into text.
+      labels[`rule:${rule.id}`] = rule.name.trim()
     }
     out.set(key, { perMetric, labels })
   }
