@@ -400,6 +400,38 @@ Pictures: [dark](shadcn-mockups/screenshots/calendar-daylight-dark-layers.png),
   [calendar.html](shadcn-mockups/calendar.html).
 - With Daylight on, the tint choices are hidden. Back to Milky → the earlier tint is back.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: `freeFinish` gains `'daylight'`; new setting `daylightStops` (`{ light, dark }`,
+  four hex colours each, default the Daylight preset). No version bump: a missing or
+  broken set falls back per theme to the preset, so older files import unchanged.
+  `src/lib/freeFill.ts` has `DAYLIGHT_PRESETS` (mockup `P`), `skyGradient` (`grad`, with the
+  pale oklab step at 17%), `skyFrost` (`frost`) and `skySlice` (`slice`).
+- Calendar: on Daylight, FreeCalendar puts the sky in the same `--milky-bg-*` variables and
+  each free block gets the slice's background size and position (square, no shadow); the
+  day's fill area gets class `milky-fill` with the frost. Free 5–10pm → position `0 100%`,
+  the evening end. The tint stays saved and comes back on Milky or Glass.
+- Day card: on Daylight, each "You" free stretch shows its part of the sky left to right
+  (`--sky` on the element); the tint is ignored there too.
+- Panel: `FreeTimeStyle` shows Daylight as the third finish card (frosted swatch with an
+  evening slice). While on, the tint group is replaced by Gradient: three preset buttons,
+  Morning/Midday/Afternoon/Evening colour boxes and Reset. They change only the current
+  theme's gradient. Same component in the quick panel and Settings → Appearance.
+- Contrast: the free-hours number sits at the bottom of the day, so on Daylight it is over
+  the afternoon→evening end of the sky or its frost. `daylightHoursColor` picks theme text,
+  black or white that reaches 4.5:1 on all of those; every preset passes in both themes.
+- Deviation: for a custom gradient where nothing reaches 4.5:1 there (e.g. a white
+  afternoon into a black evening) the number gets a small card-coloured chip instead.
+- Deviation: the mockup's day card paints the whole lane as sky and veils busy time; here
+  only the free stretches show sky and busy keeps the lane's grey, so the card reads the
+  same way on all three finishes. B-102 reworks the day card and can revisit.
+- Checked: `tests/daylightFinish.test.ts` (preset values, `grad`/`frost`/`slice`, pale step
+  lighter than gold and blue, 4.5:1 on all presets, chip fallback, separate gradients per
+  theme, older and broken files), `tests/daylight.mock.test.tsx` (slices and frost on the
+  calendar, tint hidden and back, presets, Morning in dark leaves light alone, Reset,
+  saved, day card sky). Shots `daylight-1600-{dark,light}`, `daylight-panel-1600-dark`,
+  `daylight-sunset-1600-light`.
+
 ### B-101: Defense and grouped Layers
 
 Pictures: [Defense](shadcn-mockups/screenshots/calendar-milky-dark.png),

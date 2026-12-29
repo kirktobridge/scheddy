@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Daylight finish
+Refs: B-100, plan-31
+
+Free time can now show one sky running through each day, gold morning to violet evening,
+with busy time frosted over, so an evening-only gap shows evening colours. Presets
+Daylight, Sunset and Meadow plus a colour per part of the day, kept separately for the
+dark and light themes; the tint hides while Daylight is on and returns on Milky or Glass.
+
 ## 2026-12-29 — Glass finish and a quick Appearance panel
 Refs: B-99, plan-31
 
