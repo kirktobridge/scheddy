@@ -18,6 +18,7 @@ import {
 } from 'date-fns'
 import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } from '../lib/availability'
 import { fmtDay, fmtTime } from '../lib/format'
+import { onAccentColor } from '../lib/colorMix'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
@@ -208,6 +209,7 @@ function DayFill({
           .map((s, i) => (
             <div
               key={`o${i}`}
+              data-overlap
               className="absolute inset-x-0"
               style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%`, backgroundColor: overlapShadeColor }}
             />
@@ -588,6 +590,12 @@ export default function FreeCalendar({
           const iconNames = icons.flatMap((ic) => (ic.label ? [ic.label] : []))
           // The same number the hover preview and day card show (B-98).
           const hours = active && slotsForDate ? freeHours(slotsForDate(dateStr)) : 0
+          // B-101: overlap is solid shading under the hours number; on days that
+          // have any, pick black or white text by contrast so it stays readable.
+          const dayOverlap = overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy
+          const shaded =
+            active && hours > 0 && !!dayOverlap && !!overlapShadeColor &&
+            dayTimeline(dayOverlap, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free')
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.
@@ -657,11 +665,16 @@ export default function FreeCalendar({
                     date={dateStr}
                     now={now}
                     dayStart={dayStart}
-                    overlapBusy={overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy}
+                    overlapBusy={dayOverlap}
                     overlapShadeColor={overlapShadeColor}
                   />
                   {hours > 0 && (
-                    <span data-free-hours className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums">
+                    <span
+                      data-free-hours
+                      data-on-overlap={shaded || undefined}
+                      className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums"
+                      style={shaded ? { color: onAccentColor(overlapShadeColor!), background: 'transparent' } : undefined}
+                    >
                       {hours}h
                     </span>
                   )}
