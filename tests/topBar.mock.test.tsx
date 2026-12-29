@@ -84,7 +84,14 @@ describe('B-103 date filters', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull())
     expect(pressed('Tomorrow')).toBe('false')
     expect(screen.queryByRole('button', { name: 'evening' })).toBeNull()
+  })
 
+  // Its own test (own render): the Getaway search is the slow part, and
+  // sharing a 5s budget with the preset clicks timed out on CI.
+  it('clicking Getaway while it is on turns it off', async () => {
+    const user = userEvent.setup()
+    renderMock(<App />)
+    await waitForCanvas()
     await user.click(screen.getByRole('button', { name: 'Getaway' }))
     expect(pressed('Getaway')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Getaway' }))
