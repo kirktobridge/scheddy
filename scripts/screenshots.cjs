@@ -233,6 +233,10 @@ const SHOTS = [
     name: 'layers-tab-1600-light', width: 1600, height: 1000, theme: 'light', patch: { relationshipMode: true, freeFinish: 'daylight' },
     tap: '[role="tab"]:has-text("Layers")', expect: ['Top picks', 'Free time', 'Tracked'],
   },
+  // B-102: the day card (next top pick, outlined on the calendar) above "Your next moves".
+  { name: 'daycard-nextmoves-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
+  { name: 'daycard-nextmoves-1600-light', width: 1600, height: 1000, theme: 'light', patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
+  { name: 'daycard-nextmoves-1280-dark', width: 1280, height: 800, expect: ['Your next moves'] },
 ]
 
 ;(async () => {

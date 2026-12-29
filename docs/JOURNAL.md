@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Day card and next moves together
+Refs: B-102, plan-31
+
+The left column now always shows a day card above "Your next moves" instead of swapping one for
+the other. With no day clicked the card shows the next top pick (or today when there are no
+picks), outlined on the calendar; Escape returns to it, and searches, Getaway and What if still
+take over the column.
+
 ## 2026-12-29 — Defense and grouped Layers
 Refs: B-101, plan-31
 

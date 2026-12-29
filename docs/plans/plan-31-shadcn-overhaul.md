@@ -512,6 +512,26 @@ Picture: [left column](shadcn-mockups/screenshots/calendar-milky-dark.png)
   Share, Plan date and What if.
 - The share list, when it has items, stays above both.
 
+**Status (2026-12-29, unattended run): shipped.**
+
+- Built: `FreePage` derives `cardDate = selected ?? nextPickDate ?? today` on desktop
+  (`nextPickDate` = first of the date-ordered `days` on or after today). The left column renders
+  the day card for `cardDate` above `NextActions` in one stack; What if, Getaway and date-search
+  results still replace both, and the share basket stays on top. Mobile is unchanged (card only
+  in the bottom sheet on a click).
+- `selected` still means "a day the user clicked": Escape clears it (card falls back to the next
+  pick), and the week picks, Protect's armed step and the strong Getaway window keep keying off it.
+- FreeCalendar has a new `outlined` prop: the day drawn with the selection ring when nothing is
+  clicked. Deviation: it is visual only — keyboard focus (roving tabindex) still starts on today,
+  not on the outlined day, so B-13's tab order is unchanged.
+- The outline keeps today's emerald selection ring rather than the mockup's white one; B-110's
+  cleanup or a later colour pass can change it everywhere at once.
+- Checked: `tests/dayCardDefault.mock.test.tsx` has the plan's examples (Tue Dec 29 → "Sat, Jan 2",
+  outlined, month still December; no picks → today; click then Escape; a date search takes over
+  and clearing brings both back; share list above both). Tests that waited for next moves to
+  disappear after picking a day now wait for the card instead.
+- Remains: nothing for B-102.
+
 ### B-103: Top bar and date filters
 
 Pictures: [dark](shadcn-mockups/screenshots/calendar-milky-dark.png),

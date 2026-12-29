@@ -46,8 +46,8 @@ describe('calendar keyboard navigation (B-13)', () => {
 
     await user.keyboard('{Enter}')
     await waitFor(() => expect(cell(week)!.className).toContain('ring-emerald-500'))
-    // Selecting opens the day card in place of the idle rail.
-    expect(screen.queryByText(/Your next moves/)).toBeNull()
+    // Selecting puts that day in the day card (B-102: next moves stays below it).
+    expect(screen.getByText(format(addDays(t, 7), 'EEE, MMM d'))).toBeTruthy()
   })
 
   it('PageDown/PageUp page the month and keep focus on the matching day', async () => {

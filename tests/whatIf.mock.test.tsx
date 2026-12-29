@@ -65,7 +65,8 @@ describe('B-22 what-if (mock mode, desktop)', () => {
     renderMock(<FreePage />)
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy(), { timeout: 3000 })
     await user.click(within(rail()).getAllByText(/h free$/)[0].closest('button')!)
-    await user.click(screen.getByRole('button', { name: 'What if…' }))
+    // B-102: the day card sits above next moves, so its "What if…" comes first.
+    await user.click(screen.getAllByRole('button', { name: 'What if…' })[0])
 
     const card = screen.getByRole('region', { name: 'What if' })
     fireEvent.change(within(card).getByLabelText('What if start'), { target: { value: '20:00' } })

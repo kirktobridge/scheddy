@@ -879,14 +879,20 @@ export default function FreePage({
     [basket, queryMutual],
   )
 
-  // Day-detail card for the selected day (panel on desktop, stacked on mobile).
-  const selectedSlots = useMemo(() => (selected ? slotsForDate(selected) : []), [selected, slotsForDate])
-  const dayCardEl = selected ? (
+  // B-102: on desktop the day card is always there. With no day clicked it shows
+  // the next top pick (`days` is date-ordered), else today; that day is outlined
+  // on the calendar too. `selected` stays the explicit click, so Escape returns
+  // here and the week picks / Protect / window logic keep keying off a real click.
+  const nextPickDate = useMemo(() => days.find(([d]) => d >= todayKey)?.[0], [days, todayKey])
+  const cardDate = selected ?? (isDesktop ? (nextPickDate ?? todayKey) : undefined)
+  // Day-detail card for the card's day (panel on desktop, stacked on mobile).
+  const selectedSlots = useMemo(() => (cardDate ? slotsForDate(cardDate) : []), [cardDate, slotsForDate])
+  const dayCardEl = cardDate ? (
     <DayTimelineCard
-      key={selected}
+      key={cardDate}
       freeTint={settings.freeFinish === 'daylight' ? '' : settings.freeTint}
       freeSky={settings.freeFinish === 'daylight' ? skyGradient(settings.daylightStops[settings.theme], settings.theme, 90) : undefined}
-      date={selected}
+      date={cardDate}
       slots={selectedSlots}
       windows={settings.windows}
       busy={combinedBusy}
@@ -895,12 +901,12 @@ export default function FreePage({
       windowOrder={winKeys}
       dayInfo={dayInfo}
       slotInfo={slotInfo}
-      overlapBusy={showOverlap && overlapHighlight.has(selected) ? relationship.overlapBusy : undefined}
+      overlapBusy={showOverlap && overlapHighlight.has(cardDate) ? relationship.overlapBusy : undefined}
       overlapShadeColor={overlapColor}
       partnerBusy={rel ? relationship.partnerBusy : undefined}
       partnerName={rel ? partnerName : undefined}
-      reasons={rel ? relationship.dateReasons.get(selected) : undefined}
-      events={settings.dayEventCalendarIds.length ? eventsForDate(selected) : undefined}
+      reasons={rel ? relationship.dateReasons.get(cardDate) : undefined}
+      events={settings.dayEventCalendarIds.length ? eventsForDate(cardDate) : undefined}
       calendarColors={calColors}
       onPlanDate={rel ? planDate : undefined}
       dateMinHours={settings.dateMinHours}
@@ -908,13 +914,9 @@ export default function FreePage({
       onHold={isDesktop ? holdSlot : undefined}
       holdTargets={holdTargets}
       holdDefaults={holdDefaults}
-      onWhatIf={isDesktop ? () => openWhatIf(selected, selectedSlots) : undefined}
+      onWhatIf={isDesktop ? () => openWhatIf(cardDate, selectedSlots) : undefined}
     />
   ) : null
-
-  // The day card stays pinned to the selected day while paging through months;
-  // it only changes when another day is picked (or Escape clears the selection).
-  const dayInView = !!selected
 
   // Desktop: Escape clears an active query first, else the day selection (panel →
   // metrics). Mobile uses the sheet's own Escape handler, so guard on isDesktop.
@@ -1418,6 +1420,7 @@ export default function FreePage({
             dayStart={settings.dayStart}
             highlightPicks={highlightPicks}
             selected={selected}
+            outlined={cardDate}
             onSelectDay={(d) => {
               setSelected((prev) => (!isDesktop && prev === d ? undefined : d))
               // Ghost mode: picking a day moves the tentative event there.
@@ -1508,9 +1511,9 @@ export default function FreePage({
                       share={shareQuery}
                       onShareAll={() => basket.addAll(querySlots, queryMutual)}
                     />
-                  ) : dayInView ? (
-                    dayCardEl
                   ) : (
+                    <div className="space-y-4">
+                    {dayCardEl}
                     <NextActions
                       picks={nextPicks}
                       ritual={
@@ -1535,6 +1538,7 @@ export default function FreePage({
                         if (nextDateOption) setSelected(nextDateOption)
                       }}
                     />
+                    </div>
                   )}
                 </div>
               </aside>
