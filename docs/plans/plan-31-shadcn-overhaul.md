@@ -524,8 +524,8 @@ Picture: [left column](shadcn-mockups/screenshots/calendar-milky-dark.png)
 - FreeCalendar has a new `outlined` prop: the day drawn with the selection ring when nothing is
   clicked. Deviation: it is visual only — keyboard focus (roving tabindex) still starts on today,
   not on the outlined day, so B-13's tab order is unchanged.
-- The outline keeps today's emerald selection ring rather than the mockup's white one; B-110's
-  cleanup or a later colour pass can change it everywhere at once.
+- The outline is the existing selection ring (white in dark, near-black in light, as in the
+  mockup). Shots `daycard-nextmoves-1600-{dark,light}`, `daycard-nextmoves-1280-dark`.
 - Checked: `tests/dayCardDefault.mock.test.tsx` has the plan's examples (Tue Dec 29 → "Sat, Jan 2",
   outlined, month still December; no picks → today; click then Escape; a date search takes over
   and clearing brings both back; share list above both). Tests that waited for next moves to
