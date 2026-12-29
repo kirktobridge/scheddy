@@ -65,6 +65,86 @@
   --color-slate-950: oklch(14.5% 0 0);
 }
 
+/*
+ * shadcn/ui bridge (B-94, plan 31). shadcn components read `--background`,
+ * `--primary`, `--border` and friends. Until the `emerald-*`/`slate-*` remaps
+ * above are removed (B-110), these point at the remapped colors the app already
+ * uses, so a shadcn component looks like today's equivalent in both themes.
+ *
+ * They are var() references, not copies: `.dark` and a custom accent (set inline
+ * on :root by applyTokenVars) both land on <html>, where these are resolved, so
+ * `--primary` follows a custom accent and `--primary-foreground` its readable
+ * text color (B-86) with nothing else to update.
+ *
+ * Kept in their own blocks with no `--color-*` names so tests/helpers/themeColors.ts
+ * still reads only the palette blocks.
+ */
+:root {
+  --background: var(--color-slate-100);
+  --foreground: var(--color-slate-900);
+  --card: var(--color-white);
+  --card-foreground: var(--color-slate-900);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-slate-900);
+  --primary: var(--color-emerald-500);
+  --primary-foreground: var(--color-emerald-950);
+  --secondary: var(--color-slate-100);
+  --secondary-foreground: var(--color-slate-900);
+  --muted: var(--color-slate-100);
+  --muted-foreground: var(--color-slate-500);
+  --accent: var(--color-slate-100);
+  --accent-foreground: var(--color-slate-900);
+  --destructive: var(--color-rose-600);
+  --border: var(--color-slate-200);
+  --input: var(--color-slate-300);
+  --ring: var(--color-emerald-500);
+}
+
+.dark {
+  --background: var(--color-slate-900);
+  --foreground: var(--color-slate-100);
+  --card: var(--color-slate-800);
+  --card-foreground: var(--color-slate-100);
+  --popover: var(--color-slate-800);
+  --popover-foreground: var(--color-slate-100);
+  --secondary: var(--color-slate-700);
+  --secondary-foreground: var(--color-slate-100);
+  --muted: var(--color-slate-800);
+  --muted-foreground: var(--color-slate-400);
+  --accent: var(--color-slate-700);
+  --accent-foreground: var(--color-slate-100);
+  --destructive: var(--color-rose-400);
+  --border: var(--color-slate-700);
+  --input: var(--color-slate-600);
+}
+
+/*
+ * Utilities for shadcn components (`bg-primary`, `text-muted-foreground`, …).
+ * `inline` so each utility uses var(--primary) itself and follows the theme and
+ * accent at runtime. Radius is not bridged: shadcn's `rounded-md`/`lg`/`xl` are
+ * Tailwind's own radius variables, which the Appearance radius tokens already set.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
 html {
   @apply bg-slate-100 dark:bg-slate-900;
 }

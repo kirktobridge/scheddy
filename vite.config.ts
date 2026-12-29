@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // `@/` is src/, shadcn/ui's import style (B-94). A root-relative path, so no
+  // Node path helpers are needed here.
+  resolve: { alias: [{ find: /^@\//, replacement: '/src/' }] },
   plugins: [
     react(),
     tailwindcss(),
