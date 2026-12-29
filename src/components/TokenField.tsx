@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import type { TokenEntry } from '../lib/designTokens'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -147,9 +148,9 @@ function FontControl({
   const options = entry.options ?? []
   const known = options.some((o) => o.value === value)
   return (
-    <select
+    <SelectField
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onValueChange={onChange}
       style={{ fontFamily: value }}
       className={`w-44 px-2 py-1 text-xs ${FIELD}`}
       aria-label={`${entry.label} value`}
@@ -160,6 +161,6 @@ function FontControl({
           {o.label}
         </option>
       ))}
-    </select>
+    </SelectField>
   )
 }

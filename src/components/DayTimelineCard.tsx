@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { dayTimeline, daySpan, freeGaps, mergeIntervals, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { summarizeDay } from '../lib/annotate'
@@ -422,10 +423,10 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             onChange={(e) => setHoldTitle(e.target.value)}
             className="h-auto w-28 bg-background px-2 py-1 text-xs md:text-xs"
           />
-          <select
+          <SelectField
             aria-label="Hold calendar"
             value={holdCal}
-            onChange={(e) => setHoldCal(e.target.value)}
+            onValueChange={setHoldCal}
             className="max-w-[9rem] truncate rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs dark:border-slate-600 dark:bg-slate-900"
           >
             {!holdCal && <option value="">Pick a calendar</option>}
@@ -434,7 +435,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                 {c.summary}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       )}
 

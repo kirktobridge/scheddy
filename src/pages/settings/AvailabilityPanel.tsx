@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
@@ -349,15 +350,15 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
               onChange={(e) => update({ leaveAccrualAmount: Math.max(0, Number(e.target.value) || 0) })}
               className={`w-20 px-2 py-1 ${INPUT}`}
             />
-            <select
+            <SelectField
               aria-label="Accrual period"
               value={settings.leaveAccrualPeriod}
-              onChange={(e) => update({ leaveAccrualPeriod: e.target.value })}
+              onValueChange={(v) => update({ leaveAccrualPeriod: v as typeof settings.leaveAccrualPeriod })}
               className={`px-2 py-1 ${INPUT}`}
             >
               <option value="month">per month</option>
               <option value="biweekly">every two weeks</option>
-            </select>
+            </SelectField>
           </span>
         </div>
         {settings.leaveAccrualPeriod === 'biweekly' && (
@@ -454,10 +455,10 @@ function SelectRow({
   return (
     <div className={ROW}>
       <HelpLabel help={help}>{label}</HelpLabel>
-      <select
+      <SelectField
         aria-label={label}
         value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onValueChange={(v) => onChange(Number(v))}
         className={`px-2 py-1 tabular-nums ${INPUT}`}
       >
         {all.map((v) => (
@@ -465,7 +466,7 @@ function SelectRow({
             {format(v)}
           </option>
         ))}
-      </select>
+      </SelectField>
     </div>
   )
 }

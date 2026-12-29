@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/SelectField'
 import type { GCalendar } from '../../api/calendar'
 import CellToggle from '../../components/CellToggle'
 import Section from '../../components/Section'
@@ -343,9 +344,9 @@ export default function CalendarsPanel({
       <Section title="Holds">
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Add holds to
-          <select
+          <SelectField
             value={settings.holdTargetCalendarId || holdFallback}
-            onChange={(e) => update({ holdTargetCalendarId: e.target.value })}
+            onValueChange={(v) => update({ holdTargetCalendarId: v })}
             className={`max-w-[60%] truncate px-2 py-1 ${INPUT}`}
           >
             {writable.length === 0 && <option value="">(no writable calendars)</option>}
@@ -354,7 +355,7 @@ export default function CalendarsPanel({
                 {c.summary}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           Hold title
