@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
@@ -8,12 +8,15 @@ import { mockSettings } from '../src/api/mock'
 import { DEFAULT_SETTINGS, parseSettingsImport, SETTINGS_VERSION } from '../src/store/settings'
 
 // B-118 / Plan 35: You & Partner title, "Planned dates", one colour for the section's icons.
-const PINK = /rgb\(236, 72, 153\)|#ec4899/i
+// A non-default marker colour, so the checks prove the icons follow the setting
+// rather than the old hard-coded pink (#ec4899).
+const PINK = /rgb\(18, 171, 52\)|#12ab34/i
+const withMarker = { tokens: { 'relationship.dateMarker': '#12ab34' } }
 
 describe('You & Partner section (B-118)', () => {
   it('titles both tabs "You & <partner>" and lists Planned dates with a filled heart', async () => {
     const user = userEvent.setup()
-    renderMock(<FreePage />)
+    renderMock(<FreePage />, withMarker)
     await screen.findByText(/Top picks/)
     const partner = mockSettings().partnerName || 'Partner'
     const titles = () => [...document.querySelectorAll('[data-together] h3')].map((h) => h.textContent)
@@ -36,12 +39,12 @@ describe('You & Partner section (B-118)', () => {
     expect(section.querySelector('[data-layer-icon="dates"] path')!.getAttribute('fill')).not.toBe('currentColor')
   })
 
-  it('draws date-rule and off-work markers on days in the marker colour', async () => {
+  const showLayers = async (rows: string[], overrides: Partial<typeof DEFAULT_SETTINGS> = {}) => {
     const user = userEvent.setup()
-    const { container } = renderMock(<FreePage />)
+    const { container } = renderMock(<FreePage />, { ...withMarker, ...overrides })
     await screen.findByText(/Top picks/)
     await user.click(screen.getByRole('tab', { name: 'Layers' }))
-    for (const row of ['partner-off', 'rule:date-nights']) {
+    for (const row of rows) {
       const toggle = document.querySelector<HTMLElement>(`[data-layer-row="${row}"]`)!
       if (toggle.getAttribute('aria-pressed') !== 'true') await user.click(toggle)
     }
@@ -49,10 +52,26 @@ describe('You & Partner section (B-118)', () => {
       await waitFor(() => expect(container.querySelector(`[data-day-icon="${key}"]`), key).toBeTruthy())
       expect(container.querySelector(`[data-day-icon="${key}"]`)!.getAttribute('style'), key).toMatch(PINK)
     }
+    return { container, expectPink }
+  }
+
+  it('draws a planned date on its day as a filled heart in the marker colour', async () => {
+    // Dec 20: the mock's past "Date night 🍷" (today − 17 = Dec 3) is in the viewed month.
+    vi.setSystemTime(new Date('2026-12-20T10:00:00'))
+    // Month metrics read the blocking calendars, and the mock keeps its dates on
+    // the non-blocking "Us" calendar, so count that one as blocking here.
+    const { container, expectPink } = await showLayers(['rule:date-nights'], {
+      blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-us'],
+    })
+    await expectPink('rule:date-nights')
+    const planned = container.querySelector('[data-day-icon="rule:date-nights"]')!
+    expect(planned.querySelector('path')!.getAttribute('fill')).toBe('currentColor')
+  })
+
+  it('draws date-option and off-work markers on days in the marker colour', async () => {
+    const { container, expectPink } = await showLayers(['partner-off'])
     await expectPink('dates')
     await expectPink('not-working')
-    // The mock has no planned date in the viewed month, so the date-rule day
-    // marker isn't covered here; its Layers icon (same FilledHeart + colour) is above.
     // Off work is the briefcase with an X, not the coffee cup.
     expect(container.querySelector('[data-day-icon="not-working"]')!.getAttribute('class')).toMatch(/briefcase-x/)
   })
