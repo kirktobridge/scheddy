@@ -14,6 +14,14 @@ const OFF =
   'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600'
 
 /**
+ * Time-of-day filter pills (B-80). The card behind them is slate-800 in dark
+ * theme, so an "off" pill must not be slate-800 or its shape vanishes: off is a
+ * dim slate-700 pill, on is a clearly brighter slate-500 one with white text.
+ */
+export const WINDOW_ON = 'bg-slate-300 font-medium text-slate-900 dark:bg-slate-500 dark:text-white'
+export const WINDOW_OFF = 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-400'
+
+/**
  * Query lens for the Free canvas (B-24) — the controls that used to be CheckPage,
  * mounted in FreeCalendar's headerSlot. Idle by default; picking a preset / month /
  * custom range activates the query, which the page reflects on the canvas and in
@@ -175,9 +183,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
               onClick={() => query.toggleWindow(key)}
               aria-pressed={query.windowFilter.includes(key)}
               className={`rounded-full px-2 py-0.5 text-xs capitalize transition ${
-                query.windowFilter.includes(key)
-                  ? 'bg-slate-300 font-medium text-slate-900 dark:bg-slate-600 dark:text-slate-100'
-                  : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500'
+                query.windowFilter.includes(key) ? WINDOW_ON : WINDOW_OFF
               }`}
             >
               {key}

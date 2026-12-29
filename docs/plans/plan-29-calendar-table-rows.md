@@ -79,3 +79,17 @@ themes.
   row but not on headings, dark greys differ). Screenshots
   `settings-calendars-hover-1600-{dark,light}` show a hovered row.
 - No deviations. B-80 (time-of-day filters) remains.
+
+### B-80 (2026-12-29)
+
+- `src/components/QueryModeBar.tsx` exports the filter pill colours as
+  `WINDOW_ON` and `WINDOW_OFF`. Dark: off is a slate-700 pill with slate-400 text
+  (was slate-800, the card's own colour); on is slate-500 with white text (was
+  slate-600), so it stays clearly brighter. Light is unchanged (slate-300 on,
+  slate-100 off).
+- Test: "time-of-day filters (B-80)" in `tests/queryMode.mock.test.tsx` turns
+  "morning" off under "This weekend" and checks the off pill isn't the card's
+  slate-800 and that on is at least two steps brighter. Screenshots
+  `home-filters-1600-{dark,light}` show "Morning" off beside "Afternoon" and
+  "Evening" on.
+- No deviations. Plan 29 is complete.
