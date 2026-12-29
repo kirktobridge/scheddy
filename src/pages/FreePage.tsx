@@ -57,6 +57,7 @@ import MetricSparkline from '../components/MetricSparkline'
 import YearReview from '../components/YearReview'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { BUDGET_COLORS, WHATIF_HATCH } from '../lib/statusColors'
+import { GOOD_BANNER, WARN_BANNER } from '../components/tones'
 
 /** How far back to scan for the most recent past date (cadence nudge). */
 const DATE_LOOKBACK_DAYS = 365
@@ -740,7 +741,7 @@ export default function FreePage({
   const planTargetId = settings.dateTargetCalendarId || settings.jointCalendarIds[0] || settings.blockingCalendarIds[0] || ''
   // A successful booking refreshes the calendars (which briefly unmounts the
   // card), so show the confirmation here at the page level where it survives.
-  const [bookedMsg, setBookedMsg] = useState<{ icon: string; text: string } | null>(null)
+  const [bookedMsg, setBookedMsg] = useState<{ icon: string; text: string; warn?: boolean } | null>(null)
   const planDate = useCallback(
     async (start: Date, end: Date) => {
       if (!planTargetId) throw new Error('Pick a target calendar in Settings → Relationship first.')
@@ -1137,7 +1138,7 @@ export default function FreePage({
                 disabled: protecting || !holdDefaults.calendarId,
                 onClick: () =>
                   void protectCandidate(best, what).catch((e: unknown) =>
-                    setBookedMsg({ icon: '⚠️', text: e instanceof Error ? e.message : String(e) }),
+                    setBookedMsg({ icon: '⚠️', text: e instanceof Error ? e.message : String(e), warn: true }),
                   ),
               }
             : {
@@ -1348,11 +1349,14 @@ export default function FreePage({
       {!isDesktop && <MetricsStats {...metrics} colorFor={colorFor} topPicks={topPicks} />}
       {!isDesktop && rel && relCardsMobile}
       {bookedMsg && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-100 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <div
+          data-booked-msg
+          className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm ${bookedMsg.warn ? WARN_BANNER : GOOD_BANNER}`}
+        >
           <span>
             {bookedMsg.icon} {bookedMsg.text}
           </span>
-          <button onClick={() => setBookedMsg(null)} className="shrink-0 text-emerald-700/70 hover:text-emerald-700 dark:text-emerald-300/70" aria-label="Dismiss">
+          <button onClick={() => setBookedMsg(null)} className="shrink-0 opacity-70 hover:opacity-100" aria-label="Dismiss">
             ✕
           </button>
         </div>

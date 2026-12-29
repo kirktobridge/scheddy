@@ -1,5 +1,6 @@
 import type { WhatIfLine } from '../lib/whatIf'
 import ActionButton from './ActionButton'
+import { GOOD_TEXT } from './tones'
 
 /** The what-if form's raw field values (B-22). */
 export interface WhatIfDraft {
@@ -31,7 +32,7 @@ const field =
 const toneClass: Record<WhatIfLine['tone'], string> = {
   loss: 'text-rose-700 dark:text-rose-300',
   gain: 'text-amber-700 dark:text-amber-300',
-  ok: 'text-emerald-700 dark:text-emerald-300',
+  ok: GOOD_TEXT,
 }
 
 /**

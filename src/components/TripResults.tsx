@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { ignoredInRuns, type BlockReason, type NearMiss, type TripRun } from '../lib/trips'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
+import { GOOD_TEXT } from './tones'
 
 interface Props {
   runs: TripRun[]
@@ -100,7 +101,7 @@ const hrs = (n: number) => `${daysNum(n)} h`
 
 /**
  * B-44: the card's cost and balance change in one RPG-style stat block:
- * `▼ 3 days` over `68 h → 44 h`, "No leave" in green, "Short by 12 h" in rose.
+ * `▼ 3 days` over `68 h → 44 h`, "No PTO" and a balance that holds in green (B-87), "Short by 12 h" in rose.
  * The balance is in hours (B-49); the trip's cost stays in leave days.
  * With no balance entered it shows the cost only.
  */
@@ -114,7 +115,7 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
       className="flex shrink-0 flex-col items-end text-xs leading-tight tabular-nums"
     >
       {leaveDays === 0 ? (
-        <span className="font-medium text-emerald-600 dark:text-emerald-400">No PTO</span>
+        <span className={`font-medium ${GOOD_TEXT}`}>No PTO</span>
       ) : (
         <span className="font-medium text-amber-700 dark:text-amber-300">
           <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays} {dayWord(leaveDays)}
@@ -131,7 +132,7 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
                 ? 'font-medium text-rose-600 dark:text-rose-400'
                 : dropped
                   ? 'font-medium text-amber-700 dark:text-amber-300'
-                  : 'font-medium text-emerald-600 dark:text-emerald-400'
+                  : `font-medium ${GOOD_TEXT}`
             }
           >
             {hrs(bal.after)}

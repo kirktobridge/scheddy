@@ -14,7 +14,6 @@ under "Needs you" is skipped until it's answered.
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
 | B-91 | Getaway card cost says "PTO" instead of "days", e.g. "▼ 2 PTO" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | Keep the number of days on the card? Today it reads "▼ 2 days". Options: "▼ 2 PTO" (recommended); "▼ PTO" with no number |
-| B-87 | Good-news text is green again: "No PTO", healthy balances, what-if "ok", "booked" | S | [Plan 30](plans/plan-30-uat-105-polish.md) | | |
 | B-92 | Sort Getaway cards by Best, Least PTO or Soonest | M | [Plan 30](plans/plan-30-uat-105-polish.md) | ask | For "Best", how much waiting is one PTO day worth? With "a month": a no-PTO trip 3 weeks out beats a 1-PTO-day trip next week, but the 1-PTO-day trip next week beats a no-PTO trip 2 months out. Options: two weeks; a month (recommended); two months |
 | B-79 | Calendar settings table: shaded alternate rows, highlight under the mouse, lines visible in dark theme | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
 | B-80 | Dark theme: time-of-day filters that are off still look like buttons | S | [Plan 29](plans/plan-29-calendar-table-rows.md) | | |
@@ -109,5 +108,6 @@ under "Needs you" is skipped until it's answered.
 | B-89 | Demo mode shows a "DEMO" badge that stays on screen; none outside demo mode | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-90 | Picked Getaway window tags each day PTO, HOME, HOL or WKD; "Show days" list and shading removed | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-93 | Getaway windows on the calendar are green instead of yellow | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
+| B-87 | Good-news text is green again: "No PTO", healthy balances, what-if "ok", "booked" | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-19 | Availability exchange: import a friend's exported free windows, compute overlap locally | [Plan 9](plans/plan-9-share-times.md) | ✂️ dropped by user 2026-12-27 |
 | B-23 | Concierge: natural-language queries + drafted coordination messages | [Plan 13](plans/plan-13-concierge.md) | ✂️ deferred by user 2026-12-27 (parked, stops asking) |
