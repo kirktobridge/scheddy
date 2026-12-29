@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Picking a Getaway card doesn't box a day
+Refs: B-111, plan-30
+
+Picking a card selects the first day of its window, and that day got an outline
+inside the block that looked like a stray highlight. Days inside a Getaway
+window now never get a box; the window's own outline shows what's picked.
+
 ## 2026-12-29 — Groundwork for shadcn/ui
 Refs: B-94, plan-31
 

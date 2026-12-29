@@ -310,6 +310,16 @@ the block.
 - A selected day outside every window keeps its usual outline.
 - Update the B-83 tests on purpose: they expect the box inside the block.
 
+**Shipped 2026-12-29.** src/components/FreeCalendar.tsx no longer draws the
+`data-piece-selected` outline. A day covered by any window piece still drops
+the cell's `ring-2 ring-offset-1` (B-83), so a selected day inside a window has
+no box at all; outside windows the ring is unchanged. The selected day's number
+pill in the block keeps its accent fill (B-81's `selected` look), the only sign
+of which day is selected. The B-83 tests in tests/freeCalendarWindows.test.tsx
+now check for no box on the first day, a middle day and inside an unpicked
+window; tests/tripFinder.mock.test.tsx finds the selected day by its pill.
+Checked in the `getaway-tags-*` screenshots, which click a card. No deviations.
+
 ## Not an item: why the right panel has graphs in demo mode
 
 User: "Unsure why the Defense area looks pretty different in mock mode- it has

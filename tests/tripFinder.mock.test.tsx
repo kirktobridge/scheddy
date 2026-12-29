@@ -346,12 +346,13 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(pieces().some((p) => p.dataset.strong === 'true')).toBe(true))
     const strong = pieces().filter((p) => p.dataset.strong === 'true')
     // The picked window holds the selected day (its first) and is 3 days long.
-    // B-83: inside the window the selected day is outlined within the block, not
-    // by its cell's ring.
+    // B-111: no day of the window gets a box, neither the cell's ring (B-83)
+    // nor an outline inside the block; the selected day shows only in its
+    // number pill.
     expect(document.querySelector('[data-date].ring-2')).toBeNull()
-    const selected = document
-      .querySelector<HTMLElement>('[data-window-piece] [data-piece-selected]')!
-      .parentElement!.querySelector<HTMLElement>('[data-piece-day]')!.dataset.pieceDay!
+    expect(document.querySelector('[data-window-piece] .ring-2')).toBeNull()
+    const selected = document.querySelector<HTMLElement>('[data-window-piece] [data-piece-day].bg-emerald-500')!.dataset
+      .pieceDay!
     expect(strong[0].dataset.windowPiece!.split(' ')[0]).toBe(selected)
     // (The hidden multi-month grid draws the same window, hence the Set.)
     expect(new Set(strong.flatMap((p) => p.dataset.windowPiece!.split(' '))).size).toBe(3)
