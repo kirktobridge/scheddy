@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Overhaul cleanup closed
+Refs: B-110, plan-31
+
+The docs now describe the shadcn look and the app's colour names, and a sweep found nothing else
+left over from before the overhaul except three unused components, which wait for a hand
+deletion. Last of three cleanup parts; the overhaul cleanup is done.
+
 ## 2026-12-30 — App's own grey and accent scales replace the colour remaps
 Refs: B-110, plan-31
 

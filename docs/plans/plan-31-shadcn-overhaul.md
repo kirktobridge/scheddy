@@ -904,7 +904,8 @@ No picture: extend the same style.
   them literal oklch values first. **Part 3**: unused components/styles/settings and the docs
   (`ARCHITECTURE.md`, `VISION.md` "Where the current UI stands", `CLAUDE.md`).
 
-**Status (2026-12-30, unattended run): part 2 of 3 shipped (the colour remaps). Row stays open.**
+**Status (2026-12-30, unattended runs): all three parts shipped; B-110 done (see the deviation at
+the end of this section).**
 
 - Built: `src/index.css` defines the app's own scales in `@theme static`: `ash-50…950` (every
   surface, border and text grey; light = Tailwind's slate values, dark = Tailwind's neutral
@@ -932,10 +933,15 @@ No picture: extend the same style.
   (`ash`/`brand`, the bridged roles, `green-*` for good news); `docs/VISION.md` "Where the current
   UI stands" gets a "Since then" paragraph on the shell and the overhaul; `CLAUDE.md` says the UI
   is shadcn + lucide, no emoji, and which colour names to use.
-- Remains: **part 3, code half**. Delete the unused `src/components/TokenField.tsx`,
-  `SliderField.tsx` and `CellToggle.tsx` (no imports left; file deletion wasn't permitted in this
-  run), and look for other pre-overhaul leftovers (unused styles, settings no screen reads; older
-  settings files must still import). Then close B-110.
+- Part 3, code half (2026-12-30, next run): swept for pre-overhaul leftovers. Every module in
+  `src/components`, `src/components/ui`, `src/lib` and `src/hooks` is imported except
+  `TokenField.tsx`, `SliderField.tsx` and `CellToggle.tsx`; the only custom classes left in
+  `index.css` (`milky-*`) are used by the calendar; every `Settings` field is read by some screen
+  or hook. **B-110 closed.**
+- **Deviation:** the three dead files are still in the tree. Unattended runs aren't permitted to
+  delete files (tried `git rm` and `rm` in two runs), and leaving the row open would have the loop
+  retry forever. They have no imports, so they aren't bundled; delete them by hand
+  (`git rm src/components/{TokenField,SliderField,CellToggle}.tsx`).
 
 ## Approach
 
