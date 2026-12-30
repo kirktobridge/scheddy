@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { createContext, useContext, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -11,11 +11,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import Section from '../../components/Section'
 import { getSnapshotStore } from '../../api/snapshotStore'
 import { newMonthlyRecords } from '../../lib/snapshots'
 import { exportSettings, importSettings, type Settings } from '../../store/settings'
-import { INPUT, type Update } from './shared'
+import { SettingRow, SettingsCard } from './SettingsCard'
+import { PANEL_GRID, type Update } from './shared'
 
 export default function AccountPanel({
   settings,
@@ -32,45 +32,56 @@ export default function AccountPanel({
   onSignIn: () => void
   onSignOut: () => void
 }) {
+  // B-106: the picture's two columns: Google account and Restore left, Back up right.
   return (
-    <>
-      <Section title="Google account" className="max-w-xl">
-        <label className="block text-sm text-slate-600 dark:text-slate-400">
-          OAuth Client ID
-          <Input
-            type="text"
-            value={settings.clientId}
-            onChange={(e) => update({ clientId: e.target.value.trim() })}
-            placeholder="xxxxx.apps.googleusercontent.com"
-            className="mt-1"
-          />
-        </label>
-        {signedIn ? (
-          <Button variant="secondary" onClick={onSignOut} className="w-full">
-            Sign out
-          </Button>
-        ) : (
-          <>
-            <Button
-              onClick={onSignIn}
-              disabled={busy || !settings.clientId}
-              aria-describedby={settings.clientId ? undefined : 'signin-needs-client-id'}
-              className="w-full"
+    <BackupState>
+      <div className={PANEL_GRID}>
+        <div className="space-y-5">
+          <SettingsCard title="Google account" description="You need this to see your own calendars">
+            <SettingRow
+              label={<label htmlFor="oauth-client-id">OAuth client ID</label>}
+              help="From the Google Cloud Console, under APIs & Services → Credentials (type: Web application). It stays on this device."
             >
-              {busy ? 'Signing in…' : 'Sign in with Google'}
-            </Button>
+              <Input
+                id="oauth-client-id"
+                type="text"
+                value={settings.clientId}
+                onChange={(e) => update({ clientId: e.target.value.trim() })}
+                placeholder="xxxxx.apps.googleusercontent.com"
+                className="w-52"
+              />
+            </SettingRow>
+            {signedIn ? (
+              <SettingRow label="Signed in">
+                <Button variant="outline" onClick={onSignOut}>
+                  Sign out
+                </Button>
+              </SettingRow>
+            ) : (
+              <SettingRow label="Not signed in">
+                <Button
+                  variant="outline"
+                  onClick={onSignIn}
+                  disabled={busy || !settings.clientId}
+                  aria-describedby={settings.clientId ? undefined : 'signin-needs-client-id'}
+                >
+                  {busy ? 'Signing in…' : 'Sign in with Google'}
+                </Button>
+              </SettingRow>
+            )}
             {/* B-39: say why the button is greyed out instead of leaving it a mystery. */}
-            {!settings.clientId && (
-              <p id="signin-needs-client-id" className="text-sm text-slate-600 dark:text-slate-400">
+            {!signedIn && !settings.clientId && (
+              <p id="signin-needs-client-id" className="py-2 text-sm text-muted-foreground">
                 Paste your OAuth Client ID above to turn on sign-in. You create one in the Google
                 Cloud Console under APIs &amp; Services → Credentials (type: Web application).
               </p>
             )}
-          </>
-        )}
-      </Section>
-      <BackupSection />
-    </>
+          </SettingsCard>
+          <RestoreCard />
+        </div>
+        <BackupCard />
+      </div>
+    </BackupState>
   )
 }
 
@@ -78,16 +89,43 @@ const monthCount = (n: number) => `${n} month${n === 1 ? '' : 's'}`
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
 
-/**
- * Settings export/import (B-04): move every preference to another device or
- * browser as one JSON file. Export downloads or copies it; import takes a file
- * or pasted text and replaces all settings after a confirm. Sign-in is per device
- * and never travels in the file.
- */
-function BackupSection() {
-  const [pasted, setPasted] = useState('')
+/** The one note the Back up and Restore cards share, shown under whichever card acted last. */
+const NoteContext = createContext<{ note: Note; setNote: (n: Note) => void; from: 'backup' | 'restore'; setFrom: (f: 'backup' | 'restore') => void }>({
+  note: null,
+  setNote: () => {},
+  from: 'backup',
+  setFrom: () => {},
+})
+
+function BackupState({ children }: { children: React.ReactNode }) {
   const [note, setNote] = useState<Note>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [from, setFrom] = useState<'backup' | 'restore'>('backup')
+  return <NoteContext.Provider value={{ note, setNote, from, setFrom }}>{children}</NoteContext.Provider>
+}
+
+function NoteLine({ card }: { card: 'backup' | 'restore' }) {
+  const { note, from } = useContext(NoteContext)
+  if (!note || from !== card) return null
+  return (
+    <p
+      role={note.kind === 'error' ? 'alert' : 'status'}
+      className={`py-2 text-sm ${note.kind === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
+    >
+      {note.text}
+    </p>
+  )
+}
+
+/**
+ * Settings export (B-04): every preference and the monthly metric history as
+ * one JSON file, downloaded or copied. Sign-in is per device and never travels.
+ */
+function BackupCard() {
+  const ctx = useContext(NoteContext)
+  const setNote = (n: Note) => {
+    ctx.setFrom('backup')
+    ctx.setNote(n)
+  }
 
   // Settings plus the monthly metric history (B-28); history is best-effort.
   const exportJson = async () =>
@@ -112,6 +150,39 @@ function BackupSection() {
       setNote({ kind: 'error', text: 'Couldn’t copy. Use Download instead.' })
     }
   }
+
+  return (
+    <SettingsCard
+      title="Back up"
+      description="Every preference and your monthly history, but not your sign-in"
+    >
+      <SettingRow label="Save a file">
+        <Button variant="outline" onClick={() => void download()} aria-label="Download settings">
+          Download
+        </Button>
+      </SettingRow>
+      <SettingRow label="Copy as text">
+        <Button variant="outline" onClick={copy} aria-label="Copy settings">
+          Copy
+        </Button>
+      </SettingRow>
+      <NoteLine card="backup" />
+    </SettingsCard>
+  )
+}
+
+/**
+ * Settings import (B-04): a file or pasted text replaces all settings after a
+ * confirm (B-96); history in the file is added to what's kept.
+ */
+function RestoreCard() {
+  const [pasted, setPasted] = useState('')
+  const ctx = useContext(NoteContext)
+  const setNote = (n: Note) => {
+    ctx.setFrom('restore')
+    ctx.setNote(n)
+  }
+  const fileRef = useRef<HTMLInputElement>(null)
 
   // B-96: importing asks first, in an Alert Dialog. Cancel → nothing changes.
   const [pending, setPending] = useState<string | null>(null)
@@ -148,21 +219,10 @@ function BackupSection() {
   }
 
   return (
-    <Section title="Back up & restore" className="max-w-xl">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        Move your settings to another device or browser. The file holds every preference and
-        your monthly metric history (counts only), but not your sign-in, so you’ll sign in with
-        Google again there.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => void download()}>
-          Download settings
-        </Button>
-        <Button variant="secondary" onClick={copy}>
-          Copy to clipboard
-        </Button>
-        <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-          Import from file…
+    <SettingsCard title="Restore" description="Replaces your current settings">
+      <SettingRow label="From a file">
+        <Button variant="outline" onClick={() => fileRef.current?.click()}>
+          Choose file
         </Button>
         <input
           ref={fileRef}
@@ -172,20 +232,23 @@ function BackupSection() {
           aria-label="Settings file"
           className="hidden"
         />
-      </div>
-      <label className="block text-sm text-slate-600 dark:text-slate-400">
-        Or paste exported settings
-        <textarea
+      </SettingRow>
+      <SettingRow label={<label htmlFor="restore-pasted">From copied text</label>}>
+        <Input
+          id="restore-pasted"
+          type="text"
           value={pasted}
           onChange={(e) => setPasted(e.target.value)}
-          rows={3}
           spellCheck={false}
-          className={`mt-1 w-full px-3 py-2 font-mono text-xs ${INPUT}`}
+          autoComplete="off"
+          className="w-52 font-mono text-xs md:text-xs"
         />
-      </label>
-      <Button onClick={() => apply(pasted)} disabled={!pasted.trim()} className="w-full">
-        Import pasted settings
-      </Button>
+      </SettingRow>
+      <SettingRow label="Use the copied text">
+        <Button variant="outline" onClick={() => apply(pasted)} disabled={!pasted.trim()}>
+          Restore
+        </Button>
+      </SettingRow>
       <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -210,14 +273,7 @@ function BackupSection() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {note && (
-        <p
-          role={note.kind === 'error' ? 'alert' : 'status'}
-          className={`text-sm ${note.kind === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
-        >
-          {note.text}
-        </p>
-      )}
-    </Section>
+      <NoteLine card="restore" />
+    </SettingsCard>
   )
 }

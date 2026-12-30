@@ -726,8 +726,15 @@ row stays open.**
   removed" warning and the Protect note stay. `Segment` moved to `SettingsCard.tsx` for reuse.
 - Deviations: the shield is grey, not green / amber by the budget's Defense state (the page doesn't
   compute status). The visible "Time budgets" heading went, since the page heading says "Budgets".
-- **Remains:** Metrics and Account and backup in their pictures' look, using `SettingsCard` /
-  `SettingRow` / `Segment`. Then the B-106 row can close.
+- Account and backup follows its picture: **Google account** ("OAuth client ID" box with an
+  explainer, then "Not signed in" + Sign in with Google, or "Signed in" + Sign out) and **Restore**
+  ("From a file" Choose file, "From copied text" box, "Use the copied text" Restore) on the left;
+  **Back up** ("Save a file" Download, "Copy as text" Copy) on the right. Kept: the B-39 hint under
+  a greyed-out Sign in, the B-96 confirm dialog, the history notes (shown under the card that
+  acted). Deviation: the paste box is one line, as pictured, not a textarea; pasted JSON still works.
+  Download / Copy keep "Download settings" / "Copy settings" as accessible names.
+- **Remains:** Metrics in its picture's look, using `SettingsCard` / `SettingRow` / `Segment`.
+  Then the B-106 row can close.
 
 ### B-107: Appearance page
 
