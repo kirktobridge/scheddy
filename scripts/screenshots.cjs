@@ -12,6 +12,9 @@ const SHOTS = [
   { name: 'home-1600-dark', width: 1600, height: 1000 },
   { name: 'home-1280-dark', width: 1280, height: 800 },
   { name: 'home-1600-light', width: 1600, height: 1000, theme: 'light' },
+  // B-121: scrolled to the bottom, both side rails still start below the top bar.
+  { name: 'home-scrolled-1280-dark', width: 1280, height: 800, stickyRails: true },
+  { name: 'home-scrolled-1280-light', width: 1280, height: 800, theme: 'light', stickyRails: true },
   // B-117: the lighter default grey at the minimum width (tint None).
   { name: 'home-grey-1280-light', width: 1280, height: 800, theme: 'light', patch: { freeTint: '' } },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
@@ -349,7 +352,7 @@ async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url
 
 // What a view asks for once it's open: clicks, and checks that need more than a text.
 async function act(page, view, { fail }) {
-  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, stickyCalendar = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
+  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, stickyCalendar = false, stickyRails = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
   // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
   if (click) {
     await page.locator('nav button', { hasText: click }).click()
@@ -478,6 +481,26 @@ async function act(page, view, { fail }) {
     }, null, { timeout: 5000 }).catch(() => null)
     if (!box) fail(`no switches panel after clicking a calendar`)
     else if (box.top < box.bar || box.bottom > box.vh) fail(`the switches panel is not wholly in view ${JSON.stringify(box)}`)
+  }
+  // B-121: scroll the home page as far as it goes; each side rail stays wholly in view, between
+  // the bottom of the top bar and the bottom of the window (the rails scroll inside themselves).
+  if (stickyRails) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(300)
+    const rails = await page.evaluate(() => {
+      const bar = Math.round(document.querySelector('[data-corner-controls]').getBoundingClientRect().bottom)
+      const boxes = [...document.querySelectorAll('main aside')]
+        .filter((a) => a.offsetParent)
+        .map((a) => {
+          const r = a.firstElementChild.getBoundingClientRect()
+          return [Math.round(r.top), Math.round(r.bottom)]
+        })
+      return { bar, vh: innerHeight, scrollY: Math.round(scrollY), boxes }
+    })
+    if (rails.boxes.length !== 2) fail(`expected two side rails, found ${rails.boxes.length}`)
+    else if (rails.boxes.some(([top, bottom]) => top < rails.bar || bottom > rails.vh)) {
+      fail(`a side rail is not wholly in view below the top bar ${JSON.stringify(rails)}`)
+    }
   }
   // B-89: outside demo mode there is no DEMO badge.
   if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {
