@@ -113,7 +113,8 @@ export default function MetricsStats({
             {topPicks && !panel && (
               <StatCard
                 value={topPicks.count}
-                label="★ Top picks"
+                label="Top picks"
+                icon="star"
                 active={topPicks.active}
                 color={topPicks.color}
                 dense={compact}
@@ -127,7 +128,8 @@ export default function MetricsStats({
           {topPicks && panel && (
             <StatCard
               value={topPicks.count}
-              label="★ Top picks"
+              label="Top picks"
+              icon="star"
               active={topPicks.active}
               color={topPicks.color}
               dense={compact}
@@ -140,7 +142,8 @@ export default function MetricsStats({
             <div className={`${panel ? 'grid grid-cols-1 gap-2' : rowClass} border-t border-slate-200 pt-2 dark:border-slate-700`}>
               <StatCard
                 value={topPicks.weekPicks.count}
-                label={`★ Top ${topPicks.weekPicks.n} this week`}
+                label={`Top ${topPicks.weekPicks.n} this week`}
+                icon="star"
                 active={topPicks.weekPicks.active}
                 color={topPicks.weekPicks.color}
                 dense={compact}

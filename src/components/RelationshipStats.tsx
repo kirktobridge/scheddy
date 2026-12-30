@@ -93,7 +93,8 @@ export default function RelationshipStats({
   const dateCard = (
     <StatCard
       value={dateOptions}
-      label="❤️ Date Options"
+      label="Date Options"
+      icon="heart"
       active={showDates}
       color={dateColor}
       dense={compact}

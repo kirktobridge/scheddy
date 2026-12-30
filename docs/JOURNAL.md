@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Last emoji leave the interface
+Refs: B-110, plan-31
+
+The day card, next moves, stat cards, calendar nav badge, slot list and partner settings swap
+their remaining emoji for lucide icons, and a test now scans every component for emoji. First
+of three parts of the overhaul cleanup; the old colour remaps go next.
+
 ## 2026-12-30 — What if, share list, year view and the rest in the new look
 Refs: B-109, plan-31
 

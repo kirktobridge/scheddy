@@ -836,7 +836,12 @@ export default function FreeCalendar({
   const NavBadge = ({ month }: { month: Date }) => {
     const n = highlightPicks ? (picksByMonth.get(format(month, 'yyyy-MM')) ?? 0) : 0
     if (n === 0) return null
-    return <span className="text-[10px] leading-none text-amber-500/80 dark:text-amber-400/80">★ {n}</span>
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[10px] leading-none text-amber-500/80 dark:text-amber-400/80">
+        <Star aria-hidden data-icon="nav-picks" className="size-2.5 fill-current" />
+        {n}
+      </span>
+    )
   }
 
   return (

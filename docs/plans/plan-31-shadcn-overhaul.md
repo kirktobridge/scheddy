@@ -879,6 +879,31 @@ No picture: extend the same style.
   the new interface.
 - **Nothing looks different** from before this item, in both themes and all three finishes.
 
+**Status (2026-12-30, unattended run): part 1 of 3 shipped (the emoji sweep). Row stays open.**
+
+- Built: every emoji left in the components became a lucide icon. Day card: holiday tag and banner
+  (party popper), "free after work" (moon), warning (triangle), openness reasons (calendar),
+  "together" (handshake), partner off (zzz) — `Chip` takes an icon node now. Next moves: the
+  ritual row (heart) and pick rows (star). Stat cards: "Date Options" and "Top picks" / "Top N
+  this week" draw the `heart` / `star` metric icon instead of ❤️ / ★ in the label. Calendar nav
+  badge: star icon + count. `SlotList`: the holiday note (party popper) and slot warning
+  (triangle). Settings → You and partner: two help texts lose ❤️ and ★.
+- Checked: `tests/noEmoji.test.ts` scans every `src/**/*.tsx` (comments stripped) for
+  `\p{Extended_Pictographic}`; the nav-badge test now looks for the icon and a bare count.
+- Deviations: the scan covers `.tsx` only. `.ts` files keep emoji that are data, not interface:
+  the emoji → icon match table (`metricIcons.ts`), the legacy "Date ❤️" title a migration reads,
+  the mock calendar's event titles, and `describeWhatIf`'s line keys (★, 🛡, ❤), which the card
+  maps to icons and never renders. In `WhatIfCard` those three keys are built with `String.fromCodePoint`.
+  Labels lose their leading emoji ("Date Options", not "❤️ Date Options"); tests match by regex,
+  so no names changed otherwise. Non-emoji glyphs (✓, ⇄, →, ●) stay.
+- Remains: **part 2**, the `emerald-*` / `slate-*` remaps: about 150 class uses in ~25 files
+  (largest: FreeCalendar, DayTimelineCard, RelationshipPanel, MetricsPanel, SlotList) move to
+  theme tokens, then the remap blocks leave `src/index.css` and `applyTokenVars` writes only the
+  new variables (`designTokens.ts` still targets `--color-emerald-500/950`). Note `index.css`'s
+  `--primary`, `--background` etc. are themselves defined from the slate/emerald scales, so give
+  them literal oklch values first. **Part 3**: unused components/styles/settings and the docs
+  (`ARCHITECTURE.md`, `VISION.md` "Where the current UI stands", `CLAUDE.md`).
+
 ## Approach
 
 - Settings that change shape get a step in `MIGRATIONS` (`src/store/settings.ts`), with tests on

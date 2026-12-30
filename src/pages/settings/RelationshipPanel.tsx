@@ -113,7 +113,7 @@ export default function RelationshipPanel({
 
       {rel && (
         <Section title="Date picking">
-          <p className="text-xs text-slate-500">How the ❤️ date candidates are chosen and ranked.</p>
+          <p className="text-xs text-slate-500">How the date candidates are chosen and ranked.</p>
           <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             <HelpLabel help={DATE_RULE_HELP}>"Date" events come from</HelpLabel>
             <SelectField
@@ -167,7 +167,7 @@ export default function RelationshipPanel({
             />
           </label>
           <p className="text-xs text-slate-500">
-            Nudges the ★ Top free-day picks toward windows {partner} is already busy, so your shared-free time stays
+            Nudges the Top free-day picks toward windows {partner} is already busy, so your shared-free time stays
             open. Soft tiebreaker — it never overrides a clearly more open day.
           </p>
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
