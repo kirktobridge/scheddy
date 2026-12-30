@@ -193,6 +193,22 @@ body {
   color: var(--milky-hours-dark);
   background: var(--milky-hours-bg-dark, transparent);
 }
+/*
+ * B-120: when the number needs the card chip (Daylight, no text colour reads),
+ * it is drawn in the shadcn Badge style (rounded-md, hairline border) at one
+ * fixed size wide enough for "13.5h", centred, lifted 2px off the day's edges.
+ * Per theme, since a gradient can need the chip in one theme and not the other.
+ */
+html:not(.dark) .milky-chip-light,
+.dark .milky-chip-dark {
+  bottom: 2px;
+  left: 2px;
+  width: 2.5rem;
+  padding-block: 1px;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
 /* B-100: Daylight frosts busy time with a faint trace of the same sky. */
 .milky-fill {
   background: var(--milky-fill-light);

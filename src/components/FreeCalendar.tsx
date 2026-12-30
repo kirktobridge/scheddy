@@ -393,6 +393,14 @@ export default function FreeCalendar({
     } as CSSProperties
   }, [freeTint, freeFinish, daylightStops])
   const daylight = freeFinish === 'daylight'
+  // B-120: the themes whose free-hours number sits on the badge-style card chip.
+  const hoursChip = useMemo(() => {
+    if (!daylight) return ''
+    return (['light', 'dark'] as const)
+      .filter((t) => !daylightHoursColor(daylightStops[t], t))
+      .map((t) => ` milky-chip-${t}`)
+      .join('')
+  }, [daylight, daylightStops])
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
   const picksByMonth = useMemo(() => {
@@ -741,7 +749,7 @@ export default function FreeCalendar({
                       data-free-hours
                       data-on-overlap={bottomShade?.key === 'overlap' || undefined}
                       data-on-shade={bottomShade?.key}
-                      className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums"
+                      className={`milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums${bottomShade ? '' : hoursChip}`}
                       style={bottomShade ? { color: onAccentColor(bottomShade.color), background: 'transparent' } : undefined}
                     >
                       {hours}h

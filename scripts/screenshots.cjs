@@ -273,6 +273,17 @@ const SHOTS = [
     name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },
   },
+  // B-120: a gradient no plain text reads on puts the free-hours number on an even badge-style chip.
+  {
+    name: 'hours-chip-1600-light', width: 1600, height: 1000, theme: 'light',
+    patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'], dark: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'] } },
+    expect: [/^\d+(\.\d)?h$/],
+  },
+  {
+    name: 'hours-chip-1600-dark', width: 1600, height: 1000,
+    patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'], dark: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'] } },
+    expect: [/^\d+(\.\d)?h$/],
+  },
   // B-101: Defense and Layers tabs; Layers grouped with the tinted "You and
   // [partner]" section, and layers drawn as icons on the days.
   { name: 'defense-tab-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true }, expect: ['Defense', 'Layers'] },
