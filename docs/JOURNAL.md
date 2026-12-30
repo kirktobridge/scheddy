@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — What if, share list, year view and the rest in the new look
+Refs: B-109, plan-31
+
+What if, the share list, date search results, the year view, the hover card, the welcome card,
+banners, the crash screen, the spinner and the skeleton move onto theme colours, shadcn cards and
+line icons (what-if lines lose ★, 🛡 and friends). The skeleton now has the new three-column shape.
+
 ## 2026-12-30 — Getaway in the new look
 Refs: B-108, plan-31
 

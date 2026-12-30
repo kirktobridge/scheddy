@@ -289,10 +289,10 @@ function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect
   const hours = freeHours(slots)
   const ranges = slots.slice(0, 2).map((s) => `${fmtTime(s.freeFrom)}–${fmtTime(s.freeTo)}`)
   return (
-    <HoverShell rect={rect} className="bg-slate-900 text-white dark:bg-slate-700">
+    <HoverShell rect={rect} className="border border-border bg-popover text-popover-foreground">
       <p className="font-semibold">{fmtDay(date)}</p>
-      <p className="mt-0.5 text-emerald-300">{slots.length === 0 ? 'Fully booked' : `${hours}h free`}</p>
-      {ranges.length > 0 && <p className="mt-0.5 text-slate-300">{ranges.join('  ·  ')}</p>}
+      <p className="mt-0.5 font-medium">{slots.length === 0 ? 'Fully booked' : `${hours}h free`}</p>
+      {ranges.length > 0 && <p className="mt-0.5 text-muted-foreground">{ranges.join('  ·  ')}</p>}
     </HoverShell>
   )
 }

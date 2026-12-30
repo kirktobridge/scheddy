@@ -844,6 +844,29 @@ No picture: extend the same style.
 - Texts, numbers and behavior don't change.
 - The frozen mobile layouts are readable and whole in the new colors. Nothing more.
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: What if draws lucide line icons per line (`LINE_ICONS` in `WhatIfCard`, keyed by the
+  character `describeWhatIf` still returns, so `src/lib/whatIf.ts` and its tests don't move);
+  its text uses `text-foreground` / `text-muted-foreground`. The share list is a shadcn `Card` with
+  `Badge` day chips, an X icon to remove and a send icon on the heading. Date search results,
+  the year view (chart-column icon on the heading), the welcome card (check icon on done steps),
+  the error banner (alert icon), the spinner (loader icon), the crash screen (warning icon) and
+  the calendar hover card (popover colours) use theme tokens. On the day bar, the Hold buttons
+  get a calendar-plus icon and the hold/plan editing row uses tokens. The skeleton has the new
+  shape: two blank cards on the left, the calendar card, one blank card on the right.
+- Unchanged: every text, number and behavior; "‹ Calendar" in the year view keeps its name
+  (tests and the top bar use the same wording).
+- Deviations: the day bar's free/busy fills and `SlotList` (shared by the date search results and
+  the frozen mobile list) still use `emerald-*`/`slate-*` remaps, which render as the new colours
+  already; swapping them is part of B-110's remap removal. The 🎉 note in `SlotList` is also
+  left for B-110's emoji sweep.
+- Checked: `tests/otherViewsLook.mock.test.tsx` (what-if icons for all nine kinds with no old
+  characters, share list Card/Badge/X, welcome check icon, banner/spinner/crash icons with their
+  words, skeleton shape with blank cards, no slate/emerald in their own markup). New shots
+  `home-share-1600-{dark,light}` and `home-year-1600-{dark,light}`.
+- Remains: nothing for B-109.
+
 ### B-110: Cleanup
 
 - **No emoji left in the interface.** A test scans `src/` for them. Event titles from the user's
