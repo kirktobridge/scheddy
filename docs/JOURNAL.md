@@ -20,12 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
-## 2026-12-30 — Availability and Work and PTO in the new look
+## 2026-12-30 — Availability, Work and PTO, Budgets in the new look
 Refs: B-106, plan-31
 
-Settings → Availability and Work and PTO follow their mockups in plain-titled cards with ruled
-rows: Parts of the day gets a strip and "Add part", work location and accrual become segmented
-choices, home days a stepper. Two of the five pages in B-106; Budgets, Metrics and Account follow.
+Settings → Availability, Work and PTO and Budgets follow their mockups in plain-titled cards with
+ruled rows: Parts of the day gets a strip and "Add part", work location, accrual and budget periods
+become segmented choices, home days and budget floors steppers. Three of the five pages in B-106;
+Metrics and Account follow.
 
 ## 2026-12-30 — Calendars as a list with details
 Refs: B-105, plan-31

@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
-import { Toggle } from '@/components/ui/toggle'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
 import HelpLabel from '../../components/HelpLabel'
 import { CalendarDays, Minus, Plus, X } from 'lucide-react'
-import { SettingsCard, SettingRow } from './SettingsCard'
+import { Segment, SettingsCard, SettingRow } from './SettingsCard'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import { balanceAsOf, clearsCarryOver, expiryLabel } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
@@ -595,24 +594,4 @@ function NumberRow({
 /** The grey "hours" after a box (B-106). */
 function Hours() {
   return <span className="w-10 text-sm text-muted-foreground">hours</span>
-}
-
-/**
- * B-106: one choice in a muted segmented box (Onsite / Hybrid / Remote,
- * Month / Two weeks). Picked = card fill and a shadow, as in the picture;
- * screen readers get a pressed button.
- */
-function Segment({ pressed, onPress, children }: { pressed: boolean; onPress: () => void; children: React.ReactNode }) {
-  return (
-    <Toggle
-      type="button"
-      size="sm"
-      pressed={pressed}
-      onPressedChange={onPress}
-      // Off text is slate-600 / dark slate-300: muted-foreground is under 4.5:1 on the muted fill (B-95).
-      className="h-7 rounded-md px-2.5 font-normal text-slate-600 hover:text-foreground dark:text-slate-300 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
-    >
-      {children}
-    </Toggle>
-  )
 }

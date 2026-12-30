@@ -685,7 +685,8 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
   the nearest option.
 - Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
 
-**Status (2026-12-30, unattended run): 2 of 5 pages shipped (Availability, Work and PTO).**
+**Status (2026-12-30, unattended run): 3 of 5 pages built (Availability, Work and PTO, Budgets);
+row stays open.**
 
 - Built: `src/pages/settings/SettingsCard.tsx` has `SettingsCard` (shadcn Card, plain-case title,
   optional grey description, rows split by thin rules) and `SettingRow` (label, with an optional
@@ -718,8 +719,15 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
   shots `settings-availability-b106-1600-light`, `settings-work-1600-{dark,light}` and the PTO
   shots with the new labels; the column check in `scripts/screenshots.cjs` now counts nested
   panels.
-- **Remains:** Budgets, Metrics and Account and backup in their pictures' look, using
-  `SettingsCard` / `SettingRow`.
+- Budgets follows its picture: the line "Floors for your free time. Each one gets a row in Defense"
+  with "Add budget" on the right, then one card per budget (shield, name or the counted noun,
+  "At least 3 free evenings a week", a trash button) with Name, Count, an At least − n + stepper
+  (1 up to what the period can hold) and Per as a week / month segmented choice. The "window
+  removed" warning and the Protect note stay. `Segment` moved to `SettingsCard.tsx` for reuse.
+- Deviations: the shield is grey, not green / amber by the budget's Defense state (the page doesn't
+  compute status). The visible "Time budgets" heading went, since the page heading says "Budgets".
+- **Remains:** Metrics and Account and backup in their pictures' look, using `SettingsCard` /
+  `SettingRow` / `Segment`. Then the B-106 row can close.
 
 ### B-107: Appearance page
 

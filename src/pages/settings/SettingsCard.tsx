@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/card'
+import { Toggle } from '@/components/ui/toggle'
 import HelpLabel from '../../components/HelpLabel'
 
 /**
@@ -25,6 +26,26 @@ export function SettingsCard({
         <div className="mt-3 divide-y divide-border">{children}</div>
       </section>
     </Card>
+  )
+}
+
+/**
+ * B-106: one choice in a muted segmented box (Onsite / Hybrid / Remote,
+ * Month / Two weeks). Picked = card fill and a shadow, as in the pictures;
+ * screen readers get a pressed button.
+ */
+export function Segment({ pressed, onPress, children }: { pressed: boolean; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Toggle
+      type="button"
+      size="sm"
+      pressed={pressed}
+      onPressedChange={onPress}
+      // Off text is slate-600 / dark slate-300: muted-foreground is under 4.5:1 on the muted fill (B-95).
+      className="h-7 rounded-md px-2.5 font-normal text-slate-600 hover:text-foreground dark:text-slate-300 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+    >
+      {children}
+    </Toggle>
   )
 }
 

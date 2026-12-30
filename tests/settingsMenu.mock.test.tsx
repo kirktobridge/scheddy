@@ -89,7 +89,7 @@ describe('Settings menu (B-104)', () => {
     renderMock(<SettingsPage />)
     expect(screen.getByTestId('settings-frame').className).toMatch(/lg:mx-auto/)
     await user.click(within(nav()).getByRole('button', { name: 'Budgets' }))
-    const grid = pane().getByRole('heading', { name: 'Time budgets' }).closest('section')!.parentElement!
+    const grid = pane().getByTestId('budgets-panels')
     expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
   })
 })
