@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Appearance page in the new look
+Refs: B-107, plan-31
+
+Settings → Appearance follows the mockup: Free time on top, Theme, Text and spacing with three
+choices each instead of sliders, and Marker colors with a reset per row and for all. Older saved
+sizes move to the nearest choice and "Default highlight" becomes the Top picks colour.
+
 ## 2026-12-30 — Metrics and Account and backup in the new look
 Refs: B-106, plan-31
 
