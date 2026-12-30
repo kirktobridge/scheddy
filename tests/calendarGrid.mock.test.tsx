@@ -217,6 +217,18 @@ describe('CalendarGrid (B-122)', () => {
   })
 })
 
+describe('CalendarGrid Holds strip (B-122)', () => {
+  it('sets the hold calendar and title in one strip under the grid', async () => {
+    const user = userEvent.setup()
+    render({ holdEventTitle: '' })
+    const strip = screen.getByTestId('holds-strip')
+    const title = within(strip).getByRole('textbox', { name: 'Title' })
+    await user.type(title, 'Busy')
+    expect(getSettings().holdEventTitle).toBe('Busy')
+    expect(within(strip).getByRole('combobox', { name: 'Add to' })).toBeTruthy()
+  })
+})
+
 describe('CalendarGrid without a mouse (B-122)', () => {
   it('Enter picks up a row, Tab goes through the boxes that can take it, Enter drops', async () => {
     const user = userEvent.setup()

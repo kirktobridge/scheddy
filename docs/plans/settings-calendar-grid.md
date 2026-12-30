@@ -177,9 +177,10 @@ stand out); "See your free time" (top right of "Who's busy?") shows only if the 
 way and something now blocks your time, and goes to `#/`. The keyboard path: Enter on a row or
 plus picks it up; while something is in your hand every card, plus, other row and sliders button
 drops out of the tab order, so Tab only stops at the lit boxes' "Drop here" buttons; Enter drops,
-Escape cancels. It isn't on the page yet: `CalendarsPanel.tsx` still
-renders the old list. Still to do, in order: the
-"Holds" strip, swapping the grid into `CalendarsPanel.tsx` (its tests and the
+Escape cancels. Holds is `HoldsStrip` in the same file, one row under the grid ("Holds", "Add
+to" calendar, "Title"); the old explainer paragraph is dropped, per "no commentary". It isn't on
+the page yet: `CalendarsPanel.tsx` still renders the old list. Still to do, in order:
+swapping the grid into `CalendarsPanel.tsx` (its tests and the
 `settings-calendars-*` entries in `scripts/screenshots.cjs` lean on the old group headings),
 screenshots, and the UAT.
 

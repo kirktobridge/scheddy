@@ -29,7 +29,8 @@ import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import { notifyUndo } from '../../lib/notify'
 import { buildHash } from '../../lib/hashRoute'
-import type { Update } from './shared'
+import { SelectField } from '@/components/SelectField'
+import { INPUT, type Update } from './shared'
 import { PARTNER_HEADING } from './CalendarsPanel'
 
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
@@ -452,6 +453,59 @@ export default function CalendarGrid({
           <div className="rounded-lg border border-border bg-card">{cell('days-off', 'Days off')}</div>
         </section>
       </div>
+
+      <HoldsStrip calendars={calendars} settings={settings} update={update} />
     </div>
+  )
+}
+
+/** Holds (B-07) in one strip under the grid: which calendar they go to, and their title. */
+export function HoldsStrip({
+  calendars,
+  settings,
+  update,
+}: {
+  calendars: GCalendar[]
+  settings: Settings
+  update: Update
+}) {
+  // Quick-block holds go to a calendar you can write to.
+  const writable = calendars.filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer')
+  const fallback = settings.blockingCalendarIds.find((id) => writable.some((c) => c.id === id)) ?? writable[0]?.id ?? ''
+  return (
+    <section
+      aria-labelledby="cal-holds"
+      data-testid="holds-strip"
+      className="col-span-2 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-card px-4 py-2.5"
+    >
+      <h2 id="cal-holds" className="text-sm font-semibold text-foreground">
+        Holds
+      </h2>
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        Add to
+        <SelectField
+          value={settings.holdTargetCalendarId || fallback}
+          onValueChange={(v) => update({ holdTargetCalendarId: v })}
+          className={`w-48 truncate px-2 py-1 ${INPUT}`}
+        >
+          {writable.length === 0 && <option value="">(no writable calendars)</option>}
+          {writable.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.summary}
+            </option>
+          ))}
+        </SelectField>
+      </label>
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        Title
+        <Input
+          type="text"
+          value={settings.holdEventTitle}
+          onChange={(e) => update({ holdEventTitle: e.target.value })}
+          placeholder="Hold"
+          className={`h-8 w-40 px-2 py-1 text-sm ${INPUT}`}
+        />
+      </label>
+    </section>
   )
 }
