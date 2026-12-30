@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import type { Slot, WindowKey } from '../lib/availability'
 import SlotList, { type DayInfo, type ShareControl, type SlotInfo } from './SlotList'
 import ActionButton from './ActionButton'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface Props {
@@ -41,10 +42,10 @@ export default function QueryResults({
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+          <h2 className="text-sm font-semibold text-foreground">
             {bothOfUs ? 'When are we both free?' : 'When are we free?'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-muted-foreground">
             {format(range[0], 'EEE, MMM d')} – {format(range[1], 'EEE, MMM d')}
           </p>
         </div>
@@ -55,14 +56,14 @@ export default function QueryResults({
           onClick={onClear}
           title="Clear query (Esc)"
           aria-label="Clear query"
-          className="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="shrink-0 text-muted-foreground hover:text-foreground"
         >
-          ✕
+          <X aria-hidden data-icon="clear" className="size-4" />
         </Button>
       </div>
       {(summary || (onShareAll && slots.length > 0)) && (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{summary}</p>
+          <p className="text-xs text-muted-foreground">{summary}</p>
           {onShareAll && slots.length > 0 && <ActionButton onClick={onShareAll}>Share all</ActionButton>}
         </div>
       )}
