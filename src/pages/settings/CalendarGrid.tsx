@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { SlidersHorizontal } from 'lucide-react'
+import { Plus, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -10,6 +10,7 @@ import {
   allDayOn,
   boxDifferences,
   calendarBoxes,
+  canCopy,
   dropTargets,
   moveBetweenBoxes,
   partnerLabel,
@@ -26,11 +27,12 @@ import {
 import { BUILTIN_CALENDARS, isBuiltinCalendar } from '../../lib/builtinCalendars'
 import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
+import { notifyUndo } from '../../lib/notify'
 import type { Update } from './shared'
 import { PARTNER_HEADING } from './CalendarsPanel'
 
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
-export type Held = { id: string; from?: CalendarBox }
+export type Held = { id: string; from?: CalendarBox; copy?: boolean }
 
 /**
  * B-122 (in progress): Settings → Calendars as a "Who's busy?" grid. On the
@@ -41,7 +43,7 @@ export type Held = { id: string; from?: CalendarBox }
  * drop is a settings patch from calendarRoles.ts, so no new setting is stored.
  *
  * Not yet on the page: CalendarsPanel still renders the old list. Still to
- * come: the plus, the toast with Undo, the new-user state, the keyboard path.
+ * come: the new-user state, the keyboard path.
  */
 export default function CalendarGrid({
   calendars,
@@ -76,20 +78,47 @@ export default function CalendarGrid({
   const unused = all
     .filter((c) => calendarBoxes(settings, c.id).length === 0)
     .filter((c) => !q || c.summary.toLowerCase().includes(q))
-  const targets = held ? dropTargets(settings, held.id, 'move', held.from) : []
+  const targets = held
+    ? held.copy
+      ? dropTargets(settings, held.id, 'copy')
+      : dropTargets(settings, held.id, 'move', held.from)
+    : []
+
+  const boxLabel: Record<CalendarBox, string> = {
+    'you-work': 'You, at work',
+    'you-other': 'You, other plans',
+    'partner-work': `${partner}, at work`,
+    'partner-other': `${partner}, other plans`,
+    both: 'Both',
+    'days-off': 'Days off',
+  }
+
+  /** Applies a grid change and toasts where the calendar is now, with Undo back to every switch as it was. */
+  const place = (id: string, patch: Partial<Settings>) => {
+    const keys = Object.keys(patch) as (keyof Settings)[]
+    if (keys.length === 0) return
+    const before = Object.fromEntries(keys.map((k) => [k, settings[k]])) as Partial<Settings>
+    update(patch)
+    const name = all.find((c) => c.id === id)?.summary ?? id
+    const now = calendarBoxes({ ...settings, ...patch }, id).map((b) => boxLabel[b])
+    notifyUndo(`${name}: ${now.length ? now.join(' and ') : 'Not used'}`, () => update(before))
+  }
 
   const drop = (box: CalendarBox) => {
     if (!held || !targets.includes(box)) return
-    update(held.from ? moveBetweenBoxes(settings, held.id, held.from, box) : addToBox(settings, held.id, box))
+    place(
+      held.id,
+      held.from && !held.copy ? moveBetweenBoxes(settings, held.id, held.from, box) : addToBox(settings, held.id, box),
+    )
     setHeld(null)
   }
   const dropInList = () => {
-    if (!held?.from) return setHeld(null)
-    update(removeFromBox(settings, held.id, held.from))
+    if (!held?.from || held.copy) return setHeld(null)
+    place(held.id, removeFromBox(settings, held.id, held.from))
     setHeld(null)
   }
   const pickUp = (next: Held) =>
-    setHeld((cur) => (cur && cur.id === next.id && cur.from === next.from ? null : next))
+    setHeld((cur) => (cur && cur.id === next.id && cur.from === next.from && !!cur.copy === !!next.copy ? null : next))
 
   // Pointer drag: press on a card or row, move a few pixels → it's in your hand;
   // let go over a box (or the list) → dropped there. No drag package (plan).
@@ -183,7 +212,7 @@ export default function CalendarGrid({
             size="sm"
             className="mt-2 w-full"
             onClick={() => {
-              update(stopUsingCalendar(settings, id))
+              place(id, stopUsingCalendar(settings, id))
               setOpenKey(null)
             }}
           >
@@ -198,8 +227,10 @@ export default function CalendarGrid({
     const isHeld = held?.id === cal.id && held.from === box
     const key = `${box}:${cal.id}`
     const diffs = boxDifferences(settings, cal.id)
+    const copyable = canCopy(settings, cal.id)
     return (
-      <Popover key={cal.id} open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
+      <div key={cal.id} className="group/card relative">
+      <Popover open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -228,6 +259,25 @@ export default function CalendarGrid({
           {popUp(cal)}
         </PopoverContent>
       </Popover>
+        {copyable && (
+          // The plus: a copy in your hand, the original stays. Badge on the top right corner.
+          <button
+            type="button"
+            data-plus={cal.id}
+            aria-label={`Also put ${cal.summary} in another box`}
+            onPointerDown={startPress({ id: cal.id, from: box, copy: true })}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (clicked()) pickUp({ id: cal.id, from: box, copy: true })
+            }}
+            className={`absolute -top-2 -right-2 flex size-5 touch-none items-center justify-center rounded-full border border-border bg-popover text-popover-foreground shadow-xs focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none group-hover/card:opacity-100 ${
+              held?.copy && held.id === cal.id && held.from === box ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <Plus aria-hidden className="size-3" />
+          </button>
+        )}
+      </div>
     )
   }
 

@@ -158,6 +158,54 @@ describe('CalendarGrid (B-122)', () => {
     expect(s.holidayCalendarIds).not.toContain('mock-holidays')
   })
 
+  it('the plus: School in You, at work → plus → click Days off → in both', async () => {
+    const user = userEvent.setup()
+    render({
+      relationshipMode: true,
+      blockingCalendarIds: ['mock-holidays'],
+      workCalendarIds: ['mock-holidays'],
+      jointCalendarIds: [],
+      partnerBlockingCalendarIds: [],
+      holidayCalendarIds: [],
+      dayOffCalendarIds: [],
+    })
+    await user.click(screen.getByRole('button', { name: 'Also put Holidays (mock) in another box' }))
+    const lit = [...document.querySelectorAll('[data-lit]')].map((el) => el.getAttribute('data-box'))
+    expect(lit).toEqual(['partner-work', 'partner-other', 'days-off'])
+    await user.click(box('Days off'))
+    expect(cardIn('You, at work', 'mock-holidays')).toBeTruthy()
+    expect(cardIn('Days off', 'mock-holidays')).toBeTruthy()
+  })
+
+  it('US bank holidays has no plus', () => {
+    render()
+    expect(box('Days off').querySelector(`[data-plus="${BANK_HOLIDAYS_ID}"]`)).toBeNull()
+  })
+
+  it('a toast names the calendar and its boxes; Undo puts every switch back', async () => {
+    const user = userEvent.setup()
+    render({
+      blockingCalendarIds: [],
+      workCalendarIds: [],
+      jointCalendarIds: [],
+      partnerBlockingCalendarIds: [],
+      dayEventCalendarIds: [],
+      horizonCalendarIds: [],
+    })
+    const before = getSettings()
+    await user.click(row('mock-us')!)
+    await user.click(box('You, other plans'))
+    expect(cardIn('You, other plans', 'mock-us')).toBeTruthy()
+    // Sonner's toasts outlive a test, so look inside this one only.
+    const toastEl = (await screen.findByText('Us (mock): You, other plans')).closest<HTMLElement>('[data-sonner-toast]')!
+    await user.click(within(toastEl).getByRole('button', { name: 'Undo' }))
+    const s = getSettings()
+    expect(s.blockingCalendarIds).toEqual(before.blockingCalendarIds)
+    expect(s.workCalendarIds).toEqual(before.workCalendarIds)
+    expect(s.dayEventCalendarIds).toEqual(before.dayEventCalendarIds)
+    expect(row('mock-us')).toBeTruthy()
+  })
+
   it('a "Not used" row has a sliders button for its list and horizon switches', async () => {
     const user = userEvent.setup()
     render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [], horizonCalendarIds: [] })

@@ -30,6 +30,11 @@ export function notifyDone(title: string, description?: string) {
   toast.success(title, { description })
 }
 
+/** A change with an Undo button (B-122: a calendar placed in the grid). */
+export function notifyUndo(title: string, onUndo: () => void) {
+  toast(title, { action: { label: 'Undo', onClick: onUndo } })
+}
+
 export function notifyError(message: string) {
   toast.error(message, { duration: Infinity })
 }

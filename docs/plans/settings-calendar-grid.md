@@ -168,10 +168,13 @@ examples. The grid itself is `src/pages/settings/CalendarGrid.tsx`: the "Not use
 search, the boxes, click a row to pick it up and a box to drop it, pointer drag for rows and
 cards (a card dragged to the list leaves that box), Escape to cancel, the pop-up on a card
 click with "Stop using", the sliders icon (hover names the differences), and the sliders button
-on "Not used" rows (tested in `tests/calendarGrid.mock.test.tsx`). It isn't on the page
-yet: `CalendarsPanel.tsx` still renders the old list.
-Still to do, in order: the plus, the toast with Undo, the new-user state, the keyboard path, screenshots for
-`scripts/screenshots.cjs`, and the UAT.
+on "Not used" rows, the plus (copy, click or drag), and a toast after each change naming the
+calendar's boxes, with Undo (`notifyUndo` in `src/lib/notify.ts`); tested in
+`tests/calendarGrid.mock.test.tsx`. It isn't on the page yet: `CalendarsPanel.tsx` still
+renders the old list. Still to do, in order: the new-user state ("See your free time"), the keyboard path, the
+"Holds" strip, swapping the grid into `CalendarsPanel.tsx` (its tests and the
+`settings-calendars-*` entries in `scripts/screenshots.cjs` lean on the old group headings),
+screenshots, and the UAT.
 
 ## Not included
 
