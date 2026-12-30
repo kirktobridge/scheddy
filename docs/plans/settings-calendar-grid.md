@@ -164,9 +164,11 @@ free time is worked out as before.
 `src/lib/calendarRoles.ts` (`calendarBoxes`, `addToBox`, `removeFromBox`, `moveBetweenBoxes`,
 `stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`, and `boxDifferences` for the
 sliders icon's hover text), tested in `tests/calendarBoxes.test.ts` against this section's
-examples. Nothing on screen uses them yet.
-Still to do, in order: the grid UI in `CalendarsPanel.tsx` (list, boxes, click-to-pick-up, then
-pointer drag, then the plus), the pop-up with the sliders icon, the toast with Undo, the new-user state, the keyboard path, screenshots for
+examples. The grid itself is `src/pages/settings/CalendarGrid.tsx`: the "Not used" list with
+search, the boxes, click to pick up, click a box to drop, click the list to take a card out of
+its box, Escape to cancel (tested in `tests/calendarGrid.mock.test.tsx`). It isn't on the page
+yet: `CalendarsPanel.tsx` still renders the old list until the grid can reach every switch.
+Still to do, in order: pointer drag, the plus, the pop-up with the sliders icon, the toast with Undo, the new-user state, the keyboard path, screenshots for
 `scripts/screenshots.cjs`, and the UAT.
 
 ## Not included
