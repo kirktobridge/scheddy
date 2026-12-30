@@ -294,6 +294,12 @@ grey text on a see-through grey pill over the white free-time fill. Every day
 number now sits on an opaque pill with at least 4.5:1 contrast, and past and
 other-month days share one quieter look (normal weight) instead of fading out.
 
+## 2026-12-29 — Browser check several views at a time
+
+Biryani's script now opens the views in the browser check, six at a time instead of one by one,
+and the app sees a fixed date. Two views would have started failing in January, because the
+demo data follows the date.
+
 ## 2026-12-28 — One timer starts Scheddy, and Biryani sets its pace
 
 The home server now runs Biryani's shared timer, so how often Scheddy starts is a
