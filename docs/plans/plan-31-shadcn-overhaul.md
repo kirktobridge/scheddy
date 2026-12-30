@@ -685,7 +685,7 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
   the nearest option.
 - Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
 
-**Status (2026-12-30, unattended run): part 1 of 5 shipped (Availability).**
+**Status (2026-12-30, unattended run): 2 of 5 pages shipped (Availability, Work and PTO).**
 
 - Built: `src/pages/settings/SettingsCard.tsx` has `SettingsCard` (shadcn Card, plain-case title,
   optional grey description, rows split by thin rules) and `SettingRow` (label, with an optional
@@ -700,13 +700,26 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
 - Kept, though the picture leaves it out: every explainer (the day-parts one sits on "Need another
   part", the planning-horizon one on the "How far ahead to look" title), removing a part, Reset,
   and saved values outside the lists (65% shows as 65%).
-- Deviation: the `SelectRow` / `CheckRow` helpers shared with Work and PTO now draw a `SettingRow`,
-  so Work and PTO rows got the new row height until that page is rebuilt.
+- Work and PTO follows its picture. Left: **Where you work** (Location as an Onsite / Hybrid /
+  Remote segmented box with words, replacing the B-60 icons; on Hybrid, "Home days a week" as a
+  − n + stepper from 1 to 5, an old saved 0 shows "None"; "Home days can be back to back") and
+  **Carrying over** ("From last year", "Most you can carry", "Expires every year on" showing
+  "Mar 31"). Right: **PTO balance** (the "As of" date as its description, "Balance", "Hours in a
+  workday"), **How it builds up** ("You earn" n hours, "Every" Month / Two weeks, Pay date on Two
+  weeks), **Finding PTO on your calendar** ("Words"). Boxes show a grey "hours" after them.
+- Kept: every explainer, the B-69 carry-over note, and the boxes' accessible names ("PTO balance
+  (hours)", "Hours carried over from last year", "Carryover expiration date", "Words that mark
+  PTO", …), so screen readers still hear the full setting; only the visible labels got shorter.
+- Deviation: with no balance tracked, the PTO balance card says "Not tracked: type a balance to
+  start" where the picture has the "As of" date.
 - Checked: `tests/availabilitySettings.mock.test.tsx` (new names and panel order, "8:00 am" hours,
-  65% kept, the strip's widths and ends, Add part and remove), shot
-  `settings-availability-b106-1600-light`; the column check in `scripts/screenshots.cjs` now
-  counts nested panels.
-- **Remains:** Work and PTO, Budgets, Metrics and Account and backup in their pictures' look.
+  65% kept, the strip's widths and ends, Add part and remove, segmented location with words, the
+  1–5 stepper, Month / Two weeks with the pay date, "Mar 31"), `tests/settingsMenu.mock.test.tsx`;
+  shots `settings-availability-b106-1600-light`, `settings-work-1600-{dark,light}` and the PTO
+  shots with the new labels; the column check in `scripts/screenshots.cjs` now counts nested
+  panels.
+- **Remains:** Budgets, Metrics and Account and backup in their pictures' look, using
+  `SettingsCard` / `SettingRow`.
 
 ### B-107: Appearance page
 

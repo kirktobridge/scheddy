@@ -20,12 +20,12 @@ What changed and why, 1–3 sentences.
 
 ---
 
-## 2026-12-30 — Availability page in the new look
+## 2026-12-30 — Availability and Work and PTO in the new look
 Refs: B-106, plan-31
 
-Settings → Availability follows its mockup: Parts of the day with a strip of the parts and an
-"Add part" button, then What counts as free and How far ahead to look, in plain-titled cards
-with ruled rows. First of the five pages in B-106; the rest follow.
+Settings → Availability and Work and PTO follow their mockups in plain-titled cards with ruled
+rows: Parts of the day gets a strip and "Add part", work location and accrual become segmented
+choices, home days a stepper. Two of the five pages in B-106; Budgets, Metrics and Account follow.
 
 ## 2026-12-30 — Calendars as a list with details
 Refs: B-105, plan-31
