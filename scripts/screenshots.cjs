@@ -117,10 +117,11 @@ const SHOTS = [
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
   // B-105: the Calendars list with details. Groups (incl. the built-in "US bank
   // holidays", B-50), Work picked with its switches, and the partner group tinted.
+  // ":visible": a #/settings/<tab> URL also renders the hidden mobile copy first.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Holidays and days off'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Holidays and days off'] },
-  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]', expect: ['You and Robin', 'Sets the horizon'] },
-  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]', expect: ['You and Robin', 'Sets the horizon'] },
+  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
   // B-105: search "hol" → Holidays and US bank holidays.
   { name: 'settings-calendars-search-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
   { name: 'settings-calendars-search-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
