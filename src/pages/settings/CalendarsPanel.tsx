@@ -252,7 +252,7 @@ export default function CalendarsPanel({
       <div className="space-y-5">
         <Section title="Calendars">
           <Input
-            type="search"
+            type="text"
             aria-label="Search calendars"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

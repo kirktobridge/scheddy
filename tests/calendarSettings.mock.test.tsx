@@ -104,7 +104,7 @@ describe('CalendarsPanel — list with details (B-105)', () => {
     it('is always there; "hol" finds Holidays and US bank holidays', async () => {
       const user = userEvent.setup()
       renderPanel()
-      await user.type(screen.getByRole('searchbox', { name: 'Search calendars' }), 'hol')
+      await user.type(screen.getByRole('textbox', { name: 'Search calendars' }), 'hol')
       const names = [...list().querySelectorAll('[data-calendar-row]')].map(
         (b) => b.querySelector('.font-medium')!.textContent,
       )
@@ -118,7 +118,7 @@ describe('CalendarsPanel — list with details (B-105)', () => {
       renderPanel({ relationshipMode: false, dayEventCalendarIds: ['mock-personal'] })
       expect(screen.getByRole('button', { name: /Not used/ }).getAttribute('aria-expanded')).toBe('false')
       expect(within(list()).queryByText('Robin (mock)')).toBeNull()
-      await user.type(screen.getByRole('searchbox'), 'robin')
+      await user.type(screen.getByRole('textbox', { name: 'Search calendars' }), 'robin')
       expect(rowOf('Robin (mock)')).toBeTruthy()
       expect(groupOf('Robin (mock)')).toBe('unused')
     })
@@ -126,7 +126,7 @@ describe('CalendarsPanel — list with details (B-105)', () => {
     it('says so when nothing matches', async () => {
       const user = userEvent.setup()
       renderPanel()
-      await user.type(screen.getByRole('searchbox'), 'zzz')
+      await user.type(screen.getByRole('textbox', { name: 'Search calendars' }), 'zzz')
       expect(screen.getByText('No calendars match "zzz".')).toBeTruthy()
       expect(screen.queryByRole('switch', { name: /—/ })).toBeNull()
     })
