@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Briefcase, CalendarDays, CircleDot, Clock, Heart, Paintbrush, Shield, User, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { hasEverSignedIn, signIn, signOut } from '../auth/google'
 import { listCalendars, type GCalendar } from '../api/calendar'
@@ -8,7 +9,7 @@ import { ErrorBanner } from '../components/Banner'
 import AccountPanel from './settings/AccountPanel'
 import AppearancePanel from './settings/AppearancePanel'
 import CalendarsPanel from './settings/CalendarsPanel'
-import AvailabilityPanel from './settings/AvailabilityPanel'
+import AvailabilityPanel, { WorkPanel } from './settings/AvailabilityPanel'
 import MetricsPanel from './settings/MetricsPanel'
 import RelationshipPanel from './settings/RelationshipPanel'
 import BudgetsPanel from './settings/BudgetsPanel'
@@ -16,15 +17,37 @@ import type { SettingsTab } from '../lib/hashRoute'
 
 type CatKey = SettingsTab
 
-const CATEGORIES: { key: CatKey; label: string; icon: string }[] = [
-  { key: 'account', label: 'Account', icon: '👤' },
-  { key: 'appearance', label: 'Appearance', icon: '🎨' },
-  { key: 'calendars', label: 'Calendars', icon: '📅' },
-  { key: 'availability', label: 'Availability', icon: '🕐' },
-  { key: 'metrics', label: 'Metrics', icon: '📌' },
-  { key: 'budgets', label: 'Budgets', icon: '🛡️' },
-  { key: 'relationship', label: 'Relationship', icon: '💑' },
+/** B-104: the menu in three groups, lucide icons instead of emoji. */
+const GROUPS: { title: string; items: { key: CatKey; label: string; Icon: LucideIcon }[] }[] = [
+  {
+    title: 'Your time',
+    items: [
+      { key: 'calendars', label: 'Calendars', Icon: CalendarDays },
+      { key: 'availability', label: 'Availability', Icon: Clock },
+      { key: 'work', label: 'Work and PTO', Icon: Briefcase },
+    ],
+  },
+  {
+    title: 'What matters to you',
+    items: [
+      { key: 'budgets', label: 'Budgets', Icon: Shield },
+      { key: 'metrics', label: 'Metrics', Icon: CircleDot },
+      { key: 'relationship', label: 'Relationship', Icon: Heart },
+    ],
+  },
+  {
+    title: 'App',
+    items: [
+      { key: 'appearance', label: 'Appearance', Icon: Paintbrush },
+      { key: 'account', label: 'Account and backup', Icon: User },
+    ],
+  },
 ]
+
+/** "You and Robin" with relationship mode on; plain "Relationship" when off. */
+export function relationshipLabel(on: boolean, partnerName: string): string {
+  return on ? `You and ${partnerName.trim() || 'partner'}` : 'Relationship'
+}
 
 interface Props {
   /** The open tab, from `#/settings/<tab>` (B-43). Null = none picked yet. */
@@ -104,6 +127,8 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
         )
       case 'availability':
         return <AvailabilityPanel settings={settings} update={update} />
+      case 'work':
+        return <WorkPanel settings={settings} update={update} />
       case 'metrics':
         return <MetricsPanel settings={settings} update={update} blockingCalendars={blockingCalendars} />
       case 'budgets':
@@ -113,7 +138,16 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
     }
   }
 
-  const desktopActive = active ?? 'account'
+  // B-104: opens on Calendars; before the first sign-in (and outside demo mode), on Account and backup.
+  const desktopActive = active ?? (hasCalendars ? 'calendars' : 'account')
+  const relLabel = relationshipLabel(settings.relationshipMode, settings.partnerName)
+  const CATEGORIES = GROUPS.flatMap((g) => g.items).map((c) =>
+    c.key === 'relationship' ? { ...c, label: relLabel } : c,
+  )
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: g.items.map((c) => (c.key === 'relationship' ? { ...c, label: relLabel } : c)),
+  }))
 
   return (
     <div>
@@ -130,7 +164,7 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
                   onClick={() => setActive(c.key)}
                   className="h-auto w-full justify-start gap-3 rounded-lg bg-white px-4 py-3 text-left font-normal shadow-sm dark:bg-slate-800 dark:shadow-none"
                 >
-                  <span className="text-xl leading-none">{c.icon}</span>
+                  <c.Icon aria-hidden className="size-5" />
                   <span className="font-medium text-slate-800 dark:text-slate-200">{c.label}</span>
                   <span className="ml-auto text-slate-400">›</span>
                 </Button>
@@ -157,26 +191,32 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
       </div>
 
       {/* Desktop: sub-nav + detail pane */}
-      <div className="hidden lg:flex lg:gap-8">
-        <nav className="w-56 shrink-0 space-y-1">
+      {/* B-104: menu and panels centered as one group; panels cap at two ~380px columns. */}
+      <div data-testid="settings-frame" className="hidden lg:mx-auto lg:flex lg:w-fit lg:max-w-full lg:gap-8">
+        <nav aria-label="Settings" className="w-56 shrink-0">
           <h1 className="mb-4 text-xl font-bold">Settings</h1>
-          {CATEGORIES.map((c) => (
-            <Button
-              key={c.key}
-              variant="ghost"
-              onClick={() => setActive(c.key)}
-              className={`h-auto w-full justify-start gap-3 rounded-lg px-3 py-2.5 text-left ${
-                desktopActive === c.key
-                  ? 'bg-emerald-500/10 font-medium text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400'
-                  : 'font-normal text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <span className="text-lg leading-none">{c.icon}</span>
-              {c.label}
-            </Button>
+          {groups.map((g) => (
+            <div key={g.title} role="group" aria-label={g.title} className="mb-4 space-y-1">
+              <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{g.title}</h2>
+              {g.items.map((c) => (
+                <Button
+                  key={c.key}
+                  variant="ghost"
+                  aria-current={desktopActive === c.key ? 'page' : undefined}
+                  onClick={() => setActive(c.key)}
+                  className={`h-auto w-full justify-start gap-3 rounded-lg px-3 py-2 text-left ${
+                    desktopActive === c.key ? 'bg-muted font-medium text-foreground' : 'font-normal text-muted-foreground'
+                  }`}
+                >
+                  <c.Icon aria-hidden className={`size-4 ${c.key === 'relationship' && desktopActive === c.key ? 'text-rose-600 dark:text-rose-400' : ''}`} />
+                  {c.label}
+                </Button>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 space-y-5">
+        <div className="min-w-0 flex-1 space-y-5 xl:min-w-[calc(48rem+1.25rem)]">
+          <h2 className="text-xl font-semibold">{CATEGORIES.find((c) => c.key === desktopActive)?.label}</h2>
           {error && <ErrorBanner message={error} />}
           {renderPanel(desktopActive)}
         </div>

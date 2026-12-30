@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderMock } from './helpers/mockApp'
+import SettingsPage, { relationshipLabel } from '../src/pages/SettingsPage'
+import { parseHash } from '../src/lib/hashRoute'
+
+// B-104 / Plan 31: Settings menu in three groups, "You and [partner]" holds
+// every relationship setting, Work and PTO is its own page.
+const nav = () => screen.getByRole('navigation', { name: 'Settings' })
+const groupItems = (name: string) =>
+  within(within(nav()).getByRole('group', { name })).getAllByRole('button').map((b) => b.textContent)
+// The frozen mobile drill-down renders too (hidden by CSS); query the desktop frame only.
+const pane = () => within(screen.getByTestId('settings-frame'))
+const pageTitle = () => screen.getByTestId('settings-frame').querySelector(':scope > div > h2')!.textContent
+
+describe('Settings menu (B-104)', () => {
+  it('has three groups in the planned order', () => {
+    renderMock(<SettingsPage />, { relationshipMode: true, partnerName: 'Robin' })
+    expect(groupItems('Your time')).toEqual(['Calendars', 'Availability', 'Work and PTO'])
+    expect(groupItems('What matters to you')).toEqual(['Budgets', 'Metrics', 'You and Robin'])
+    expect(groupItems('App')).toEqual(['Appearance', 'Account and backup'])
+  })
+
+  it('says "Relationship" with relationship mode off, and shows only its switch', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />, { relationshipMode: false })
+    expect(groupItems('What matters to you')).toEqual(['Budgets', 'Metrics', 'Relationship'])
+    await user.click(within(nav()).getByRole('button', { name: 'Relationship' }))
+    expect(pane().getAllByRole('switch')).toHaveLength(1)
+    expect(pane().queryByText('Overlap')).toBeNull()
+    expect(pane().queryByText('Date picking')).toBeNull()
+  })
+
+  it('puts Overlap and Date picking on You and [partner], not on Metrics', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />, { relationshipMode: true, partnerName: 'Robin' })
+    await user.click(within(nav()).getByRole('button', { name: 'Metrics' }))
+    expect(pane().queryByRole('heading', { name: 'Overlap' })).toBeNull()
+    expect(pane().queryByRole('heading', { name: 'Date picking' })).toBeNull()
+    await user.click(within(nav()).getByRole('button', { name: 'You and Robin' }))
+    expect(pageTitle()).toBe('You and Robin')
+    for (const t of ['Relationship mode', 'Overlap', 'Book a date', 'Date picking']) {
+      expect(pane().getByRole('heading', { name: t })).toBeTruthy()
+    }
+    expect(pane().getByRole('combobox', { name: '"Date" events come from' })).toBeTruthy()
+  })
+
+  it('moves Work location and PTO from Availability to Work and PTO', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />)
+    await user.click(within(nav()).getByRole('button', { name: 'Availability' }))
+    expect(pane().queryByRole('heading', { name: 'Work location' })).toBeNull()
+    expect(pane().queryByRole('heading', { name: 'PTO' })).toBeNull()
+    await user.click(within(nav()).getByRole('button', { name: 'Work and PTO' }))
+    expect(pane().getByRole('heading', { name: 'Work location' })).toBeTruthy()
+    expect(pane().getByRole('heading', { name: 'PTO' })).toBeTruthy()
+  })
+
+  it('opens on Calendars', () => {
+    renderMock(<SettingsPage />)
+    expect(pageTitle()).toBe('Calendars')
+    expect(within(nav()).getByRole('button', { name: 'Calendars' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('opens on Account and backup when not signed in yet (no demo data)', () => {
+    render(<SettingsPage />)
+    expect(pageTitle()).toBe('Account and backup')
+  })
+
+  it('keeps old links: relationship → You and [partner], account → Account and backup', () => {
+    expect(parseHash('#/settings/relationship').tab).toBe('relationship')
+    expect(parseHash('#/settings/account').tab).toBe('account')
+    expect(parseHash('#/settings/work').tab).toBe('work')
+    renderMock(<SettingsPage tab="relationship" onTab={() => {}} />, { relationshipMode: true, partnerName: 'Robin' })
+    expect(pageTitle()).toBe('You and Robin')
+  })
+
+  it('names the relationship page from the partner name', () => {
+    expect(relationshipLabel(true, 'Robin')).toBe('You and Robin')
+    expect(relationshipLabel(true, '  ')).toBe('You and partner')
+    expect(relationshipLabel(false, 'Robin')).toBe('Relationship')
+  })
+
+  it('centers menu and panels as one group; panels are ~380px, at most two columns', async () => {
+    const user = userEvent.setup()
+    renderMock(<SettingsPage />)
+    expect(screen.getByTestId('settings-frame').className).toMatch(/lg:mx-auto/)
+    await user.click(within(nav()).getByRole('button', { name: 'Budgets' }))
+    const grid = pane().getByRole('heading', { name: 'Time budgets' }).closest('section')!.parentElement!
+    expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
+  })
+})

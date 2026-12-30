@@ -10,7 +10,7 @@ import Section from '../../components/Section'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import { balanceAsOf, clearsCarryOver, expiryLabel } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
-import { INPUT, type Update } from './shared'
+import { INPUT, PANEL_GRID, type Update } from './shared'
 
 /**
  * Hover explainers for every Availability setting (B-47 / Plan 18). They hold
@@ -89,17 +89,24 @@ function LocationIcon({ loc }: { loc: WorkLocation }) {
   )
 }
 
-/**
- * Panels share one fixed width and fill as many columns as fit, left-aligned;
- * panels in a row stretch to the same height (grid default). 27rem is the
- * widest that gives three columns in the ~1360px Settings pane at 1680px
- * (two at 1280px).
- */
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,27rem),27rem))] gap-5'
 
 const ROW ='flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300'
 
-export default function AvailabilityPanel({ settings, update }: { settings: Settings; update: Update }) {
+/** B-104: Work and PTO is its own Settings page, cut from this panel. */
+export function WorkPanel({ settings, update }: { settings: Settings; update: Update }) {
+  return <AvailabilityPanel settings={settings} update={update} part="work" />
+}
+
+export default function AvailabilityPanel({
+  settings,
+  update,
+  part = 'availability',
+}: {
+  settings: Settings
+  update: Update
+  /** Which page: day parts and the window, or work location and PTO (B-104). */
+  part?: 'availability' | 'work'
+}) {
   const [newWindow, setNewWindow] = useState('')
   // B-69: the balance date before this edit, kept across a blanked field so
   // select-all-and-retype still sees last year's date.
@@ -145,7 +152,8 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
   const canAddWindow = newWindow.trim() !== '' && !settings.windows[newWindow.trim()]
 
   return (
-    <div data-testid="availability-panels" className={GRID}>
+    <div data-testid={part === 'work' ? 'work-panels' : 'availability-panels'} className={PANEL_GRID}>
+      {part === 'availability' && (<>
       <Section title={<HelpLabel help={HELP.daySegmentation}>Day segmentation</HelpLabel>}>
         {windowKeys(settings.windows).map((key) => (
           <div key={key} className="flex items-center gap-2 text-sm">
@@ -255,7 +263,9 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           onChange={(v) => update({ blockAllDayEvents: v })}
         />
       </Section>
+      </>)}
 
+      {part === 'work' && (<>
       <Section title="Work location">
         <div className={ROW}>
           <HelpLabel help={HELP.workLocation}>Where you work</HelpLabel>
@@ -428,6 +438,7 @@ export default function AvailabilityPanel({ settings, update }: { settings: Sett
           />
         </div>
       </Section>
+      </>)}
     </div>
   )
 }

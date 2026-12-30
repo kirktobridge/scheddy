@@ -11,7 +11,7 @@ import SliderField from '../../components/SliderField'
 import { getColor } from '../../lib/designTokens'
 import { normalizeRankOrder, resolveDateRule } from '../../lib/relationship'
 import type { Cadence, DateRankFactor, MetricRule, Settings } from '../../store/settings'
-import { INPUT, INPUT_NESTED, type Update } from './shared'
+import { INPUT_NESTED, PANEL_GRID, type Update } from './shared'
 
 /** Hover explainers for each keyword rule's settings (B-53 / Plan 23). */
 const RULE_HELP = {
@@ -20,10 +20,6 @@ const RULE_HELP = {
   allDay: 'Whether all-day events this rule finds make that day busy or leave it free.',
   rhythm: "How often you want this, like 3 times a week. Scheddy shows how you're doing and suggests a free time.",
 }
-
-/** Hover explainer for the date-rule picker (B-72). */
-const DATE_RULE_HELP =
-  "Which rule's events count as dates. Its keyword and calendars decide what matches (edit them under Metric keywords)."
 
 export default function MetricsPanel({
   settings,
@@ -37,11 +33,10 @@ export default function MetricsPanel({
   const updateRule = (id: string, patch: Partial<MetricRule>) =>
     update({ metricRules: settings.metricRules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
   const rel = settings.relationshipMode
-  const partner = settings.partnerName || 'partner'
   const dateRule = resolveDateRule(settings.metricRules, settings.dateRuleId)
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div className={PANEL_GRID}>
       <Section title="Metric keywords" className="xl:col-span-2">
         {settings.metricRules.map((rule) => (
           <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
@@ -144,7 +139,8 @@ export default function MetricsPanel({
       <div className="xl:col-span-2">
         <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200">Advanced metrics</h2>
         <p className="text-xs text-slate-500">
-          Non-keyword metrics: the ★ Top free-day picks{rel ? ', ⇄ overlap and ❤️ date candidates' : ''}.
+          Non-keyword metrics: the ★ Top free-day picks.
+          {rel ? ` Overlap and date picking are under You and ${settings.partnerName || 'partner'}.` : ''}
         </p>
       </div>
 
@@ -183,104 +179,6 @@ export default function MetricsPanel({
         </p>
       </Section>
 
-      {rel && (
-        <Section title="Overlap">
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
-            Overlap threshold (hours)
-            <Input
-              type="number"
-              min={0}
-              max={24}
-              value={settings.overlapMinHours}
-              onChange={(e) => update({ overlapMinHours: Math.min(24, Math.max(0, Number(e.target.value) || 0)) })}
-              className={`w-20 px-2 py-1 text-right ${INPUT}`}
-            />
-          </label>
-          <p className="text-xs text-slate-500">Minimum shared free time for a day to count toward the "Our Overlap" highlight.</p>
-        </Section>
-      )}
-
-      {rel && (
-        <Section title="Date picking">
-          <p className="text-xs text-slate-500">How the ❤️ date candidates are chosen and ranked.</p>
-          <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <HelpLabel help={DATE_RULE_HELP}>"Date" events come from</HelpLabel>
-            <SelectField
-              aria-label={'"Date" events come from'}
-              value={dateRule?.id ?? ''}
-              onValueChange={(v) => update({ dateRuleId: v })}
-              className={`px-2 py-1 ${INPUT}`}
-            >
-              <option value="">None</option>
-              {settings.metricRules.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name || r.keyword || r.id}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
-            Minimum date length (hours)
-            <Input
-              type="number"
-              min={0}
-              max={24}
-              value={settings.dateMinHours}
-              onChange={(e) => update({ dateMinHours: Math.min(24, Math.max(0, Number(e.target.value) || 0)) })}
-              className={`w-20 px-2 py-1 text-right ${INPUT}`}
-            />
-          </label>
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
-            Date candidates to show
-            <Input
-              type="number"
-              min={1}
-              max={10}
-              value={settings.dateCandidateCount}
-              onChange={(e) => update({ dateCandidateCount: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })}
-              className={`w-20 px-2 py-1 text-right ${INPUT}`}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            Prefer days {partner} is off work
-            <Switch
-              checked={settings.dateFavorPartnerOff}
-              onCheckedChange={(checked) => update({ dateFavorPartnerOff: checked })}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            Favor times {partner} is busy for my Top picks
-            <Switch
-              checked={settings.freeFavorPartnerBusy}
-              onCheckedChange={(checked) => update({ freeFavorPartnerBusy: checked })}
-            />
-          </label>
-          <p className="text-xs text-slate-500">
-            Nudges the ★ Top free-day picks toward windows {partner} is already busy, so your shared-free time stays
-            open. Soft tiebreaker — it never overrides a clearly more open day.
-          </p>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-            Day preference
-            <SelectField
-              value={settings.datePreference}
-              onValueChange={(v) => update({ datePreference: v as Settings['datePreference'] })}
-              className={`px-2 py-1 ${INPUT}`}
-            >
-              <option value="weekend">Prefer weekends</option>
-              <option value="weekday">Prefer weekdays</option>
-              <option value="either">No preference</option>
-            </SelectField>
-          </label>
-          <RankPriority settings={settings} update={update} />
-          <p className="text-xs text-slate-500">
-            Candidates are ranked by the priority above (drag-free reorder with the arrows), one per week, never
-            back-to-back. A week that already has a matching event is skipped (edit keyword rules above).
-          </p>
-          <p className="text-xs text-slate-500">
-            How often you'd like a date is that rule's <strong>Rhythm</strong> above (e.g. every 14 days).
-          </p>
-        </Section>
-      )}
     </div>
   )
 }
@@ -432,7 +330,7 @@ function RuleScope({
 }
 
 /** Reorderable list that sets the date-ranking factor precedence. */
-function RankPriority({ settings, update }: { settings: Settings; update: Update }) {
+export function RankPriority({ settings, update }: { settings: Settings; update: Update }) {
   const order = normalizeRankOrder(settings.dateRankOrder)
   const partner = settings.partnerName || 'Partner'
   const labels: Record<DateRankFactor, string> = {
