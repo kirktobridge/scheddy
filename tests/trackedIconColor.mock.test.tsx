@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import FreePage from '../src/pages/FreePage'
@@ -47,18 +47,19 @@ function Panel() {
 }
 
 describe('Appearance metric colours (B-119)', () => {
-  const section = () => screen.getByRole('heading', { name: 'Metric highlight colors' }).closest('section') ?? document.body
+  // B-107: each row is a ColorWheel button whose swatch shows the colour.
+  const swatch = (label: string) =>
+    (screen.getByRole('button', { name: `${label} color` }).querySelector('span') as HTMLElement).style.background
 
-  it('an unset tracked metric shows gray; the free-time rows keep the default highlight', () => {
+  it('an unset tracked metric shows gray; the free-time rows keep their own colours', () => {
     renderMock(<Panel />)
-    expect((screen.getByLabelText('Gym value') as HTMLInputElement).value.toLowerCase()).toBe('#71717a')
-    expect((screen.getByLabelText('Unbooked evenings value') as HTMLInputElement).value.toLowerCase()).not.toBe('#71717a')
-    expect(within(section() as HTMLElement).getByText(/Unset tracked metrics are gray\./)).toBeTruthy()
+    expect(swatch('Gym')).toBe('rgb(113, 113, 122)') // #71717a
+    expect(swatch('Unbooked evenings')).not.toBe('rgb(113, 113, 122)')
   })
 
   it('leaves the date rule out in relationship mode (it takes the You & Partner colour)', () => {
     renderMock(<Panel />, { relationshipMode: true })
-    expect(screen.queryByLabelText('Planned dates value')).toBeNull()
-    expect(screen.getByLabelText('Gym value')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Planned dates color' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Gym color' })).toBeTruthy()
   })
 })

@@ -3,10 +3,7 @@ import { ArrowUp, Blend, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { metricIconComponent } from '../components/MetricIcon'
 
-/** B-101: the few coloured layer icons (mockup `--bad`, `--star`, `--eve`); the rest are gray. */
-const SHIELD_RED = '#ef4444'
-const STAR_GOLD = '#f59e0b'
-const MOON_VIOLET = '#8b5cf6'
+import { markerColor } from '../lib/markerColors'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
@@ -93,12 +90,15 @@ export default function FreePage({
   const overlapColor = getColor(settings, 'relationship.overlap')
   const partnerOffColor = getColor(settings, 'relationship.partnerOff')
   const dateColor = getColor(settings, 'relationship.dateMarker')
-  const colorFor = (key: string) => settings.metricColors[key] ?? getColor(settings, 'metric.default')
+  // B-107: every marker colour comes from Settings → Appearance → Marker colors.
+  const colorFor = (key: string) => markerColor(settings, key)
   /** B-119: a tracked metric's icon takes its Appearance colour; unset stays gray. */
-  const iconColorFor = (key: string) => settings.metricColors[key] ?? LAYER_GRAY
+  const iconColorFor = colorFor
   /** B-114: the shading colours (and their legend icons): violet evenings, amber weekends unless set. */
-  const eveningColor = settings.metricColors.evenings ?? MOON_VIOLET
+  const eveningColor = colorFor('evenings')
   const weekendColor = colorFor('weekend')
+  const protectColor = colorFor('budget-days')
+  const picksColor = colorFor('picks')
   // "now" re-reads itself (visibility/interval) so a long-open PWA doesn't show
   // stale slots; bumpNow forces it (Refresh, post-booking).
   const [nowMs, bumpNow] = useNow()
@@ -413,8 +413,8 @@ export default function FreePage({
       const set = dates instanceof Set ? dates : new Set(dates ?? [])
       if (set.size) out.push({ key, dates: set, color, style: 'marker', icon, label })
     }
-    if (showBudgetDays) mark('budget-days', budgetDays, Shield, SHIELD_RED, 'Day to protect')
-    if (highlightPicks) mark('picks', topPickDates, Star, STAR_GOLD, 'Top pick')
+    if (showBudgetDays) mark('budget-days', budgetDays, Shield, protectColor, 'Day to protect')
+    if (highlightPicks) mark('picks', topPickDates, Star, picksColor, 'Top pick')
     if (showWeekPicks) mark('week-picks', weekPicks, Medal, LAYER_GRAY, `Top ${settings.freeSlotCountWeek} this week`)
     const dateKey = rel && dateRule ? `rule:${dateRule.id}` : undefined
     const metricMark = (key: string, icon: LucideIcon, color: string, label: string) => {
@@ -596,7 +596,7 @@ export default function FreePage({
     if (query.mode.kind === 'getaway') return layers
     if (!query.active || querySlots.length === 0) return layers
     const dates = new Set(querySlots.map((s) => s.date))
-    return [...layers, { key: 'query', dates, color: getColor(settings, 'metric.default'), style: 'ring', spillover: true }]
+    return [...layers, { key: 'query', dates, color: picksColor, style: 'ring', spillover: true }]
   }, [layers, query.active, query.mode.kind, querySlots, settings])
 
   // Getaway (B-45): the best window of each listed run (the rail shows the top
@@ -957,13 +957,13 @@ export default function FreePage({
   const topPicks = {
     count: topPicksCount,
     active: highlightPicks,
-    color: getColor(settings, 'metric.default'),
+    color: picksColor,
     onToggle: () => setHighlightPicks((v) => !v),
     weekPicks: {
       count: weekPicks.size,
       n: settings.freeSlotCountWeek,
       active: showWeekPicks,
-      color: getColor(settings, 'metric.default'),
+      color: picksColor,
       onToggle: () => setShowWeekPicks((v) => !v),
     },
   }
@@ -1015,7 +1015,7 @@ export default function FreePage({
               label: 'Days to protect',
               group: 'picks' as const,
               Icon: Shield,
-              iconColor: SHIELD_RED,
+              iconColor: protectColor,
               count: budgetDays.size,
               active: showBudgetDays,
               onToggle: () => setShowBudgetDays((v) => !v),
@@ -1027,7 +1027,7 @@ export default function FreePage({
         label: 'Top picks',
         group: 'picks',
         Icon: Star,
-        iconColor: STAR_GOLD,
+        iconColor: picksColor,
         count: topPicksCount,
         active: highlightPicks,
         onToggle: () => setHighlightPicks((v) => !v),

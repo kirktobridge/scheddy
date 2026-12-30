@@ -26,7 +26,8 @@ export interface LegendItem {
 }
 
 /** The gray every layer icon gets unless it is one of the few coloured ones. */
-export const LAYER_GRAY = '#71717a'
+import { MARKER_GRAY } from '../lib/markerColors'
+export const LAYER_GRAY = MARKER_GRAY
 
 const GROUPS: { key: Exclude<LegendGroup, 'together'>; title: string }[] = [
   { key: 'picks', title: 'Picks' },

@@ -37,7 +37,7 @@ export interface TokenEntry {
 }
 
 /** Shared font-stack choices for the typography dropdowns. */
-const SANS_FONTS: { label: string; value: string }[] = [
+export const SANS_FONTS: { label: string; value: string }[] = [
   {
     // Bundled with the app (B-95); the stylesheet's own --font-sans default.
     label: 'Geist',
@@ -53,17 +53,6 @@ const SANS_FONTS: { label: string; value: string }[] = [
   { label: 'Verdana', value: 'Verdana, Geneva, Tahoma, sans-serif' },
   { label: 'Trebuchet', value: '"Trebuchet MS", system-ui, sans-serif' },
   { label: 'Georgia (serif)', value: 'Georgia, Cambria, "Times New Roman", serif' },
-]
-
-const MONO_FONTS: { label: string; value: string }[] = [
-  {
-    label: 'System default',
-    value:
-      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-  },
-  { label: 'Courier', value: '"Courier New", Courier, monospace' },
-  { label: 'Consolas', value: 'Consolas, "Liberation Mono", monospace' },
-  { label: 'Menlo / Monaco', value: 'Menlo, Monaco, monospace' },
 ]
 
 export interface TokenGroup {
@@ -109,13 +98,6 @@ export const TOKEN_GROUPS: TokenGroup[] = [
         onColorVar: '--color-emerald-950',
       },
     ],
-  },
-  {
-    id: 'metric',
-    category: 'color',
-    title: 'Metric highlights',
-    description: 'Fallback color for a metric’s calendar highlight. Per-metric overrides are set below.',
-    entries: [{ key: 'metric.default', label: 'Default highlight', type: 'color', default: '#fbbf24' }],
   },
   {
     id: 'getaway',
@@ -172,15 +154,6 @@ export const TOKEN_GROUPS: TokenGroup[] = [
         default: SANS_FONTS[0].value,
         options: SANS_FONTS,
         cssVars: ['--font-sans'],
-      },
-      {
-        key: 'font.mono',
-        label: 'Monospace font',
-        type: 'font',
-        description: 'Used for hex values and other code-like text.',
-        default: MONO_FONTS[0].value,
-        options: MONO_FONTS,
-        cssVars: ['--font-mono'],
       },
       {
         key: 'text.base',
