@@ -162,11 +162,11 @@ free time is worked out as before.
 
 **In progress (B-122).** Done so far: the box ↔ settings mapping, as pure functions in
 `src/lib/calendarRoles.ts` (`calendarBoxes`, `addToBox`, `removeFromBox`, `moveBetweenBoxes`,
-`stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`), tested in
-`tests/calendarBoxes.test.ts` against this section's examples. Nothing on screen uses them yet.
+`stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`, and `boxDifferences` for the
+sliders icon's hover text), tested in `tests/calendarBoxes.test.ts` against this section's
+examples. Nothing on screen uses them yet.
 Still to do, in order: the grid UI in `CalendarsPanel.tsx` (list, boxes, click-to-pick-up, then
-pointer drag, then the plus), the pop-up with the sliders icon (needs a pure "differs from its
-boxes" helper), the toast with Undo, the new-user state, the keyboard path, screenshots for
+pointer drag, then the plus), the pop-up with the sliders icon, the toast with Undo, the new-user state, the keyboard path, screenshots for
 `scripts/screenshots.cjs`, and the UAT.
 
 ## Not included

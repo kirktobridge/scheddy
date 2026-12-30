@@ -329,6 +329,28 @@ export function canCopy(settings: Settings, id: string): boolean {
   return dropTargets(settings, id, 'copy').length > 0
 }
 
+/**
+ * The sliders icon: each switch that differs from what the calendar's boxes
+ * normally set, named for the hover text. Empty → no icon. Gym in You, other
+ * plans with "List events in day card" off → ["List events in day card: off"].
+ */
+export function boxDifferences(settings: Settings, id: string): string[] {
+  const has = (ids: string[]) => ids.includes(id)
+  const boxes = calendarBoxes(settings, id)
+  const busy = boxes.some((b) => b !== 'days-off')
+  const out: string[] = []
+  if (busy !== has(settings.dayEventCalendarIds))
+    out.push(`List events in day card: ${has(settings.dayEventCalendarIds) ? 'on' : 'off'}`)
+  if (has(settings.horizonCalendarIds)) out.push('Sets the horizon: on')
+  if (has(settings.allDayBlockingCalendarIds)) out.push('All-day events block time: on')
+  if (boxes.includes('both') && !has(settings.blockingCalendarIds)) out.push('Blocks your time: off')
+  if (boxes.includes('days-off')) {
+    if (!has(settings.holidayCalendarIds)) out.push('Holiday notes: off')
+    if (!has(settings.dayOffCalendarIds)) out.push('Day off: off')
+  }
+  return out
+}
+
 /** Mirrors isBuiltinCalendar without importing the built-in event code. */
 function isBuiltinId(id: string): boolean {
   return id.startsWith('builtin:')

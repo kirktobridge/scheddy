@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addToBox,
+  boxDifferences,
   calendarBoxes,
   canCopy,
   dropTargets,
@@ -155,6 +156,33 @@ describe('moving and removing', () => {
     expect(s.dayEventCalendarIds).toEqual(['y'])
     expect(s.horizonCalendarIds).toEqual([])
     expect(s.allDayBlockingCalendarIds).toEqual([])
+  })
+})
+
+describe('boxDifferences (the sliders icon)', () => {
+  it('a calendar placed by the grid has no differences', () => {
+    const s = apply(make({}), addToBox(make({}), 'gym', 'you-other'))
+    expect(boxDifferences(s, 'gym')).toEqual([])
+    const d = apply(make({}), addToBox(make({}), 'h', 'days-off'))
+    expect(boxDifferences(d, 'h')).toEqual([])
+  })
+  it('Gym with "List events in day card" off → icon', () => {
+    expect(boxDifferences(make({ blockingCalendarIds: ['gym'] }), 'gym')).toEqual([
+      'List events in day card: off',
+    ])
+  })
+  it('saved Joint without Blocks time → "Blocks your time" is off', () => {
+    const s = rel({ jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'], dayEventCalendarIds: ['us'] })
+    expect(boxDifferences(s, 'us')).toEqual(['Blocks your time: off'])
+  })
+  it('in "Not used" with Show events or Sets the horizon → icon', () => {
+    expect(boxDifferences(make({ dayEventCalendarIds: ['x'], horizonCalendarIds: ['x'] }), 'x')).toEqual([
+      'List events in day card: on',
+      'Sets the horizon: on',
+    ])
+  })
+  it('only Holiday in Days off → Day off is named', () => {
+    expect(boxDifferences(make({ holidayCalendarIds: ['h'] }), 'h')).toEqual(['Day off: off'])
   })
 })
 
