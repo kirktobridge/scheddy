@@ -1,0 +1,164 @@
+# Plan: Say whose time each calendar takes by dropping it in a grid
+
+## Goal
+
+For someone with many calendars, setting them up on Settings → Calendars. From the UAT of
+B-105 (issue 167), in the user's words: "when I have 6+ calendars it becomes quite tedious and
+unwieldy. For example, I have to scroll pretty far down the page to select my 12th calendar.
+When I select it, the panel with the toggles is totally out of frame." And: "I don't think
+we're making full use of the available space on Settings pages."
+
+The user went through several rounds of the mockup in
+[settings-calendar-grid-mockup/](settings-calendar-grid-mockup/index.html) and approved it. Open it in a browser, no build
+needed; "Show it filled in" and "Start as a new user" switch between its two states. Take the
+look, layout, wording and behaviour from it, not its code. Where it and this page differ, this
+page wins.
+
+Pictures: [new user](settings-calendar-grid-mockup/new-user-dark.png),
+[carrying a copy](settings-calendar-grid-mockup/carrying-a-copy-dark.png),
+[filled in, with the pop-up](settings-calendar-grid-mockup/filled-pop-up-dark.png),
+[light theme](settings-calendar-grid-mockup/filled-light.png)
+
+The user wants it "tight and elegant" and "regimented", without "commentary/overexplanation".
+Don't add descriptions to the grid.
+
+## Rules: switches stay in view (first item)
+
+Today's page, before the grid replaces it.
+
+- 14 calendars, "Not used" open, 1600×900, scroll down and click the last calendar → its
+  whole switches panel is in view, or as much of it as fits, starting below the top bar.
+
+## Rules: menu left, up to three columns (second item)
+
+This replaces the earlier choice to center the menu and panels as one group, at most two
+columns wide.
+
+- The menu starts at the page's left padding. 1600 wide → 32px from the left edge, not 278px.
+- Panels on every page keep their 24rem width, never stretched.
+- A third column appears when three fit beside the menu. Availability at 1600 wide → "Parts of
+  the day", "What counts as free" and "How far ahead to look" side by side. At 1280 → two columns.
+- Nothing scrolls sideways at 1280.
+
+## Rules: the calendar grid (third item)
+
+**Layout**
+
+- On the left, a searchable list of the calendars that are in no box, titled "Not used". On the
+  right, "Who's busy?": rows You, [partner] and Both; columns "At work" and "Other plans", with
+  Both spanning the two. Below it, "Which days are you off?" with one box. Holds stays, in one
+  strip at the bottom.
+- Rows in "Who's busy?" are all the same height, and calendar cards are all the same size. A name that doesn't fit is cut
+  off, and hovering shows it whole.
+- 14 calendars at 1280×800 → everything fits without scrolling the page. With 30, the list
+  scrolls inside its own box.
+- Cards contrast strongly: the primary color with its readable text, so white in the dark theme
+  and dark in the light theme. Accent `#fde047` → yellow cards with dark text.
+- Relationship mode off → no [partner] or Both rows.
+
+**What a box means.** The boxes show and set today's settings. No new setting is stored, and
+free time is worked out as before.
+
+| Box | Switches it turns on |
+|-----|----------------------|
+| You, at work | Blocks time, Work |
+| You, other plans | Blocks time |
+| [partner], at work | [partner] is busy, [partner]'s work |
+| [partner], other plans | [partner] is busy |
+| Both | Blocks time, Joint (which includes [partner] is busy) |
+| Days off | Holiday, Day off |
+
+- An unused calendar dropped in a "Who's busy?" box also gets "Show events", now called "List
+  events in day card".
+- Opening the page changes no setting. A calendar sits in every box whose switches it has: Blocks
+  time, Work and Day off → You, at work, and Days off.
+- **Both really means both.** Joint alone doesn't make *you* busy on the main calendar, so dropping
+  a calendar in Both turns on Blocks time too. "Us" dropped in Both, dinner on Friday 7 to 9pm →
+  Friday 7 to 9pm is busy on your own calendar and in "Both of us".
+- Joint → in Both only, never also in the You or [partner] row, whichever other switches are on.
+- **Saved Joint calendars without Blocks time stay as they are.** "Us" with only Joint on → in
+  Both, with the sliders icon, and it doesn't block your own time until you say so. The pop-up of a
+  calendar in Both has a "Blocks your time" switch for that.
+- Taking a calendar out of Both turns off Blocks time, Joint and [partner] is busy. Moving it from
+  Both to You, other plans → Blocks time stays on, the other two go off.
+- Relationship mode off → a calendar with Blocks time and Joint sits in You, other plans. Its hidden
+  switches aren't changed.
+- Only Holiday or only Day off → in Days off.
+- A calendar with only "Show events" or "Sets the horizon" on → in "Not used", with the sliders
+  icon, and those switches stay on.
+
+**Placing**
+
+- Drag a calendar from the list to a box → it goes there and leaves the list.
+- Click a calendar in the list → it's in your hand until you click a box. Escape or a click
+  elsewhere → nothing changes.
+- Drag a card to another box → it moves. Personal from You, other plans to You, at work → only
+  in You, at work.
+- Drag a card back to the list → it leaves that box only. School in You, at work and Days off,
+  dragged from Days off → still in You, at work.
+- While something is in your hand, the boxes that can take it light up and the others fade.
+- One box per person: You, at work and You, other plans can't both hold the same calendar. Both
+  can't go with You or [partner]; moving a calendar to Both takes it out of those.
+- US bank holidays is built in → it can only be in Days off.
+- After each change, a toast names the calendar and its boxes, with Undo. Undo → every switch is
+  as it was before.
+
+**A second box: the plus**
+
+- Hover over or focus a card → a small round plus badge on its top right corner, like an iOS
+  notification badge, made from shadcn parts.
+- Click it → a copy is in your hand and the original stays. Pressing and dragging works too.
+  School in You, at work → plus → click Days off → in both.
+- The copy can only go where it pushes nothing out. From You, at work → the two [partner] boxes
+  and Days off light up; You, other plans and Both don't.
+- Nowhere left to go → no plus. US bank holidays → no plus.
+
+**The pop-up**
+
+- Click a card → its switches right beside it, always in view: "List events in day card", "Sets
+  the horizon", "All-day events block time" (in a "Who's busy?" box), "Blocks your time" (in Both),
+  "Holiday notes" and "Day off" (in Days off). Below them "Stop using", which takes it out of every box and turns
+  everything off.
+- A switch that differs from what its boxes normally set → a sliders icon on the card, and
+  hovering names the difference. Gym with "List events in day card" off → icon.
+- In "Not used", a sliders button on a row opens the same pop-up with "List events in day card"
+  and "Sets the horizon", so those can still be used without a box. It shows on hover or
+  focus, and always when one of them is on.
+
+**A new user**
+
+- No calendar blocks your time yet → the You row stands out with "Drag in the calendars that
+  make you busy", the rest is faded, and the list is titled "Your calendars".
+- First calendar in a You box or in Both → the line goes away, nothing is faded, the list is titled "Not
+  used", and a "See your free time" button appears at the top right. It opens the calendar.
+- A calendar only in a [partner] box or Days off → the line stays, because nothing blocks your own
+  time yet.
+- Someone who already had a calendar that blocks time when the page opened → no button.
+
+**Without a mouse**
+
+- Enter on a list row or a plus picks it up; Tab goes through the boxes that can take it; Enter
+  drops it, Escape cancels.
+
+## Not included
+
+- Boxes the user makes or names.
+- Any change to how free time is worked out, and any calendar write.
+- A redesign for narrow screens. Below `xl` the page only has to keep working, by tapping.
+
+## Decided without asking
+
+- "Just show" was tried as a box and dropped: it only affects the day card.
+- No ✕ on the cards, since the plus sits on that corner.
+- Both turns on Blocks time for newly placed calendars, and leaves saved ones alone.
+- The sliders button in "Not used", so no setting gets out of reach.
+- The switches fix ships by itself first, though the grid later replaces that panel.
+
+## Approach
+
+- Sticky today fails because `main` in `src/App.tsx` has `overflow-y-auto` but the window is what
+  scrolls.
+- Put box ↔ settings in pure functions in `src/lib/calendarRoles.ts`, next to `calendarGroup`,
+  which the grid replaces.
+- No drag package: pointer events are enough, and native HTML drag can't do "click to pick up".
+- The empty state depends on `blockingCalendarIds`, like the welcome card.

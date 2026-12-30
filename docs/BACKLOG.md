@@ -17,6 +17,9 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-121 | Calendar settings: the switches stay in view when you scroll down the list | S | [Plan](plans/settings-calendar-grid.md) | | |
+| B-123 | Settings: menu at the left edge, and up to three columns of panels | S | [Plan](plans/settings-calendar-grid.md) | | |
+| B-122 | Calendar settings: drop each calendar in a "Who's busy?" grid instead of flipping switches | L | [Plan](plans/settings-calendar-grid.md) | ask | After B-123 |
 
 ## Done
 
