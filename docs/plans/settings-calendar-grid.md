@@ -65,14 +65,25 @@ free time is worked out as before.
 | You, other plans | Blocks time |
 | [partner], at work | [partner] is busy, [partner]'s work |
 | [partner], other plans | [partner] is busy |
-| Both | Joint (which includes [partner] is busy) |
+| Both | Blocks time, Joint (which includes [partner] is busy) |
 | Days off | Holiday, Day off |
 
 - An unused calendar dropped in a "Who's busy?" box also gets "Show events", now called "List
   events in day card".
 - Opening the page changes no setting. A calendar sits in every box whose switches it has: Blocks
   time, Work and Day off → You, at work, and Days off.
-- Joint → in Both, not also in the [partner] row. Only Holiday or only Day off → in Days off.
+- **Both really means both.** Joint alone doesn't make *you* busy on the main calendar, so dropping
+  a calendar in Both turns on Blocks time too. "Us" dropped in Both, dinner on Friday 7 to 9pm →
+  Friday 7 to 9pm is busy on your own calendar and in "Both of us".
+- Joint → in Both only, never also in the You or [partner] row, whichever other switches are on.
+- **Saved Joint calendars without Blocks time stay as they are.** "Us" with only Joint on → in
+  Both, with the sliders icon, and it doesn't block your own time until you say so. The pop-up of a
+  calendar in Both has a "Blocks your time" switch for that.
+- Taking a calendar out of Both turns off Blocks time, Joint and [partner] is busy. Moving it from
+  Both to You, other plans → Blocks time stays on, the other two go off.
+- Relationship mode off → a calendar with Blocks time and Joint sits in You, other plans. Its hidden
+  switches aren't changed.
+- Only Holiday or only Day off → in Days off.
 - A calendar with only "Show events" or "Sets the horizon" on → in "Not used", with the sliders
   icon, and those switches stay on.
 
@@ -105,8 +116,8 @@ free time is worked out as before.
 **The pop-up**
 
 - Click a card → its switches right beside it, always in view: "List events in day card", "Sets
-  the horizon", "All-day events block time" (in a "Who's busy?" box), "Holiday notes" and "Day
-  off" (in Days off). Below them "Stop using", which takes it out of every box and turns
+  the horizon", "All-day events block time" (in a "Who's busy?" box), "Blocks your time" (in Both),
+  "Holiday notes" and "Day off" (in Days off). Below them "Stop using", which takes it out of every box and turns
   everything off.
 - A switch that differs from what its boxes normally set → a sliders icon on the card, and
   hovering names the difference. Gym with "List events in day card" off → icon.
@@ -118,10 +129,10 @@ free time is worked out as before.
 
 - No calendar blocks your time yet → the You row stands out with "Drag in the calendars that
   make you busy", the rest is faded, and the list is titled "Your calendars".
-- First calendar in a You box → the line goes away, nothing is faded, the list is titled "Not
+- First calendar in a You box or in Both → the line goes away, nothing is faded, the list is titled "Not
   used", and a "See your free time" button appears at the top right. It opens the calendar.
-- A calendar only in Both or a [partner] box → the line stays, because Scheddy still needs one of
-  your own.
+- A calendar only in a [partner] box or Days off → the line stays, because nothing blocks your own
+  time yet.
 - Someone who already had a calendar that blocks time when the page opened → no button.
 
 **Without a mouse**
@@ -139,6 +150,7 @@ free time is worked out as before.
 
 - "Just show" was tried as a box and dropped: it only affects the day card.
 - No ✕ on the cards, since the plus sits on that corner.
+- Both turns on Blocks time for newly placed calendars, and leaves saved ones alone.
 - The sliders button in "Not used", so no setting gets out of reach.
 - The switches fix ships by itself first, though the grid later replaces that panel.
 

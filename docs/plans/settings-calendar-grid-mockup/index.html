@@ -103,7 +103,7 @@ nav button[aria-current]{background:var(--fill);color:var(--ink);font-weight:500
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s)
 const CALS=[['personal','Personal','#10b981'],['work','Work','#6366f1'],['oncall','On call','#ef4444'],['school','School calendar','#eab308'],['gym','Gym classes','#22c55e'],['book','Book club','#f97316'],['birthdays','Birthdays','#8b5cf6'],['soccer','Soccer league','#64748b'],['family','Family','#0ea5e9'],['rwork','Robin: hospital shifts','#a855f7'],['rsocial','Robin: social','#d946ef'],['us','Us','#ec4899'],['holidays','Holidays','#f59e0b'],['bank','US bank holidays','#94a3b8']].map(([id,name,color])=>({id,name,color}))
 const cal=id=>CALS.find(c=>c.id===id)
-const L='List events in day card',H='Sets the horizon',B='All-day events block time'
+const L='List events in day card',H='Sets the horizon',B='All-day events block time',Y='Blocks your time'
 const PLACES={
  youWork:{name:'You, at work',who:'you'},youOther:{name:'You, other plans',who:'you'},
  robinWork:{name:'Robin, at work',who:'robin'},robinOther:{name:'Robin, other plans',who:'robin'},
@@ -112,7 +112,7 @@ const FRESH=()=>({at:{bank:['off']},tweak:{}})
 const FULL=()=>({at:{personal:['youOther'],work:['youWork'],school:['youWork','off'],gym:['youOther'],rwork:['robinWork'],rsocial:['robinOther'],us:['both'],holidays:['off'],bank:['off']},tweak:{work:{[H]:true},gym:{[L]:false}}})
 let st=FRESH(),isNew=true,prev=null,page='Calendars',q='',open=null,timer,held=null,press=null,swallow=false
 const at=id=>st.at[id]||[]
-const base=id=>new Set(at(id).flatMap(p=>p==='off'?['Holiday notes','Day off']:[L]))
+const base=id=>new Set(at(id).flatMap(p=>p==='off'?['Holiday notes','Day off']:p==='both'?[L,Y]:[L]))
 const isOn=(id,k)=>st.tweak[id]?.[k]??base(id).has(k)
 const extras=id=>Object.entries(st.tweak[id]||{}).filter(([k,v])=>v!==base(id).has(k)).map(([k,v])=>k+(v?': on':': off'))
 const clash=(a,b)=>a===b||(a!=='off'&&b!=='off'&&(a==='both'||b==='both'))
@@ -132,7 +132,7 @@ function chip(id,p){const c=cal(id),x=extras(id),t=[c.name,...x].join(', ');retu
 const cell=p=>`<section class="cell ${PLACES[p].w2?'w2':''} ${p.startsWith('you')?'':'quiet'}" data-place="${p}" aria-label="${PLACES[p].name}"><div class="chips">${CALS.filter(c=>at(c.id).includes(p)).map(c=>chip(c.id,p)).join('')}</div></section>`
 function list(){const un=CALS.filter(c=>!at(c.id).length),f=un.filter(c=>c.name.toLowerCase().includes(q.trim().toLowerCase()))
  return f.map(c=>`<button class="row" data-id="${c.id}">${dot(c)}<span class="n">${c.name}</span></button>`).join('')||`<div class="none">${un.length?'No matches':'All placed'}</div>`}
-const you=()=>CALS.some(c=>at(c.id).some(p=>PLACES[p].who==='you'))
+const you=()=>CALS.some(c=>at(c.id).some(p=>['you','both'].includes(PLACES[p].who)))
 const calendars=()=>`<div class="top"><h2>Calendars</h2>${isNew&&you()?'<button class="go" id="go">See your free time</button>':''}</div>
 <div class="cal"><div class="left"><h3>${isNew&&!you()?'Your calendars':'Not used'}</h3><div class="box list"><input id="q" aria-label="Search calendars" placeholder="Search"><div id="list">${list()}</div></div></div>
 <div><h3>Who’s busy?</h3><div class="box who"><span></span><div class="ch">At work</div><div class="ch">Other plans</div>
@@ -158,7 +158,7 @@ function close(){open=null;$('#pop').hidden=true;$$('.chip.on').forEach(e=>e.cla
 let box
 function pop(id,el){
  if(el){box=el.getBoundingClientRect();open=id;draw()}
- const c=cal(id),P=$('#pop'),off=at(id).includes('off'),busy=at(id).some(p=>p!=='off'),keys=[...(id==='bank'?[]:[L,H]),...(busy?[B]:[]),...(off?['Holiday notes','Day off']:[])]
+ const c=cal(id),P=$('#pop'),off=at(id).includes('off'),busy=at(id).some(p=>p!=='off'),keys=[...(id==='bank'?[]:[L,H]),...(at(id).includes('both')?[Y]:[]),...(busy?[B]:[]),...(off?['Holiday notes','Day off']:[])]
  P.setAttribute('aria-label',c.name)
  P.innerHTML=`<h3>${dot(c)}${c.name}</h3>${keys.map(k=>`<div class="set"><span>${k}</span><button class="sw" role="switch" aria-label="${k}" aria-checked="${isOn(id,k)}" data-k="${k}"><i></i></button></div>`).join('')}<button class="rm">Stop using</button>`
  P.hidden=false
