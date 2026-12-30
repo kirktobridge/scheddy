@@ -685,8 +685,7 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
   the nearest option.
 - Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
 
-**Status (2026-12-30, unattended run): 3 of 5 pages built (Availability, Work and PTO, Budgets);
-row stays open.**
+**Status (2026-12-30, unattended runs): shipped, all 5 pages.**
 
 - Built: `src/pages/settings/SettingsCard.tsx` has `SettingsCard` (shadcn Card, plain-case title,
   optional grey description, rows split by thin rules) and `SettingRow` (label, with an optional
@@ -733,8 +732,25 @@ row stays open.**
   a greyed-out Sign in, the B-96 confirm dialog, the history notes (shown under the card that
   acted). Deviation: the paste box is one line, as pictured, not a textarea; pasted JSON still works.
   Download / Copy keep "Download settings" / "Copy settings" as accessible names.
-- **Remains:** Metrics in its picture's look, using `SettingsCard` / `SettingRow` / `Segment`.
-  Then the B-106 row can close.
+- Metrics follows its picture: the line "Things to count by keyword, and how top picks are
+  chosen" with "Add metric" on the right, then one card per keyword metric (its icon, name, its
+  rhythm in words: "3 times a week", "Every 14 days", "Counted, with no target"; a trash button)
+  with Name, Icon, Keywords (new explainer), Search descriptions too, Calendars, Rhythm, Always
+  busy, All-day events; and **Top picks** ("The starred days worth keeping open") with Days to
+  star (0–10), Picks this week (0–7) and Spacing, in days (0–7, the old note is now its explainer)
+  as − n + steppers, and Favor weekends.
+- Kept: the date rule's filled heart and "Planned dates" tag (no icon row, B-118), every rhythm
+  (number box + "times a week / every … weeks / every … days", "none" now reads "No rhythm"), the
+  relationship-mode pointer to You and [partner] (appended to the top line), and the accessible
+  names tests and screen readers use ("Gym: Always busy", "Gym rhythm", …).
+- Deviations: Icon stays the B-97 picker button (it holds more icons than the picture's row of
+  six); Calendars stays a disclosure with checkboxes, its summary on the right, since a dropdown
+  can't pick several calendars. The "Advanced metrics" heading went; the top line covers it.
+- Checked: `tests/metricsRuleLabels.mock.test.tsx` (card per rule + Top picks, row names, rhythm
+  words, stepper ranges), `tests/settingsBackup.mock.test.tsx` (card order, new button names),
+  `tests/signInHint.mock.test.tsx`, `tests/rituals.mock.test.tsx`, `tests/dateRule.mock.test.tsx`;
+  new shots `settings-metrics-b106-1600-light`, `settings-account-1600-{light,dark}`.
+- Not done in these runs: re-screenshotting locally (left to the pull request's screenshot check).
 
 ### B-107: Appearance page
 

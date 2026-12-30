@@ -196,6 +196,10 @@ const SHOTS = [
   // B-106: one card per budget with Name, Count, an At least stepper and week / month.
   { name: 'settings-budgets-1600-light', width: 1600, height: 1000, hash: '#/settings/budgets', theme: 'light', expect: ['Add budget', 'Each one gets a row in Defense', 'Per'] },
   { name: 'settings-budgets-1600-dark', width: 1600, height: 1000, hash: '#/settings/budgets', expect: ['Add budget', 'At least'] },
+  // B-106: a card per metric, Top picks with steppers; Account and backup in three cards.
+  { name: 'settings-metrics-b106-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Add metric', 'Search descriptions too', 'Days to star', '3 times a week'] },
+  { name: 'settings-account-1600-light', width: 1600, height: 1000, hash: '#/settings/account', theme: 'light', expect: ['Google account', 'Restore', 'Save a file'] },
+  { name: 'settings-account-1600-dark', width: 1600, height: 1000, hash: '#/settings/account', expect: ['Google account', 'Use the copied text'] },
   // B-96: dropdowns are shadcn Selects; one open on Settings and one in the Getaway bar.
   {
     name: 'settings-select-open-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',

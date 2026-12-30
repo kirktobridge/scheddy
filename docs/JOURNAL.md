@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Metrics and Account and backup in the new look
+Refs: B-106, plan-31
+
+Settings → Metrics gets a card per keyword metric (its rhythm in words under the name) and a Top
+picks card with steppers; Account and backup splits into Google account, Restore and Back up cards.
+Nothing you could set before went away. B-106 is done.
+
 ## 2026-12-30 — Availability, Work and PTO, Budgets in the new look
 Refs: B-106, plan-31
 
