@@ -19,10 +19,11 @@
 // A view can also have its own `now`, `full: true` for the whole page, and `context` for more
 // browser settings, such as a phone's. `atOnce` says how many views are open at a time.
 const { spawn, execFileSync, execSync } = require('node:child_process')
-const { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } = require('node:fs')
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } = require('node:fs')
 const { availableParallelism, tmpdir } = require('node:os')
 const { join, resolve } = require('node:path')
 const { compare } = require('./compare.cjs')
+const probe = require('./probe.cjs')
 
 const OUT = 'screenshots'
 const VIEW_LIMIT = 60_000
@@ -103,7 +104,7 @@ const ready = (page) => page.evaluate(async () => {
   })
 })
 
-async function check(browser, config, view, out, fail) {
+async function check(browser, config, view, out, fail, find) {
   const context = await browser.newContext({
     viewport: { width: view.width, height: view.height },
     ...(config.timezone ? { timezoneId: config.timezone } : {}),
@@ -124,6 +125,7 @@ async function check(browser, config, view, out, fail) {
         if (!(await page.getByText(wanted).filter({ visible: true }).count())) fail(`"${wanted}" is not on screen`)
       }
       if (!(await page.locator('body').innerText()).trim()) fail('the page is blank')
+      for (const what of await page.evaluate(probe)) find(what)
     } finally {
       // Also when something went wrong: then the picture helps most.
       await page.screenshot({ path: join(out, `${view.name}.png`), fullPage: !!view.full })
@@ -139,6 +141,7 @@ async function shoot(browser, folder, config, out) {
   const end = await start(config, folder)
   const began = Date.now()
   const problems = []
+  const found = []
   const waiting = [...config.views]
   const atOnce = config.atOnce ?? Math.max(2, Math.round(availableParallelism() * 1.5))
   await Promise.all(Array.from({ length: atOnce }, async () => {
@@ -147,14 +150,14 @@ async function shoot(browser, folder, config, out) {
       let timer
       const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`not done after ${VIEW_LIMIT / 1000} seconds`)), VIEW_LIMIT) })
       // One view that breaks doesn't hide what's wrong with the others.
-      await Promise.race([check(browser, config, view, out, fail), limit])
+      await Promise.race([check(browser, config, view, out, fail, (what) => found.push({ view: view.name, what })), limit])
         .catch((e) => fail(e.message.split('\n').slice(0, 12).join(' | ')))
       clearTimeout(timer)
     }
   }))
   await end()
   console.log(`Checked ${config.views.length} views in ${Math.round((Date.now() - began) / 1000)} seconds, ${atOnce} at a time.`)
-  return problems.sort()
+  return { problems: problems.sort(), found }
 }
 
 // The commit of main that this pull request was put on top of. GitHub checks out both together.
@@ -169,7 +172,7 @@ function mainCommit() {
 
 // The same pictures of main, so that the reviewer only gets what this pull request changes.
 // Only for that, so nothing that goes wrong here fails the check.
-async function changes(browser) {
+async function changes(browser, found) {
   const work = mkdtempSync(join(tmpdir(), 'biryani-main-'))
   try {
     const [folder, before] = [join(work, 'app'), join(work, 'pictures')]
@@ -178,8 +181,12 @@ async function changes(browser) {
     execFileSync('tar', ['-x', '-C', folder], { input: execFileSync('git', ['archive', mainCommit()], { maxBuffer: 2 ** 30 }) })
     if (existsSync('node_modules')) symlinkSync(resolve('node_modules'), join(folder, 'node_modules'))
     if (!JSON.parse(readFileSync(join(folder, '.github/biryani.json'), 'utf8')).screens) throw new Error('main has no list of views yet')
-    for (const problem of await shoot(browser, folder, project(folder), before)) console.log(`On main: ${problem}`)
+    const main = await shoot(browser, folder, project(folder), before)
+    for (const problem of main.problems) console.log(`On main: ${problem}`)
     console.log(await compare(browser, before, OUT, join(OUT, 'changed')))
+    // Only what main doesn't have anywhere is this pull request's.
+    const old = new Set(main.found.map(({ what }) => what))
+    writeFileSync(join(OUT, 'changed/found.json'), JSON.stringify(found.filter(({ what }) => !old.has(what))))
   } catch (e) {
     rmSync(join(OUT, 'changed'), { recursive: true, force: true })
     console.log(`::warning::The pictures could not be compared with main: ${e.message.split('\n')[0]}`)
@@ -195,8 +202,12 @@ async function main() {
   rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT)
   const browser = await chromium.launch()
-  const problems = await shoot(browser, '.', config, OUT)
-  if (!problems.length && !process.env.ONLY && process.env.GITHUB_EVENT_NAME === 'pull_request') await changes(browser)
+  const { problems, found } = await shoot(browser, '.', config, OUT)
+  if (found.length) {
+    const views = Map.groupBy(found, ({ what }) => what)
+    console.log(`Worth a look. If your change did this, it gets sent back:\n${[...views].map(([what, all]) => `  ${what} (${all[0].view}${all.length > 1 ? ` and ${all.length - 1} more` : ''})`).join('\n')}`)
+  }
+  if (!problems.length && !process.env.ONLY && process.env.GITHUB_EVENT_NAME === 'pull_request') await changes(browser, found)
   await Promise.race([browser.close(), pause(5000)])
   if (problems.length) stop(problems.join('\n'))
   process.exit(0)

@@ -26,15 +26,15 @@ async function look({ name, before, after }) {
   const [x, y] = [draw(a), draw(b)]
   const TILE = 20
   const [columns, rows] = [Math.ceil(w / TILE), Math.ceil(h / TILE)]
-  // For each tile that changed: the box around the pixels in it that did.
+  // For each tile that changed: the box around the pixels in it that did, and how many did.
   const tiles = new Map()
   for (let i = 0, p = 0; p < w * h; p++, i += 4) {
     if ([0, 1, 2, 3].every((c) => Math.abs(x.pixels[i + c] - y.pixels[i + c]) <= 16)) continue
     const [px, py] = [p % w, Math.floor(p / w)]
     const key = Math.floor(py / TILE) * columns + Math.floor(px / TILE)
     const box = tiles.get(key)
-    if (!box) tiles.set(key, [px, py, px + 1, py + 1])
-    else tiles.set(key, [Math.min(box[0], px), box[1], Math.max(box[2], px + 1), py + 1])
+    if (!box) tiles.set(key, [px, py, px + 1, py + 1, 1])
+    else tiles.set(key, [Math.min(box[0], px), box[1], Math.max(box[2], px + 1), py + 1, box[4] + 1])
   }
   if (!tiles.size) return null
 
@@ -53,12 +53,14 @@ async function look({ name, before, after }) {
           if (!box) continue
           tiles.delete(ny * columns + nx)
           queue.push(ny * columns + nx)
-          spot = [Math.min(spot[0], box[0]), Math.min(spot[1], box[1]), Math.max(spot[2], box[2]), Math.max(spot[3], box[3])]
+          spot = [Math.min(spot[0], box[0]), Math.min(spot[1], box[1]), Math.max(spot[2], box[2]), Math.max(spot[3], box[3]), spot[4] + box[4]]
         }
       }
     }
-    spots.push(spot)
+    // Nobody sees a speck, and drawing the same thing twice can leave one.
+    if (spot[4] >= 5) spots.push(spot)
   }
+  if (!spots.length) return null
 
   // A spot that looked the same before, and looks the same now, as one in an earlier view
   // needs no second look, wherever it is on the screen.
