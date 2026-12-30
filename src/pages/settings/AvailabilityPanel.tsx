@@ -10,7 +10,7 @@ import { Segment, SettingsCard, SettingRow } from './SettingsCard'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import { balanceAsOf, clearsCarryOver, expiryLabel } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
-import { INPUT, PANEL_GRID, type Update } from './shared'
+import { INPUT, PANEL_GRID, PANEL_STACK, type Update } from './shared'
 
 /**
  * Hover explainers for every Availability setting (B-47 / Plan 18). They hold
@@ -253,7 +253,8 @@ export default function AvailabilityPanel({
         </div>
       </SettingsCard>
 
-      <div className="space-y-5">
+      {/* B-123: stacked beside Parts of the day in two columns; their own columns once three fit. */}
+      <div className={PANEL_STACK}>
         <SettingsCard title="What counts as free">
           <SelectRow
             label="A part must be at least"

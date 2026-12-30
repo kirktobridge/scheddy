@@ -108,15 +108,24 @@ const SHOTS = [
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
     hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Splits each day'], columns: 2,
   },
-  // B-48 / B-104: ~380px panels, at most two columns even at ~1680px, dropdowns instead of sliders.
+  // B-48 / B-104 / B-123: 24rem panels, three columns once three fit beside the menu, dropdowns instead of sliders.
   {
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
-    expect: ['Day starts at', 'At least'], columns: 2,
+    expect: ['Day starts at', 'At least'], columns: 3, settingsFrame: true,
   },
-  // B-106: Availability in the picture's look: Parts of the day, What counts as free, How far ahead to look.
+  // B-106 / B-123: Availability at 1600: Parts of the day, What counts as free, How far ahead to look side by side.
   {
     name: 'settings-availability-b106-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', theme: 'light',
-    expect: ['Parts of the day', 'What counts as free', 'How far ahead to look', 'Need another part, like lunch?', 'A part must be at least'], columns: 2,
+    expect: ['Parts of the day', 'What counts as free', 'How far ahead to look', 'Need another part, like lunch?', 'A part must be at least'], columns: 3, settingsFrame: true,
+  },
+  // B-123: the same at 1600 in the dark theme, and two columns at 1280 with nothing scrolling sideways.
+  {
+    name: 'settings-availability-3col-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
+    expect: ['Parts of the day', 'What counts as free', 'How far ahead to look'], columns: 3, settingsFrame: true,
+  },
+  {
+    name: 'settings-availability-2col-1280-dark', width: 1280, height: 800, hash: '#/settings', click: 'Availability',
+    expect: ['Parts of the day', 'What counts as free'], columns: 2, settingsFrame: true,
   },
   // B-104: Work and PTO is its own page; the grouped menu and the "You and Robin" page.
   // B-106: in the picture's look: Where you work, Carrying over | PTO balance, How it builds up, Finding PTO.
@@ -515,6 +524,22 @@ async function act(page, view, { fail }) {
     const ws = new Set(boxes.map((b) => b.w))
     if (xs.size !== columns) fail(`${xs.size} panel columns, wanted ${columns}`)
     if (ws.size !== 1) fail(`panels differ in width (${[...ws].join(', ')})`)
+  }
+  // B-123: the Settings menu starts at the page's left padding (32px), panels
+  // stay 24rem wide, and nothing scrolls sideways.
+  if (view.settingsFrame) {
+    const m = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Settings"]')
+      const panels = [...document.querySelectorAll('[data-testid="settings-frame"] section')]
+      return {
+        navX: nav ? Math.round(nav.getBoundingClientRect().x) : -1,
+        widths: [...new Set(panels.map((p) => Math.round(p.getBoundingClientRect().width)))],
+        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+    if (m.navX !== 32) fail(`Settings menu starts ${m.navX}px from the left, wanted 32`)
+    if (m.widths.length !== 1 || m.widths[0] !== 384) fail(`panel widths ${m.widths.join(', ')}, wanted 384`)
+    if (m.sideways) fail(`the page scrolls sideways`)
   }
   // B-74: each rhythm row's label and detail together take at most two lines,
   // and the value stays on one.

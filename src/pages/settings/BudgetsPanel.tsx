@@ -44,17 +44,22 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
       ],
     })
 
+  // B-123: the heading and footnote take a row of their own but are only as
+  // wide as the cards under them, so Add budget doesn't float over an empty
+  // third column.
+  const span = budgets.length >= 3 ? 'col-span-full' : 'col-span-full @min-[74.5rem]:max-w-[calc(48rem+1.25rem)]'
+
   return (
     <div data-testid="budgets-panels" className={PANEL_GRID}>
       {/* The page heading above already says "Budgets". */}
-      <div className="flex items-center justify-between gap-3 xl:col-span-2">
+      <div className={`flex items-center justify-between gap-3 ${span}`}>
         <p className="text-sm text-muted-foreground">Floors for your free time. Each one gets a row in Defense</p>
         <Button variant="outline" size="sm" onClick={add}>
           <Plus aria-hidden="true" />
           Add budget
         </Button>
       </div>
-      {budgets.length === 0 && <p className="text-sm text-muted-foreground xl:col-span-2">No budgets yet.</p>}
+      {budgets.length === 0 && <p className="text-sm text-muted-foreground col-span-full">No budgets yet.</p>}
       {budgets.map((b) => {
         const valid = isBudgetTargetValid(b.window, settings.windows)
         const max = maxFor(b.window, b.per)
@@ -154,7 +159,7 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
           </Card>
         )
       })}
-      <p className="text-xs text-muted-foreground xl:col-span-2">
+      <p className={`text-xs text-muted-foreground ${span}`}>
         Defense shows each budget green with room to spare, amber when every remaining free day is needed, red when it
         falls short; days already passed this week or month count. Protect on an amber or red row holds the best
         remaining day, using the title and calendar from Calendars → Holds. It asks you to confirm first and never

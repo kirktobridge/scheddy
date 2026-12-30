@@ -191,8 +191,8 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
       </div>
 
       {/* Desktop: sub-nav + detail pane */}
-      {/* B-104: menu and panels centered as one group; panels cap at two ~380px columns. */}
-      <div data-testid="settings-frame" className="hidden lg:mx-auto lg:flex lg:w-fit lg:max-w-full lg:gap-8">
+      {/* B-123: the menu starts at the page's left padding; panels fill up to three columns beside it. */}
+      <div data-testid="settings-frame" className="hidden lg:flex lg:gap-8">
         <nav aria-label="Settings" className="w-56 shrink-0">
           <h1 className="mb-4 text-xl font-bold">Settings</h1>
           {groups.map((g) => (
@@ -215,7 +215,7 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
             </div>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 space-y-5 xl:min-w-[calc(48rem+1.25rem)]">
+        <div data-testid="settings-pane" className="@container min-w-0 flex-1 space-y-5">
           <h2 className="text-xl font-semibold">{CATEGORIES.find((c) => c.key === desktopActive)?.label}</h2>
           {error && <ErrorBanner message={error} />}
           {renderPanel(desktopActive)}

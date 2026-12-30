@@ -83,7 +83,7 @@ export default function MetricsPanel({
   // B-106: the picture's layout: a card per keyword metric, then Top picks, two columns.
   return (
     <div className={PANEL_GRID}>
-      <div className="flex items-center justify-between gap-3 xl:col-span-2">
+      <div className="flex items-center justify-between gap-3 col-span-full">
         <p className="text-sm text-muted-foreground">
           Things to count by keyword, and how top picks are chosen.
           {rel ? ` Overlap and date picking are under You and ${settings.partnerName || 'partner'}.` : ''}

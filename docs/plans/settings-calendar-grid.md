@@ -48,6 +48,18 @@ columns wide.
   the day", "What counts as free" and "How far ahead to look" side by side. At 1280 → two columns.
 - Nothing scrolls sideways at 1280.
 
+**Shipped (B-123, 2026-12-30).** The settings frame lost `mx-auto`/`w-fit`, so the menu sits at
+`main`'s 32px padding. The pane beside it is an `@container`, and `PANEL_GRID` in
+`src/pages/settings/shared.ts` picks its columns from the pane's width, not the window's: two
+24rem tracks from 49.25rem, three from 74.5rem. Availability's right-hand stack ("What counts as
+free" over "How far ahead to look") uses the new `PANEL_STACK`, which turns into `contents` at
+three columns, so each panel gets its own. Work and PTO and Account keep their left/right
+stacks, so they stay two columns. Budgets: the heading row ("Add budget") and footnote keep a row of
+their own but are capped at two columns' width while there are fewer than three budgets, so the button doesn't float over an empty
+column. Checked by `settingsFrame` in `scripts/screenshots.cjs` (menu at x = 32, every panel 384px,
+no sideways scroll) on `settings-availability-*` at 1280, 1600 and 1680, with `columns: 3` at 1600
+and up. Appearance has its own grid and was left alone.
+
 ## Rules: the calendar grid (third item)
 
 **Layout**
