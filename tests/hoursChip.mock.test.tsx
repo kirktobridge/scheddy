@@ -44,7 +44,7 @@ describe('free-hours chip (B-120)', () => {
   })
 
   it('the chip is the Badge shape at one fixed width, inset from the edges', () => {
-    const css: string = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
+    const css: string = readFileSync('src/index.css', 'utf8') // jsdom's import.meta.url isn't a file URL
     const rule = css.slice(css.indexOf('html:not(.dark) .milky-chip-light'))
     const body = rule.slice(0, rule.indexOf('}'))
     expect(body).toContain('.dark .milky-chip-dark')

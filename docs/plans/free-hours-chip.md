@@ -40,6 +40,20 @@ box is exactly the glyphs and sits flush on the bottom edge of the day.
   chip classes (rounded, border, fixed width), the same on days with different hour counts.
 - Without the chip (default Milky), the number has no border or chip classes.
 
+## What shipped (2026-12-30)
+
+- When a theme's Daylight sky needs the card chip, the number gets `milky-chip-light` /
+  `milky-chip-dark`; `src/index.css` draws those in the Badge shape (`--radius-md`, 1px
+  `--border`), 2.5rem wide with the number centred, 2px in from the bottom and left. Not on
+  layer shades or the overlap, and never on Milky, Glass or a sky plain text reads on.
+- **Deviation:** the chip is a CSS rule, not `badgeVariants` classes. A gradient can need the
+  chip in one theme only, and the rule has to switch on per theme (`html:not(.dark)` /
+  `.dark`), which classes on the span can't do cleanly. It copies the Badge's radius and
+  border tokens, so it looks the same.
+- The built-in presets all read with plain text, so the chip only shows on custom gradients.
+- Tests: `tests/hoursChip.mock.test.tsx`. Screenshots: `hours-chip-1600-{light,dark}`.
+- Nothing remains.
+
 ## Out of scope
 
 - Changing when the chip is needed, or the Daylight colours themselves.
