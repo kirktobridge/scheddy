@@ -103,6 +103,12 @@ evening rule. With all three on, a free 5–7pm stays violet, since violet beats
 hours before the evening window are amber. The Defense rows' accent colours are unchanged (out
 of scope), so the Unbooked evenings row still uses its own colour there.
 
+**UAT (#164), 2026-12-30:** all three cases Good. The user confirmed the order pink, then violet,
+then amber, and why: "our overlap is a very pointed question that would have a smaller result
+set than 'which evenings are unbooked.' That's what should determine the precedence/priority for
+shading." Rule for any future shading layer: the narrower question (fewer hours shaded) draws on
+top.
+
 ### B-115: dropped
 
 Tracked metrics keep their icon (issue #148): "No, tracked metrics shouldn't always shade
