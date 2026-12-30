@@ -640,6 +640,35 @@ Picture: [Calendars](shadcn-mockups/screenshots/settings-calendars.png). Feedbac
   built-in calendar shows only Holiday and Day off.
 - The Holds panel stays on this page.
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: `CalendarsPanel` is two ~24rem columns (`PANEL_GRID`): a Calendars card (search box,
+  then the groups) with the Holds card under it, and a details card for the picked calendar beside
+  them (sticky on `xl`). Rows are buttons (`data-calendar-row`, `aria-pressed` when picked) with
+  the calendar's color, name and role line ("No roles" when nothing is on). The details card lists
+  the switches (shadcn Switch, named `"<calendar> — <role>"`), each with an info explainer
+  (HelpLabel), and a "You and [partner]" sub-heading over the partner switches. The partner group
+  is tinted rose (`PARTNER_GROUP` / `PARTNER_HEADING`). The first row is picked at first; a search
+  that hides the picked row shows the first match's details; no match hides the details.
+- New pure helpers in `src/lib/calendarRoles.ts`: `calendarGroup` (the plan's first-match rules),
+  `CALENDAR_GROUPS` (order: Yours, You and [partner], Holidays and days off, Not used, as in the
+  picture), `calendarRoleNames` and `partnerLabel`. `roleOf` (B-79's three buckets) is gone.
+- Role names follow the picture: "Sets the horizon" (was "Horizon"), "All-day events block" (was
+  "All-day"), "[partner] is busy" / "[partner]'s work" (were "Partner busy" / "Partner work").
+- Deviations: for grouping and the role line, "All-day events block" counts only the
+  per-calendar opt-in, not the global "block all-day events" setting (which turns every switch on
+  and would pull every calendar into Yours). The "What do these mean?" legend went: each switch has
+  its own explainer. Panel headings keep the app's small-caps Section style (B-106/B-110 territory).
+  `src/components/CellToggle.tsx` is now unused but couldn't be deleted in this run (file removal
+  wasn't permitted); B-110 removes it.
+- Checked: `tests/calendarSettings.mock.test.tsx` rewritten for the list (groups, role lines,
+  picking, every switch, search "hol", match in Not used, no match, relationship off, group moves
+  keep the selection, greyed-out Work, built-in shows only Holiday and Day off, Holds);
+  `tests/calendarRoles.test.ts` covers `calendarGroup` and `calendarRoleNames`. Shots
+  `settings-calendars-*` now show the list, the partner group with Work picked, and the "hol"
+  search, in both themes.
+- Remains: nothing for B-105.
+
 ### B-106: Availability, Work and PTO, Budgets, Metrics and Account pages
 
 Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),

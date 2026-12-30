@@ -115,12 +115,16 @@ const SHOTS = [
   { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days per week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
-  // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
-  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
-  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },
-  // B-79: banded rows, and the row under the mouse highlighted all the way across.
-  { name: 'settings-calendars-hover-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true }, hover: 'tbody tr[data-shaded] td:visible', expect: ['Partner busy'] },
-  { name: 'settings-calendars-hover-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', hover: 'tbody tr:not([data-shaded]) td:visible' },
+  // B-105: the Calendars list with details. Groups (incl. the built-in "US bank
+  // holidays", B-50), Work picked with its switches, and the partner group tinted.
+  // ":visible": a #/settings/<tab> URL also renders the hidden mobile copy first.
+  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Holidays and days off'] },
+  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Holidays and days off'] },
+  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  // B-105: search "hol" → Holidays and US bank holidays.
+  { name: 'settings-calendars-search-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
+  { name: 'settings-calendars-search-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
   // B-80: time-of-day filters with "morning" off still read as pills on the card.
   { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
   { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },

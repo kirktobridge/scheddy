@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Calendars as a list with details
+Refs: B-105, plan-31
+
+Settings → Calendars swaps the wide roles table for a searchable list grouped into Yours, You and
+[partner], Holidays and days off, and a closed Not used group; each row names its roles, and
+clicking one shows its switches beside the list.
+
 ## 2026-12-30 — Settings menu in three groups
 Refs: B-104, plan-31
 
