@@ -26,40 +26,73 @@ async function look({ name, before, after }) {
   const [x, y] = [draw(a), draw(b)]
   const TILE = 20
   const [columns, rows] = [Math.ceil(w / TILE), Math.ceil(h / TILE)]
-  const tiles = new Uint8Array(columns * rows)
-  let [count, left, top, right, bottom] = [0, w, h, 0, 0]
+  // For each tile that changed: the box around the pixels in it that did.
+  const tiles = new Map()
   for (let i = 0, p = 0; p < w * h; p++, i += 4) {
     if ([0, 1, 2, 3].every((c) => Math.abs(x.pixels[i + c] - y.pixels[i + c]) <= 16)) continue
     const [px, py] = [p % w, Math.floor(p / w)]
-    count++
-    tiles[Math.floor(py / TILE) * columns + Math.floor(px / TILE)] = 1
-    left = Math.min(left, px); right = Math.max(right, px + 1)
-    top = Math.min(top, py); bottom = Math.max(bottom, py + 1)
+    const key = Math.floor(py / TILE) * columns + Math.floor(px / TILE)
+    const box = tiles.get(key)
+    if (!box) tiles.set(key, [px, py, px + 1, py + 1])
+    else tiles.set(key, [Math.min(box[0], px), box[1], Math.max(box[2], px + 1), py + 1])
   }
-  if (!count) return null
+  if (!tiles.size) return null
 
-  // The same change as in an earlier view: in the same places, and it looks the same there.
-  window.groups ??= []
-  const alike = window.groups.find((g) => {
-    if (g.w !== w || g.h !== h) return false
-    let [both, either, off, seen] = [0, 0, 0, 0]
-    for (let t = 0; t < tiles.length; t++) {
-      if (!tiles[t] && !g.tiles[t]) continue
-      either++
-      if (tiles[t] && g.tiles[t]) both++
-      const [tx, ty] = [(t % columns) * TILE, Math.floor(t / columns) * TILE]
-      for (let py = ty; py < Math.min(ty + TILE, h); py += 4) {
-        for (let px = tx; px < Math.min(tx + TILE, w); px += 4) {
-          const i = (py * w + px) * 4
-          off += Math.max(...[0, 1, 2].map((c) => Math.abs(y.pixels[i + c] - g.pixels[i + c])))
-          seen++
+  // Tiles next to each other, or with one between them, are one spot.
+  const spots = []
+  for (const first of [...tiles.keys()]) {
+    if (!tiles.has(first)) continue
+    let spot = tiles.get(first)
+    tiles.delete(first)
+    for (const queue = [first]; queue.length;) {
+      const key = queue.pop()
+      const [tx, ty] = [key % columns, Math.floor(key / columns)]
+      for (let ny = ty - 2; ny <= ty + 2; ny++) {
+        for (let nx = Math.max(0, tx - 2); nx <= Math.min(columns - 1, tx + 2); nx++) {
+          const box = tiles.get(ny * columns + nx)
+          if (!box) continue
+          tiles.delete(ny * columns + nx)
+          queue.push(ny * columns + nx)
+          spot = [Math.min(spot[0], box[0]), Math.min(spot[1], box[1]), Math.max(spot[2], box[2]), Math.max(spot[3], box[3])]
         }
       }
     }
-    return both / either > 0.8 && off / seen < 6
-  })
-  if (alike) return { like: alike.name }
-  window.groups.push({ name, w, h, tiles, pixels: y.pixels })
+    spots.push(spot)
+  }
+
+  // A spot that looked the same before, and looks the same now, as one in an earlier view
+  // needs no second look, wherever it is on the screen.
+  window.known ??= []
+  const cut = (pixels, [l, t, r, b]) => {
+    const part = new Uint8Array((r - l) * (b - t) * 3)
+    for (let py = t, o = 0; py < b; py++) for (let px = l; px < r; px++) for (let c = 0; c < 3; c++) part[o++] = pixels[(py * w + px) * 4 + c]
+    return part
+  }
+  const alike = (one, two, width, other, height) => {
+    let [off, seen] = [0, 0]
+    for (let py = 0; py < height; py++) {
+      for (let px = 0; px < Math.min(width, other); px++) {
+        for (let c = 0; c < 3; c++) off += Math.abs(one[(py * width + px) * 3 + c] - two[(py * other + px) * 3 + c])
+        seen += 3
+      }
+    }
+    return off / seen < 5
+  }
+  const like = new Set()
+  const fresh = []
+  for (const spot of spots) {
+    const [sw, sh] = [spot[2] - spot[0], spot[3] - spot[1]]
+    const [was, is] = [cut(x.pixels, spot), cut(y.pixels, spot)]
+    const twin = window.known.find((k) => Math.abs(k.sw - sw) <= 2 && Math.abs(k.sh - sh) <= 2 &&
+      alike(k.is, is, k.sw, sw, Math.min(k.sh, sh)) && alike(k.was, was, k.sw, sw, Math.min(k.sh, sh)))
+    if (twin) like.add(twin.name)
+    else fresh.push({ name, sw, sh, was, is, spot })
+  }
+  if (!fresh.length) return { like: [...like] }
+  window.known.push(...fresh)
+  const [left, top] = [0, 1].map((n) => Math.min(...fresh.map((f) => f.spot[n])))
+  const [right, bottom] = [2, 3].map((n) => Math.max(...fresh.map((f) => f.spot[n])))
+  const count = fresh.reduce((sum, f) => sum + f.sw * f.sh, 0)
 
   // What changed, with enough around it to judge size and place.
   const grow = (from, to, least, limit) => {
@@ -102,7 +135,7 @@ async function compare(browser, before, after, out) {
     const found = await page.evaluate(look, { name, before: a.toString('base64'), after: b.toString('base64') })
     if (!found) continue
     changed++
-    if (found.like) changes.get(found.like).also.push(name)
+    if (found.like) for (const first of found.like) changes.get(first).also.push(name)
     else changes.set(name, { name, ...found, also: [] })
   }
   await page.close()
@@ -124,7 +157,7 @@ async function compare(browser, before, after, out) {
     '# What looks different', '', summary,
     'Every view as a whole, as it is now, is in `screenshots/`.', '',
     ...(shown.length ? ['## Look at these', ''] : ['Nothing looks different.', '']),
-    ...shown.map(({ name, picture, also }) => `- \`screenshots/changed/${name}.png\`: ${picture ? 'before and after' : 'a new view'}${also.length ? `. The same change shows in ${also.join(', ')}` : ''}`),
+    ...shown.map(({ name, picture, also }) => `- \`screenshots/changed/${name}.png\`: ${picture ? 'before and after' : 'a new view'}${also.length ? `. The same shows in ${also.join(', ')}` : ''}`),
     ...(left.length ? ['', '## Left out, because there were too many', '', ...left.map(({ name }) => `- \`screenshots/${name}.png\``)] : []),
     ...(gone.length ? ['', '## No longer checked', '', ...gone.map((name) => `- ${name}`)] : []),
     '',
