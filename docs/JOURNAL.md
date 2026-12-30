@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Free-hours chip looks like a badge
+Refs: B-120
+
+On a Daylight sky no plain text reads on, the free-hours number's dark box hugged its text.
+It's now a rounded, bordered chip like the app's badges, the same size on every day and lifted
+off the day's edges.
+
 ## 2026-12-30 — Overhaul cleanup closed
 Refs: B-110, plan-31
 

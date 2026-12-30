@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-120 | Free-hours number sits on an even, rounded badge-style chip | S | [Plan](plans/free-hours-chip.md) | ask | |
 
 ## Done
 
@@ -142,3 +141,4 @@ under "Needs you" is skipped until it's answered.
 | B-108 | Getaway search, cards and calendar windows in the new look | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-109 | What if, share list, year view, welcome, errors and loading in the new look | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-110 | Overhaul cleanup: last emoji, old color remaps and unused styles removed | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
+| B-120 | Free-hours number sits on an even, rounded badge-style chip | [Plan](plans/free-hours-chip.md) | ✅ 2026-12-30 |
