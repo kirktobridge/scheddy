@@ -18,7 +18,7 @@ function cardFacts(): [number, number, boolean][] {
   for (let n = 0; n < 400; n++) byLabel.set(format(addDays(today, n), 'EEE, MMM d'), n)
   return cards().map((card) => {
     const first = card.querySelector('span > span')!.textContent!.split(' – ')[0].trim()
-    const pto = card.textContent!.match(/▼ (\d+)/)
+    const pto = card.textContent!.match(/ (\d+) days? of PTO/)
     return [byLabel.get(first)!, pto ? Number(pto[1]) : 0, /Short by/.test(card.textContent!)]
   })
 }

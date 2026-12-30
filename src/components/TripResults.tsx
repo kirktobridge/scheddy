@@ -12,6 +12,8 @@ import {
 } from '../lib/trips'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
+import { Card } from '@/components/ui/card'
+import { ArrowDown, CalendarX2, Clock, Luggage, X } from 'lucide-react'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 import { GOOD_TEXT } from './tones'
@@ -73,7 +75,7 @@ export function listedRuns(
 function SortControl({ sort, onSort }: { sort: TripSort; onSort: (s: TripSort) => void }) {
   return (
     <div role="group" aria-label="Sort trips" className="flex items-center gap-1 text-xs">
-      <span className="text-slate-500 dark:text-slate-400">Sort</span>
+      <span className="text-muted-foreground">Sort</span>
       {TRIP_SORTS.map((s) => (
         <Toggle
           key={s}
@@ -104,7 +106,7 @@ function IgnoreLink({ ignored }: { ignored: string[] }) {
     <a
       href={settingsHash('metrics')}
       title={`Repeating, so not blocking: ${ignored.join(', ')}. Choose which all-day events block in Settings → Metrics.`}
-      className="text-xs text-slate-500 underline decoration-dotted underline-offset-2 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+      className="text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
     >
       Ignore… ({ignored.length})
     </a>
@@ -168,13 +170,13 @@ function StatBlock({ leaveDays, bal, onHover }: { leaveDays: number; bal?: TripB
         <span className={`font-medium ${GOOD_TEXT}`}>No PTO</span>
       ) : (
         <span className="font-medium text-amber-700 dark:text-amber-300">
-          <span aria-hidden className="text-rose-500 dark:text-rose-400">▼</span> {leaveDays}
+          <ArrowDown aria-hidden data-icon="pto-down" className="inline size-3 align-[-1px] text-rose-600 dark:text-rose-400" /> {leaveDays}
           {/* B-91: reads "▼ 2 PTO"; a screen reader still hears "2 days of PTO". */}
           {' '}<span className="sr-only">{dayWord(leaveDays)} of</span>{' '}PTO
         </span>
       )}
       {bal && (
-        <span className="text-slate-500 dark:text-slate-400">
+        <span className="text-muted-foreground">
           <span className="sr-only">Balance </span>
           {hrs(bal.before)} →{' '}
           <span
@@ -246,24 +248,24 @@ function MathPopover({ id, lines }: { id: string; lines: [string, string][] }) {
     <div
       id={id}
       role="tooltip"
-      className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900"
+      className="pointer-events-none absolute right-0 top-full z-20 mt-1 w-72 rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
     >
       {lines.map(([label, value], i) => (
         <div
           key={i}
           className={`flex justify-between gap-3 tabular-nums ${
             label === 'After'
-              ? 'mt-0.5 border-t border-slate-200 pt-0.5 font-medium text-slate-800 dark:border-slate-700 dark:text-slate-100'
+              ? 'mt-0.5 border-t border-border pt-0.5 font-medium text-foreground'
               : value === ''
-                ? 'pl-2 text-[11px] text-slate-500 dark:text-slate-400'
-                : 'text-slate-600 dark:text-slate-300'
+                ? 'pl-2 text-[11px] text-muted-foreground'
+                : 'text-muted-foreground'
           }`}
         >
           <span>{label}</span>
           <span>{value}</span>
         </div>
       ))}
-      <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">In hours</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">In hours</p>
     </div>
   )
 }
@@ -280,11 +282,11 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
           {fmt(run.best.start)} – {fmt(run.best.end)}
         </p>
         {run.length > days && (
-          <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-muted-foreground">
             Clear {short(run.start)} – {short(run.end)} ({run.length} days)
           </p>
         )}
-        {note && <p className="mt-0.5 text-slate-500 dark:text-slate-400">{note}</p>}
+        {note && <p className="mt-0.5 text-muted-foreground">{note}</p>}
         {bal?.losses?.map((l) => (
           <p key={l.date + l.kind} data-carry-loss className="mt-0.5 text-amber-700 dark:text-amber-300">
             {lossText(l)}
@@ -314,10 +316,11 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <Luggage aria-hidden data-icon="getaway" className="size-4 shrink-0 text-muted-foreground" />
             {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             One-off all-day events count as busy; repeating ones don’t
             {lenient ? '; nor do events under an hour.' : '.'}
           </p>
@@ -329,16 +332,19 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
           onClick={onClear}
           title="Clear query (Esc)"
           aria-label="Clear query"
-          className="shrink-0 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+          className="shrink-0 text-muted-foreground hover:text-foreground"
         >
-          ✕
+          <X aria-hidden />
         </Button>
       </div>
       {shown.length === 0 ? (
         <div className="space-y-2">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            No {days} clear days in a row in that time.
-            {!lenient && ' Try ignoring short events, or a shorter trip.'}
+          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+            <CalendarX2 aria-hidden data-icon="no-trips" className="mt-0.5 size-4 shrink-0" />
+            <span>
+              No {days} clear days in a row in that time.
+              {!lenient && ' Try ignoring short events, or a shorter trip.'}
+            </span>
           </p>
           {misses.length > 0 && <NearMisses misses={misses} />}
         </div>
@@ -355,7 +361,7 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
             const hover = (on: boolean) => setMath(on ? run.start : (m) => (m === run.start ? null : m))
             return (
               <li key={run.start} data-trip={run.start}>
-                <div className="relative">
+                <Card className="relative gap-0 p-0 transition hover:border-ring focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
                   <button
                     type="button"
                     onPointerDown={() => (pointerFocus.current = true)}
@@ -374,14 +380,14 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
                     }}
                     onBlur={() => hover(false)}
                     aria-describedby={showMath ? mathId : undefined}
-                    className="flex w-full items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500"
+                    className="flex w-full items-start justify-between gap-2 rounded-xl px-3 py-2 text-left outline-none"
                   >
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">
+                      <span className="block text-sm font-medium text-card-foreground">
                         {fmt(run.best.start)} – {fmt(run.best.end)}
                       </span>
                       {(run.length > days || note) && (
-                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
                           {run.length > days && `Clear ${short(run.start)} – ${short(run.end)} (${run.length} days)`}
                           {run.length > days && note && ' · '}
                           {note}
@@ -389,9 +395,10 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
                       )}
                       {past && (
                         <span
-                          className="mt-0.5 block text-xs text-slate-400 dark:text-slate-500"
+                          className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"
                           title={`Your Horizon calendars have nothing after ${short(knownUntil!)}, so days past it look clear but may not be.`}
                         >
+                          <Clock aria-hidden data-icon="past-known" className="size-3 shrink-0" />
                           Past your known schedule
                         </span>
                       )}
@@ -399,7 +406,7 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
                     <StatBlock leaveDays={run.best.leaveDays} bal={bal} onHover={hover} />
                   </button>
                   {showMath && <MathPopover id={mathId} lines={mathLines(run.best.leaveDays, bal)} />}
-                </div>
+                </Card>
               </li>
             )
           })}
@@ -407,7 +414,7 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
         </>
       )}
       {runs.length > shown.length && (
-        <p className="text-xs text-slate-400 dark:text-slate-500">+{runs.length - shown.length} more</p>
+        <p className="text-xs text-muted-foreground">+{runs.length - shown.length} more</p>
       )}
       {shown.length > 0 && ignored.length > 0 && (
         <IgnoreLink ignored={ignored} />
@@ -422,12 +429,12 @@ function NearMisses({ misses }: { misses: NearMiss[] }) {
   for (const m of misses) for (const s of m.skipped) skipped.set(s.date, s.titles)
   const skippedList = [...skipped].sort(([a], [b]) => a.localeCompare(b))
   return (
-    <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
-      <p className="font-medium text-slate-600 dark:text-slate-300">What got in the way</p>
+    <div className="space-y-2 text-xs text-muted-foreground">
+      <p className="font-medium text-foreground">What got in the way</p>
       <ul className="space-y-1.5" aria-label="Near misses">
         {misses.map((m) => (
-          <li key={m.start} className="rounded-lg border border-slate-200 px-2 py-1.5 dark:border-slate-700">
-            <p className="text-slate-700 dark:text-slate-200">
+          <li key={m.start} className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-card-foreground">
+            <p className="font-medium">
               {m.length === 1 ? `Only ${short(m.start)}` : `${short(m.start)} – ${short(m.end)}`} clear ({m.length}{' '}
               {m.length === 1 ? 'day' : 'days'})
             </p>
