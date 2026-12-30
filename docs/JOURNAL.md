@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Free-hours number without a chip
+Refs: B-124
+
+The chip from B-120 crowded the day, so it's gone: the free-hours number is plain text again,
+and on a Daylight sky each day picks black or white for whatever is under the number, the
+evening sky or its frosted busy time. The built-in skies look as before.
+
 ## 2026-12-30 — Calendar switches stay in view
 Refs: B-121
 

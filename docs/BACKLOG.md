@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-124 | Free-hours number drops its chip and turns black or white to read on its day | S | [Plan](plans/hours-text-contrast.md) | ask | |
 | B-123 | Settings: menu at the left edge, and up to three columns of panels | S | [Plan](plans/settings-calendar-grid.md) | | |
 | B-122 | Calendar settings: drop each calendar in a "Who's busy?" grid instead of flipping switches | L | [Plan](plans/settings-calendar-grid.md) | ask | After B-123 |
 
@@ -146,3 +145,4 @@ under "Needs you" is skipped until it's answered.
 | B-110 | Overhaul cleanup: last emoji, old color remaps and unused styles removed | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-120 | Free-hours number sits on an even, rounded badge-style chip | [Plan](plans/free-hours-chip.md) | ✅ 2026-12-30 |
 | B-121 | Calendar settings: the switches stay in view when you scroll down the list | [Plan](plans/settings-calendar-grid.md) | ✅ 2026-12-30 |
+| B-124 | Free-hours number drops its chip and turns black or white to read on its day | [Plan](plans/hours-text-contrast.md) | ✅ 2026-12-30 |

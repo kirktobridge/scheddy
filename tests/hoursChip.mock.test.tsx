@@ -1,58 +1,98 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import { endOfDay } from 'date-fns'
 import App from '../src/App'
+import FreeCalendar from '../src/components/FreeCalendar'
+import { DEFAULT_WINDOWS, findFreeSlots, type BusyInterval } from '../src/lib/availability'
 import { renderMock } from './helpers/mockApp'
-import { DEFAULT_DAYLIGHT, daylightHoursColor, type SkyStops } from '../src/lib/freeFill'
+import { DEFAULT_DAYLIGHT, DAYLIGHT_PRESETS, daylightDayHoursColor, HOURS_TEXT, type SkyStops } from '../src/lib/freeFill'
 
 // The project has no Node typings, hence the untyped dynamic import (as in darkTheme.test.ts).
 const fsModule = 'node:fs'
 const { readFileSync } = await import(/* @vite-ignore */ fsModule)
 
-// B-120: the free-hours number on its card chip is a badge-style, even-sized chip.
-const NO_TEXT_READS: SkyStops = ['#ffd76a', '#cbe5fb', '#ffffff', '#000000']
+// B-124 (replaces B-120's chip): the free-hours number is bare text, black or
+// white per day for what is under it.
+const LIGHT_TO_BLACK: SkyStops = ['#ffd76a', '#cbe5fb', '#ffffff', '#000000']
 const numbers = () => [...document.querySelectorAll<HTMLElement>('[data-free-hours]')]
-const onSky = () => numbers().filter((n) => !n.dataset.onShade)
 
-describe('free-hours chip (B-120)', () => {
-  it('the gradient used here needs the chip in light', () => {
-    expect(daylightHoursColor(NO_TEXT_READS, 'light')).toBeNull()
-    expect(daylightHoursColor(DEFAULT_DAYLIGHT.light, 'light')).not.toBeNull()
+describe('daylightDayHoursColor (B-124)', () => {
+  it('a day free to its end gets white on an evening that ends in black', () => {
+    expect(daylightDayHoursColor(LIGHT_TO_BLACK, 'light', true)).toBe('#ffffff')
   })
 
-  it('every chip carries the same chip class, whatever the hour count', async () => {
-    renderMock(<App />, {
-      theme: 'light',
-      freeFinish: 'daylight',
-      daylightStops: { light: NO_TEXT_READS, dark: DEFAULT_DAYLIGHT.dark },
-    })
+  it('a day busy at its end gets black text on the pale frost', () => {
+    const c = daylightDayHoursColor(LIGHT_TO_BLACK, 'light', false)
+    expect(['#000000', HOURS_TEXT.light]).toContain(c)
+  })
+
+  it('the built-in skies keep theme text, free or busy', () => {
+    for (const p of DAYLIGHT_PRESETS)
+      for (const t of ['light', 'dark'] as const)
+        for (const free of [true, false]) expect(daylightDayHoursColor(p.stops[t], t, free), `${p.label} ${t}`).toBe(HOURS_TEXT[t])
+  })
+
+  it('always answers, even where nothing reaches 4.5:1', () => {
+    expect(daylightDayHoursColor(['#777777', '#777777', '#777777', '#777777'], 'light', true)).toMatch(/^#(000000|ffffff)$/)
+  })
+})
+
+describe('free-hours number on the calendar (B-124)', () => {
+  it('no chip: a free-ending day and a busy-ending day get different colours', () => {
+    // Jan 5: work 9–5, free to 10pm. Jan 6: busy 6–10pm, so frost is under the number.
+    const busy: BusyInterval[] = [
+      { start: new Date('2027-01-05T09:00:00'), end: new Date('2027-01-05T17:00:00') },
+      { start: new Date('2027-01-06T18:00:00'), end: new Date('2027-01-06T22:00:00') },
+    ]
+    const slotsForDate = (date: string) => {
+      const day = new Date(`${date}T00:00:00`)
+      return findFreeSlots(busy, DEFAULT_WINDOWS, day, endOfDay(day), { threshold: 0, now: new Date() })
+    }
+    render(
+      <FreeCalendar
+        days={[]}
+        windows={DEFAULT_WINDOWS}
+        busy={busy}
+        now={new Date()}
+        maxDate={new Date('2027-03-31T12:00:00')}
+        dayStart="08:00"
+        highlightPicks
+        onSelectDay={() => {}}
+        slotsForDate={slotsForDate}
+        selectedMonth={new Date('2027-01-01T00:00:00')}
+        onSelectMonth={() => {}}
+        freeFinish="daylight"
+        daylightStops={{ light: LIGHT_TO_BLACK, dark: DEFAULT_DAYLIGHT.dark }}
+      />,
+    )
+    const num = (d: string) => document.querySelector<HTMLElement>(`[data-date="${d}"] [data-free-hours]`)!
+    const [free, busyEnd] = [num('2027-01-05'), num('2027-01-06')]
+    expect(free.dataset.onSky).toBe('free')
+    expect(busyEnd.dataset.onSky).toBe('busy')
+    for (const n of [free, busyEnd]) {
+      expect(n.className).not.toMatch(/chip|border|rounded|bg-/)
+      expect(n.style.background).toBe('')
+      // The default dark sky reads with theme text either way.
+      expect(n.style.getPropertyValue('--milky-hours-dark')).toBe(HOURS_TEXT.dark)
+    }
+    expect(free.style.getPropertyValue('--milky-hours-light')).toBe('#ffffff')
+    expect(busyEnd.style.getPropertyValue('--milky-hours-light')).not.toBe('#ffffff')
+    cleanup()
+  })
+
+  it('Milky numbers set no per-day colour', async () => {
+    renderMock(<App />, { freeFinish: 'milky' })
     await screen.findByText(/Top picks/)
-    const shown = onSky()
-    expect(new Set(shown.map((n) => n.textContent)).size).toBeGreaterThan(1)
-    for (const n of shown) {
-      expect(n.classList.contains('milky-chip-light')).toBe(true)
-      // The default dark sky reads with plain text, so dark keeps the bare number.
-      expect(n.classList.contains('milky-chip-dark')).toBe(false)
+    expect(numbers().length).toBeGreaterThan(0)
+    for (const n of numbers()) {
+      expect(n.dataset.onSky).toBeUndefined()
+      expect(n.style.getPropertyValue('--milky-hours-light')).toBe('')
     }
   })
 
-  it('no chip on Milky or on a Daylight sky where plain text reads', async () => {
-    renderMock(<App />, { freeFinish: 'daylight' })
-    await screen.findByText(/Top picks/)
-    expect(numbers().length).toBeGreaterThan(0)
-    for (const n of numbers()) expect(n.className).not.toMatch(/milky-chip/)
-  })
-
-  it('the chip is the Badge shape at one fixed width, inset from the edges', () => {
-    const css: string = readFileSync('src/index.css', 'utf8') // jsdom's import.meta.url isn't a file URL
-    const rule = css.slice(css.indexOf('html:not(.dark) .milky-chip-light'))
-    const body = rule.slice(0, rule.indexOf('}'))
-    expect(body).toContain('.dark .milky-chip-dark')
-    expect(body).toMatch(/width: 2\.5rem/)
-    expect(body).toMatch(/text-align: center/)
-    expect(body).toMatch(/border: 1px solid var\(--border\)/)
-    expect(body).toMatch(/border-radius: var\(--radius-md\)/)
-    expect(body).toMatch(/bottom: 2px/)
-    expect(body).toMatch(/left: 2px/)
+  it('the chip CSS is gone', () => {
+    const css: string = readFileSync('src/index.css', 'utf8')
+    expect(css).not.toMatch(/milky-chip|milky-hours-bg/)
   })
 })

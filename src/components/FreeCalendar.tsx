@@ -24,13 +24,11 @@ import type { DayKind } from '../lib/leave'
 import { KIND_SHORT, KIND_TAG } from './dayKinds'
 import { placePopover, type Placement } from '../lib/popoverPlacement'
 import {
-  CARD_HEX,
   DEFAULT_DAYLIGHT,
-  daylightHoursColor,
+  daylightDayHoursColor,
   freeBackground,
   freeHoursColor,
   freeShadow,
-  HOURS_TEXT,
   skyFrost,
   skyGradient,
   skySlice,
@@ -373,13 +371,10 @@ export default function FreeCalendar({
       const vars: Record<string, string> = {}
       for (const t of ['light', 'dark'] as const) {
         const c = daylightStops[t]
-        const text = daylightHoursColor(c, t)
         vars[`--milky-bg-${t}`] = skyGradient(c, t)
         vars[`--milky-shadow-${t}`] = 'none'
         vars[`--milky-fill-${t}`] = skyFrost(c)
-        vars[`--milky-hours-${t}`] = text ?? HOURS_TEXT[t]
-        // No text colour reads on every part of this evening: the number gets a card chip.
-        vars[`--milky-hours-bg-${t}`] = text ? 'transparent' : CARD_HEX[t]
+        // B-124: each day's number sets its own colour (`hoursOnSky`).
       }
       return vars as CSSProperties
     }
@@ -393,13 +388,17 @@ export default function FreeCalendar({
     } as CSSProperties
   }, [freeTint, freeFinish, daylightStops])
   const daylight = freeFinish === 'daylight'
-  // B-120: the themes whose free-hours number sits on the badge-style card chip.
-  const hoursChip = useMemo(() => {
-    if (!daylight) return ''
-    return (['light', 'dark'] as const)
-      .filter((t) => !daylightHoursColor(daylightStops[t], t))
-      .map((t) => ` milky-chip-${t}`)
-      .join('')
+  // B-124: under Daylight the free-hours number is bare text in black, white or
+  // theme text, picked per day for what is under it: the evening end of the
+  // sky (free to the end of the day) or of its frost (busy at the end).
+  const hoursOnSky = useMemo(() => {
+    if (!daylight) return null
+    const pick = (bottomFree: boolean) =>
+      ({
+        '--milky-hours-light': daylightDayHoursColor(daylightStops.light, 'light', bottomFree),
+        '--milky-hours-dark': daylightDayHoursColor(daylightStops.dark, 'dark', bottomFree),
+      }) as CSSProperties
+    return { free: pick(true), busy: pick(false) }
   }, [daylight, daylightStops])
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
   // Top-pick counts per month ("yyyy-MM") for the nav badges.
@@ -673,6 +672,13 @@ export default function FreeCalendar({
                   .reverse()
                   .find((p) => dayTimeline(p.busy, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999))
               : undefined
+          // B-124: on the sky, whether the number sits on free time or its frost.
+          const onSky =
+            hours > 0 && !bottomShade && hoursOnSky
+              ? dayTimeline(busy, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999)
+                ? 'free'
+                : 'busy'
+              : undefined
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.
@@ -749,8 +755,9 @@ export default function FreeCalendar({
                       data-free-hours
                       data-on-overlap={bottomShade?.key === 'overlap' || undefined}
                       data-on-shade={bottomShade?.key}
-                      className={`milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums${bottomShade ? '' : hoursChip}`}
-                      style={bottomShade ? { color: onAccentColor(bottomShade.color), background: 'transparent' } : undefined}
+                      data-on-sky={onSky}
+                      className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums"
+                      style={bottomShade ? { color: onAccentColor(bottomShade.color) } : onSky && hoursOnSky ? hoursOnSky[onSky] : undefined}
                     >
                       {hours}h
                     </span>

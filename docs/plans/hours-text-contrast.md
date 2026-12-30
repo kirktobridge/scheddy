@@ -61,3 +61,22 @@ number the card chip (`--milky-hours-bg-*`, and `milky-chip-{light,dark}` in `sr
 
 - The number's size, weight or position.
 - The Daylight colours themselves, and the Milky and Glass text colours.
+
+## Shipped (2026-12-30)
+
+- `daylightDayBackdrops` and `daylightDayHoursColor(stops, theme, bottomFree)` in
+  `src/lib/freeFill.ts` sample the bottom 15% of the day (`HOURS_STRIP`) of the sky or its
+  frost and return theme text, else black or white; never null.
+- `FreeCalendar.tsx` sets `--milky-hours-light/-dark` on each number that isn't on a layer
+  shade, and marks it `data-on-sky="free|busy"`. The chip CSS, `--milky-hours-bg-*`, the
+  `hoursChip` memo and `CARD_HEX` are gone.
+- `daylightHoursColor` stays as the any-day check the presets are held to
+  (`tests/daylightFinish.test.ts`); the calendar no longer calls it.
+- Tests: `tests/hoursChip.mock.test.tsx` (kept its name, contents replaced). The DOM case
+  renders `FreeCalendar` directly with one free-ending and one busy-ending day rather than the
+  full mock app, so both cases are sure to be on screen. Screenshots renamed
+  `hours-contrast-1600-{light,dark}`.
+- Deviation: on a busy-ending light day of the test gradient the text is theme text
+  (`#0a0a0a`, near-black) rather than pure `#000000`, because theme text already reaches 4.5:1
+  there, which is the plan's own "keep theme text" rule.
+- Nothing remains.

@@ -290,12 +290,38 @@ export function daylightHoursBackdrops(c: readonly string[], theme: 'light' | 'd
 /**
  * Colour for the free-hours number on Daylight: theme text, black or white,
  * whichever reaches 4.5:1 on every backdrop; null when none does (a custom
- * gradient whose evening end mixes a very light and a very dark colour), and
- * then the number gets a card-coloured chip.
+ * gradient whose evening end mixes a very light and a very dark colour).
+ * B-124: the calendar picks per day with `daylightDayHoursColor`; this is the
+ * any-day check the presets are held to.
  */
 export function daylightHoursColor(c: readonly string[], theme: 'light' | 'dark'): string | null {
   return bestText(daylightHoursBackdrops(c, theme), theme)
 }
 
-/** The card colour, as hex, behind the free-hours chip fallback. */
-export const CARD_HEX = { light: '#ffffff', dark: '#262626' } as const
+/** B-124: the share of the day, from the bottom, that the free-hours number covers. */
+export const HOURS_STRIP = 0.15
+
+/**
+ * B-124: what is under one day's free-hours number on Daylight: the bottom
+ * strip of the sky when the day is free to its end, else of its frost. Both
+ * run afternoon (62% of the day) to evening (100%), as in `skyGradient`.
+ */
+export function daylightDayBackdrops(c: readonly string[], theme: 'light' | 'dark', bottomFree: boolean): RGB[] {
+  const [a, e] = bottomFree ? [hexToRgb(c[2]), hexToRgb(c[3])] : frostSamples([c[2], c[3]], theme)
+  const from = (1 - HOURS_STRIP - 0.62) / 0.38
+  return [0, 0.25, 0.5, 0.75, 1].map((k) => mixRgb(a, e, from + (1 - from) * k))
+}
+
+/**
+ * B-124: colour for one day's free-hours number on Daylight. Theme text when
+ * it reaches 4.5:1 on what is under the number (so the built-in skies look as
+ * before), else black or white, whichever has the higher worst-case contrast
+ * there, even when neither reaches 4.5:1. Never a chip.
+ */
+export function daylightDayHoursColor(c: readonly string[], theme: 'light' | 'dark', bottomFree: boolean): string {
+  const bgs = daylightDayBackdrops(c, theme, bottomFree)
+  const worst = (t: RGB) => Math.min(...bgs.map((bg) => contrastRatio(t, bg)))
+  const own = HOURS_TEXT[theme]
+  if (worst(hexToRgb(own)) >= 4.5) return own
+  return worst([0, 0, 0]) >= worst([255, 255, 255]) ? '#000000' : '#ffffff'
+}

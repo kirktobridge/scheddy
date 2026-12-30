@@ -279,14 +279,15 @@ const SHOTS = [
     name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },
   },
-  // B-120: a gradient no plain text reads on puts the free-hours number on an even badge-style chip.
+  // B-124: on a gradient ending light→black, the free-hours number has no chip and is
+  // black or white per day for what is under it (white on free evenings, black on frost).
   {
-    name: 'hours-chip-1600-light', width: 1600, height: 1000, theme: 'light',
+    name: 'hours-contrast-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'], dark: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'] } },
     expect: [/^\d+(\.\d)?h$/],
   },
   {
-    name: 'hours-chip-1600-dark', width: 1600, height: 1000,
+    name: 'hours-contrast-1600-dark', width: 1600, height: 1000,
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'], dark: ['#ffd76a', '#cbe5fb', '#ffffff', '#000000'] } },
     expect: [/^\d+(\.\d)?h$/],
   },
