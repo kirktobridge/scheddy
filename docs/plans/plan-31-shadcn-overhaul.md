@@ -640,6 +640,35 @@ Picture: [Calendars](shadcn-mockups/screenshots/settings-calendars.png). Feedbac
   built-in calendar shows only Holiday and Day off.
 - The Holds panel stays on this page.
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: `CalendarsPanel` is two ~24rem columns (`PANEL_GRID`): a Calendars card (search box,
+  then the groups) with the Holds card under it, and a details card for the picked calendar beside
+  them (sticky on `xl`). Rows are buttons (`data-calendar-row`, `aria-pressed` when picked) with
+  the calendar's color, name and role line ("No roles" when nothing is on). The details card lists
+  the switches (shadcn Switch, named `"<calendar> — <role>"`), each with an info explainer
+  (HelpLabel), and a "You and [partner]" sub-heading over the partner switches. The partner group
+  is tinted rose (`PARTNER_GROUP` / `PARTNER_HEADING`). The first row is picked at first; a search
+  that hides the picked row shows the first match's details; no match hides the details.
+- New pure helpers in `src/lib/calendarRoles.ts`: `calendarGroup` (the plan's first-match rules),
+  `CALENDAR_GROUPS` (order: Yours, You and [partner], Holidays and days off, Not used, as in the
+  picture), `calendarRoleNames` and `partnerLabel`. `roleOf` (B-79's three buckets) is gone.
+- Role names follow the picture: "Sets the horizon" (was "Horizon"), "All-day events block" (was
+  "All-day"), "[partner] is busy" / "[partner]'s work" (were "Partner busy" / "Partner work").
+- Deviations: for grouping and the role line, "All-day events block" counts only the
+  per-calendar opt-in, not the global "block all-day events" setting (which turns every switch on
+  and would pull every calendar into Yours). The "What do these mean?" legend went: each switch has
+  its own explainer. Panel headings keep the app's small-caps Section style (B-106/B-110 territory).
+  `src/components/CellToggle.tsx` is now unused but couldn't be deleted in this run (file removal
+  wasn't permitted); B-110 removes it.
+- Checked: `tests/calendarSettings.mock.test.tsx` rewritten for the list (groups, role lines,
+  picking, every switch, search "hol", match in Not used, no match, relationship off, group moves
+  keep the selection, greyed-out Work, built-in shows only Holiday and Day off, Holds);
+  `tests/calendarRoles.test.ts` covers `calendarGroup` and `calendarRoleNames`. Shots
+  `settings-calendars-*` now show the list, the partner group with Work picked, and the "hol"
+  search, in both themes.
+- Remains: nothing for B-105.
+
 ### B-106: Availability, Work and PTO, Budgets, Metrics and Account pages
 
 Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
@@ -655,6 +684,73 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
 - **Saved values that aren't in a dropdown are kept.** Free threshold 65% → the page shows 65%, not
   the nearest option.
 - Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
+
+**Status (2026-12-30, unattended runs): shipped, all 5 pages.**
+
+- Built: `src/pages/settings/SettingsCard.tsx` has `SettingsCard` (shadcn Card, plain-case title,
+  optional grey description, rows split by thin rules) and `SettingRow` (label, with an optional
+  explainer, left; control right). The other four pages should use them.
+- Availability now follows the picture. Left: **Parts of the day** ("Each part counts as free or
+  busy on its own") with a strip of the parts drawn as wide as they are long, the first start and
+  last end under it ("8am", "10pm"); a row per part with "to" between the times and an X to remove
+  it; "Need another part, like lunch?" + "Add part", which opens a name box (Enter adds, Escape
+  cancels); and the "Reset to morning, afternoon and evening" link. Right, stacked: **What counts as
+  free** ("A part must be at least", "All-day events block time", "Day starts at" as "8:00 am") and
+  **How far ahead to look** ("At least", "At most").
+- Kept, though the picture leaves it out: every explainer (the day-parts one sits on "Need another
+  part", the planning-horizon one on the "How far ahead to look" title), removing a part, Reset,
+  and saved values outside the lists (65% shows as 65%).
+- Work and PTO follows its picture. Left: **Where you work** (Location as an Onsite / Hybrid /
+  Remote segmented box with words, replacing the B-60 icons; on Hybrid, "Home days a week" as a
+  − n + stepper from 1 to 5, an old saved 0 shows "None"; "Home days can be back to back") and
+  **Carrying over** ("From last year", "Most you can carry", "Expires every year on" showing
+  "Mar 31"). Right: **PTO balance** (the "As of" date as its description, "Balance", "Hours in a
+  workday"), **How it builds up** ("You earn" n hours, "Every" Month / Two weeks, Pay date on Two
+  weeks), **Finding PTO on your calendar** ("Words"). Boxes show a grey "hours" after them.
+- Kept: every explainer, the B-69 carry-over note, and the boxes' accessible names ("PTO balance
+  (hours)", "Hours carried over from last year", "Carryover expiration date", "Words that mark
+  PTO", …), so screen readers still hear the full setting; only the visible labels got shorter.
+- Deviation: with no balance tracked, the PTO balance card says "Not tracked: type a balance to
+  start" where the picture has the "As of" date.
+- Checked: `tests/availabilitySettings.mock.test.tsx` (new names and panel order, "8:00 am" hours,
+  65% kept, the strip's widths and ends, Add part and remove, segmented location with words, the
+  1–5 stepper, Month / Two weeks with the pay date, "Mar 31"), `tests/settingsMenu.mock.test.tsx`;
+  shots `settings-availability-b106-1600-light`, `settings-work-1600-{dark,light}` and the PTO
+  shots with the new labels; the column check in `scripts/screenshots.cjs` now counts nested
+  panels.
+- Budgets follows its picture: the line "Floors for your free time. Each one gets a row in Defense"
+  with "Add budget" on the right, then one card per budget (shield, name or the counted noun,
+  "At least 3 free evenings a week", a trash button) with Name, Count, an At least − n + stepper
+  (1 up to what the period can hold) and Per as a week / month segmented choice. The "window
+  removed" warning and the Protect note stay. `Segment` moved to `SettingsCard.tsx` for reuse.
+- Deviations: the shield is grey, not green / amber by the budget's Defense state (the page doesn't
+  compute status). The visible "Time budgets" heading went, since the page heading says "Budgets".
+- Account and backup follows its picture: **Google account** ("OAuth client ID" box with an
+  explainer, then "Not signed in" + Sign in with Google, or "Signed in" + Sign out) and **Restore**
+  ("From a file" Choose file, "From copied text" box, "Use the copied text" Restore) on the left;
+  **Back up** ("Save a file" Download, "Copy as text" Copy) on the right. Kept: the B-39 hint under
+  a greyed-out Sign in, the B-96 confirm dialog, the history notes (shown under the card that
+  acted). Deviation: the paste box is one line, as pictured, not a textarea; pasted JSON still works.
+  Download / Copy keep "Download settings" / "Copy settings" as accessible names.
+- Metrics follows its picture: the line "Things to count by keyword, and how top picks are
+  chosen" with "Add metric" on the right, then one card per keyword metric (its icon, name, its
+  rhythm in words: "3 times a week", "Every 14 days", "Counted, with no target"; a trash button)
+  with Name, Icon, Keywords (new explainer), Search descriptions too, Calendars, Rhythm, Always
+  busy, All-day events; and **Top picks** ("The starred days worth keeping open") with Days to
+  star (0–10), Picks this week (0–7) and Spacing, in days (0–7, the old note is now its explainer)
+  as − n + steppers, and Favor weekends.
+- Kept: the date rule's filled heart and "Planned dates" tag (no icon row, B-118), every rhythm
+  (number box + "times a week / every … weeks / every … days", "none" now reads "No rhythm"), the
+  relationship-mode pointer to You and [partner] (appended to the top line), and the accessible
+  names tests and screen readers use ("Gym: Always busy", "Gym rhythm", …).
+- Deviations: Icon stays the B-97 picker button (it holds more icons than the picture's row of
+  six); Calendars stays a disclosure with checkboxes, its summary on the right, since a dropdown
+  can't pick several calendars. The "Advanced metrics" heading went; the top line covers it.
+- Checked: `tests/metricsRuleLabels.mock.test.tsx` (card per rule + Top picks, row names, rhythm
+  words, stepper ranges), `tests/settingsBackup.mock.test.tsx` (card order, new button names),
+  `tests/signInHint.mock.test.tsx`, `tests/rituals.mock.test.tsx`, `tests/dateRule.mock.test.tsx`;
+  new shots `settings-metrics-b106-1600-light`, `settings-account-1600-{light,dark}`.
+- Not done in these runs: re-screenshotting locally (left to the pull request's screenshot check).
 
 ### B-107: Appearance page
 

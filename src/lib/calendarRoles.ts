@@ -97,16 +97,60 @@ export function allDayOn(settings: Settings, id: string): boolean {
   return settings.blockAllDayEvents || settings.allDayBlockingCalendarIds.includes(id)
 }
 
-/** The single auto-derived bucket a calendar lands in for the grouped table. */
-export function roleOf(settings: Settings, id: string): 'blocking' | 'other' | 'unused' {
-  if (settings.blockingCalendarIds.includes(id)) return 'blocking'
-  const other =
-    settings.holidayCalendarIds.includes(id) ||
-    settings.dayOffCalendarIds.includes(id) ||
+export type CalendarGroup = 'partner' | 'yours' | 'holidays' | 'unused'
+
+/**
+ * B-105: the group a calendar sits in on the Calendars page; first match wins.
+ * Partner is busy, Partner's work or Joint → partner (only with relationship
+ * mode on; off, those roles don't count). Blocks time, Work, Show events, Sets
+ * the horizon or its own "All-day events block" → yours. Only Holiday or Day
+ * off → holidays. Nothing on → unused. The global "block all-day events"
+ * setting turns every calendar's switch on, so only the per-calendar opt-in
+ * counts here.
+ */
+export function calendarGroup(settings: Settings, id: string): CalendarGroup {
+  if (
+    settings.relationshipMode &&
+    (settings.partnerBlockingCalendarIds.includes(id) ||
+      settings.partnerWorkCalendarIds.includes(id) ||
+      settings.jointCalendarIds.includes(id))
+  )
+    return 'partner'
+  if (
+    settings.blockingCalendarIds.includes(id) ||
+    settings.workCalendarIds.includes(id) ||
     settings.dayEventCalendarIds.includes(id) ||
     settings.horizonCalendarIds.includes(id) ||
-    settings.partnerBlockingCalendarIds.includes(id) ||
-    settings.partnerWorkCalendarIds.includes(id) ||
-    settings.jointCalendarIds.includes(id)
-  return other ? 'other' : 'unused'
+    settings.allDayBlockingCalendarIds.includes(id)
+  )
+    return 'yours'
+  if (settings.holidayCalendarIds.includes(id) || settings.dayOffCalendarIds.includes(id)) return 'holidays'
+  return 'unused'
+}
+
+/** The order of the groups on the page (the mockup's). */
+export const CALENDAR_GROUPS: CalendarGroup[] = ['yours', 'partner', 'holidays', 'unused']
+
+/** The partner's name for role labels, "Partner" when unset. */
+export function partnerLabel(settings: Settings): string {
+  return settings.partnerName.trim() || 'Partner'
+}
+
+/** Role names in switch order, e.g. Personal → ["Blocks time", "Show events"]. */
+export function calendarRoleNames(settings: Settings, id: string): string[] {
+  const partner = partnerLabel(settings)
+  const rel = settings.relationshipMode
+  const roles: [boolean, string][] = [
+    [settings.blockingCalendarIds.includes(id), 'Blocks time'],
+    [settings.workCalendarIds.includes(id), 'Work'],
+    [settings.holidayCalendarIds.includes(id), 'Holiday'],
+    [settings.dayOffCalendarIds.includes(id), 'Day off'],
+    [settings.dayEventCalendarIds.includes(id), 'Show events'],
+    [settings.horizonCalendarIds.includes(id), 'Sets the horizon'],
+    [settings.allDayBlockingCalendarIds.includes(id), 'All-day events block'],
+    [rel && settings.partnerBlockingCalendarIds.includes(id), `${partner} is busy`],
+    [rel && settings.partnerWorkCalendarIds.includes(id), `${partner}'s work`],
+    [rel && settings.jointCalendarIds.includes(id), 'Joint'],
+  ]
+  return roles.filter(([on]) => on).map(([, name]) => name)
 }

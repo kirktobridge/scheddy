@@ -72,12 +72,13 @@ const SHOTS = [
   {
     name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', full: true,
     // B-68: "As of <today>" under the balance; the expiry shows month and day only.
-    expect: ['PTO balance (hours)', 'As of ', 'Mar 31, every year', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
+    // B-106: the picture's labels; the expiry reads "Expires every year on  Mar 31".
+    expect: ['PTO balance', 'As of ', 'Expires every year on', 'Mar 31', 'Hours in a workday', 'Most you can carry', 'Finding PTO on your calendar'],
   },
   // B-68: a balance from last year shows its year.
   {
     name: 'settings-balance-asof-lastyear-1600-light', width: 1600, height: 1000, hash: '#/settings/work', full: true, theme: 'light',
-    patch: { leaveBalanceDate: '2025-12-27' }, expect: ['As of Dec 27, 2025', 'Mar 31, every year'],
+    patch: { leaveBalanceDate: '2025-12-27' }, expect: ['As of Dec 27, 2025', 'Mar 31'],
   },
   // B-69: a balance dated last year, retyped: carried-over hours clear, with a note.
   {
@@ -89,7 +90,7 @@ const SHOTS = [
   // :visible skips the copy in the hidden narrow layout, which renders first.
   {
     name: 'settings-availability-help-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
-    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Parts of the day', 'Day starts at', 'Splits each day'],
   },
   {
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
@@ -98,25 +99,35 @@ const SHOTS = [
   // B-48 / B-104: ~380px panels, at most two columns even at ~1680px, dropdowns instead of sliders.
   {
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
-    expect: ['Day starts at', 'Minimum horizon'], columns: 2,
+    expect: ['Day starts at', 'At least'], columns: 2,
+  },
+  // B-106: Availability in the picture's look: Parts of the day, What counts as free, How far ahead to look.
+  {
+    name: 'settings-availability-b106-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', theme: 'light',
+    expect: ['Parts of the day', 'What counts as free', 'How far ahead to look', 'Need another part, like lunch?', 'A part must be at least'], columns: 2,
   },
   // B-104: Work and PTO is its own page; the grouped menu and the "You and Robin" page.
-  { name: 'settings-work-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', expect: ['Work location', 'Home days per week', 'PTO balance (hours)'], columns: 2 },
-  { name: 'settings-work-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Work location', 'PTO balance (hours)'] },
+  // B-106: in the picture's look: Where you work, Carrying over | PTO balance, How it builds up, Finding PTO.
+  { name: 'settings-work-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', expect: ['Where you work', 'Home days a week', 'Carrying over', 'PTO balance', 'How it builds up', 'Two weeks'], columns: 2 },
+  { name: 'settings-work-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'PTO balance', 'Finding PTO on your calendar'], columns: 2 },
   { name: 'settings-you-and-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/relationship', theme: 'light', full: true, patch: { relationshipMode: true }, expect: ['Your time', 'What matters to you', 'You and Robin', 'Overlap', 'Date picking', 'Book a date'] },
   { name: 'settings-you-and-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', full: true, patch: { relationshipMode: true }, expect: ['You and Robin', 'Overlap', 'Date picking'] },
   { name: 'settings-relationship-off-1280-light', width: 1280, height: 800, hash: '#/settings/relationship', theme: 'light', patch: { relationshipMode: false }, expect: ['Relationship', 'Enable relationship mode'] },
   // B-60: the work-location icon toggle. Demo is Hybrid (home-day rows shown);
   // on Onsite they hide, and a 5-day trip's weekdays are all PTO (no home days).
-  { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days per week'] },
+  { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days a week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
-  // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
-  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
-  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Day off'] },
-  // B-79: banded rows, and the row under the mouse highlighted all the way across.
-  { name: 'settings-calendars-hover-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true }, hover: 'tbody tr[data-shaded] td:visible', expect: ['Partner busy'] },
-  { name: 'settings-calendars-hover-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', hover: 'tbody tr:not([data-shaded]) td:visible' },
+  // B-105: the Calendars list with details. Groups (incl. the built-in "US bank
+  // holidays", B-50), Work picked with its switches, and the partner group tinted.
+  // ":visible": a #/settings/<tab> URL also renders the hidden mobile copy first.
+  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Holidays and days off'] },
+  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Holidays and days off'] },
+  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  // B-105: search "hol" → Holidays and US bank holidays.
+  { name: 'settings-calendars-search-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
+  { name: 'settings-calendars-search-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
   // B-80: time-of-day filters with "morning" off still read as pills on the card.
   { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
   { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },
@@ -178,11 +189,17 @@ const SHOTS = [
   { name: 'settings-metrics-switches-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, expect: ['Always busy'] },
   { name: 'settings-metrics-switches-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Always busy'] },
   { name: 'settings-relationship-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', expect: ['Enable relationship mode'] },
-  { name: 'settings-budgets-1600-light', width: 1600, height: 1000, hash: '#/settings/budgets', theme: 'light' },
+  // B-106: one card per budget with Name, Count, an At least stepper and week / month.
+  { name: 'settings-budgets-1600-light', width: 1600, height: 1000, hash: '#/settings/budgets', theme: 'light', expect: ['Add budget', 'Each one gets a row in Defense', 'Per'] },
+  { name: 'settings-budgets-1600-dark', width: 1600, height: 1000, hash: '#/settings/budgets', expect: ['Add budget', 'At least'] },
+  // B-106: a card per metric, Top picks with steppers; Account and backup in three cards.
+  { name: 'settings-metrics-b106-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Add metric', 'Search descriptions too', 'Days to star', '3 times a week'] },
+  { name: 'settings-account-1600-light', width: 1600, height: 1000, hash: '#/settings/account', theme: 'light', expect: ['Google account', 'Restore', 'Save a file'] },
+  { name: 'settings-account-1600-dark', width: 1600, height: 1000, hash: '#/settings/account', expect: ['Google account', 'Use the copied text'] },
   // B-96: dropdowns are shadcn Selects; one open on Settings and one in the Getaway bar.
   {
     name: 'settings-select-open-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
-    tap: '[role="combobox"][aria-label="Day starts at"]:visible', expect: ['06:00', '23:00'],
+    tap: '[role="combobox"][aria-label="Day starts at"]:visible', expect: ['6:00 am', '11:00 pm'],
   },
   {
     name: 'getaway-select-open-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
@@ -416,7 +433,7 @@ async function act(page, view, { fail }) {
   }
   // B-48: Availability panels — how many columns, and all the same width.
   if (columns) {
-    const boxes = await page.locator('[data-testid="availability-panels"]:visible > section, [data-testid="work-panels"]:visible > section').evaluateAll((els) =>
+    const boxes = await page.locator('[data-testid="availability-panels"]:visible section, [data-testid="work-panels"]:visible section').evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) } }))
     const xs = new Set(boxes.map((b) => b.x))
     const ws = new Set(boxes.map((b) => b.w))

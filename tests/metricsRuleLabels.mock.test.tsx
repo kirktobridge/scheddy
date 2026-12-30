@@ -84,3 +84,32 @@ describe('Metrics rule labels', () => {
     expect(gym().allDay).toBeUndefined()
   })
 })
+
+describe('Metrics page in the new look (B-106)', () => {
+  it('gives each rule a card with its rhythm in words, then Top picks', () => {
+    renderMock(<Panel />)
+    const cards = [...document.querySelectorAll('[data-settings-card]')]
+    expect(cards).toHaveLength(latest.metricRules.length + 1)
+    expect(cards.at(-1)!.querySelector('h2')!.textContent).toBe('Top picks')
+    const gymCard = document.querySelector('[data-metric-rule="gym"]')!
+    expect(gymCard.textContent).toContain('3 times a week')
+    for (const row of ['Name', 'Icon', 'Keywords', 'Search descriptions too', 'Calendars', 'Rhythm', 'Always busy', 'All-day events']) {
+      expect(gymCard.textContent, row).toContain(row)
+    }
+  })
+
+  it('Top picks steppers change the saved values within their ranges', async () => {
+    const user = userEvent.setup()
+    renderMock(<Panel />, { freeSlotCount: 10, isolationWindowDays: 0, favorWeekends: false })
+    const btn = (g: string, b: 'Fewer' | 'More') =>
+      screen.getByRole('group', { name: g }).querySelector(`button[aria-label="${b}"]`) as HTMLButtonElement
+    expect(btn('Days to star', 'More').disabled).toBe(true)
+    await user.click(btn('Days to star', 'Fewer'))
+    expect(latest.freeSlotCount).toBe(9)
+    expect(btn('Spacing, in days', 'Fewer').disabled).toBe(true)
+    await user.click(btn('Spacing, in days', 'More'))
+    expect(latest.isolationWindowDays).toBe(1)
+    await user.click(screen.getByRole('switch', { name: 'Favor weekends' }))
+    expect(latest.favorWeekends).toBe(true)
+  })
+})
