@@ -134,6 +134,9 @@ const SHOTS = [
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Holidays and days off'] },
   { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
   { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
+  // B-121: a short window so the page scrolls; the last "Not used" calendar's switches stay in view.
+  { name: 'settings-calendars-sticky-1600-dark', width: 1600, height: 560, hash: '#/settings/calendars', stickyCalendar: true },
+  { name: 'settings-calendars-sticky-1600-light', width: 1600, height: 560, hash: '#/settings/calendars', theme: 'light', stickyCalendar: true },
   // B-105: search "hol" → Holidays and US bank holidays.
   { name: 'settings-calendars-search-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
   { name: 'settings-calendars-search-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
@@ -346,7 +349,7 @@ async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url
 
 // What a view asks for once it's open: clicks, and checks that need more than a text.
 async function act(page, view, { fail }) {
-  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
+  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, stickyCalendar = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
   // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
   if (click) {
     await page.locator('nav button', { hasText: click }).click()
@@ -454,6 +457,27 @@ async function act(page, view, { fail }) {
       return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
     }, null, { timeout: 5000 }).catch(() => false)
     if (!onScreen) fail(`the DEMO badge scrolled off screen`)
+  }
+  // B-121: on Calendars, open "Not used" if there is one, click the last calendar, scroll to the bottom:
+  // the switches panel stays in view, starting below the top bar.
+  if (stickyCalendar) {
+    const unused = page.locator('[data-group="unused"]:visible button[aria-expanded="false"]')
+    if (await unused.count()) await unused.click()
+    await page.locator('[data-calendar-row]:visible').last().click()
+    await page.waitForTimeout(300)
+    const at = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight)
+      return window.scrollY
+    })
+    await page.waitForTimeout(300)
+    if (!at) fail(`the page does not scroll, so this proves nothing`)
+    const box = await page.locator('section:has([role="group"][aria-label$=" roles"]):visible').first().evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const bar = document.querySelector('[data-corner-controls]').getBoundingClientRect().bottom
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), bar: Math.round(bar), vh: innerHeight }
+    }, null, { timeout: 5000 }).catch(() => null)
+    if (!box) fail(`no switches panel after clicking a calendar`)
+    else if (box.top < box.bar || box.bottom > box.vh) fail(`the switches panel is not wholly in view ${JSON.stringify(box)}`)
   }
   // B-89: outside demo mode there is no DEMO badge.
   if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {

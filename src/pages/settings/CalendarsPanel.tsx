@@ -210,7 +210,8 @@ export default function CalendarsPanel({
           aria-pressed={isSel}
           onClick={() => setSelectedId(cal.id)}
           className={`flex w-full items-start gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-            isSel ? 'bg-muted' : 'hover:bg-muted/60'
+            // bg-accent, not bg-muted: muted is the card's own grey in the dark theme.
+            isSel ? 'bg-accent' : 'hover:bg-accent/60'
           }`}
         >
           <span
@@ -338,7 +339,9 @@ export default function CalendarsPanel({
       {selected && (
         <Section
           title={selected.summary}
-          className="xl:sticky xl:top-4"
+          // B-121: sticks below the fixed top bar (h-14) while the window scrolls; a panel
+          // taller than the window scrolls inside itself.
+          className="xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100dvh-5.5rem)] xl:overflow-y-auto"
           action={
             <p className="text-xs text-muted-foreground">
               {builtin ? 'Built into Scheddy: only Holiday and Day off apply' : 'From your Google account'}

@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Calendar switches stay in view
+Refs: B-121
+
+On Settings → Calendars, the switches panel now follows you down a long list, just below the
+top bar, so clicking your 12th calendar no longer puts its switches off screen. The picked row
+also stands out in the dark theme now.
+
 ## 2026-12-30 — Free-hours chip looks like a badge
 Refs: B-120
 
