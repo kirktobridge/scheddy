@@ -96,6 +96,9 @@ describe('Settings menu (B-104)', () => {
     expect(grid.className).toContain('@min-[49.25rem]:grid-cols-[repeat(2,minmax(0,24rem))]')
     expect(grid.className).toContain('@min-[74.5rem]:grid-cols-[repeat(3,minmax(0,24rem))]')
     // The heading row spans however many columns there are.
+    // The heading row spans the columns that hold cards: the demo's two
+    // budgets, so Add budget doesn't float over an empty third column.
     expect(grid.firstElementChild!.className).toContain('col-span-full')
+    expect(grid.firstElementChild!.className).toContain('@min-[74.5rem]:max-w-[calc(48rem+1.25rem)]')
   })
 })

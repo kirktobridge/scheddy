@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Settings menu at the left, up to three columns
+Refs: B-123
+
+Settings no longer sits centered in the window: the menu starts at the page's left edge and
+the panels beside it fill up to three columns when the window has room, so a wide screen shows
+all of Availability side by side. Panels stay their usual width, and at 1280 it's two columns.
+
 ## 2026-12-30 — Free-hours number without a chip
 Refs: B-124
 
