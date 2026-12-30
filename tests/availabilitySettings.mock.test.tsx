@@ -416,14 +416,17 @@ describe('Availability settings — dropdowns and layout', () => {
     expect(selectText(select('A part must be at least'))).toBe('65%')
   })
 
-  it('splits into Availability (three panels) and Work and PTO (two panels), ~380px columns, at most two (B-104, B-106)', () => {
+  it('splits into Availability (three panels) and Work and PTO (two panels), 24rem columns, up to three (B-104, B-106, B-123)', () => {
     renderPanel()
     const avail = screen.getByTestId('availability-panels')
     const work = screen.getByTestId('work-panels')
     for (const grid of [avail, work]) {
-      expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
+      expect(grid.className).toContain('@min-[49.25rem]:grid-cols-[repeat(2,minmax(0,24rem))]')
+      expect(grid.className).toContain('@min-[74.5rem]:grid-cols-[repeat(3,minmax(0,24rem))]')
       expect(grid.className).toContain('items-start')
     }
+    // B-123: the right-hand stack dissolves into its own columns once three fit.
+    expect(avail.children[1].className).toContain('@min-[74.5rem]:contents')
     const titles = (g: HTMLElement) => [...g.querySelectorAll('section h2')].map((h) => h.textContent)
     // B-106: Parts of the day on the left; the other two stacked on the right.
     // "How far ahead to look" carries its hover explainer's text too.

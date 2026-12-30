@@ -84,12 +84,18 @@ describe('Settings menu (B-104)', () => {
     expect(relationshipLabel(false, 'Robin')).toBe('Relationship')
   })
 
-  it('centers menu and panels as one group; panels are ~380px, at most two columns', async () => {
+  it('puts the menu at the left edge; 24rem panels, up to three columns as they fit (B-123)', async () => {
     const user = userEvent.setup()
     renderMock(<SettingsPage />)
-    expect(screen.getByTestId('settings-frame').className).toMatch(/lg:mx-auto/)
+    const frame = screen.getByTestId('settings-frame')
+    expect(frame.className).not.toMatch(/mx-auto|w-fit/)
+    // The pane is the container the panel grid measures, not the window.
+    expect(screen.getByTestId('settings-pane').className).toContain('@container')
     await user.click(within(nav()).getByRole('button', { name: 'Budgets' }))
     const grid = pane().getByTestId('budgets-panels')
-    expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
+    expect(grid.className).toContain('@min-[49.25rem]:grid-cols-[repeat(2,minmax(0,24rem))]')
+    expect(grid.className).toContain('@min-[74.5rem]:grid-cols-[repeat(3,minmax(0,24rem))]')
+    // The heading row spans however many columns there are.
+    expect(grid.firstElementChild!.className).toContain('col-span-full')
   })
 })
