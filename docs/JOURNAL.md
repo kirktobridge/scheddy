@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Availability page in the new look
+Refs: B-106, plan-31
+
+Settings → Availability follows its mockup: Parts of the day with a strip of the parts and an
+"Add part" button, then What counts as free and How far ahead to look, in plain-titled cards
+with ruled rows. First of the five pages in B-106; the rest follow.
+
 ## 2026-12-30 — Calendars as a list with details
 Refs: B-105, plan-31
 

@@ -51,11 +51,12 @@ describe('Settings menu (B-104)', () => {
     const user = userEvent.setup()
     renderMock(<SettingsPage />)
     await user.click(within(nav()).getByRole('button', { name: 'Availability' }))
-    expect(pane().queryByRole('heading', { name: 'Work location' })).toBeNull()
-    expect(pane().queryByRole('heading', { name: 'PTO' })).toBeNull()
+    // B-106: the panels carry the picture's names.
+    expect(pane().queryByRole('heading', { name: 'Where you work' })).toBeNull()
+    expect(pane().queryByRole('heading', { name: 'PTO balance' })).toBeNull()
     await user.click(within(nav()).getByRole('button', { name: 'Work and PTO' }))
-    expect(pane().getByRole('heading', { name: 'Work location' })).toBeTruthy()
-    expect(pane().getByRole('heading', { name: 'PTO' })).toBeTruthy()
+    expect(pane().getByRole('heading', { name: 'Where you work' })).toBeTruthy()
+    expect(pane().getByRole('heading', { name: 'PTO balance' })).toBeTruthy()
   })
 
   it('opens on Calendars', () => {

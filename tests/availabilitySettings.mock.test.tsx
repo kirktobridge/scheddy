@@ -22,30 +22,31 @@ function Panel() {
 const renderPanel = (overrides: Partial<Settings> = {}) => renderMock(<Panel />, overrides)
 
 const LABELS = [
-  'Day segmentation',
+  'Need another part, like lunch?',
   'Day starts at',
-  'Planning horizon',
-  'Minimum horizon',
-  'Maximum horizon',
-  'How open must a window be?',
+  'At least',
+  'At most',
+  'A part must be at least',
   'All-day events block time',
-  'Where you work',
-  'Home days per week',
+  // B-106: Work and PTO takes the picture's shorter labels; the boxes keep their full names.
+  'Location',
+  'Home days a week',
   'Home days can be back to back',
-  'PTO balance (hours)',
+  'Balance',
   'Hours in a workday',
-  'Hours carried over from last year',
-  'Accrual',
+  'From last year',
+  'You earn',
   'Pay date',
-  'Hours that carry into a new year',
-  'Carryover expiration date',
-  'Words that mark PTO',
+  'Most you can carry',
+  'Expires every year on',
+  'Words',
 ]
 
 describe('Availability settings — names and explainers', () => {
   it('uses the new section names', () => {
     renderPanel()
-    for (const title of ['Day segmentation', 'Availability window', 'Work location', 'PTO']) {
+    // B-106: Availability takes the picture's panel names.
+    for (const title of ['Parts of the day', 'What counts as free', 'How far ahead to look', 'Where you work', 'Carrying over', 'PTO balance', 'How it builds up', 'Finding PTO on your calendar']) {
       expect(screen.getByRole('heading', { name: title })).toBeTruthy()
     }
     // B-50: the bank-holidays checkbox moved to a built-in calendar on the Calendars page.
@@ -60,12 +61,12 @@ describe('Availability settings — names and explainers', () => {
     expect(text).not.toMatch(/time off/i)
     // "Leave blank" and "leave you short" are the verb, which stays.
     expect(text.replace(/leave (blank|you short)/gi, '')).not.toMatch(/\bleave\b/i)
-    expect(text).toMatch(/Words that mark PTO/)
+    expect(text).toMatch(/Finding PTO on your calendar/)
   })
 
   it('explains the balance is as of the start of today (B-71)', () => {
     renderPanel()
-    const label = screen.getByText('PTO balance (hours)', { selector: '[aria-describedby]' })
+    const label = screen.getByText('Balance', { selector: '[aria-describedby]' })
     const tip = document.getElementById(label.getAttribute('aria-describedby')!)!
     expect(tip.textContent).toMatch(/as of the start of today/)
     expect(tip.textContent).toMatch(/PTO you take today or later comes out of it/)
@@ -169,17 +170,17 @@ describe('Availability settings — time off in hours', () => {
     expect(expiry.value).toBe('2026-03-31')
     fireEvent.change(expiry, { target: { value: '2027-04-15' } })
     expect(stored().leaveCarryExpiry).toBe('2027-04-15')
-    const tip = document.getElementById(screen.getByText('Carryover expiration date', { selector: '[aria-describedby]' }).getAttribute('aria-describedby')!)!
+    const tip = document.getElementById(screen.getByText('Expires every year on', { selector: '[aria-describedby]' }).getAttribute('aria-describedby')!)!
     expect(tip.textContent).toMatch(/repeats every year/)
   })
 
-  it('shows the expiry as month and day, "every year", and updates it on a new pick (B-68)', () => {
+  it('shows the expiry as month and day after "Expires every year on", and updates it on a new pick (B-68, B-106)', () => {
     renderPanel({ leaveCarryExpiry: '2026-03-31' })
     const text = () => screen.getByTestId('carry-expiry-text').textContent
-    expect(text()).toBe('Mar 31, every year')
+    expect(text()).toBe('Mar 31')
     expect(document.body.textContent).not.toMatch(/2026-03-31|03\/31\/2026/)
     fireEvent.change(screen.getByLabelText('Carryover expiration date'), { target: { value: '2027-04-15' } })
-    expect(text()).toBe('Apr 15, every year')
+    expect(text()).toBe('Apr 15')
     fireEvent.change(screen.getByLabelText('Carryover expiration date'), { target: { value: '' } })
     expect(stored().leaveCarryExpiry).toBe('')
     expect(text()).toBe('Not set')
@@ -270,43 +271,68 @@ describe('Availability settings — work location toggle', () => {
   const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
   const btn = (name: string) => screen.getByRole('button', { name })
 
-  it('has three icon buttons, onsite / hybrid / remote, with no words on them', () => {
+  it('has three segments with words, Onsite / Hybrid / Remote, as in the picture (B-106)', () => {
     renderPanel({ workLocation: 'hybrid' })
     const group = screen.getByRole('group', { name: 'Where you work' })
     const buttons = Array.from(group.querySelectorAll('button'))
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Onsite', 'Hybrid', 'Remote'])
-    expect(buttons.map((b) => b.title)).toEqual(['Onsite', 'Hybrid', 'Remote'])
-    for (const b of buttons) {
-      expect(b.textContent).toBe('')
-      expect(b.querySelector('svg')).toBeTruthy()
-    }
+    expect(buttons.map((b) => b.textContent)).toEqual(['Onsite', 'Hybrid', 'Remote'])
     expect(btn('Hybrid').getAttribute('aria-pressed')).toBe('true')
     expect(btn('Onsite').getAttribute('aria-pressed')).toBe('false')
   })
 
   it('shows the home-day settings only on Hybrid, keeping their values across switches', async () => {
     const user = userEvent.setup()
+    const homeDays = () => screen.queryByRole('group', { name: 'Home days per week' })
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
-    expect(screen.getByRole('combobox', { name: 'Home days per week' })).toBeTruthy()
+    expect(homeDays()).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'Home days can be back to back' })).toBeTruthy()
 
     for (const other of ['Onsite', 'Remote']) {
       await user.click(btn(other))
       expect(stored().workLocation).toBe(other.toLowerCase())
-      expect(screen.queryByRole('combobox', { name: 'Home days per week' })).toBeNull()
+      expect(homeDays()).toBeNull()
       expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
     }
 
     await user.click(btn('Hybrid'))
-    expect(selectValue(screen.getByRole('combobox', { name: 'Home days per week' }))).toBe('2')
+    expect(screen.getByTestId('home-days').textContent).toBe('2')
     expect(screen.getByRole('switch', { name: 'Home days can be back to back' }).getAttribute('aria-checked')).toBe('false')
     expect(stored()).toMatchObject({ workLocation: 'hybrid', homeDaysPerWeek: 2, homeDaysBackToBack: false })
   })
 
+  it('steps home days between 1 and 5 with − and + (B-106)', async () => {
+    const user = userEvent.setup()
+    renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 1 })
+    const fewer = btn('Fewer home days') as HTMLButtonElement
+    const more = btn('More home days') as HTMLButtonElement
+    expect(fewer.disabled).toBe(true)
+    for (let n = 2; n <= 5; n++) {
+      await user.click(more)
+      expect(stored().homeDaysPerWeek).toBe(n)
+      expect(screen.getByTestId('home-days').textContent).toBe(String(n))
+    }
+    expect(more.disabled).toBe(true)
+    await user.click(fewer)
+    expect(stored().homeDaysPerWeek).toBe(4)
+  })
+
   it('hides "back to back" when home days per week is None (B-68)', () => {
     renderPanel({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
-    expect(selectText(screen.getByRole('combobox', { name: 'Home days per week' }))).toBe('None')
+    expect(screen.getByTestId('home-days').textContent).toBe('None')
     expect(screen.queryByRole('switch', { name: 'Home days can be back to back' })).toBeNull()
+  })
+
+  it('picks the accrual period with Month / Two weeks; Two weeks shows the pay date (B-106)', async () => {
+    const user = userEvent.setup()
+    renderPanel({ leaveAccrualPeriod: 'month' })
+    const group = screen.getByRole('group', { name: 'Accrual period' })
+    expect([...group.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Month', 'Two weeks'])
+    expect(screen.queryByLabelText('Pay date')).toBeNull()
+    await user.click(btn('Two weeks'))
+    expect(stored().leaveAccrualPeriod).toBe('biweekly')
+    expect(screen.getByLabelText('Pay date')).toBeTruthy()
+    await user.click(btn('Month'))
+    expect(stored().leaveAccrualPeriod).toBe('month')
   })
 
   it('switching to Hybrid with no home days sets one', async () => {
@@ -318,7 +344,7 @@ describe('Availability settings — work location toggle', () => {
 
   it('explains what each one means for PTO', () => {
     renderPanel()
-    const label = screen.getByText('Where you work', { selector: '[aria-describedby]' })
+    const label = screen.getByText('Location', { selector: '[aria-describedby]' })
     const tip = document.getElementById(label.getAttribute('aria-describedby')!)!
     expect(tip.textContent).toMatch(/Onsite and Remote count every weekday away as a PTO day/)
     expect(tip.textContent).toMatch(/Hybrid doesn't count your home days/)
@@ -343,49 +369,54 @@ describe('Availability settings — dropdowns and layout', () => {
 
     const hours = await opts('Day starts at')
     expect(hours).toHaveLength(24)
-    expect(hours[0]).toBe('00:00')
-    expect(hours[23]).toBe('23:00')
+    // B-106: "8:00 am", as in the picture; the stored value is unchanged.
+    expect(hours[0]).toBe('12:00 am')
+    expect(hours[8]).toBe('8:00 am')
+    expect(hours[12]).toBe('12:00 pm')
+    expect(hours[23]).toBe('11:00 pm')
     await pickOption(user, select('Day starts at'), '6')
     expect(stored().dayStart).toBe('06:00')
 
-    expect(await opts('How open must a window be?')).toHaveLength(21)
-    expect(value('How open must a window be?')).toBe('75')
-    await pickOption(user, select('How open must a window be?'), '50')
+    expect(await opts('A part must be at least')).toHaveLength(21)
+    expect(value('A part must be at least')).toBe('75')
+    await pickOption(user, select('A part must be at least'), '50')
     expect(stored().freeThreshold).toBe(0.5)
-
-    // B-60: 0 home days is what Onsite means, so Hybrid offers 1–5.
-    expect(await opts('Home days per week')).toEqual(['1 day', '2 days', '3 days', '4 days', '5 days'])
-    await pickOption(user, select('Home days per week'), '2')
-    expect(stored().homeDaysPerWeek).toBe(2)
+    // B-60 / B-106: home days are a 1–5 stepper now (tested with the work location).
   })
 
   it('keeps the minimum horizon below the maximum', async () => {
     const user = userEvent.setup()
     const opts = (name: string) => optionTexts(user, select(name))
     renderPanel({ minHorizonDays: 45, maxHorizonDays: 90 })
-    expect(await opts('Minimum horizon')).toEqual(['7 days', '14 days', '21 days', '30 days', '45 days', '60 days'])
-    expect(await opts('Maximum horizon')).toEqual(['60 days', '90 days', '120 days', '180 days', '270 days', '365 days'])
+    expect(await opts('At least')).toEqual(['7 days', '14 days', '21 days', '30 days', '45 days', '60 days'])
+    expect(await opts('At most')).toEqual(['60 days', '90 days', '120 days', '180 days', '270 days', '365 days'])
 
-    await pickOption(user, select('Maximum horizon'), '60')
+    await pickOption(user, select('At most'), '60')
     expect(stored().maxHorizonDays).toBe(60)
-    expect(await opts('Minimum horizon')).not.toContain('60 days')
+    expect(await opts('At least')).not.toContain('60 days')
 
-    await pickOption(user, select('Minimum horizon'), '7')
+    await pickOption(user, select('At least'), '7')
     expect(stored().minHorizonDays).toBe(7)
-    expect((await opts('Maximum horizon'))[0]).toBe('14 days')
+    expect((await opts('At most'))[0]).toBe('14 days')
   })
 
   it('shows a saved value that is not in the list as its own option', async () => {
     const user = userEvent.setup()
     renderPanel({ minHorizonDays: 50, maxHorizonDays: 100, freeThreshold: 0.73 })
-    expect(value('Minimum horizon')).toBe('50')
-    expect(selectText(select('Minimum horizon'))).toBe('50 days')
-    expect(await optionTexts(user, select('Minimum horizon'))).toContain('50 days')
-    expect(value('Maximum horizon')).toBe('100')
-    expect(value('How open must a window be?')).toBe('73')
+    expect(value('At least')).toBe('50')
+    expect(selectText(select('At least'))).toBe('50 days')
+    expect(await optionTexts(user, select('At least'))).toContain('50 days')
+    expect(value('At most')).toBe('100')
+    expect(value('A part must be at least')).toBe('73')
   })
 
-  it('splits into Availability (two panels) and Work and PTO (two panels), ~380px columns, at most two (B-104)', () => {
+  it('shows a saved free threshold of 65% as 65%, not the nearest option (B-106)', () => {
+    renderPanel({ freeThreshold: 0.65 })
+    expect(value('A part must be at least')).toBe('65')
+    expect(selectText(select('A part must be at least'))).toBe('65%')
+  })
+
+  it('splits into Availability (three panels) and Work and PTO (two panels), ~380px columns, at most two (B-104, B-106)', () => {
     renderPanel()
     const avail = screen.getByTestId('availability-panels')
     const work = screen.getByTestId('work-panels')
@@ -393,12 +424,45 @@ describe('Availability settings — dropdowns and layout', () => {
       expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
       expect(grid.className).toContain('items-start')
     }
-    const titles = (g: HTMLElement) => [...g.querySelectorAll(':scope > section h2')].map((h) => h.textContent)
-    // The Day segmentation heading carries its hover explainer's text too.
+    const titles = (g: HTMLElement) => [...g.querySelectorAll('section h2')].map((h) => h.textContent)
+    // B-106: Parts of the day on the left; the other two stacked on the right.
+    // "How far ahead to look" carries its hover explainer's text too.
     const a = titles(avail)
-    expect(a).toHaveLength(2)
-    expect(a[0]).toMatch(/^Day segmentation/)
-    expect(a[1]).toBe('Availability window')
-    expect(titles(work)).toEqual(['Work location', 'PTO'])
+    expect(a).toHaveLength(3)
+    expect(a[0]).toBe('Parts of the day')
+    expect(a[1]).toBe('What counts as free')
+    expect(a[2]).toMatch(/^How far ahead to look/)
+    expect(avail.children).toHaveLength(2)
+    // B-106: Where you work and Carrying over left; balance, build-up and words right.
+    expect(titles(work)).toEqual(['Where you work', 'Carrying over', 'PTO balance', 'How it builds up', 'Finding PTO on your calendar'])
+    expect(work.children).toHaveLength(2)
+  })
+})
+
+// B-106: the Parts of the day panel.
+describe('Availability settings — parts of the day (B-106)', () => {
+  const stored = () => JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}') as Partial<Settings>
+
+  it('draws the parts side by side with the first start and last end under them', () => {
+    renderPanel({
+      windows: { morning: { start: '08:00', end: '12:00' }, afternoon: { start: '12:00', end: '17:00' }, evening: { start: '17:00', end: '22:00' } },
+    })
+    const strip = document.querySelector('[data-parts-strip]')!
+    expect(strip.getAttribute('aria-hidden')).toBe('true')
+    const parts = [...strip.firstElementChild!.children] as HTMLElement[]
+    expect(parts.map((p) => p.textContent)).toEqual(['morning', 'afternoon', 'evening'])
+    expect(parts.map((p) => p.style.flexGrow)).toEqual(['240', '300', '300'])
+    expect(strip.lastElementChild!.textContent).toBe('8am10pm')
+  })
+
+  it('adds a part by name through "Add part", and a part can still be removed', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    await user.click(screen.getByRole('button', { name: 'Add part' }))
+    await user.type(screen.getByRole('textbox', { name: 'New part name' }), 'lunch{Enter}')
+    expect(stored().windows?.lunch).toEqual({ start: '09:00', end: '10:00' })
+    expect(screen.getByRole('button', { name: 'Add part' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Remove lunch' }))
+    expect(stored().windows?.lunch).toBeUndefined()
   })
 })

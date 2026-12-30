@@ -6,7 +6,8 @@ import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
 import HelpLabel from '../../components/HelpLabel'
-import Section from '../../components/Section'
+import { CalendarDays, Minus, Plus, X } from 'lucide-react'
+import { SettingsCard, SettingRow } from './SettingsCard'
 import { DEFAULT_WINDOWS, windowKeys } from '../../lib/availability'
 import { balanceAsOf, clearsCarryOver, expiryLabel } from '../../lib/leaveBalance'
 import { WORK_LOCATIONS, type Settings, type WorkLocation } from '../../store/settings'
@@ -50,6 +51,54 @@ const HELP = {
     "Future events on your own and joint calendars whose title has one of these words count as planned PTO, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
 } as const
 
+/** "8:00 am", as in the B-106 picture. */
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? 'am' : 'pm'}`
+
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+/** "8am", "10pm", "12:30pm" for the parts strip's ends. */
+function shortTime(hhmm: string) {
+  const t = minutes(hhmm)
+  const h = Math.floor(t / 60)
+  const m = t % 60
+  return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`
+}
+
+/**
+ * B-106: the parts of the day side by side, each as wide as it is long, with
+ * the first start and last end under them. A picture only: the rows below it
+ * hold the controls.
+ */
+function PartsStrip({ windows }: { windows: Settings['windows'] }) {
+  const keys = windowKeys(windows).filter((k) => minutes(windows[k].end) > minutes(windows[k].start))
+  if (!keys.length) return null
+  const first = Math.min(...keys.map((k) => minutes(windows[k].start)))
+  const last = Math.max(...keys.map((k) => minutes(windows[k].end)))
+  const hhmm = (t: number) => `${Math.floor(t / 60)}:${t % 60}`
+  return (
+    <div data-parts-strip="" aria-hidden="true" className="pb-3">
+      <div className="flex gap-1">
+        {keys.map((k) => (
+          <div
+            key={k}
+            style={{ flexGrow: minutes(windows[k].end) - minutes(windows[k].start), flexBasis: 0 }}
+            className="min-w-0 truncate rounded-md bg-muted px-1 py-2 text-center text-xs font-medium capitalize text-foreground"
+          >
+            {k}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+        <span>{shortTime(hhmm(first))}</span>
+        <span>{shortTime(hhmm(last))}</span>
+      </div>
+    </div>
+  )
+}
+
 /** Dropdown choices (B-48): the same values the sliders used to give. */
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const HORIZON_DAYS = [7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365]
@@ -59,38 +108,6 @@ const HOME_DAYS = [1, 2, 3, 4, 5]
 
 const LOCATION_NAMES: Record<WorkLocation, string> = { onsite: 'Onsite', hybrid: 'Hybrid', remote: 'Remote' }
 
-/** 16px line icons for the work-location toggle: office, house + office, house. */
-function LocationIcon({ loc }: { loc: WorkLocation }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {loc === 'onsite' && (
-        <>
-          <rect x="5" y="3" width="14" height="18" rx="1" />
-          <path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4" />
-        </>
-      )}
-      {loc === 'hybrid' && (
-        <>
-          <rect x="12" y="3" width="9" height="18" rx="1" />
-          <path d="M15 7h3M15 11h3M15 15h3M2 21v-7l4.5-4 4.5 4v7z" />
-        </>
-      )}
-      {loc === 'remote' && <path d="M4 21v-9l8-7 8 7v9zM10 21v-5h4v5" />}
-    </svg>
-  )
-}
-
-
-const ROW ='flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300'
 
 /** B-104: Work and PTO is its own Settings page, cut from this panel. */
 export function WorkPanel({ settings, update }: { settings: Settings; update: Update }) {
@@ -108,6 +125,7 @@ export default function AvailabilityPanel({
   part?: 'availability' | 'work'
 }) {
   const [newWindow, setNewWindow] = useState('')
+  const [adding, setAdding] = useState(false)
   // B-69: the balance date before this edit, kept across a blanked field so
   // select-all-and-retype still sees last year's date.
   const lastBalanceDate = useRef(settings.leaveBalanceDate)
@@ -140,6 +158,7 @@ export default function AvailabilityPanel({
     if (!name || settings.windows[name]) return
     update({ windows: { ...settings.windows, [name]: { start: '09:00', end: '10:00' } } })
     setNewWindow('')
+    setAdding(false)
   }
 
   const removeWindow = (key: string) => {
@@ -154,10 +173,11 @@ export default function AvailabilityPanel({
   return (
     <div data-testid={part === 'work' ? 'work-panels' : 'availability-panels'} className={PANEL_GRID}>
       {part === 'availability' && (<>
-      <Section title={<HelpLabel help={HELP.daySegmentation}>Day segmentation</HelpLabel>}>
+      <SettingsCard title="Parts of the day" description="Each part counts as free or busy on its own">
+        <PartsStrip windows={settings.windows} />
         {windowKeys(settings.windows).map((key) => (
-          <div key={key} className="flex items-center gap-2 text-sm">
-            <span className="w-20 shrink-0 truncate capitalize text-slate-700 dark:text-slate-300">{key}</span>
+          <div key={key} data-day-part={key} className="flex min-h-13 items-center gap-2 py-2 text-sm">
+            <span className="w-20 shrink-0 truncate font-medium capitalize text-card-foreground">{key}</span>
             <Input
               type="time"
               aria-label={`${key} starts`}
@@ -167,7 +187,7 @@ export default function AvailabilityPanel({
               }
               className={`px-2 py-1 ${INPUT}`}
             />
-            <span className="text-slate-500">–</span>
+            <span className="text-muted-foreground">to</span>
             <Input
               type="time"
               aria-label={`${key} ends`}
@@ -178,61 +198,91 @@ export default function AvailabilityPanel({
               className={`px-2 py-1 ${INPUT}`}
             />
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon-sm"
               onClick={() => removeWindow(key)}
               disabled={Object.keys(settings.windows).length <= 1}
-              className="ml-auto text-rose-600 hover:text-rose-700 dark:text-rose-300 dark:hover:text-rose-200"
+              className="ml-auto text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
               aria-label={`Remove ${key}`}
+              title={`Remove ${key}`}
             >
-              ✕
+              <X aria-hidden="true" />
             </Button>
           </div>
         ))}
-        <div className="flex items-center gap-2">
-          <Input
-            type="text"
-            value={newWindow}
-            onChange={(e) => setNewWindow(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addWindow()}
-            placeholder="New window name, e.g. lunch"
-            className={`flex-1 px-2 py-1 text-sm ${INPUT}`}
-          />
+        {adding ? (
+          <div className="flex min-h-13 items-center gap-2 py-2">
+            <Input
+              type="text"
+              autoFocus
+              aria-label="New part name"
+              value={newWindow}
+              onChange={(e) => setNewWindow(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') addWindow()
+                else if (e.key === 'Escape') {
+                  setAdding(false)
+                  setNewWindow('')
+                }
+              }}
+              placeholder="Name, e.g. lunch"
+              className={`flex-1 px-2 py-1 text-sm ${INPUT}`}
+            />
+            <Button variant="outline" size="sm" onClick={addWindow} disabled={!canAddWindow}>
+              Add
+            </Button>
+          </div>
+        ) : (
+          <SettingRow label="Need another part, like lunch?" help={HELP.daySegmentation}>
+            <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+              Add part
+            </Button>
+          </SettingRow>
+        )}
+        <div className="pt-3">
           <Button
-            variant="outline"
-            size="sm"
-            onClick={addWindow}
-            disabled={!canAddWindow}
-            className="border-dashed font-normal text-slate-500 dark:text-slate-400"
+            variant="link"
+            size="xs"
+            onClick={() => update({ windows: { ...DEFAULT_WINDOWS } })}
+            className="h-auto px-0 font-normal text-muted-foreground underline"
           >
-            + Add
+            Reset to morning, afternoon and evening
           </Button>
         </div>
-        <Button
-          variant="link"
-          size="xs"
-          onClick={() => update({ windows: { ...DEFAULT_WINDOWS } })}
-          className="h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400"
-        >
-          Reset to defaults (morning, afternoon, evening)
-        </Button>
-      </Section>
+      </SettingsCard>
 
-      <Section title="Availability window">
-        <SelectRow
-          label="Day starts at"
-          help={HELP.dayStarts}
-          value={dayStartHour}
-          options={HOURS}
-          format={(v) => `${String(v).padStart(2, '0')}:00`}
-          onChange={(v) => update({ dayStart: `${String(v).padStart(2, '0')}:00` })}
-        />
-        <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
-          <div className="font-medium">
-            <HelpLabel help={HELP.planningHorizon}>Planning horizon</HelpLabel>
-          </div>
+      <div className="space-y-5">
+        <SettingsCard title="What counts as free">
           <SelectRow
-            label="Minimum horizon"
+            label="A part must be at least"
+            help={HELP.howOpen}
+            value={Math.round(settings.freeThreshold * 100)}
+            options={PERCENTS}
+            format={(v) => `${v}%`}
+            onChange={(v) => update({ freeThreshold: v / 100 })}
+          />
+          <CheckRow
+            label="All-day events block time"
+            help={HELP.allDayBlock}
+            checked={settings.blockAllDayEvents}
+            onChange={(v) => update({ blockAllDayEvents: v })}
+          />
+          <SelectRow
+            label="Day starts at"
+            help={HELP.dayStarts}
+            value={dayStartHour}
+            options={HOURS}
+            format={hourLabel}
+            onChange={(v) => update({ dayStart: `${String(v).padStart(2, '0')}:00` })}
+          />
+        </SettingsCard>
+
+        <SettingsCard
+          title={<HelpLabel help={HELP.planningHorizon}>How far ahead to look</HelpLabel>}
+          description="Up to the last event on your horizon calendars, within these limits"
+        >
+          <SelectRow
+            label="At least"
             help={HELP.minHorizon}
             value={settings.minHorizonDays}
             options={HORIZON_DAYS.filter((d) => d < settings.maxHorizonDays)}
@@ -240,71 +290,66 @@ export default function AvailabilityPanel({
             onChange={(v) => update({ minHorizonDays: v })}
           />
           <SelectRow
-            label="Maximum horizon"
+            label="At most"
             help={HELP.maxHorizon}
             value={settings.maxHorizonDays}
             options={HORIZON_DAYS.filter((d) => d > settings.minHorizonDays)}
             format={(v) => `${v} days`}
             onChange={(v) => update({ maxHorizonDays: v })}
           />
-        </div>
-        <SelectRow
-          label="How open must a window be?"
-          help={HELP.howOpen}
-          value={Math.round(settings.freeThreshold * 100)}
-          options={PERCENTS}
-          format={(v) => `${v}%`}
-          onChange={(v) => update({ freeThreshold: v / 100 })}
-        />
-        <CheckRow
-          label="All-day events block time"
-          help={HELP.allDayBlock}
-          checked={settings.blockAllDayEvents}
-          onChange={(v) => update({ blockAllDayEvents: v })}
-        />
-      </Section>
+        </SettingsCard>
+      </div>
       </>)}
 
       {part === 'work' && (<>
-      <Section title="Work location">
-        <div className={ROW}>
-          <HelpLabel help={HELP.workLocation}>Where you work</HelpLabel>
-          <div role="group" aria-label="Where you work" className="flex overflow-hidden rounded-lg border border-slate-300 dark:border-slate-600">
-            {WORK_LOCATIONS.map((loc) => {
-              const on = settings.workLocation === loc
-              return (
-                <Toggle
-                  key={loc}
-                  type="button"
-                  size="sm"
-                  aria-label={LOCATION_NAMES[loc]}
-                  title={LOCATION_NAMES[loc]}
-                  pressed={on}
-                  onPressedChange={() =>
-                    update(
-                      loc === 'hybrid' && settings.homeDaysPerWeek === 0
-                        ? { workLocation: loc, homeDaysPerWeek: 1 }
-                        : { workLocation: loc },
-                    )
-                  }
-                  className="rounded-none"
-                >
-                  <LocationIcon loc={loc} />
-                </Toggle>
-              )
-            })}
+      <div className="space-y-5">
+      <SettingsCard title="Where you work">
+        <SettingRow label="Location" help={HELP.workLocation}>
+          <div role="group" aria-label="Where you work" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+            {WORK_LOCATIONS.map((loc) => (
+              <Segment
+                key={loc}
+                pressed={settings.workLocation === loc}
+                onPress={() =>
+                  update(
+                    loc === 'hybrid' && settings.homeDaysPerWeek === 0
+                      ? { workLocation: loc, homeDaysPerWeek: 1 }
+                      : { workLocation: loc },
+                  )
+                }
+              >
+                {LOCATION_NAMES[loc]}
+              </Segment>
+            ))}
           </div>
-        </div>
+        </SettingRow>
         {settings.workLocation === 'hybrid' && (
           <>
-            <SelectRow
-              label="Home days per week"
-              help={HELP.homeDays}
-              value={settings.homeDaysPerWeek}
-              options={HOME_DAYS}
-              format={(v) => (v === 0 ? 'None' : `${v} ${v === 1 ? 'day' : 'days'}`)}
-              onChange={(v) => update({ homeDaysPerWeek: v })}
-            />
+            <SettingRow label="Home days a week" help={HELP.homeDays}>
+              <div role="group" aria-label="Home days per week" className={`flex items-center ${INPUT}`}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Fewer home days"
+                  disabled={settings.homeDaysPerWeek <= HOME_DAYS[0]}
+                  onClick={() => update({ homeDaysPerWeek: settings.homeDaysPerWeek - 1 })}
+                >
+                  <Minus aria-hidden="true" />
+                </Button>
+                <span data-testid="home-days" aria-live="polite" className="min-w-8 text-center tabular-nums">
+                  {settings.homeDaysPerWeek === 0 ? 'None' : settings.homeDaysPerWeek}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="More home days"
+                  disabled={settings.homeDaysPerWeek >= HOME_DAYS[HOME_DAYS.length - 1]}
+                  onClick={() => update({ homeDaysPerWeek: Math.max(HOME_DAYS[0], settings.homeDaysPerWeek + 1) })}
+                >
+                  <Plus aria-hidden="true" />
+                </Button>
+              </div>
+            </SettingRow>
             {/* B-68: with no home days (an old saved "None") there's no run to break. */}
             {settings.homeDaysPerWeek > 0 && (
               <CheckRow
@@ -316,75 +361,18 @@ export default function AvailabilityPanel({
             )}
           </>
         )}
-      </Section>
+      </SettingsCard>
 
-      <Section title="PTO">
-        <NumberRow
-          label="PTO balance (hours)"
-          help={HELP.balanceToday}
-          value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
-          onChange={setBalance}
-        />
-        {carryCleared > 0 && (
-          <p role="status" className="text-xs text-slate-500">
-            Carried-over hours cleared for the new year.
-          </p>
-        )}
-        {asOf && (
-          <p data-testid="balance-as-of" className="-mt-2 text-right text-xs text-slate-500">
-            As of {asOf}
-          </p>
-        )}
-        <NumberRow
-          label="Hours in a workday"
-          help={HELP.hoursPerDay}
-          value={settings.leaveHoursPerDay}
-          onChange={(v) => update({ leaveHoursPerDay: Number.isFinite(v) && v > 0 ? Math.min(24, v) : 8 })}
-        />
+      <SettingsCard title="Carrying over" description="Carried hours are used first, since they can expire">
         <NumberRow
           key={`carried-${carryCleared}`}
-          label="Hours carried over from last year"
+          label="From last year"
+          name="Hours carried over from last year"
           help={HELP.carriedOver}
           value={settings.leaveCarriedOver}
           onChange={(v) => update({ leaveCarriedOver: Number.isFinite(v) ? Math.max(0, v) : 0 })}
         />
-        <div className={ROW}>
-          <HelpLabel help={HELP.accrual}>Accrual</HelpLabel>
-          <span className="flex items-center gap-2">
-            <Input
-              type="number"
-              step="0.01"
-              min={0}
-              aria-label="Hours accrued each period"
-              value={settings.leaveAccrualAmount}
-              onChange={(e) => update({ leaveAccrualAmount: Math.max(0, Number(e.target.value) || 0) })}
-              className={`w-20 px-2 py-1 ${INPUT}`}
-            />
-            <SelectField
-              aria-label="Accrual period"
-              value={settings.leaveAccrualPeriod}
-              onValueChange={(v) => update({ leaveAccrualPeriod: v as typeof settings.leaveAccrualPeriod })}
-              className={`px-2 py-1 ${INPUT}`}
-            >
-              <option value="month">per month</option>
-              <option value="biweekly">every two weeks</option>
-            </SelectField>
-          </span>
-        </div>
-        {settings.leaveAccrualPeriod === 'biweekly' && (
-          <div className={ROW}>
-            <HelpLabel help={HELP.payDate}>Pay date</HelpLabel>
-            <Input
-              type="date"
-              aria-label="Pay date"
-              value={settings.leaveAccrualStart}
-              onChange={(e) => update({ leaveAccrualStart: e.target.value })}
-              className={`px-2 py-1 ${INPUT}`}
-            />
-          </div>
-        )}
-        <div className={ROW}>
-          <HelpLabel help={HELP.carryLimit}>Hours that carry into a new year</HelpLabel>
+        <SettingRow label="Most you can carry" help={HELP.carryLimit}>
           <Input
             type="text"
             inputMode="decimal"
@@ -394,21 +382,18 @@ export default function AvailabilityPanel({
             onChange={(e) => update({ leaveCarryLimit: e.target.value })}
             className={`w-24 px-2 py-1 ${INPUT}`}
           />
-        </div>
-        <div className={ROW}>
-          <HelpLabel help={HELP.carryExpiry}>Carryover expiration date</HelpLabel>
-          {/* B-68: shows "Mar 31, every year"; an invisible date input on top
-              still opens the browser's calendar and stores yyyy-MM-dd. */}
+          <Hours />
+        </SettingRow>
+        <SettingRow label="Expires every year on" help={HELP.carryExpiry}>
+          {/* B-68: shows "Mar 31"; an invisible date input on top still
+              opens the browser's calendar and stores yyyy-MM-dd. */}
           <span
-            className={`relative inline-flex items-center gap-1.5 px-2 py-1 focus-within:ring-2 focus-within:ring-emerald-500 ${INPUT}`}
+            className={`relative inline-flex items-center gap-1.5 px-2 py-1 focus-within:ring-2 focus-within:ring-ring ${INPUT}`}
           >
-            <span data-testid="carry-expiry-text" className={expiry ? '' : 'text-slate-400'}>
-              {expiry ?? 'Not set'}
+            <span data-testid="carry-expiry-text" className={expiry ? '' : 'text-muted-foreground'}>
+              {expiry ? expiry.replace(/, every year$/, '') : 'Not set'}
             </span>
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M3 10h18M8 3v4M16 3v4" />
-            </svg>
+            <CalendarDays aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
             <Input
               type="date"
               aria-label="Carryover expiration date"
@@ -424,20 +409,89 @@ export default function AvailabilityPanel({
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </span>
-        </div>
-        <div className="flex flex-col gap-1 text-sm text-slate-700 dark:text-slate-300">
-          <HelpLabel help={HELP.leaveWords} className="self-start">
-            Words that mark PTO
-          </HelpLabel>
+        </SettingRow>
+      </SettingsCard>
+      </div>
+
+      <div className="space-y-5">
+      <SettingsCard
+        title="PTO balance"
+        description={asOf ? <span data-testid="balance-as-of">As of {asOf}</span> : 'Not tracked: type a balance to start'}
+      >
+        <NumberRow
+          label="Balance"
+          name="PTO balance (hours)"
+          help={HELP.balanceToday}
+          value={settings.leaveBalanceDate ? settings.leaveBalance : NaN}
+          onChange={setBalance}
+        />
+        {carryCleared > 0 && (
+          <p role="status" className="py-2 text-xs text-muted-foreground">
+            Carried-over hours cleared for the new year.
+          </p>
+        )}
+        <NumberRow
+          label="Hours in a workday"
+          help={HELP.hoursPerDay}
+          value={settings.leaveHoursPerDay}
+          onChange={(v) => update({ leaveHoursPerDay: Number.isFinite(v) && v > 0 ? Math.min(24, v) : 8 })}
+        />
+      </SettingsCard>
+
+      <SettingsCard title="How it builds up">
+        <SettingRow label="You earn" help={HELP.accrual}>
+          <Input
+            type="number"
+            step="0.01"
+            min={0}
+            aria-label="Hours accrued each period"
+            value={settings.leaveAccrualAmount}
+            onChange={(e) => update({ leaveAccrualAmount: Math.max(0, Number(e.target.value) || 0) })}
+            className={`w-24 px-2 py-1 ${INPUT}`}
+          />
+          <Hours />
+        </SettingRow>
+        <SettingRow label="Every">
+          <div role="group" aria-label="Accrual period" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+            <Segment pressed={settings.leaveAccrualPeriod === 'month'} onPress={() => update({ leaveAccrualPeriod: 'month' })}>
+              Month
+            </Segment>
+            <Segment
+              pressed={settings.leaveAccrualPeriod === 'biweekly'}
+              onPress={() => update({ leaveAccrualPeriod: 'biweekly' })}
+            >
+              Two weeks
+            </Segment>
+          </div>
+        </SettingRow>
+        {settings.leaveAccrualPeriod === 'biweekly' && (
+          <SettingRow label="Pay date" help={HELP.payDate}>
+            <Input
+              type="date"
+              aria-label="Pay date"
+              value={settings.leaveAccrualStart}
+              onChange={(e) => update({ leaveAccrualStart: e.target.value })}
+              className={`px-2 py-1 ${INPUT}`}
+            />
+          </SettingRow>
+        )}
+      </SettingsCard>
+
+      <SettingsCard
+        title="Finding PTO on your calendar"
+        description="Future events with these words count as planned PTO"
+      >
+        <SettingRow label="Words" help={HELP.leaveWords}>
           <Input
             type="text"
             aria-label="Words that mark PTO"
             value={settings.leaveWords}
             onChange={(e) => update({ leaveWords: e.target.value })}
-            className={`px-2 py-1 ${INPUT}`}
+            className={`w-56 px-2 py-1 ${INPUT}`}
           />
-        </div>
-      </Section>
+        </SettingRow>
+      </SettingsCard>
+      </div>
       </>)}
     </div>
   )
@@ -464,8 +518,7 @@ function SelectRow({
 }) {
   const all = options.includes(value) ? options : [...options, value].sort((a, b) => a - b)
   return (
-    <div className={ROW}>
-      <HelpLabel help={help}>{label}</HelpLabel>
+    <SettingRow label={label} help={help}>
       <SelectField
         aria-label={label}
         value={value}
@@ -478,7 +531,7 @@ function SelectRow({
           </option>
         ))}
       </SelectField>
-    </div>
+    </SettingRow>
   )
 }
 
@@ -495,33 +548,34 @@ function CheckRow({
   onChange: (v: boolean) => void
 }) {
   return (
-    <div className={ROW}>
-      <HelpLabel help={help}>{label}</HelpLabel>
+    <SettingRow label={label} help={help}>
       <Switch aria-label={label} checked={checked} onCheckedChange={onChange} />
-    </div>
+    </SettingRow>
   )
 }
 
 /** A decimal input; blank reports NaN. Keeps the typed text while editing. */
 function NumberRow({
   label,
+  name = label,
   help,
   value,
   onChange,
 }: {
   label: string
+  /** Accessible name, when the visible label is shorter (B-106). */
+  name?: string
   help: string
   value: number
   onChange: (v: number) => void
 }) {
   const [text, setText] = useState(Number.isFinite(value) ? String(value) : '')
   return (
-    <div className={ROW}>
-      <HelpLabel help={help}>{label}</HelpLabel>
+    <SettingRow label={label} help={help}>
       <Input
         type="text"
         inputMode="decimal"
-        aria-label={label}
+        aria-label={name}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -530,6 +584,31 @@ function NumberRow({
         }}
         className={`w-24 px-2 py-1 ${INPUT}`}
       />
-    </div>
+      <Hours />
+    </SettingRow>
+  )
+}
+
+/** The grey "hours" after a box (B-106). */
+function Hours() {
+  return <span className="w-10 text-sm text-muted-foreground">hours</span>
+}
+
+/**
+ * B-106: one choice in a muted segmented box (Onsite / Hybrid / Remote,
+ * Month / Two weeks). Picked = card fill and a shadow, as in the picture;
+ * screen readers get a pressed button.
+ */
+function Segment({ pressed, onPress, children }: { pressed: boolean; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Toggle
+      type="button"
+      size="sm"
+      pressed={pressed}
+      onPressedChange={onPress}
+      className="h-7 rounded-md px-2.5 font-normal text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+    >
+      {children}
+    </Toggle>
   )
 }

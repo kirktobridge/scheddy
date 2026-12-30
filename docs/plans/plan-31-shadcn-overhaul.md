@@ -685,6 +685,29 @@ Pictures: [Availability](shadcn-mockups/screenshots/settings-availability.png),
   the nearest option.
 - Where you work is Hybrid → home-day settings show. Onsite or Remote → they don't (B-60).
 
+**Status (2026-12-30, unattended run): part 1 of 5 shipped (Availability).**
+
+- Built: `src/pages/settings/SettingsCard.tsx` has `SettingsCard` (shadcn Card, plain-case title,
+  optional grey description, rows split by thin rules) and `SettingRow` (label, with an optional
+  explainer, left; control right). The other four pages should use them.
+- Availability now follows the picture. Left: **Parts of the day** ("Each part counts as free or
+  busy on its own") with a strip of the parts drawn as wide as they are long, the first start and
+  last end under it ("8am", "10pm"); a row per part with "to" between the times and an X to remove
+  it; "Need another part, like lunch?" + "Add part", which opens a name box (Enter adds, Escape
+  cancels); and the "Reset to morning, afternoon and evening" link. Right, stacked: **What counts as
+  free** ("A part must be at least", "All-day events block time", "Day starts at" as "8:00 am") and
+  **How far ahead to look** ("At least", "At most").
+- Kept, though the picture leaves it out: every explainer (the day-parts one sits on "Need another
+  part", the planning-horizon one on the "How far ahead to look" title), removing a part, Reset,
+  and saved values outside the lists (65% shows as 65%).
+- Deviation: the `SelectRow` / `CheckRow` helpers shared with Work and PTO now draw a `SettingRow`,
+  so Work and PTO rows got the new row height until that page is rebuilt.
+- Checked: `tests/availabilitySettings.mock.test.tsx` (new names and panel order, "8:00 am" hours,
+  65% kept, the strip's widths and ends, Add part and remove), shot
+  `settings-availability-b106-1600-light`; the column check in `scripts/screenshots.cjs` now
+  counts nested panels.
+- **Remains:** Work and PTO, Budgets, Metrics and Account and backup in their pictures' look.
+
 ### B-107: Appearance page
 
 Picture: [Appearance](shadcn-mockups/screenshots/settings-appearance.png)
