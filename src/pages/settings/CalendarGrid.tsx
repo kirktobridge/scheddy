@@ -299,7 +299,7 @@ export default function CalendarGrid({
         onClick={() => drop(box)}
         className={`flex min-h-14 flex-wrap content-start items-center gap-2 p-3 transition-opacity ${extra} ${
           lit ? 'cursor-pointer bg-accent/60' : ''
-        } ${faded ? 'opacity-40' : ''}`}
+        } ${faded ? 'opacity-60' : ''}`}
       >
         {inBox(box).map((c) => card(c, box))}
         {lit && (
@@ -348,10 +348,15 @@ export default function CalendarGrid({
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
-              className="h-8 border-0 bg-transparent px-2 text-sm shadow-none"
+              className="h-8 border-0 bg-transparent px-2 text-sm shadow-none dark:bg-transparent"
             />
           </div>
           <ul className="max-h-[26rem] overflow-y-auto p-2" data-testid="unused-list">
+            {unused.length === 0 && (
+              <li data-testid="unused-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
+                {q ? 'No match' : 'None'}
+              </li>
+            )}
             {unused.map((c) => {
               const isHeld = held?.id === c.id && held.from === undefined
               const key = `list:${c.id}`

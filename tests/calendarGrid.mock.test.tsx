@@ -293,10 +293,27 @@ describe('CalendarGrid new user (B-122)', () => {
     render(empty)
     expect(line()).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Your calendars' })).toBeTruthy()
-    expect(box('Days off').className).toContain('opacity-40')
-    expect(box('Both').className).toContain('opacity-40')
-    expect(box('You, at work').className).not.toContain('opacity-40')
+    expect(box('Days off').className).toContain('opacity-60')
+    expect(box('Both').className).toContain('opacity-60')
+    expect(box('You, at work').className).not.toContain('opacity-60')
     expect(seeFree()).toBeNull()
+  })
+
+  it('an empty list says "None", and a search with no match says so', async () => {
+    const user = userEvent.setup()
+    render({
+      relationshipMode: true,
+      partnerName: 'Robin',
+      blockingCalendarIds: ['mock-personal', 'mock-work'],
+      workCalendarIds: ['mock-work'],
+      holidayCalendarIds: ['mock-holidays'],
+      dayOffCalendarIds: ['mock-holidays', BANK_HOLIDAYS_ID],
+      partnerBlockingCalendarIds: ['mock-partner'],
+      jointCalendarIds: ['mock-us'],
+    })
+    expect(screen.getByTestId('unused-empty').textContent).toBe('None')
+    await user.type(screen.getByRole('textbox', { name: 'Search calendars' }), 'zzz')
+    expect(screen.getByTestId('unused-empty').textContent).toBe('No match')
   })
 
   it('a calendar only in a partner box → the line stays', async () => {
@@ -315,7 +332,7 @@ describe('CalendarGrid new user (B-122)', () => {
     await user.click(box('You, at work'))
     expect(line()).toBeNull()
     expect(screen.getByRole('heading', { name: 'Not used' })).toBeTruthy()
-    expect(box('Days off').className).not.toContain('opacity-40')
+    expect(box('Days off').className).not.toContain('opacity-60')
     await user.click(seeFree()!)
     expect(window.location.hash).toBe('#/')
   })
