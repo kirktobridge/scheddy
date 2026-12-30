@@ -88,3 +88,11 @@ gaps, owned by [Plan 14](plans/plan-14-shell.md):
   cadence generalized per plan 10.
 - **Cosmetic** — naming ("Scheduler" tab, "Am I free?" headline vs "when are
   *we* free?"), emoji iconography, the loud ★ overlay.
+
+**Since then (2026-12-30):** Plan 14 shipped the shell (one canvas with a query
+lens, no tabs). [Plan 31](plans/plan-31-shadcn-overhaul.md) redrew the interface
+on shadcn/ui: a fixed top bar with date filters, Milky free-time blocks with the
+date and line icons above them, shadcn cards for Getaway, the day card and
+Settings pages, and lucide line icons in place of every emoji and the ★ overlay.
+Colours are the app's own neutral `ash` greys and a monochrome `brand` accent
+that a custom accent can retint.

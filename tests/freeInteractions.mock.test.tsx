@@ -59,7 +59,7 @@ describe('Free page hover preview + selected ring (desktop)', () => {
     renderMock(<FreePage />)
     const cell = await waitFor(firstDayCell, { timeout: 3000 })
     await user.click(cell)
-    expect(cell.className).toContain('ring-emerald-500')
+    expect(cell.className).toContain('ring-brand-500')
   })
 })
 

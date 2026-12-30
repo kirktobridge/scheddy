@@ -72,6 +72,14 @@ Work calendars are split out before step 4: work events don't make a slot
 - **Design tokens**: user-customizable colors resolve through
   [src/lib/designTokens.ts](../src/lib/designTokens.ts) (`getColor(settings,
   key)`), not hard-coded Tailwind classes, wherever the user can retheme.
+- **Colours** (B-110, [src/index.css](../src/index.css)): greys are the app's own
+  `ash-*` scale (blue-grey slate values in light, zero-chroma neutral in `.dark`)
+  and the monochrome accent is `brand-*` (dark grey in light, white in dark;
+  `brand-950` is text on a `brand-500` fill). A custom Primary accent sets
+  `--color-brand-500`/`950` inline on `:root`. shadcn components use the bridged
+  roles (`bg-primary`, `text-muted-foreground`, `border-border`, …), which point at
+  those scales. Don't use Tailwind's `slate-*` or `emerald-*`; anything that must
+  stay green (good news, Getaway holidays) is `green-*`.
 - **Desktop-first**: `xl` (1280px) is the supported minimum; narrow layouts
   are frozen (details in CLAUDE.md).
 

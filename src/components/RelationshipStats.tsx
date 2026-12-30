@@ -124,7 +124,7 @@ export default function RelationshipStats({
     />
   )
   const overlapSubRow = showOverlap && (
-    <div className={`${panel ? 'grid grid-cols-3 gap-2' : rowClass} border-t border-slate-200 pt-2 dark:border-slate-700`}>
+    <div className={`${panel ? 'grid grid-cols-3 gap-2' : rowClass} border-t border-ash-200 pt-2 dark:border-ash-700`}>
       <StatCard
         value={overlapWeekends}
         label="Weekends"
@@ -161,11 +161,11 @@ export default function RelationshipStats({
   return (
     <section className={bar ? 'min-w-0 space-y-2' : 'space-y-2'} style={bar ? { flexBasis: 0, flexGrow: 3 } : undefined}>
       {panel ? (
-        <h2 className="text-center text-base font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+        <h2 className="text-center text-base font-bold uppercase tracking-wide text-ash-600 dark:text-ash-300">
           Me &amp; {partnerName}
         </h2>
       ) : bar ? (
-        <h2 className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-ash-400 dark:text-ash-500">
           Me &amp; {partnerName}
         </h2>
       ) : (

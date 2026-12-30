@@ -80,9 +80,9 @@ describe('FreeCalendar spillover days (B-33, B-64)', () => {
     renderJan()
     const num = document.querySelector<HTMLElement>('[data-date="2027-02-04"] [data-day-num]')!
     expect(num.textContent).toBe('4')
-    // Not the old near-invisible slate-300 / dark slate-600.
-    expect(num.className).not.toMatch(/text-slate-300|dark:text-slate-600/)
-    for (const c of ['text-slate-500', 'dark:text-slate-400']) expect(num.classList).toContain(c)
+    // Not the old near-invisible ash-300 / dark ash-600.
+    expect(num.className).not.toMatch(/text-ash-300|dark:text-ash-600/)
+    for (const c of ['text-ash-500', 'dark:text-ash-400']) expect(num.classList).toContain(c)
     // Still quieter than an in-month day's number (B-81: weight, not low contrast).
     const janNum = document.querySelector<HTMLElement>('[data-date="2027-01-28"] [data-day-num]')!
     expect(janNum.classList).toContain('font-semibold')

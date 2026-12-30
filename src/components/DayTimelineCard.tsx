@@ -78,7 +78,7 @@ function Chip({
   children: ReactNode
 }) {
   const tones = {
-    default: 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300',
+    default: 'bg-ash-100 text-ash-600 dark:bg-ash-700/60 dark:text-ash-300',
     warn: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   }
   return (
@@ -91,7 +91,7 @@ function Chip({
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{children}</p>
+    <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-ash-400 dark:text-ash-500">{children}</p>
   )
 }
 
@@ -221,17 +221,17 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
   const winConflicts = win ? conflicts(win, mode === 'hold' ? busy : unionBusy) : []
   const winTone =
     mode === 'hold'
-      ? { box: 'border-emerald-400 bg-emerald-400/20', handle: 'bg-emerald-400' }
+      ? { box: 'border-brand-400 bg-brand-400/20', handle: 'bg-brand-400' }
       : { box: 'border-pink-500 bg-pink-500/20', handle: 'bg-pink-500' }
   const dragHandlers = { onPointerMove: onDragMove, onPointerUp: endDrag, onPointerCancel: endDrag }
 
   return (
-    <div className="break-inside-avoid rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800 dark:shadow-none">
+    <div className="break-inside-avoid rounded-2xl bg-white p-4 shadow-sm dark:bg-ash-800 dark:shadow-none">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-base font-semibold text-slate-800 dark:text-slate-100">{fmtDay(date)}</p>
+          <p className="text-base font-semibold text-ash-800 dark:text-ash-100">{fmtDay(date)}</p>
           {(info.label || weekendReason || holidayTag) && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-ash-500 dark:text-ash-400">
               {info.label && <span className="capitalize">{info.label}</span>}
               {weekendReason && <span>{info.label ? ' · ' : ''}Weekend</span>}
               {holidayTag && (
@@ -268,17 +268,17 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
 
       <div className="mt-4">
         {partnerBusy && (
-          <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">You</p>
+          <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-ash-400 dark:text-ash-500">You</p>
         )}
         <div ref={barsRef} className="relative">
-        <div className="relative h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className="relative h-3 overflow-hidden rounded-full bg-ash-200 dark:bg-ash-700">
           {segments
             .filter((s) => s.kind === 'free')
             .map((s, i) => (
               <div
                 key={i}
                 data-you-free
-                className="absolute inset-y-0 bg-emerald-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-2px_3px_rgba(0,0,0,0.25)]"
+                className="absolute inset-y-0 bg-brand-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-2px_3px_rgba(0,0,0,0.25)]"
                 style={{
                   left: `${s.startFrac * 100}%`,
                   width: `${(s.endFrac - s.startFrac) * 100}%`,
@@ -301,23 +301,23 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
           {ticks.slice(1, -1).map((t, i) => (
             <div
               key={i}
-              className="absolute inset-y-0 w-px bg-white/70 dark:bg-slate-900/60"
+              className="absolute inset-y-0 w-px bg-white/70 dark:bg-ash-900/60"
               style={{ left: `${t.frac * 100}%` }}
             />
           ))}
           {nowFrac > 0 && (
             <div
-              className="absolute inset-y-0 left-0 bg-slate-100/70 dark:bg-slate-900/60"
+              className="absolute inset-y-0 left-0 bg-ash-100/70 dark:bg-ash-900/60"
               style={{ width: `${nowFrac * 100}%` }}
             />
           )}
         </div>
         {partnerBusy && (
           <div className="mt-2">
-            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-ash-400 dark:text-ash-500">
               {partnerName || 'Partner'}
             </p>
-            <div className="relative h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div className="relative h-3 overflow-hidden rounded-full bg-ash-200 dark:bg-ash-700">
               {partnerSegments
                 .filter((s) => s.kind === 'free')
                 .map((s, i) => (
@@ -329,7 +329,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                 ))}
               {nowFrac > 0 && (
                 <div
-                  className="absolute inset-y-0 left-0 bg-slate-100/70 dark:bg-slate-900/60"
+                  className="absolute inset-y-0 left-0 bg-ash-100/70 dark:bg-ash-900/60"
                   style={{ width: `${nowFrac * 100}%` }}
                 />
               )}
@@ -371,7 +371,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
           {ticks.map((t, i) => (
             <span
               key={i}
-              className="absolute text-[10px] text-slate-400 dark:text-slate-500"
+              className="absolute text-[10px] text-ash-400 dark:text-ash-500"
               style={{
                 left: `${t.frac * 100}%`,
                 transform: i === 0 ? 'none' : i === ticks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
@@ -496,7 +496,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
         <div className="mt-4 border-t border-border pt-3">
           <SectionLabel>Schedule</SectionLabel>
           {events.length === 0 ? (
-            <p className="text-xs text-slate-400 dark:text-slate-500">Nothing scheduled</p>
+            <p className="text-xs text-ash-400 dark:text-ash-500">Nothing scheduled</p>
           ) : (
             <ul className="space-y-1">
               {events.map((ev) => (
@@ -505,12 +505,12 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: calendarColors?.get(ev.calendarId ?? '') ?? '#94a3b8' }}
                   />
-                  <span className="w-24 shrink-0 text-xs tabular-nums text-slate-400 dark:text-slate-500">
+                  <span className="w-24 shrink-0 text-xs tabular-nums text-ash-400 dark:text-ash-500">
                     {ev.start?.dateTime
                       ? `${fmtTime(eventStart(ev))}${ev.end?.dateTime ? `–${fmtTime(new Date(ev.end.dateTime))}` : ''}`
                       : 'all day'}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-300">{ev.summary ?? '(no title)'}</span>
+                  <span className="min-w-0 flex-1 truncate text-ash-700 dark:text-ash-300">{ev.summary ?? '(no title)'}</span>
                 </li>
               ))}
             </ul>

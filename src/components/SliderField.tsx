@@ -19,11 +19,11 @@ export default function SliderField({
   onChange: (v: number) => void
 }) {
   return (
-    <div className="text-sm text-slate-700 dark:text-slate-300">
+    <div className="text-sm text-ash-700 dark:text-ash-300">
       {label && (
         <div className="flex items-center justify-between">
           <span>{label}</span>
-          <span className="tabular-nums text-slate-500 dark:text-slate-400">{format(value)}</span>
+          <span className="tabular-nums text-ash-500 dark:text-ash-400">{format(value)}</span>
         </div>
       )}
       <div className="flex items-center gap-3">
@@ -35,10 +35,10 @@ export default function SliderField({
           value={value}
           aria-label={ariaLabel ?? (typeof label === 'string' && label ? label : undefined)}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="mt-1 w-full accent-emerald-500"
+          className="mt-1 w-full accent-brand-500"
         />
         {!label && (
-          <span className="mt-1 w-20 shrink-0 text-right tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="mt-1 w-20 shrink-0 text-right tabular-nums text-ash-500 dark:text-ash-400">
             {format(value)}
           </span>
         )}

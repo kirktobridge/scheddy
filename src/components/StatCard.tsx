@@ -43,8 +43,8 @@ export default function StatCard({
   const bg = active
     ? ''
     : tinted
-      ? 'border border-slate-300 bg-white hover:brightness-95 dark:border-transparent dark:bg-slate-700/60 dark:hover:brightness-110'
-      : 'bg-white hover:brightness-95 dark:bg-slate-800 dark:hover:brightness-110'
+      ? 'border border-ash-300 bg-white hover:brightness-95 dark:border-transparent dark:bg-ash-700/60 dark:hover:brightness-110'
+      : 'bg-white hover:brightness-95 dark:bg-ash-800 dark:hover:brightness-110'
   const text = active ? readableTextColor(color) : undefined
   return (
     <div className={`relative ${wrapperClass ?? ''}`}>
@@ -65,13 +65,13 @@ export default function StatCard({
         } ${bg}`}
       >
         <p
-          className={`font-bold ${dense ? 'text-2xl' : 'text-3xl'} ${active ? '' : 'text-emerald-600 dark:text-emerald-400'}`}
+          className={`font-bold ${dense ? 'text-2xl' : 'text-3xl'} ${active ? '' : 'text-brand-600 dark:text-brand-400'}`}
           style={active ? { color: text } : undefined}
         >
           {value}
         </p>
         <p
-          className={`text-xs ${wide ? '' : 'mt-1'} ${active ? '' : 'text-slate-500 dark:text-slate-400'}`}
+          className={`text-xs ${wide ? '' : 'mt-1'} ${active ? '' : 'text-ash-500 dark:text-ash-400'}`}
           style={active ? { color: text, opacity: 0.7 } : undefined}
         >
           {icon && <MetricIcon name={icon} className="mr-1 size-3.5" />}

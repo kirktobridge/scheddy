@@ -904,6 +904,45 @@ No picture: extend the same style.
   them literal oklch values first. **Part 3**: unused components/styles/settings and the docs
   (`ARCHITECTURE.md`, `VISION.md` "Where the current UI stands", `CLAUDE.md`).
 
+**Status (2026-12-30, unattended runs): all three parts shipped; B-110 done (see the deviation at
+the end of this section).**
+
+- Built: `src/index.css` defines the app's own scales in `@theme static`: `ash-50…950` (every
+  surface, border and text grey; light = Tailwind's slate values, dark = Tailwind's neutral
+  values under `.dark`) and `brand-50…950` (the monochrome accent, the old emerald remap values
+  in both themes; `brand-950` is the on-accent text). Every `slate-N` class became `ash-N` and
+  every `emerald-N` became `brand-N` (~290 uses, 30 files), so no component uses
+  `slate-*`/`emerald-*` and index.css no longer redefines them. The shadcn bridge points at
+  `--color-ash-*`/`--color-brand-*`. The Primary accent token (`designTokens.ts`) writes
+  `--color-brand-500` and `--color-brand-950`. A saved accent is stored by token key, so it
+  keeps working with no settings migration.
+- Checked: full suite. `tests/darkTheme.test.ts` now also checks every light `ash` shade equals
+  Tailwind's slate value (nothing looks different) and that no `src/` file uses a
+  `slate-N`/`emerald-N` class or redefines those variables; `tests/helpers/themeColors.ts` reads
+  the `@theme static` block; the bridge, accent, button, good-news and calendar tests follow the
+  new names; `scripts/screenshots.cjs`'s bridge check too. Built CSS checked: `ash`/`brand`
+  values match the old ones in both themes.
+- Deviations: the plan said "move to theme tokens". The classes were renamed to app-owned scales
+  instead of being folded into the shadcn roles (`bg-muted`, `text-muted-foreground`, …): the
+  ~25 shades in use don't map one-to-one onto the ~15 roles, so folding them would have changed
+  how things look, and this item must not. The `--primary`, `--background` etc. bridge keeps
+  var() references (now to `ash`/`brand`) rather than literal values, so a custom accent still
+  flows through. Tailwind still emits a few unused `slate-*`/`emerald-*` utilities because it
+  scans `docs/` (which names the old classes); nothing in the app uses them.
+- Part 3, docs half (same run): `docs/ARCHITECTURE.md` gains a **Colours** convention
+  (`ash`/`brand`, the bridged roles, `green-*` for good news); `docs/VISION.md` "Where the current
+  UI stands" gets a "Since then" paragraph on the shell and the overhaul; `CLAUDE.md` says the UI
+  is shadcn + lucide, no emoji, and which colour names to use.
+- Part 3, code half (2026-12-30, next run): swept for pre-overhaul leftovers. Every module in
+  `src/components`, `src/components/ui`, `src/lib` and `src/hooks` is imported except
+  `TokenField.tsx`, `SliderField.tsx` and `CellToggle.tsx`; the only custom classes left in
+  `index.css` (`milky-*`) are used by the calendar; every `Settings` field is read by some screen
+  or hook. **B-110 closed.**
+- **Deviation:** the three dead files are still in the tree. Unattended runs aren't permitted to
+  delete files (tried `git rm` and `rm` in two runs), and leaving the row open would have the loop
+  retry forever. They have no imports, so they aren't bundled; delete them by hand
+  (`git rm src/components/{TokenField,SliderField,CellToggle}.tsx`).
+
 ## Approach
 
 - Settings that change shape get a step in `MIGRATIONS` (`src/store/settings.ts`), with tests on

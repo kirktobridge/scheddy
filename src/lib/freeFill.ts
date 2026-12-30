@@ -7,7 +7,7 @@ import { hexToRgb } from './colorMix'
 
 type RGB = [number, number, number]
 
-/** Card colours the blocks sit on: white, and the dark theme's slate-800 (#262626). */
+/** Card colours the blocks sit on: white, and the dark theme's ash-800 (#262626). */
 const CARD: Record<'light' | 'dark', RGB> = { light: [255, 255, 255], dark: [38, 38, 38] }
 /** Text on the blocks without a tint (the mockup's `--fg`). */
 export const HOURS_TEXT = { light: '#0a0a0a', dark: '#fafafa' } as const

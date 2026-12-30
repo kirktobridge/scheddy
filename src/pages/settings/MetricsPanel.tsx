@@ -351,9 +351,9 @@ function RuleScope({
       </summary>
       <div className="mt-1 space-y-1 pl-1">
         {calendars === null ? (
-          <p className="text-slate-500">Loading calendars…</p>
+          <p className="text-ash-500">Loading calendars…</p>
         ) : calendars.length === 0 ? (
-          <p className="text-slate-500">Check a blocking calendar on the Calendars page first.</p>
+          <p className="text-ash-500">Check a blocking calendar on the Calendars page first.</p>
         ) : (
           <>
             <label className="flex items-center gap-2 py-0.5">
@@ -361,9 +361,9 @@ function RuleScope({
                 type="checkbox"
                 checked={all}
                 onChange={() => onChange(undefined)}
-                className="h-3.5 w-3.5 accent-emerald-500"
+                className="h-3.5 w-3.5 accent-brand-500"
               />
-              <span className="text-slate-700 dark:text-slate-300">All calendars</span>
+              <span className="text-ash-700 dark:text-ash-300">All calendars</span>
             </label>
             {calendars.map((cal) => (
               <label key={cal.id} className="flex items-center gap-2 py-0.5">
@@ -371,13 +371,13 @@ function RuleScope({
                   type="checkbox"
                   checked={selected.includes(cal.id)}
                   onChange={() => toggle(cal.id)}
-                  className="h-3.5 w-3.5 accent-emerald-500"
+                  className="h-3.5 w-3.5 accent-brand-500"
                 />
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: cal.backgroundColor ?? getColor(settings, 'calendar.fallback') }}
                 />
-                <span className="text-slate-700 dark:text-slate-300">{cal.summary}</span>
+                <span className="text-ash-700 dark:text-ash-300">{cal.summary}</span>
               </label>
             ))}
           </>
@@ -413,16 +413,16 @@ export function RankPriority({ settings, update }: { settings: Settings; update:
   }
   return (
     <div className="space-y-1">
-      <span className="text-sm text-slate-700 dark:text-slate-300">Ranking priority</span>
+      <span className="text-sm text-ash-700 dark:text-ash-300">Ranking priority</span>
       {order.map((f, i) => (
         <div
           key={f}
-          className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm dark:bg-slate-900"
+          className="flex items-center gap-2 rounded-lg bg-ash-50 px-2.5 py-1.5 text-sm dark:bg-ash-900"
         >
-          <span className="w-4 text-center text-xs text-slate-400">{i + 1}</span>
-          <span className="flex-1 text-slate-700 dark:text-slate-300">
+          <span className="w-4 text-center text-xs text-ash-400">{i + 1}</span>
+          <span className="flex-1 text-ash-700 dark:text-ash-300">
             {labels[f]}
-            {inactive[f] && <span className="ml-1 text-xs text-slate-400">· off</span>}
+            {inactive[f] && <span className="ml-1 text-xs text-ash-400">· off</span>}
           </span>
           <Button
             variant="ghost"
@@ -430,7 +430,7 @@ export function RankPriority({ settings, update }: { settings: Settings; update:
             onClick={() => move(i, -1)}
             disabled={i === 0}
             aria-label={`Move ${labels[f]} up`}
-            className="text-slate-500 disabled:opacity-30 dark:text-slate-400"
+            className="text-ash-500 disabled:opacity-30 dark:text-ash-400"
           >
             ↑
           </Button>
@@ -440,7 +440,7 @@ export function RankPriority({ settings, update }: { settings: Settings; update:
             onClick={() => move(i, 1)}
             disabled={i === order.length - 1}
             aria-label={`Move ${labels[f]} down`}
-            className="text-slate-500 disabled:opacity-30 dark:text-slate-400"
+            className="text-ash-500 disabled:opacity-30 dark:text-ash-400"
           >
             ↓
           </Button>

@@ -44,7 +44,7 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
       onPressedChange={item.onToggle}
       data-layer-row={item.key}
       className={cn(
-        'flex h-auto w-full justify-start gap-2 px-2 py-1.5 text-left font-normal text-slate-600 dark:text-slate-300',
+        'flex h-auto w-full justify-start gap-2 px-2 py-1.5 text-left font-normal text-ash-600 dark:text-ash-300',
         'data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
         indent && 'pl-7',
       )}
@@ -57,16 +57,16 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
         <span aria-hidden className="size-4 shrink-0" />
       )}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      <span className="shrink-0 tabular-nums text-xs text-slate-400 dark:text-slate-500">{item.count}</span>
+      <span className="shrink-0 tabular-nums text-xs text-ash-400 dark:text-ash-500">{item.count}</span>
       {/* A switch-like knob, so on/off reads at a glance (mockup). */}
       <span
         aria-hidden
         className={cn(
           'flex h-[18px] w-8 shrink-0 rounded-full p-0.5 transition-colors',
-          item.active ? 'justify-end bg-primary' : 'justify-start bg-slate-200 dark:bg-slate-700',
+          item.active ? 'justify-end bg-primary' : 'justify-start bg-ash-200 dark:bg-ash-700',
         )}
       >
-        <span className={cn('size-3.5 rounded-full', item.active ? 'bg-primary-foreground' : 'bg-white dark:bg-slate-400')} />
+        <span className={cn('size-3.5 rounded-full', item.active ? 'bg-primary-foreground' : 'bg-white dark:bg-ash-400')} />
       </span>
     </Toggle>
   )
@@ -114,7 +114,7 @@ function Group({ title, items }: { title: string; items: LegendItem[] }) {
   if (items.length === 0) return null
   return (
     <div className="space-y-1" data-layer-group={title}>
-      <h3 className="px-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{title}</h3>
+      <h3 className="px-2 text-xs font-semibold text-ash-500 dark:text-ash-400">{title}</h3>
       <Rows items={items} />
     </div>
   )

@@ -90,12 +90,12 @@ export const TOKEN_GROUPS: TokenGroup[] = [
         // applies to both themes.
         default: '#404040',
         description: 'Built in: dark grey in the light theme, white in the dark theme. A custom color applies to both.',
-        // Tailwind v4 compiles `emerald-500` (and its /10, /20 opacity variants)
-        // to var(--color-emerald-500), so overriding this retints the accent app-wide.
-        cssVars: ['--color-emerald-500'],
-        // `emerald-950` is the text on accent fills (index.css), so a light custom
+        // Tailwind v4 compiles `brand-500` (and its /10, /20 opacity variants)
+        // to var(--color-brand-500), so overriding this retints the accent app-wide.
+        cssVars: ['--color-brand-500'],
+        // `brand-950` is the text on accent fills (index.css), so a light custom
         // accent gets dark text and a dark one white (B-86).
-        onColorVar: '--color-emerald-950',
+        onColorVar: '--color-brand-950',
       },
     ],
   },

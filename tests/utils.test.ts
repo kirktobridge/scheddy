@@ -12,7 +12,9 @@ describe('cn', () => {
   })
 
   it('lets the later conflicting Tailwind class win', () => {
-    expect(cn('px-2 py-1 bg-slate-100', 'px-4', 'bg-primary')).toBe('py-1 px-4 bg-primary')
+    expect(cn('px-2 py-1 bg-ash-100', 'px-4', 'bg-primary')).toBe('py-1 px-4 bg-primary')
+    // The app's own scales (B-110) merge as colours, not as text sizes.
+    expect(cn('text-ash-500 text-sm', 'text-brand-600')).toBe('text-sm text-brand-600')
   })
 
   it('keeps non-conflicting classes from both sides', () => {

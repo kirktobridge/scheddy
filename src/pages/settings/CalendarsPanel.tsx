@@ -70,9 +70,9 @@ export default function CalendarsPanel({
   const [unusedOpen, setUnusedOpen] = useState(false)
 
   if (!signedIn) {
-    return <p className="text-sm text-slate-500">Sign in on the Account page first to pick calendars.</p>
+    return <p className="text-sm text-ash-500">Sign in on the Account page first to pick calendars.</p>
   }
-  if (!calendars) return <p className="text-sm text-slate-500">Loading calendars…</p>
+  if (!calendars) return <p className="text-sm text-ash-500">Loading calendars…</p>
 
   const rel = settings.relationshipMode
   const partner = partnerLabel(settings)
@@ -303,7 +303,7 @@ export default function CalendarsPanel({
         </Section>
 
         <Section title="Holds">
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Add holds to
             <SelectField
               value={settings.holdTargetCalendarId || holdFallback}
@@ -318,7 +318,7 @@ export default function CalendarsPanel({
               ))}
             </SelectField>
           </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Hold title
             <Input
               type="text"
@@ -328,7 +328,7 @@ export default function CalendarsPanel({
               className={`w-44 px-2 py-1 text-sm ${INPUT}`}
             />
           </label>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ash-500">
             "Hold" on a free slot in the day card blocks that time on your calendar. You can change the title, calendar
             and times before saving. Holds count as busy so the time stays protected.
           </p>

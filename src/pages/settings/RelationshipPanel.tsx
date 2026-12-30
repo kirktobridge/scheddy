@@ -34,19 +34,19 @@ export default function RelationshipPanel({
   return (
     <div className={PANEL_GRID}>
       <Section title="Relationship mode">
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+        <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
           Enable relationship mode
           <Switch
             checked={settings.relationshipMode}
             onCheckedChange={(checked) => update({ relationshipMode: checked })}
           />
         </label>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ash-500">
           Adds "off days", "overlap", and "date" overlays to the calendar, plus a partner/joint calendar section on
           the Calendars page.
         </p>
         {rel && (
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Partner name
             <Input
               type="text"
@@ -61,7 +61,7 @@ export default function RelationshipPanel({
 
       {rel && (
         <Section title="Overlap">
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between text-sm text-ash-700 dark:text-ash-300">
             Overlap threshold (hours)
             <Input
               type="number"
@@ -72,13 +72,13 @@ export default function RelationshipPanel({
               className={`w-20 px-2 py-1 text-right ${INPUT}`}
             />
           </label>
-          <p className="text-xs text-slate-500">Minimum shared free time for a day to count toward the "Our Overlap" highlight.</p>
+          <p className="text-xs text-ash-500">Minimum shared free time for a day to count toward the "Our Overlap" highlight.</p>
         </Section>
       )}
 
       {rel && (
         <Section title="Book a date">
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Add dates to
             <SelectField
               value={settings.dateTargetCalendarId || targetFallback}
@@ -93,7 +93,7 @@ export default function RelationshipPanel({
               ))}
             </SelectField>
           </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Event title
             <Input
               type="text"
@@ -103,7 +103,7 @@ export default function RelationshipPanel({
               className={`w-44 px-2 py-1 text-sm ${INPUT}`}
             />
           </label>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ash-500">
             "Plan date" on a day creates a {settings.dateMinHours}h event in your shared free window. Keep a date keyword
             in the title so that week stops being suggested. Booking needs calendar write access — if it fails, sign out
             and back in on the Account page to grant it.
@@ -113,8 +113,8 @@ export default function RelationshipPanel({
 
       {rel && (
         <Section title="Date picking">
-          <p className="text-xs text-slate-500">How the date candidates are chosen and ranked.</p>
-          <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <p className="text-xs text-ash-500">How the date candidates are chosen and ranked.</p>
+          <div className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             <HelpLabel help={DATE_RULE_HELP}>"Date" events come from</HelpLabel>
             <SelectField
               aria-label={'"Date" events come from'}
@@ -130,7 +130,7 @@ export default function RelationshipPanel({
               ))}
             </SelectField>
           </div>
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between text-sm text-ash-700 dark:text-ash-300">
             Minimum date length (hours)
             <Input
               type="number"
@@ -141,7 +141,7 @@ export default function RelationshipPanel({
               className={`w-20 px-2 py-1 text-right ${INPUT}`}
             />
           </label>
-          <label className="flex items-center justify-between text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between text-sm text-ash-700 dark:text-ash-300">
             Date candidates to show
             <Input
               type="number"
@@ -152,25 +152,25 @@ export default function RelationshipPanel({
               className={`w-20 px-2 py-1 text-right ${INPUT}`}
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Prefer days {partner} is off work
             <Switch
               checked={settings.dateFavorPartnerOff}
               onCheckedChange={(checked) => update({ dateFavorPartnerOff: checked })}
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Favor times {partner} is busy for my Top picks
             <Switch
               checked={settings.freeFavorPartnerBusy}
               onCheckedChange={(checked) => update({ freeFavorPartnerBusy: checked })}
             />
           </label>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ash-500">
             Nudges the Top free-day picks toward windows {partner} is already busy, so your shared-free time stays
             open. Soft tiebreaker — it never overrides a clearly more open day.
           </p>
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-2 text-sm text-ash-700 dark:text-ash-300">
             Day preference
             <SelectField
               value={settings.datePreference}
@@ -183,11 +183,11 @@ export default function RelationshipPanel({
             </SelectField>
           </label>
           <RankPriority settings={settings} update={update} />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ash-500">
             Candidates are ranked by the priority above (drag-free reorder with the arrows), one per week, never
             back-to-back. A week that already has a matching event is skipped (edit keyword rules under Metrics).
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ash-500">
             How often you'd like a date is that rule's <strong>Rhythm</strong> under Metrics (e.g. every 14 days).
           </p>
         </Section>

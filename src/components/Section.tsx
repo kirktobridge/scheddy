@@ -18,7 +18,7 @@ export default function Section({
     <Card asChild className={`block space-y-3 ${className}`}>
       <section>
         <CardHeader>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">{title}</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-ash-500 uppercase dark:text-ash-400">{title}</h2>
           {action}
         </CardHeader>
         {children}

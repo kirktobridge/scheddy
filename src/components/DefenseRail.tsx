@@ -59,9 +59,9 @@ function ActionButton({ action }: { action: DefenseAction }) {
 
 function Meter({ meter, accent }: { meter: DefenseMeter; accent?: string }) {
   const frac = meter.max > 0 ? Math.min(1, Math.max(0, meter.value / meter.max)) : 0
-  const fill = meter.warn ? '#f43f5e' : accent ?? 'var(--color-emerald-500)'
+  const fill = meter.warn ? '#f43f5e' : accent ?? 'var(--color-brand-500)'
   return (
-    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-ash-200/80 dark:bg-ash-700">
       <div className="h-full rounded-full" style={{ width: `${frac * 100}%`, backgroundColor: fill }} />
     </div>
   )
@@ -120,7 +120,7 @@ export const LOVE = '#ec4899'
 function RailRow({ row }: { row: DefenseRow }) {
   return (
           <div
-            className="relative overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:shadow-none"
+            className="relative overflow-hidden rounded-xl border border-ash-200 bg-white px-3 py-2.5 shadow-sm dark:border-ash-700 dark:bg-ash-800 dark:shadow-none"
           >
             {row.accent && (
               <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: row.accent }} />
@@ -130,18 +130,18 @@ function RailRow({ row }: { row: DefenseRow }) {
                   ("1/3", "Sat 1/2") steps down a size so the label keeps the room. */}
               <span
                 data-rail-value
-                className={`min-w-[1.75rem] shrink-0 whitespace-nowrap text-center font-bold leading-none tabular-nums text-slate-800 dark:text-white ${
+                className={`min-w-[1.75rem] shrink-0 whitespace-nowrap text-center font-bold leading-none tabular-nums text-ash-800 dark:text-white ${
                   /\D/.test(String(row.value)) ? 'text-xl' : 'text-3xl'
                 }`}
               >
                 {row.value}
               </span>
               <div className="min-w-0 flex-1" data-rail-text>
-                <p className="text-sm font-medium leading-tight text-slate-700 dark:text-slate-200">
-                  {row.icon && <MetricIcon name={row.icon} className="mr-1 text-slate-400 dark:text-slate-500" />}
+                <p className="text-sm font-medium leading-tight text-ash-700 dark:text-ash-200">
+                  {row.icon && <MetricIcon name={row.icon} className="mr-1 text-ash-400 dark:text-ash-500" />}
                   {row.label}
                 </p>
-                {row.detail && <p className="text-xs text-slate-400 dark:text-slate-500">{row.detail}</p>}
+                {row.detail && <p className="text-xs text-ash-400 dark:text-ash-500">{row.detail}</p>}
               </div>
               {row.action && <ActionButton action={row.action} />}
             </div>

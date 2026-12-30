@@ -1431,7 +1431,7 @@ export default function FreePage({
       {/* Mobile (frozen) keeps the terse zero-free fallback; desktop always
           renders the canvas and reframes zero-free as a defense alert (B-26). */}
       {!isDesktop && !loading && !error && days.length === 0 && (
-        <p className="py-8 text-center text-slate-500 dark:text-slate-400">
+        <p className="py-8 text-center text-ash-500 dark:text-ash-400">
           No free slots in the next {lookahead} days. Busy life!
         </p>
       )}

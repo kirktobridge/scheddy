@@ -35,7 +35,7 @@ export default function CornerControls({
   theme?: 'light' | 'dark'
   onToggleTheme?: () => void
 }) {
-  const btn = 'text-slate-500 dark:text-slate-400'
+  const btn = 'text-ash-500 dark:text-ash-400'
   // Mock mode is decided before first render (main.tsx), so read it once here.
   const mock = isMockMode()
   return (

@@ -1,12 +1,12 @@
 /**
  * B-87: "Green for good news, grey for everything else." Text that means
  * "fine" ("No PTO", a balance that holds, what-if "fits", a booking that went
- * through) is green in both themes. It must be `green-*`, never `emerald-*`:
- * emerald is the monochrome accent, remapped to greys (B-57, src/index.css).
+ * through) is green in both themes. It must be `green-*`, never `brand-*`:
+ * brand is the monochrome accent, greys (B-57, src/index.css).
  * Warnings stay amber and rose.
  */
 
-/** Good-news text on a card (white / dark slate-800) or the page. */
+/** Good-news text on a card (white / dark ash-800) or the page. */
 export const GOOD_TEXT = 'text-green-700 dark:text-green-400'
 
 /** Good-news banner ("Booked …", "Held …"): light green fill, darker text. */

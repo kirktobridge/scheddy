@@ -39,9 +39,9 @@ describe('day-number pills (B-81)', () => {
     for (const theme of ['light', 'dark'] as const) {
       expect(contrast(...pill(DAY_NUM.faded, theme))).toBeLessThan(contrast(...pill(DAY_NUM.upcoming, theme)))
     }
-    // The faded pill is the card's own colour (white / slate-800), so on a bare
+    // The faded pill is the card's own colour (white / ash-800), so on a bare
     // past cell it reads as no pill at all.
-    for (const c of ['bg-white', 'dark:bg-slate-800']) expect(DAY_NUM.faded.split(' ')).toContain(c)
+    for (const c of ['bg-white', 'dark:bg-ash-800']) expect(DAY_NUM.faded.split(' ')).toContain(c)
   })
 
   // The December 2026 card, today Thu Dec 17 (tests/setup.ts).

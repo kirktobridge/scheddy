@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
  *   border and a muted fill that differs from the card in both themes.
  * - On is clearly the stronger one: on is the solid primary fill with its own
  *   readable text color, off is the quiet secondary fill.
- * Off text is slate-600 / dark slate-300, not `muted-foreground`, which is
+ * Off text is ash-600 / dark ash-300, not `muted-foreground`, which is
  * under 4.5:1 on the secondary fill in both themes.
  */
 const toggleVariants = cva(
@@ -23,7 +23,7 @@ const toggleVariants = cva(
         default:
           'bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
         outline:
-          'border border-input bg-secondary text-slate-600 shadow-xs hover:text-foreground dark:text-slate-300 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+          'border border-input bg-secondary text-ash-600 shadow-xs hover:text-foreground dark:text-ash-300 data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
       },
       size: {
         default: 'h-9 px-2 min-w-9',

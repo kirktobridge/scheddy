@@ -248,7 +248,7 @@ function DayFill({
           )),
       )}
       {nowFrac > 0 && (
-        <div data-passed className="absolute inset-x-0 top-0 bg-white/70 dark:bg-slate-800/70" style={{ height: `${nowFrac * 100}%` }} />
+        <div data-passed className="absolute inset-x-0 top-0 bg-white/70 dark:bg-ash-800/70" style={{ height: `${nowFrac * 100}%` }} />
       )}
     </>
   )
@@ -307,12 +307,12 @@ function HoverPreview({ date, slots, rect }: { date: string; slots: Slot[]; rect
  * Upcoming days of the month get a semibold, high-contrast pill.
  */
 export const DAY_NUM = {
-  // emerald-500 is the accent itself, so a custom accent recolours the pill
+  // brand-500 is the accent itself, so a custom accent recolours the pill
   // and its on-accent text together (B-86).
-  selected: 'bg-emerald-500 font-semibold text-emerald-950',
-  today: 'bg-white font-bold text-emerald-700 dark:bg-slate-900 dark:text-emerald-300',
-  upcoming: 'bg-white font-semibold text-slate-800 dark:bg-slate-900 dark:text-slate-100',
-  faded: 'bg-white font-normal text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+  selected: 'bg-brand-500 font-semibold text-brand-950',
+  today: 'bg-white font-bold text-brand-700 dark:bg-ash-900 dark:text-brand-300',
+  upcoming: 'bg-white font-semibold text-ash-800 dark:bg-ash-900 dark:text-ash-100',
+  faded: 'bg-white font-normal text-ash-500 dark:bg-ash-800 dark:text-ash-400',
 } as const
 
 /**
@@ -585,7 +585,7 @@ export default function FreeCalendar({
         }`}
       >
         {WEEKDAYS.map((d, i) => (
-          <div key={d} style={{ gridRow: 1, gridColumn: i + 1 }} className="pb-1 text-center text-[10px] font-medium text-slate-400 dark:text-slate-500">
+          <div key={d} style={{ gridRow: 1, gridColumn: i + 1 }} className="pb-1 text-center text-[10px] font-medium text-ash-400 dark:text-ash-500">
             {d}
           </div>
         ))}
@@ -693,13 +693,13 @@ export default function FreeCalendar({
               }
               onPointerLeave={canHover ? () => setHover(null) : undefined}
               onPointerDown={canHover ? () => setHover(null) : undefined}
-              className={`relative flex flex-col gap-1 border p-1 ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-white ${
+              className={`relative flex flex-col gap-1 border p-1 ${fill ? 'h-full min-h-12' : 'h-12 xl:h-24'} overflow-hidden rounded-lg text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ash-900 dark:focus-visible:outline-white ${
                 dimmed ? 'opacity-30 saturate-50' : ''
               } ${
-                active ? 'border-slate-200 dark:border-slate-700' : 'border-transparent'
+                active ? 'border-ash-200 dark:border-ash-700' : 'border-transparent'
               } ${
                 isSel && !underPiece.has(dateStr)
-                  ? 'z-10 shadow-md ring-2 ring-emerald-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-800'
+                  ? 'z-10 shadow-md ring-2 ring-brand-500 ring-offset-1 ring-offset-white dark:ring-offset-ash-800'
                   : active
                     ? 'hover:brightness-95 dark:hover:brightness-110'
                     : ''
@@ -717,7 +717,7 @@ export default function FreeCalendar({
                       <Icon key={key} aria-hidden data-day-icon={key} className="size-2.5 min-w-0" strokeWidth={2.5} style={{ color }} />
                     ))}
                     {icons.length > 3 && (
-                      <span aria-hidden data-day-more className="text-[9px] font-medium leading-none tabular-nums text-slate-500 dark:text-slate-400">
+                      <span aria-hidden data-day-more className="text-[9px] font-medium leading-none tabular-nums text-ash-500 dark:text-ash-400">
                         +{icons.length - 3}
                       </span>
                     )}
@@ -853,8 +853,8 @@ export default function FreeCalendar({
           return (
             <div
               key={month.toISOString()}
-              className={`break-inside-avoid rounded-2xl bg-white p-3 shadow-sm transition dark:bg-slate-800 dark:shadow-none ${
-                monthSelected ? 'ring-2 ring-emerald-500' : ''
+              className={`break-inside-avoid rounded-2xl bg-white p-3 shadow-sm transition dark:bg-ash-800 dark:shadow-none ${
+                monthSelected ? 'ring-2 ring-brand-500' : ''
               }`}
             >
               <button
@@ -863,12 +863,12 @@ export default function FreeCalendar({
                 title="Show this month's metrics"
                 className={`mb-2 w-full rounded-md px-1 py-0.5 text-left text-sm font-semibold transition ${
                   monthSelected
-                    ? 'text-emerald-700 dark:text-emerald-300'
-                    : 'text-slate-800 hover:text-emerald-600 dark:text-slate-100 dark:hover:text-emerald-400'
+                    ? 'text-brand-700 dark:text-brand-300'
+                    : 'text-ash-800 hover:text-brand-600 dark:text-ash-100 dark:hover:text-brand-400'
                 }`}
               >
                 {format(month, 'MMMM yyyy')}
-                {monthSelected && <span className="ml-1.5 text-[10px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">metrics</span>}
+                {monthSelected && <span className="ml-1.5 text-[10px] font-medium uppercase tracking-wide text-brand-600 dark:text-brand-400">metrics</span>}
               </button>
               {renderMonth(month, true)}
             </div>
@@ -882,7 +882,7 @@ export default function FreeCalendar({
         className="hidden break-inside-avoid gap-0 rounded-2xl p-3 xl:flex xl:min-h-0 xl:flex-1 xl:flex-col"
       >
         {headerSlot && (
-          <div className="mb-3 border-b border-slate-200 pb-3 dark:border-slate-700">{headerSlot}</div>
+          <div className="mb-3 border-b border-ash-200 pb-3 dark:border-ash-700">{headerSlot}</div>
         )}
         <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center">
           <Button
@@ -892,13 +892,13 @@ export default function FreeCalendar({
             onClick={() => onSelectMonth(prevMonth)}
             disabled={prevDisabled}
             title="Previous month"
-            className="justify-self-start text-slate-600 disabled:opacity-30 dark:text-slate-300"
+            className="justify-self-start text-ash-600 disabled:opacity-30 dark:text-ash-300"
           >
             <ChevronLeft aria-hidden="true" className="size-5" />
             {!prevDisabled && <NavBadge month={prevMonth} />}
           </Button>
           <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">{format(viewMonth, 'MMMM yyyy')}</span>
+            <span className="text-2xl font-bold uppercase tracking-tight text-ash-800 dark:text-ash-100">{format(viewMonth, 'MMMM yyyy')}</span>
             {onOpenYear && (
               <Button
                 type="button"
@@ -928,7 +928,7 @@ export default function FreeCalendar({
             onClick={() => onSelectMonth(nextMonth)}
             disabled={nextDisabled}
             title="Next month"
-            className="justify-self-end text-slate-600 disabled:opacity-30 dark:text-slate-300"
+            className="justify-self-end text-ash-600 disabled:opacity-30 dark:text-ash-300"
           >
             {!nextDisabled && <NavBadge month={nextMonth} />}
             <ChevronRight aria-hidden="true" className="size-5" />
@@ -942,7 +942,7 @@ export default function FreeCalendar({
         return custom ? (
           <HoverShell
             rect={hover.rect}
-            className="border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="border border-ash-200 bg-white text-ash-800 dark:border-ash-700 dark:bg-ash-900 dark:text-ash-100"
           >
             {custom}
           </HoverShell>

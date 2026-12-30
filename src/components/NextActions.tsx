@@ -44,7 +44,7 @@ interface Props {
 export default function NextActions({ picks, ritual, onPick, onRitual, onSharePicks, onWhatIf }: Props) {
   if (picks.length === 0 && !ritual) {
     return (
-      <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500">
+      <p className="rounded-2xl border border-dashed border-ash-300 px-4 py-8 text-center text-sm text-ash-400 dark:border-ash-700 dark:text-ash-500">
         No free days ahead — pick any day to see its detail.
       </p>
     )
@@ -52,7 +52,7 @@ export default function NextActions({ picks, ritual, onPick, onRitual, onSharePi
   return (
     <div className="space-y-3">
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-600 dark:text-slate-300">Your next moves</h2>
+        <h2 className="text-sm font-semibold text-ash-600 dark:text-ash-300">Your next moves</h2>
         <span className="flex items-center gap-3">
           {onWhatIf && (
             <Button
@@ -60,7 +60,7 @@ export default function NextActions({ picks, ritual, onPick, onRitual, onSharePi
               variant="ghost"
               size="xs"
               onClick={onWhatIf}
-              className="text-slate-500 dark:text-slate-400"
+              className="text-ash-500 dark:text-ash-400"
             >
               What if…
             </Button>
@@ -94,11 +94,11 @@ export default function NextActions({ picks, ritual, onPick, onRitual, onSharePi
               <button
                 type="button"
                 onClick={() => onPick(p.date)}
-                className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/5"
+                className="flex w-full items-center gap-2 rounded-xl border border-ash-200 bg-white px-3 py-2 text-left transition hover:border-brand-300 hover:bg-brand-50/50 dark:border-ash-700 dark:bg-ash-800 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/5"
               >
                 <Star aria-hidden data-icon="pick" className="size-3.5 shrink-0 fill-current text-amber-500 dark:text-amber-400" />
-                <span className="min-w-0 flex-1 text-sm font-medium capitalize text-slate-700 dark:text-slate-200">{p.label}</span>
-                <span className="shrink-0 text-xs tabular-nums text-emerald-600 dark:text-emerald-400">{p.hours}h free</span>
+                <span className="min-w-0 flex-1 text-sm font-medium capitalize text-ash-700 dark:text-ash-200">{p.label}</span>
+                <span className="shrink-0 text-xs tabular-nums text-brand-600 dark:text-brand-400">{p.hours}h free</span>
               </button>
             </li>
           ))}

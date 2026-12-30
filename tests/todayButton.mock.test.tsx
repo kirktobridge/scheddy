@@ -41,7 +41,7 @@ describe('Today button on the calendar (B-113)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     await waitFor(() => expect(viewedMonth()).toBe(thisMonth))
-    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
     // The day card shows today.
     expect(screen.getByText(format(t, 'EEE, MMM d'))).toBeTruthy()
     // Keyboard focus is on today, and it is the roving tab stop.
@@ -54,11 +54,11 @@ describe('Today button on the calendar (B-113)', () => {
     const thisMonth = viewedMonth()
     // Select today first, so the button runs on an already-current state.
     await user.click(cell(today)!)
-    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     expect(viewedMonth()).toBe(thisMonth)
-    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
   })
 
   it('leaves a What if event on its own day', async () => {
@@ -74,7 +74,7 @@ describe('Today button on the calendar (B-113)', () => {
     await waitFor(() => expect(hatchedDay()).toBe(later))
 
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
-    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
     // The event stays where it was; only the selection moved.
     expect((within(card).getByLabelText('What if date') as HTMLInputElement).value).toBe(later)
     expect(hatchedDay()).toBe(later)
@@ -87,7 +87,7 @@ describe('Today button on the calendar (B-113)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
 
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
-    await waitFor(() => expect(cell(today)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
     expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy()
     expect(screen.queryByText(/Your next moves/)).toBeNull()
   })

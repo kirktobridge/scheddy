@@ -107,11 +107,11 @@ describe('Free page regression — desktop', () => {
 
     await user.click(firstDayCell(xlCard()))
     // A ringed cell exists in the viewed month.
-    expect(xlCard().querySelector('.ring-emerald-500')).toBeTruthy()
+    expect(xlCard().querySelector('.ring-brand-500')).toBeTruthy()
 
     await user.click(screen.getByTitle('Next month'))
     // Selected day is no longer in view → no ring in the single grid.
-    expect(xlCard().querySelector('.ring-emerald-500')).toBeNull()
+    expect(xlCard().querySelector('.ring-brand-500')).toBeNull()
   })
 
   it('flips the hover popover above the cell near the viewport bottom', async () => {

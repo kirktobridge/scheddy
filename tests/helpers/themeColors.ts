@@ -5,14 +5,14 @@
 const fsModule = 'node:fs'
 const { readFileSync } = await import(/* @vite-ignore */ fsModule)
 
-// Light: Tailwind's theme, overridden by index.css `:root`. Dark: that, then
-// index.css `.dark` (B-34 neutral slate, B-57 monochrome emerald).
+// Light: Tailwind's theme, then index.css `@theme static` (the app's `ash-*` and
+// `brand-*` scales, B-110) and `:root`. Dark: that, then index.css `.dark`.
 const vars = (css: string) => Object.fromEntries([...css.matchAll(/--color-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 const themeCss: string = readFileSync(new URL('../../node_modules/tailwindcss/theme.css', import.meta.url), 'utf8')
 const appCss: string = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8')
 const block = (sel: string) =>
-  [...appCss.matchAll(/(:root|\.dark)\s*\{([^}]*)\}/g)].filter((m) => m[1] === sel).map((m) => vars(m[2]))
-export const light: Record<string, string> = Object.assign({}, vars(themeCss), ...block(':root'))
+  [...appCss.matchAll(/(:root|\.dark|@theme static)\s*\{([^}]*)\}/g)].filter((m) => m[1] === sel).map((m) => vars(m[2]))
+export const light: Record<string, string> = Object.assign({}, vars(themeCss), ...block('@theme static'), ...block(':root'))
 export const dark: Record<string, string> = Object.assign({}, light, ...block('.dark'))
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
