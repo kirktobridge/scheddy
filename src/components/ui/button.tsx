@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  *
  * One deliberate change from upstream: the default variant's dark-theme hover.
  * `--primary` is 95% white there, and upstream's `hover:bg-primary/90` is too
- * close to see, so dark hover steps down to `emerald-800` (85% white), as the
+ * close to see, so dark hover steps down to `brand-800` (85% white), as the
  * old primary button did (B-85).
  */
 const buttonVariants = cva(
@@ -18,7 +18,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-xs hover:bg-emerald-400 dark:hover:bg-emerald-800',
+          'bg-primary text-primary-foreground shadow-xs hover:bg-brand-400 dark:hover:bg-brand-800',
         destructive: 'bg-destructive text-white shadow-xs hover:bg-destructive/90',
         outline:
           'border border-border bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:hover:bg-input/50',

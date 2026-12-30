@@ -9,7 +9,7 @@ const BADGE_STYLES = [
   'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
   'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
   'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-  'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+  'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300',
   'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
   'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300',
 ]
@@ -57,7 +57,7 @@ export function ShareToggle({ slot, share, label }: { slot: Slot; share: ShareCo
       onPressedChange={() => share.toggle(slot)}
       aria-label={`${on ? 'Remove' : 'Share'} ${label}`}
       title={on ? 'Remove from share' : 'Add to share'}
-      className="h-5 min-w-5 shrink-0 rounded-full px-1.5 text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300 data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
+      className="h-5 min-w-5 shrink-0 rounded-full px-1.5 text-ash-400 hover:bg-brand-100 hover:text-brand-700 dark:text-ash-500 dark:hover:bg-brand-500/15 dark:hover:text-brand-300 data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
     >
       {on ? '✓' : '+'}
     </Toggle>
@@ -77,7 +77,7 @@ interface Props {
 
 export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, slotInfo, share }: Props) {
   if (slots.length === 0) {
-    return <p className="py-8 text-center text-slate-500 dark:text-slate-400">{emptyText}</p>
+    return <p className="py-8 text-center text-ash-500 dark:text-ash-400">{emptyText}</p>
   }
 
   const byDate = new Map<string, Slot[]>()
@@ -92,18 +92,18 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
       {[...byDate.entries()].map(([date, daySlots]) => {
         const info = dayInfo?.(date) ?? {}
         return (
-          <li key={date} className="break-inside-avoid rounded-xl bg-white p-3 shadow-sm dark:bg-slate-800 dark:shadow-none">
-            <p className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <li key={date} className="break-inside-avoid rounded-xl bg-white p-3 shadow-sm dark:bg-ash-800 dark:shadow-none">
+            <p className="mb-2 text-sm font-semibold text-ash-800 dark:text-ash-200">
               {fmtDay(date)}
-              {info.label && <span className="ml-2 font-normal text-slate-500 dark:text-slate-400">· {info.label}</span>}
+              {info.label && <span className="ml-2 font-normal text-ash-500 dark:text-ash-400">· {info.label}</span>}
               {dayInfo && (
-                <span className="ml-2 font-normal text-emerald-600 capitalize dark:text-emerald-400">
+                <span className="ml-2 font-normal text-brand-600 capitalize dark:text-brand-400">
                   · {summarizeDay(daySlots, windowOrder)}
                 </span>
               )}
             </p>
             {info.note && (
-              <p className="-mt-1 mb-2 text-xs text-emerald-600 dark:text-emerald-400">
+              <p className="-mt-1 mb-2 text-xs text-brand-600 dark:text-brand-400">
                 <PartyPopper aria-hidden data-icon="note" className="mr-1 inline size-3 align-[-2px]" />
                 {info.note}
               </p>
@@ -117,13 +117,13 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                       <Badge variant="secondary" className={`rounded-full capitalize ${windowStyle(slot.window)}`}>
                         {slot.window}
                       </Badge>
-                      <span className="text-slate-700 dark:text-slate-300">
+                      <span className="text-ash-700 dark:text-ash-300">
                         {fmtTime(slot.freeFrom)}–{fmtTime(slot.freeTo)}
                       </span>
                       {slot.freeAfterWork ? (
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400">free after work</span>
+                        <span className="text-xs text-brand-600 dark:text-brand-400">free after work</span>
                       ) : (
-                        !slot.fullyFree && <span className="text-xs text-slate-500">partly booked</span>
+                        !slot.fullyFree && <span className="text-xs text-ash-500">partly booked</span>
                       )}
                       {share && (
                         <span className="ml-auto">
@@ -132,7 +132,7 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                       )}
                     </div>
                     {extra.bookings && extra.bookings.length > 0 && (
-                      <p className="mt-0.5 ml-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 ml-1 text-xs text-ash-500 dark:text-ash-400">
                         around: {extra.bookings.join(', ')}
                       </p>
                     )}

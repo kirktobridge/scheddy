@@ -14,7 +14,7 @@ const cardTitle = () => screen.getByText(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \w{3} 
 const viewedMonth = () => document.querySelector('span.text-2xl.font-bold')?.textContent
 const cell = (d: string) => document.querySelector<HTMLElement>(`[data-date="${d}"]`)
 const ringed = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-date]')].filter((c) => c.className.includes('ring-emerald-500')).map((c) => c.dataset.date)
+  [...document.querySelectorAll<HTMLElement>('[data-date]')].filter((c) => c.className.includes('ring-brand-500')).map((c) => c.dataset.date)
 
 async function ready() {
   await screen.findByText(/Top picks/)

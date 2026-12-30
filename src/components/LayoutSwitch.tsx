@@ -24,7 +24,7 @@ export default function LayoutSwitch() {
   }
   // B-62: with the desktop layout on, the button is computer-sized, like the
   // "DEMO" chip beside it. In the (frozen) mobile layout it stays ~44px tall.
-  const tone = 'text-slate-600 dark:text-slate-300'
+  const tone = 'text-ash-600 dark:text-ash-300'
   const sizing = desktop ? 'rounded-full py-0.5' : 'rounded-lg min-h-11 px-3 text-base'
   return (
     <div className="mr-1 flex items-center gap-2">

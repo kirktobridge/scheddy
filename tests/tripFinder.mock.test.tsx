@@ -367,7 +367,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // number pill.
     expect(document.querySelector('[data-date].ring-2')).toBeNull()
     expect(document.querySelector('[data-window-piece] .ring-2')).toBeNull()
-    const selected = document.querySelector<HTMLElement>('[data-window-piece] [data-piece-day].bg-emerald-500')!.dataset
+    const selected = document.querySelector<HTMLElement>('[data-window-piece] [data-piece-day].bg-brand-500')!.dataset
       .pieceDay!
     expect(strong[0].dataset.windowPiece!.split(' ')[0]).toBe(selected)
     // (The hidden multi-month grid draws the same window, hence the Set.)

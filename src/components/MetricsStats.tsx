@@ -59,9 +59,9 @@ export default function MetricsStats({
   return (
     <section className={bar ? 'min-w-0 space-y-2' : 'space-y-2'} style={bar ? { flexBasis: 0, flexGrow: cardCount } : undefined}>
       {panel ? (
-        <h2 className="text-center text-base font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Metrics</h2>
+        <h2 className="text-center text-base font-bold uppercase tracking-wide text-ash-600 dark:text-ash-300">Metrics</h2>
       ) : bar ? (
-        <h2 className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">Metrics</h2>
+        <h2 className="text-xs font-medium uppercase tracking-wide text-ash-400 dark:text-ash-500">Metrics</h2>
       ) : (
         <h2 className="text-xl font-bold">Metrics</h2>
       )}
@@ -139,7 +139,7 @@ export default function MetricsStats({
             />
           )}
           {topPicks?.active && topPicks.weekPicks && (
-            <div className={`${panel ? 'grid grid-cols-1 gap-2' : rowClass} border-t border-slate-200 pt-2 dark:border-slate-700`}>
+            <div className={`${panel ? 'grid grid-cols-1 gap-2' : rowClass} border-t border-ash-200 pt-2 dark:border-ash-700`}>
               <StatCard
                 value={topPicks.weekPicks.count}
                 label={`Top ${topPicks.weekPicks.n} this week`}
@@ -155,7 +155,7 @@ export default function MetricsStats({
             </div>
           )}
           {!bar && !panel && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ash-500">
               Tap a metric to highlight the days it counts on the calendar; set highlight colors in Settings → Appearance.
               Keyword metrics match events on your selected calendars by title; edit rules in Settings.
             </p>

@@ -40,7 +40,7 @@ export default function MetricSparkline({
     <div className="mt-1.5 flex items-end gap-2 pl-1.5" data-testid="metric-sparkline">
       <svg width={width} height={height} role="img" aria-label={summary} className="shrink-0 overflow-visible">
         {/* Baseline hairline, so a zero month still reads as "recorded, nothing". */}
-        <line x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} className="stroke-slate-200 dark:stroke-slate-700" strokeWidth={1} />
+        <line x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} className="stroke-ash-200 dark:stroke-ash-700" strokeWidth={1} />
         {series.map((p, i) => {
           const x = i * slot + (slot - barW) / 2
           const h = p.value === null ? 0 : Math.max(p.value > 0 ? 2 : 0, (p.value / max) * (height - 1))
@@ -57,7 +57,7 @@ export default function MetricSparkline({
                   width={barW}
                   height={h}
                   rx={1}
-                  className={i === lastIdx ? undefined : 'fill-slate-400 dark:fill-slate-500'}
+                  className={i === lastIdx ? undefined : 'fill-ash-400 dark:fill-ash-500'}
                   style={i === lastIdx ? { fill: accent } : undefined}
                   pointerEvents="none"
                 />
@@ -66,7 +66,7 @@ export default function MetricSparkline({
           )
         })}
       </svg>
-      <span className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">{phrase}</span>
+      <span className="truncate text-[11px] leading-tight text-ash-500 dark:text-ash-400">{phrase}</span>
     </div>
   )
 }

@@ -113,7 +113,7 @@ export default function BottomSheet({
           if (!shown && !open) setMounted(false)
         }}
         style={{ transform: `translateY(${translate})`, transition: dragRef.current ? 'none' : undefined }}
-        className="absolute inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl outline-none transition-transform duration-300 dark:bg-slate-900"
+        className="absolute inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-white shadow-xl outline-none transition-transform duration-300 dark:bg-ash-900"
       >
         <div
           className="flex cursor-grab touch-none justify-center py-2 active:cursor-grabbing"
@@ -125,7 +125,7 @@ export default function BottomSheet({
           aria-label="Close"
           role="button"
         >
-          <span className="h-1.5 w-10 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <span className="h-1.5 w-10 rounded-full bg-ash-300 dark:bg-ash-600" />
         </div>
         <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>

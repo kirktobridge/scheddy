@@ -17,7 +17,7 @@ function hue(hex: string): number {
   return (h * 60 + 360) % 360
 }
 // FreeCalendar's shade: `${windowColor}94` on the picked window, `33` on the others,
-// over the block's opaque card-coloured base (white / dark slate-800).
+// over the block's opaque card-coloured base (white / dark ash-800).
 const over = (fg: string, bg: string, alpha: number) => toHex(rgb(fg).map((c, i) => c * alpha + rgb(bg)[i] * (1 - alpha)))
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 /** OKLab [L, a, b] of a hex or `oklch(L% C h)` colour. */
@@ -38,7 +38,7 @@ function oklab(css: string): number[] {
   ]
 }
 const deltaE = (x: number[], y: number[]) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2])
-const DARK_CARD ='#262626' // index.css .dark --color-slate-800: oklch(26.9% 0 0)
+const DARK_CARD ='#262626' // index.css .dark --color-ash-800: oklch(26.9% 0 0)
 
 describe('Getaway window colour (B-93)', () => {
   const win = tokenDefault('getaway.window')

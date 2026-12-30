@@ -6,8 +6,8 @@ import { contrast, dark, light } from './helpers/themeColors'
 // from its resting fill; the light theme is unchanged.
 
 // B-95: the primary button is shadcn's Button; its `bg-primary` /
-// `text-primary-foreground` are bridged to emerald-500 / emerald-950 (B-94).
-const BRIDGE: Record<string, string> = { primary: 'emerald-500', 'primary-foreground': 'emerald-950' }
+// `text-primary-foreground` are bridged to brand-500 / brand-950 (B-94).
+const BRIDGE: Record<string, string> = { primary: 'brand-500', 'primary-foreground': 'brand-950' }
 const tokens = PRIMARY_BUTTON.split(/\s+/).map((t) =>
   t.replace(/(bg|text)-(primary(?:-foreground)?)$/, (_, k: string, v: string) => `${k}-${BRIDGE[v]}`),
 )
@@ -36,7 +36,7 @@ describe('primary button hover (B-85)', () => {
   })
 
   it('light theme is unchanged: 37% grey resting, 50% grey on hover', () => {
-    expect(PRIMARY_BUTTON).toContain('hover:bg-emerald-400')
+    expect(PRIMARY_BUTTON).toContain('hover:bg-brand-400')
     expect(theme.light.rest).toBe('oklch(37% 0 0)')
     expect(theme.light.hover).toBe('oklch(50% 0 0)')
   })

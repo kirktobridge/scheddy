@@ -162,11 +162,11 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
                   key={c.key}
                   variant="ghost"
                   onClick={() => setActive(c.key)}
-                  className="h-auto w-full justify-start gap-3 rounded-lg bg-white px-4 py-3 text-left font-normal shadow-sm dark:bg-slate-800 dark:shadow-none"
+                  className="h-auto w-full justify-start gap-3 rounded-lg bg-white px-4 py-3 text-left font-normal shadow-sm dark:bg-ash-800 dark:shadow-none"
                 >
                   <c.Icon aria-hidden className="size-5" />
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{c.label}</span>
-                  <span className="ml-auto text-slate-400">›</span>
+                  <span className="font-medium text-ash-800 dark:text-ash-200">{c.label}</span>
+                  <span className="ml-auto text-ash-400">›</span>
                 </Button>
               ))}
             </div>
@@ -178,7 +178,7 @@ export default function SettingsPage({ tab, onTab }: Props = {}) {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActive(null)}
-                className="-ml-1 px-2 font-normal text-emerald-600 dark:text-emerald-400"
+                className="-ml-1 px-2 font-normal text-brand-600 dark:text-brand-400"
               >
                 ‹ Back
               </Button>

@@ -56,7 +56,7 @@ describe('quick Appearance panel (B-99)', () => {
     await user.click(panel.getByRole('button', { name: 'Mint' }))
     expect(grid().style.getPropertyValue('--milky-bg-light')).toContain('#2fae86')
     expect(getSettings().tokens['accent.primary']).toBe(accentBefore)
-    expect(document.documentElement.style.getPropertyValue('--color-emerald-600')).not.toContain('2fae86')
+    expect(document.documentElement.style.getPropertyValue('--color-brand-600')).not.toContain('2fae86')
     await user.click(document.querySelector<HTMLElement>('[data-date="2026-12-19"]')!)
     await waitFor(() => expect(document.querySelector('[data-you-free]')).toBeTruthy())
     for (const el of document.querySelectorAll<HTMLElement>('[data-you-free]')) {

@@ -54,7 +54,7 @@ export default function HelpLabel({
             toggle()
           }
         }}
-        className="cursor-help underline decoration-slate-400 decoration-dotted underline-offset-4 focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-emerald-500 dark:decoration-slate-500"
+        className="cursor-help underline decoration-ash-400 decoration-dotted underline-offset-4 focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-brand-500 dark:decoration-ash-500"
       >
         {children}
       </span>

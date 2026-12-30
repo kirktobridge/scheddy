@@ -79,16 +79,16 @@ describe('FreeCalendar window blocks (B-45)', () => {
     const { container } = renderJan([{ start: '2027-01-31', end: '2027-02-02' }])
     const card = singleCard(container)
     const num = card.querySelector<HTMLElement>('[data-piece-day="2027-02-01"]')!
-    expect(num.className).not.toMatch(/text-slate-300/)
-    expect(num.className).toMatch(/font-semibold text-slate-800/)
+    expect(num.className).not.toMatch(/text-ash-300/)
+    expect(num.className).toMatch(/font-semibold text-ash-800/)
     // The cell itself stays faded (B-64's legible faded look).
-    expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] [data-day-num]')!.className).toMatch(/text-slate-500/)
+    expect(card.querySelector<HTMLElement>('[data-date="2027-02-01"] [data-day-num]')!.className).toMatch(/text-ash-500/)
   })
 
   it('draws each piece as one solid block: an opaque base under a translucent shade', () => {
     const { container } = renderJan([{ start: '2027-01-07', end: '2027-01-09' }])
     const piece = singleCard(container).querySelector<HTMLElement>('[data-window-piece]')!
-    // B-108: the card token (white / slate-800, opaque in every finish).
+    // B-108: the card token (white / ash-800, opaque in every finish).
     expect(piece.classList).toContain('bg-card')
   })
 

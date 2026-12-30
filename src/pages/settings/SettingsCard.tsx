@@ -41,8 +41,8 @@ export function Segment({ pressed, onPress, children }: { pressed: boolean; onPr
       size="sm"
       pressed={pressed}
       onPressedChange={onPress}
-      // Off text is slate-600 / dark slate-300: muted-foreground is under 4.5:1 on the muted fill (B-95).
-      className="h-7 rounded-md px-2.5 font-normal text-slate-600 hover:text-foreground dark:text-slate-300 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+      // Off text is ash-600 / dark ash-300: muted-foreground is under 4.5:1 on the muted fill (B-95).
+      className="h-7 rounded-md px-2.5 font-normal text-ash-600 hover:text-foreground dark:text-ash-300 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
     >
       {children}
     </Toggle>

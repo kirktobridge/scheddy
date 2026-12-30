@@ -109,7 +109,7 @@ function NoteLine({ card }: { card: 'backup' | 'restore' }) {
   return (
     <p
       role={note.kind === 'error' ? 'alert' : 'status'}
-      className={`py-2 text-sm ${note.kind === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
+      className={`py-2 text-sm ${note.kind === 'error' ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-brand-400'}`}
     >
       {note.text}
     </p>

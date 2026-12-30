@@ -32,10 +32,10 @@ export default function TokenField({
   return (
     <div className="flex items-center gap-3 py-1.5">
       <div className="min-w-0 flex-1">
-        <div className="text-sm text-slate-800 dark:text-slate-200">{entry.label}</div>
-        <div className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">{tokenName}</div>
+        <div className="text-sm text-ash-800 dark:text-ash-200">{entry.label}</div>
+        <div className="truncate font-mono text-[11px] text-ash-400 dark:text-ash-500">{tokenName}</div>
         {entry.description && (
-          <div className="text-xs text-slate-500 dark:text-slate-400">{entry.description}</div>
+          <div className="text-xs text-ash-500 dark:text-ash-400">{entry.description}</div>
         )}
       </div>
       {!isDefault && (
@@ -44,7 +44,7 @@ export default function TokenField({
           size="xs"
           onClick={onReset}
           title="Reset to default"
-          className="font-normal text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          className="font-normal text-ash-500 hover:text-ash-700 dark:text-ash-400 dark:hover:text-ash-200"
         >
           Reset
         </Button>
@@ -125,10 +125,10 @@ function LengthControl({
         step={entry.step}
         value={num}
         onChange={(e) => onChange(`${e.target.value}${unit}`)}
-        className="w-28 accent-emerald-500"
+        className="w-28 accent-brand-500"
         aria-label={`${entry.label} value`}
       />
-      <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+      <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums text-ash-500 dark:text-ash-400">
         {value}
       </span>
     </div>

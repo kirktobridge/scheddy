@@ -26,24 +26,24 @@ const darkBridge = { ...lightBridge, ...bridge('.dark') }
 
 // What today's components use for each role (light / dark palette names).
 const EXPECTED: Record<string, [string, string]> = {
-  background: ['slate-100', 'slate-900'],
-  foreground: ['slate-900', 'slate-100'],
-  card: ['white', 'slate-800'],
-  'card-foreground': ['slate-900', 'slate-100'],
-  popover: ['white', 'slate-800'],
-  'popover-foreground': ['slate-900', 'slate-100'],
-  primary: ['emerald-500', 'emerald-500'],
-  'primary-foreground': ['emerald-950', 'emerald-950'],
-  secondary: ['slate-100', 'slate-700'],
-  'secondary-foreground': ['slate-900', 'slate-100'],
-  muted: ['slate-100', 'slate-800'],
-  'muted-foreground': ['slate-500', 'slate-400'],
-  accent: ['slate-100', 'slate-700'],
-  'accent-foreground': ['slate-900', 'slate-100'],
+  background: ['ash-100', 'ash-900'],
+  foreground: ['ash-900', 'ash-100'],
+  card: ['white', 'ash-800'],
+  'card-foreground': ['ash-900', 'ash-100'],
+  popover: ['white', 'ash-800'],
+  'popover-foreground': ['ash-900', 'ash-100'],
+  primary: ['brand-500', 'brand-500'],
+  'primary-foreground': ['brand-950', 'brand-950'],
+  secondary: ['ash-100', 'ash-700'],
+  'secondary-foreground': ['ash-900', 'ash-100'],
+  muted: ['ash-100', 'ash-800'],
+  'muted-foreground': ['ash-500', 'ash-400'],
+  accent: ['ash-100', 'ash-700'],
+  'accent-foreground': ['ash-900', 'ash-100'],
   destructive: ['rose-600', 'rose-400'],
-  border: ['slate-200', 'slate-700'],
-  input: ['slate-300', 'slate-600'],
-  ring: ['emerald-500', 'emerald-500'],
+  border: ['ash-200', 'ash-700'],
+  input: ['ash-300', 'ash-600'],
+  ring: ['brand-500', 'brand-500'],
 }
 
 describe('shadcn/ui variable bridge (B-94)', () => {
@@ -98,13 +98,13 @@ describe('shadcn/ui variable bridge (B-94)', () => {
     const root = { style }
     ;(globalThis as { document?: unknown }).document = { documentElement: root }
     applyTokenVars({ ...DEFAULT_SETTINGS, tokens: { 'accent.primary': '#fde047' } })
-    expect(root.style.getPropertyValue('--color-emerald-500')).toBe('#fde047')
-    const onAccent = root.style.getPropertyValue('--color-emerald-950')
+    expect(root.style.getPropertyValue('--color-brand-500')).toBe('#fde047')
+    const onAccent = root.style.getPropertyValue('--color-brand-950')
     expect(contrast(onAccent, '#fde047')).toBeGreaterThanOrEqual(4.5)
     expect(contrast(onAccent, '#000000')).toBeLessThan(2)
     applyTokenVars({ ...DEFAULT_SETTINGS, tokens: {} })
-    expect(root.style.getPropertyValue('--color-emerald-500')).toBe('')
-    expect(root.style.getPropertyValue('--color-emerald-950')).toBe('')
+    expect(root.style.getPropertyValue('--color-brand-500')).toBe('')
+    expect(root.style.getPropertyValue('--color-brand-950')).toBe('')
     delete (globalThis as { document?: unknown }).document
   })
 })

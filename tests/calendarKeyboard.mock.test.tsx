@@ -45,7 +45,7 @@ describe('calendar keyboard navigation (B-13)', () => {
     expect(cell(today)!.tabIndex).toBe(-1)
 
     await user.keyboard('{Enter}')
-    await waitFor(() => expect(cell(week)!.className).toContain('ring-emerald-500'))
+    await waitFor(() => expect(cell(week)!.className).toContain('ring-brand-500'))
     // Selecting puts that day in the day card (B-102: next moves stays below it).
     expect(screen.getByText(format(addDays(t, 7), 'EEE, MMM d'))).toBeTruthy()
   })

@@ -170,17 +170,17 @@ describe('Appearance page (B-107)', () => {
   it('applyTokenVars writes overrides to :root and clears them on reset', () => {
     const root = document.documentElement
     applyTokenVars({ ...getSettings(), tokens: { 'accent.primary': '#abcdef', 'radius.lg': '1rem' } })
-    expect(root.style.getPropertyValue('--color-emerald-500')).toBe('#abcdef')
+    expect(root.style.getPropertyValue('--color-brand-500')).toBe('#abcdef')
     expect(root.style.getPropertyValue('--radius-lg')).toBe('1rem')
 
     applyTokenVars({ ...getSettings(), tokens: {} })
-    expect(root.style.getPropertyValue('--color-emerald-500')).toBe('')
+    expect(root.style.getPropertyValue('--color-brand-500')).toBe('')
     expect(root.style.getPropertyValue('--radius-lg')).toBe('')
   })
 
   it('a custom accent picks dark text when light and white when dark (B-86)', () => {
     const root = document.documentElement
-    const onAccent = () => root.style.getPropertyValue('--color-emerald-950')
+    const onAccent = () => root.style.getPropertyValue('--color-brand-950')
 
     applyTokenVars({ ...getSettings(), tokens: { 'accent.primary': '#fde68a' } }) // light yellow
     expect(onAccent()).toBe('#000000')
@@ -197,7 +197,7 @@ describe('Appearance page (B-107)', () => {
     renderMock(<ActionButton variant="primary">Book</ActionButton>)
     const cls = screen.getByRole('button', { name: 'Book' }).className
     // B-95: shadcn Button; `primary` / `primary-foreground` are bridged to
-    // emerald-500 / emerald-950 (tests/shadcnBridge.test.ts).
+    // brand-500 / brand-950 (tests/shadcnBridge.test.ts).
     expect(cls).toContain('bg-primary')
     expect(cls).toContain('text-primary-foreground')
   })

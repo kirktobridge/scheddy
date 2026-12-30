@@ -15,73 +15,82 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Dark theme is neutral gray, not blue-tinted slate (B-34). Components use
- * `slate-*` utilities throughout; in dark mode the slate scale is remapped to
- * Tailwind's neutral values so every surface, border and text gray follows.
- * Unlayered, so it wins over the theme layer's :root definitions. Calendar
- * colors and status hues (amber, rose, the Getaway day kinds) are untouched.
- */
-
-/*
- * The accent is monochrome (B-57): dark grey in the light theme, white in the
- * dark theme. Components still spell it `emerald-*` (free-time bars, primary
- * buttons, rings, accent text), so the emerald scale is remapped here, the same
- * way B-34 remapped slate. Nothing that must stay green may use `emerald-*`
- * (Getaway holidays use `green-*`).
+ * The app's own two colour scales (B-110). They replace the old remaps of
+ * Tailwind's `slate-*` and `emerald-*`, with the same values, so nothing looks
+ * different; components no longer use those Tailwind names.
  *
- * `emerald-950` is only ever used as text on an `emerald-500` fill, so it is the
- * "on accent" color: white in light, near-black in dark. A custom Primary
- * accent (Settings → Appearance) overrides `--color-emerald-500` inline on
- * :root and so applies in both themes; it also sets `--color-emerald-950` to
- * black or white from the accent's lightness (B-86, applyTokenVars).
+ * `ash-*` is every surface, border and text grey. Light: Tailwind's slate
+ * values. Dark: Tailwind's neutral values, zero chroma (B-34).
+ *
+ * `brand-*` is the monochrome accent (B-57): dark grey in the light theme, white
+ * in the dark theme (free-time bars, primary buttons, rings, accent text).
+ * Anything that must stay green uses `green-*` (Getaway holidays, good news).
+ * `brand-950` is only ever text on a `brand-500` fill, the "on accent" colour:
+ * white in light, near-black in dark. A custom Primary accent (Settings →
+ * Appearance) sets `--color-brand-500` inline on :root, so it applies in both
+ * themes, and `--color-brand-950` to black or white from its lightness (B-86,
+ * applyTokenVars).
+ *
+ * `static` so every shade is always emitted, also ones only the bridge below
+ * reads. `.dark` is unlayered, so it wins over the theme layer's :root values.
  */
-:root {
-  --color-emerald-50: oklch(98.5% 0 0);
-  --color-emerald-100: oklch(95% 0 0);
-  --color-emerald-200: oklch(90% 0 0);
-  --color-emerald-300: oklch(82% 0 0);
-  --color-emerald-400: oklch(50% 0 0);
-  --color-emerald-500: oklch(37% 0 0);
-  --color-emerald-600: oklch(30% 0 0);
-  --color-emerald-700: oklch(27% 0 0);
-  --color-emerald-800: oklch(22% 0 0);
-  --color-emerald-900: oklch(18% 0 0);
-  --color-emerald-950: oklch(100% 0 0);
+@theme static {
+  --color-ash-50: oklch(98.4% 0.003 247.858);
+  --color-ash-100: oklch(96.8% 0.007 247.896);
+  --color-ash-200: oklch(92.9% 0.013 255.508);
+  --color-ash-300: oklch(86.9% 0.022 252.894);
+  --color-ash-400: oklch(70.4% 0.04 256.788);
+  --color-ash-500: oklch(55.4% 0.046 257.417);
+  --color-ash-600: oklch(44.6% 0.043 257.281);
+  --color-ash-700: oklch(37.2% 0.044 257.287);
+  --color-ash-800: oklch(27.9% 0.041 260.031);
+  --color-ash-900: oklch(20.8% 0.042 265.755);
+  --color-ash-950: oklch(12.9% 0.042 264.695);
+
+  --color-brand-50: oklch(98.5% 0 0);
+  --color-brand-100: oklch(95% 0 0);
+  --color-brand-200: oklch(90% 0 0);
+  --color-brand-300: oklch(82% 0 0);
+  --color-brand-400: oklch(50% 0 0);
+  --color-brand-500: oklch(37% 0 0);
+  --color-brand-600: oklch(30% 0 0);
+  --color-brand-700: oklch(27% 0 0);
+  --color-brand-800: oklch(22% 0 0);
+  --color-brand-900: oklch(18% 0 0);
+  --color-brand-950: oklch(100% 0 0);
 }
 
 .dark {
-  --color-emerald-50: oklch(98.5% 0 0);
-  --color-emerald-100: oklch(97% 0 0);
-  --color-emerald-200: oklch(100% 0 0);
-  --color-emerald-300: oklch(100% 0 0);
-  --color-emerald-400: oklch(97% 0 0);
-  --color-emerald-500: oklch(95% 0 0);
-  --color-emerald-600: oklch(95% 0 0);
-  --color-emerald-700: oklch(90% 0 0);
-  --color-emerald-800: oklch(85% 0 0);
-  --color-emerald-900: oklch(30% 0 0);
-  --color-emerald-950: oklch(14.5% 0 0);
-}
+  --color-ash-50: oklch(98.5% 0 0);
+  --color-ash-100: oklch(97% 0 0);
+  --color-ash-200: oklch(92.2% 0 0);
+  --color-ash-300: oklch(87% 0 0);
+  --color-ash-400: oklch(70.8% 0 0);
+  --color-ash-500: oklch(55.6% 0 0);
+  --color-ash-600: oklch(43.9% 0 0);
+  --color-ash-700: oklch(37.1% 0 0);
+  --color-ash-800: oklch(26.9% 0 0);
+  --color-ash-900: oklch(20.5% 0 0);
+  --color-ash-950: oklch(14.5% 0 0);
 
-.dark {
-  --color-slate-50: oklch(98.5% 0 0);
-  --color-slate-100: oklch(97% 0 0);
-  --color-slate-200: oklch(92.2% 0 0);
-  --color-slate-300: oklch(87% 0 0);
-  --color-slate-400: oklch(70.8% 0 0);
-  --color-slate-500: oklch(55.6% 0 0);
-  --color-slate-600: oklch(43.9% 0 0);
-  --color-slate-700: oklch(37.1% 0 0);
-  --color-slate-800: oklch(26.9% 0 0);
-  --color-slate-900: oklch(20.5% 0 0);
-  --color-slate-950: oklch(14.5% 0 0);
+  --color-brand-50: oklch(98.5% 0 0);
+  --color-brand-100: oklch(97% 0 0);
+  --color-brand-200: oklch(100% 0 0);
+  --color-brand-300: oklch(100% 0 0);
+  --color-brand-400: oklch(97% 0 0);
+  --color-brand-500: oklch(95% 0 0);
+  --color-brand-600: oklch(95% 0 0);
+  --color-brand-700: oklch(90% 0 0);
+  --color-brand-800: oklch(85% 0 0);
+  --color-brand-900: oklch(30% 0 0);
+  --color-brand-950: oklch(14.5% 0 0);
 }
 
 /*
  * shadcn/ui bridge (B-94, plan 31). shadcn components read `--background`,
- * `--primary`, `--border` and friends. Until the `emerald-*`/`slate-*` remaps
- * above are removed (B-110), these point at the remapped colors the app already
- * uses, so a shadcn component looks like today's equivalent in both themes.
+ * `--primary`, `--border` and friends. They point at the `ash-*`/`brand-*`
+ * colours the app already uses, so a shadcn component looks like today's
+ * equivalent in both themes.
  *
  * They are var() references, not copies: `.dark` and a custom accent (set inline
  * on :root by applyTokenVars) both land on <html>, where these are resolved, so
@@ -92,42 +101,42 @@
  * still reads only the palette blocks.
  */
 :root {
-  --background: var(--color-slate-100);
-  --foreground: var(--color-slate-900);
+  --background: var(--color-ash-100);
+  --foreground: var(--color-ash-900);
   --card: var(--color-white);
-  --card-foreground: var(--color-slate-900);
+  --card-foreground: var(--color-ash-900);
   --popover: var(--color-white);
-  --popover-foreground: var(--color-slate-900);
-  --primary: var(--color-emerald-500);
-  --primary-foreground: var(--color-emerald-950);
-  --secondary: var(--color-slate-100);
-  --secondary-foreground: var(--color-slate-900);
-  --muted: var(--color-slate-100);
-  --muted-foreground: var(--color-slate-500);
-  --accent: var(--color-slate-100);
-  --accent-foreground: var(--color-slate-900);
+  --popover-foreground: var(--color-ash-900);
+  --primary: var(--color-brand-500);
+  --primary-foreground: var(--color-brand-950);
+  --secondary: var(--color-ash-100);
+  --secondary-foreground: var(--color-ash-900);
+  --muted: var(--color-ash-100);
+  --muted-foreground: var(--color-ash-500);
+  --accent: var(--color-ash-100);
+  --accent-foreground: var(--color-ash-900);
   --destructive: var(--color-rose-600);
-  --border: var(--color-slate-200);
-  --input: var(--color-slate-300);
-  --ring: var(--color-emerald-500);
+  --border: var(--color-ash-200);
+  --input: var(--color-ash-300);
+  --ring: var(--color-brand-500);
 }
 
 .dark {
-  --background: var(--color-slate-900);
-  --foreground: var(--color-slate-100);
-  --card: var(--color-slate-800);
-  --card-foreground: var(--color-slate-100);
-  --popover: var(--color-slate-800);
-  --popover-foreground: var(--color-slate-100);
-  --secondary: var(--color-slate-700);
-  --secondary-foreground: var(--color-slate-100);
-  --muted: var(--color-slate-800);
-  --muted-foreground: var(--color-slate-400);
-  --accent: var(--color-slate-700);
-  --accent-foreground: var(--color-slate-100);
+  --background: var(--color-ash-900);
+  --foreground: var(--color-ash-100);
+  --card: var(--color-ash-800);
+  --card-foreground: var(--color-ash-100);
+  --popover: var(--color-ash-800);
+  --popover-foreground: var(--color-ash-100);
+  --secondary: var(--color-ash-700);
+  --secondary-foreground: var(--color-ash-100);
+  --muted: var(--color-ash-800);
+  --muted-foreground: var(--color-ash-400);
+  --accent: var(--color-ash-700);
+  --accent-foreground: var(--color-ash-100);
   --destructive: var(--color-rose-400);
-  --border: var(--color-slate-700);
-  --input: var(--color-slate-600);
+  --border: var(--color-ash-700);
+  --input: var(--color-ash-600);
 }
 
 /*
@@ -158,11 +167,11 @@
 }
 
 html {
-  @apply bg-slate-100 dark:bg-slate-900;
+  @apply bg-ash-100 dark:bg-ash-900;
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+  @apply bg-ash-100 text-ash-900 antialiased dark:bg-ash-900 dark:text-ash-100;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
