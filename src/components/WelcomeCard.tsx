@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import ActionButton from './ActionButton'
 
@@ -22,10 +23,10 @@ export default function WelcomeCard({
     <Card asChild className="mx-auto mt-12 block max-w-lg space-y-4 p-6">
     <section aria-labelledby="welcome-heading">
       <div className="space-y-1">
-        <h2 id="welcome-heading" className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+        <h2 id="welcome-heading" className="text-lg font-semibold text-foreground">
           {signedIn ? 'Almost there' : 'Welcome to scheddy'}
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
+        <p className="text-sm text-muted-foreground">
           {signedIn
             ? 'Pick the calendars that block your time, and your free time shows up here.'
             : "See when you're free, and when you're both free, from your Google Calendars."}
@@ -38,13 +39,13 @@ export default function WelcomeCard({
               aria-hidden
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                 step.done
-                  ? 'bg-emerald-500 text-emerald-950'
-                  : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground'
               }`}
             >
-              {step.done ? '✓' : i + 1}
+              {step.done ? <Check data-icon="step-done" className="size-3" /> : i + 1}
             </span>
-            <span className={step.done ? 'text-slate-400 line-through dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}>
+            <span className={step.done ? 'text-muted-foreground line-through' : 'text-foreground'}>
               {step.label}
               {step.done && <span className="sr-only"> (done)</span>}
             </span>

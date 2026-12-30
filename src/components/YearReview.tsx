@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { monthFromKey } from '../lib/snapshots'
 import { trendPhrase, type MetricYear } from '../lib/trends'
+import { ChartColumn } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import MetricIcon from './MetricIcon'
@@ -31,11 +32,11 @@ function MonthColumns({ metric, color }: { metric: MetricYear; color: string }) 
             tabIndex={0}
             title={tip}
             aria-label={tip}
-            className="group flex min-w-0 flex-1 flex-col items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="group flex min-w-0 flex-1 flex-col items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="relative flex w-full flex-1 flex-col items-center justify-end border-b border-slate-200 dark:border-slate-700">
+            <div className="relative flex w-full flex-1 flex-col items-center justify-end border-b border-border">
               {p.value !== null && labelled.has(i) && (
-                <span className="mb-0.5 text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">{p.value}</span>
+                <span className="mb-0.5 text-[11px] font-semibold tabular-nums text-foreground">{p.value}</span>
               )}
               {p.value !== null && p.value > 0 && (
                 <div
@@ -43,9 +44,9 @@ function MonthColumns({ metric, color }: { metric: MetricYear; color: string }) 
                   style={{ height: `${Math.max(pct, 3)}%`, backgroundColor: color }}
                 />
               )}
-              {p.value === null && <span className="mb-0.5 text-[10px] text-slate-400 dark:text-slate-600">–</span>}
+              {p.value === null && <span className="mb-0.5 text-[10px] text-muted-foreground">–</span>}
             </div>
-            <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{mon(p.month)}</span>
+            <span className="mt-1 text-[10px] text-muted-foreground">{mon(p.month)}</span>
           </div>
         )
       })}
@@ -82,20 +83,23 @@ export default function YearReview({
   return (
     <Card asChild className="h-full min-h-0 gap-0 rounded-2xl">
     <section>
-      <header className="mb-3 flex flex-wrap items-center gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+      <header className="mb-3 flex flex-wrap items-center gap-3 border-b border-border pb-3">
         <Button
           type="button"
           variant="ghost"
           size="sm"
           onClick={onClose}
-          className="text-slate-600 dark:text-slate-300"
+          className="text-muted-foreground hover:text-foreground"
         >
           ‹ Calendar
         </Button>
         <div className="min-w-0 flex-1">
-          <h2 className="text-2xl font-bold uppercase tracking-tight text-slate-800 dark:text-slate-100">Year in review</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold uppercase tracking-tight text-foreground">
+            <ChartColumn aria-hidden data-icon="year" className="size-5 shrink-0 text-muted-foreground" />
+            Year in review
+          </h2>
           {months.length > 0 && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-muted-foreground">
               {monYear(months[0])} – {monYear(months[months.length - 1])} · closed months only
             </p>
           )}
@@ -114,13 +118,13 @@ export default function YearReview({
       {error && <p className="mb-2 text-sm text-rose-600 dark:text-rose-400">Couldn't load history: {error}</p>}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {!hasData ? (
-          <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="py-10 text-center text-sm text-muted-foreground">
             No history yet. Each month is recorded when it ends; load the past year to fill it in now.
           </p>
         ) : table ? (
           <table className="w-full text-sm tabular-nums">
             <thead>
-              <tr className="text-xs text-slate-500 dark:text-slate-400">
+              <tr className="text-xs text-muted-foreground">
                 <th className="py-1 pr-3 text-left font-medium">Metric</th>
                 {months.map((m) => (
                   <th key={m} className="px-1 py-1 text-right font-medium">
@@ -132,9 +136,9 @@ export default function YearReview({
             </thead>
             <tbody>
               {metrics.map((m) => (
-                <tr key={m.key} className="border-t border-slate-100 text-slate-700 dark:border-slate-700 dark:text-slate-200">
+                <tr key={m.key} className="border-t border-border text-foreground">
                   <th scope="row" className="py-1.5 pr-3 text-left font-medium">
-                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-slate-400 dark:text-slate-500" />}
+                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-muted-foreground" />}
                     {m.label}
                   </th>
                   {m.series.map((p) => (
@@ -153,15 +157,15 @@ export default function YearReview({
               <article key={m.key} aria-label={m.label}>
                 <div className="mb-1 flex items-baseline gap-2">
                   <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: colorFor(m.key) }} />
-                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-slate-400 dark:text-slate-500" />}
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                    {m.icon && <MetricIcon name={m.icon} className="mr-1.5 text-muted-foreground" />}
                     {m.label}
                   </h3>
-                  <span className="text-lg font-bold tabular-nums text-slate-800 dark:text-white">{m.total}</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">total</span>
+                  <span className="text-lg font-bold tabular-nums text-foreground">{m.total}</span>
+                  <span className="text-xs text-muted-foreground">total</span>
                 </div>
                 <MonthColumns metric={m} color={colorFor(m.key)} />
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   {!m.best || !m.worst || m.series.filter((p) => p.value !== null).length < 2 ? (
                     'Not enough months to compare'
                   ) : m.best.value === m.worst.value ? (

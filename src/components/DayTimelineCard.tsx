@@ -1,3 +1,4 @@
+import { CalendarPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -399,7 +400,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
         {(share || canHold) && slots.length > 0 ? (
           <ul className="mt-1.5 space-y-0.5">
             {slots.map((s) => (
-              <li key={s.window} className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <li key={s.window} className="flex items-center gap-2 text-[11px] text-muted-foreground">
                 <span className="w-16 capitalize">{s.window}</span>
                 <span className="flex-1 tabular-nums">
                   {fmtTime(s.freeFrom)}–{fmtTime(s.freeTo)}
@@ -412,8 +413,9 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                     onClick={() => openHold(s)}
                     aria-label={`Hold ${s.window}`}
                     title="Block this time on your calendar"
-                    className="h-5 shrink-0 px-1.5 text-[11px] text-slate-400 hover:bg-emerald-100 hover:text-emerald-700 dark:text-slate-500 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
+                    className="h-5 shrink-0 gap-1 px-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                   >
+                    <CalendarPlus aria-hidden data-icon="hold" className="size-3" />
                     Hold
                   </Button>
                 )}
@@ -423,7 +425,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
           </ul>
         ) : (
           !allDay &&
-          slots.length > 0 && <p className="mt-1.5 text-[11px] text-slate-400 dark:text-slate-500">{ranges.join('  ·  ')}</p>
+          slots.length > 0 && <p className="mt-1.5 text-[11px] text-muted-foreground">{ranges.join('  ·  ')}</p>
         )}
       </div>
 
@@ -454,7 +456,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
             aria-label="Hold calendar"
             value={holdCal}
             onValueChange={setHoldCal}
-            className="max-w-[9rem] truncate rounded-md border border-slate-300 bg-white px-1.5 py-1 text-xs dark:border-slate-600 dark:bg-slate-900"
+            className="max-w-[9rem] truncate rounded-md border border-input bg-background px-1.5 py-1 text-xs"
           >
             {!holdCal && <option value="">Pick a calendar</option>}
             {(holdTargets ?? []).map((c) => (
@@ -468,9 +470,9 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
 
       {win && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-slate-700 dark:text-slate-200">
+          <span data-slot="plan-window" className="font-medium text-foreground">
             {fmtTime(win.start)}–{fmtTime(win.end)}{' '}
-            <span className="text-slate-400 dark:text-slate-500">({fmtDur(win.end.getTime() - win.start.getTime())})</span>
+            <span className="text-muted-foreground">({fmtDur(win.end.getTime() - win.start.getTime())})</span>
           </span>
           {winConflicts.length > 0 && <span className="text-rose-600 dark:text-rose-400">overlaps busy</span>}
           {mode === 'hold' ? (
@@ -489,7 +491,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
       )}
 
       {events && (
-        <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-700/60">
+        <div className="mt-4 border-t border-border pt-3">
           <SectionLabel>Schedule</SectionLabel>
           {events.length === 0 ? (
             <p className="text-xs text-slate-400 dark:text-slate-500">Nothing scheduled</p>

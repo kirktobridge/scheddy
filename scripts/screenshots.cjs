@@ -147,6 +147,11 @@ const SHOTS = [
   // B-76: the what-if hatch on the canvas is neutral grey in both themes.
   { name: 'home-whatif-1600-dark', width: 1600, height: 1000, button: 'What if…', expect: ['What if I say yes?'] },
   { name: 'home-whatif-1600-light', width: 1600, height: 1000, theme: 'light', button: 'What if…', expect: ['What if I say yes?'] },
+  // B-109: share list, year view in the new look.
+  { name: 'home-share-1600-dark', width: 1600, height: 1000, button: 'Share these', expect: ['Times that work'] },
+  { name: 'home-share-1600-light', width: 1600, height: 1000, theme: 'light', button: 'Share these', expect: ['Times that work'] },
+  { name: 'home-year-1600-dark', width: 1600, height: 1000, button: 'Year', expect: ['Year in review'] },
+  { name: 'home-year-1600-light', width: 1600, height: 1000, theme: 'light', button: 'Year', expect: ['Year in review'] },
   // B-87: good news ("No PTO", a balance that holds) is green in both themes.
   { name: 'getaway-goodnews-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['No PTO'] },
   { name: 'getaway-goodnews-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', expect: ['No PTO'] },
