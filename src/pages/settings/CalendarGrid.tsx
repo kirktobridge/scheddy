@@ -30,22 +30,18 @@ import type { Settings } from '../../store/settings'
 import { notifyUndo } from '../../lib/notify'
 import { buildHash } from '../../lib/hashRoute'
 import { SelectField } from '@/components/SelectField'
-import { INPUT, type Update } from './shared'
-import { PARTNER_HEADING } from './CalendarsPanel'
+import { INPUT, PARTNER_HEADING, type Update } from './shared'
 
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
 export type Held = { id: string; from?: CalendarBox; copy?: boolean }
 
 /**
- * B-122 (in progress): Settings → Calendars as a "Who's busy?" grid. On the
+ * B-122: Settings → Calendars as a "Who's busy?" grid. On the
  * left, the calendars in no box ("Not used"); on the right, You / partner /
  * Both × At work / Other plans, then "Which days are you off?". Click a list
  * row to pick it up and a box to drop it, or drag a row or card; a card
  * dropped on the list leaves that box. Click a card for its switches. Every
  * drop is a settings patch from calendarRoles.ts, so no new setting is stored.
- *
- * Not yet on the page: CalendarsPanel still renders the old list. Still to
- * come: the new-user state, the keyboard path.
  */
 export default function CalendarGrid({
   calendars,
