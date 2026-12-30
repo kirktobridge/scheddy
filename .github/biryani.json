@@ -15,6 +15,14 @@
     "any calendar write other than `createEvent`",
     "a wider Google OAuth scope"
   ],
+  "review_criteria": [
+    "Buttons and controls are a normal size for what they do.",
+    "Panels side by side match in width, and aren't wider than what's in them needs.",
+    "Text and numbers are easy to read, including faded ones.",
+    "What you picked clearly stands out, and nothing else has a stray box or outline.",
+    "One color means one thing.",
+    "Labels are short and plain."
+  ],
   "site": "https://kirktobridge.github.io/scheddy/",
   "live_workflow": "live-site.yml",
   "feedback_note": "This page is public, so leave out real calendar details and use the demo data (`?mock=1`) for screenshots."
