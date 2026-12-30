@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   allDayOn,
   blocksAny,
-  roleOf,
+  calendarGroup,
+  calendarRoleNames,
   toggleAllDay,
   toggleBlocking,
   toggleInArray,
@@ -120,17 +121,60 @@ describe('allDayOn', () => {
   })
 })
 
-describe('roleOf', () => {
-  it('blocking wins over everything', () => {
-    expect(roleOf(make({ blockingCalendarIds: ['x'], holidayCalendarIds: ['x'] }), 'x')).toBe('blocking')
+describe('calendarGroup (B-105)', () => {
+  it('partner roles win, but only with relationship mode on', () => {
+    const both = { blockingCalendarIds: ['x'], jointCalendarIds: ['x'] }
+    expect(calendarGroup(make({ ...both, relationshipMode: true }), 'x')).toBe('partner')
+    expect(calendarGroup(make({ partnerWorkCalendarIds: ['x'], relationshipMode: true }), 'x')).toBe('partner')
+    expect(calendarGroup(make({ ...both, relationshipMode: false }), 'x')).toBe('yours')
+    expect(calendarGroup(make({ partnerBlockingCalendarIds: ['x'], relationshipMode: false }), 'x')).toBe('unused')
   })
 
-  it('any non-blocking role is "other"', () => {
-    expect(roleOf(make({ holidayCalendarIds: ['x'] }), 'x')).toBe('other')
-    expect(roleOf(make({ jointCalendarIds: ['x'] }), 'x')).toBe('other')
+  it('any of your roles → yours, even with a holiday role too', () => {
+    const fields = [
+      'blockingCalendarIds',
+      'workCalendarIds',
+      'dayEventCalendarIds',
+      'horizonCalendarIds',
+      'allDayBlockingCalendarIds',
+    ] as const
+    for (const f of fields) {
+      expect(calendarGroup(make({ [f]: ['x'], holidayCalendarIds: ['x'] }), 'x'), f).toBe('yours')
+    }
   })
 
-  it('no role is "unused"', () => {
-    expect(roleOf(make({}), 'x')).toBe('unused')
+  it('only Holiday or Day off → holidays; nothing → unused', () => {
+    expect(calendarGroup(make({ holidayCalendarIds: ['x'] }), 'x')).toBe('holidays')
+    expect(calendarGroup(make({ dayOffCalendarIds: ['x'] }), 'x')).toBe('holidays')
+    expect(calendarGroup(make({}), 'x')).toBe('unused')
+  })
+
+  it('the global all-day setting does not pull every calendar into yours', () => {
+    expect(calendarGroup(make({ blockAllDayEvents: true }), 'x')).toBe('unused')
+  })
+})
+
+describe('calendarRoleNames (B-105)', () => {
+  it('names the roles in switch order', () => {
+    const s = make({
+      blockingCalendarIds: ['w'],
+      workCalendarIds: ['w'],
+      dayEventCalendarIds: ['w'],
+      horizonCalendarIds: ['w'],
+    })
+    expect(calendarRoleNames(s, 'w').join(', ')).toBe('Blocks time, Work, Show events, Sets the horizon')
+  })
+
+  it('uses the partner name, and drops partner roles with the mode off', () => {
+    const p = {
+      dayEventCalendarIds: ['r'],
+      partnerBlockingCalendarIds: ['r'],
+      partnerWorkCalendarIds: ['r'],
+      partnerName: 'Robin',
+    }
+    expect(calendarRoleNames(make({ ...p, relationshipMode: true }), 'r').join(', ')).toBe(
+      "Show events, Robin is busy, Robin's work",
+    )
+    expect(calendarRoleNames(make({ ...p, relationshipMode: false }), 'r')).toEqual(['Show events'])
   })
 })

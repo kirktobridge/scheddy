@@ -1,14 +1,18 @@
-import { Fragment, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, Info } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { SelectField } from '@/components/SelectField'
 import type { GCalendar } from '../../api/calendar'
-import CellToggle from '../../components/CellToggle'
+import HelpLabel from '../../components/HelpLabel'
 import Section from '../../components/Section'
 import {
+  CALENDAR_GROUPS,
   allDayOn,
   blocksAny,
-  roleOf,
+  calendarGroup,
+  calendarRoleNames,
+  partnerLabel,
   toggleAllDay,
   toggleBlocking,
   toggleDayEvents,
@@ -19,21 +23,36 @@ import {
   togglePartnerBlocking,
   togglePartnerWork,
   toggleWork,
+  type CalendarGroup,
 } from '../../lib/calendarRoles'
 import { BUILTIN_CALENDARS, isBuiltinCalendar } from '../../lib/builtinCalendars'
 import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
-import { INPUT, type Update } from './shared'
+import { INPUT, PANEL_GRID, type Update } from './shared'
 
-// B-79 row colours. All solid: the sticky name cell takes its row's colour
-// (bg-inherit) and must hide the checkboxes scrolling under it. The card behind
-// the table is slate-800 in the dark theme, so plain rows match it, shaded rows
-// sit a step lighter and the hovered row is a stronger grey still.
-export const ROW_PLAIN = 'bg-white dark:bg-slate-800'
-export const ROW_SHADED = 'bg-slate-50 dark:bg-[oklch(32%_0_0)]'
-export const ROW_HOVER = 'hover:bg-slate-100 dark:hover:bg-slate-700'
-export const GROUP_HEADING = 'border-t border-slate-200 bg-slate-200 dark:border-slate-700 dark:bg-slate-900'
+/** One role switch in the details panel. */
+type Role = {
+  key: string
+  label: string
+  help: string
+  active: (id: string) => boolean
+  disabled: (id: string) => boolean
+  toggle: (id: string) => void
+}
 
+/** A built-in calendar's events are never busy time, so only these apply (B-50). */
+const BUILTIN_ROLES = new Set(['holiday', 'dayOff'])
+
+/** The partner group's tint (B-105): rare, deliberate color, readable text on it in both themes. */
+export const PARTNER_GROUP = 'rounded-lg bg-rose-50 dark:bg-rose-950/40'
+export const PARTNER_HEADING = 'text-rose-700 dark:text-rose-300'
+
+/**
+ * B-105: Settings → Calendars as a list with details. The list is grouped by
+ * what each calendar does (calendarGroup), names its roles under its name,
+ * and has a search box above it. Clicking a row shows its switches beside the
+ * list. Replaces B-79's table.
+ */
 export default function CalendarsPanel({
   signedIn,
   calendars,
@@ -46,50 +65,36 @@ export default function CalendarsPanel({
   update: Update
 }) {
   const [query, setQuery] = useState('')
-  // Auto-by-role row groups; "Unused" starts collapsed. Ephemeral (not persisted).
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(['unused']))
-  const [legendOpen, setLegendOpen] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // "Not used" starts closed. Ephemeral (not persisted).
+  const [unusedOpen, setUnusedOpen] = useState(false)
 
   if (!signedIn) {
     return <p className="text-sm text-slate-500">Sign in on the Account page first to pick calendars.</p>
   }
   if (!calendars) return <p className="text-sm text-slate-500">Loading calendars…</p>
 
+  const rel = settings.relationshipMode
+  const partner = partnerLabel(settings)
   const has = (
     field:
       | 'blockingCalendarIds'
       | 'workCalendarIds'
       | 'holidayCalendarIds'
+      | 'dayOffCalendarIds'
       | 'dayEventCalendarIds'
-      | 'horizonCalendarIds',
+      | 'horizonCalendarIds'
+      | 'partnerBlockingCalendarIds'
+      | 'partnerWorkCalendarIds'
+      | 'jointCalendarIds',
     id: string,
   ) => settings[field].includes(id)
 
-  const hasIn = (field: 'partnerBlockingCalendarIds' | 'partnerWorkCalendarIds' | 'jointCalendarIds', id: string) =>
-    settings[field].includes(id)
-
-  const q = query.trim().toLowerCase()
-  // Built-in calendars (B-50) are rows here like any other, after the Google ones.
-  const all = [...calendars, ...BUILTIN_CALENDARS]
-  const shown = q ? all.filter((c) => c.summary.toLowerCase().includes(q)) : all
-  // A built-in calendar's events are never busy time, so only notes and day off apply.
-  const builtinCols = new Set(['holiday', 'dayOff'])
-
-  const rel = settings.relationshipMode
-
-  type Col = {
-    key: string
-    label: string
-    help: string
-    active: (id: string) => boolean
-    disabled: (id: string) => boolean
-    toggle: (id: string) => void
-  }
-  const youCols: Col[] = [
+  const youRoles: Role[] = [
     {
       key: 'blocking',
       label: 'Blocks time',
-      help: 'events here mark you busy.',
+      help: 'Events here mark you busy.',
       active: (id) => has('blockingCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleBlocking(settings, id)),
@@ -97,7 +102,7 @@ export default function CalendarsPanel({
     {
       key: 'work',
       label: 'Work',
-      help: 'still busy, but evenings with only work read "free after work" on the Free tab (needs Blocks time).',
+      help: 'Still busy, but evenings with only work read "free after work" on the calendar. Needs Blocks time.',
       active: (id) => has('workCalendarIds', id),
       disabled: (id) => !has('blockingCalendarIds', id),
       toggle: (id) => update(toggleWork(settings, id)),
@@ -105,7 +110,7 @@ export default function CalendarsPanel({
     {
       key: 'holiday',
       label: 'Holiday',
-      help: 'adds notes like "2 days before Memorial Day". Tip: subscribe to "Holidays in United States" in Google Calendar.',
+      help: 'Adds notes like "2 days before Memorial Day". Tip: subscribe to "Holidays in United States" in Google Calendar.',
       active: (id) => has('holidayCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleHoliday(settings, id)),
@@ -113,265 +118,246 @@ export default function CalendarsPanel({
     {
       key: 'dayOff',
       label: 'Day off',
-      help: "its all-day events are days you don't work; Getaway doesn't count them as PTO.",
-      active: (id) => settings.dayOffCalendarIds.includes(id),
+      help: "Its all-day events are days you don't work; Getaway doesn't count them as PTO.",
+      active: (id) => has('dayOffCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleDayOff(settings, id)),
     },
     {
       key: 'dayEvents',
       label: 'Show events',
-      help: "list this calendar's events in the selected-day schedule on the Free tab.",
+      help: "Lists this calendar's events in the selected day's schedule.",
       active: (id) => has('dayEventCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleDayEvents(settings, id)),
     },
     {
       key: 'horizon',
-      label: 'Horizon',
-      help: 'the latest event here sets how far ahead the Free tab looks (bounded by the min/max in Availability).',
+      label: 'Sets the horizon',
+      help: 'The latest event here sets how far ahead the calendar looks, within the min and max in Availability.',
       active: (id) => has('horizonCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleHorizon(settings, id)),
     },
     {
       key: 'allDay',
-      label: 'All-day',
-      help: 'count this calendar’s all-day events as busy (e.g. a "Vacation" or "Anniversary" day), even with the global all-day setting off.',
+      label: 'All-day events block',
+      help: 'Counts this calendar’s all-day events as busy (e.g. a "Vacation" day), even with the global all-day setting off. Needs a role that blocks time.',
       active: (id) => allDayOn(settings, id),
       disabled: (id) => settings.blockAllDayEvents || !blocksAny(settings, id),
       toggle: (id) => update(toggleAllDay(settings, id)),
     },
   ]
-  const relCols: Col[] = [
+  const partnerRoles: Role[] = [
     {
       key: 'pBlocking',
-      label: 'Partner busy',
-      help: "your partner's calendars; used to find mutual free time and space out date picks.",
-      active: (id) => hasIn('partnerBlockingCalendarIds', id),
+      label: `${partner} is busy`,
+      help: `${partner}'s calendars; used to find time you're both free and to space out date picks.`,
+      active: (id) => has('partnerBlockingCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(togglePartnerBlocking(settings, id)),
     },
     {
       key: 'pWork',
-      label: 'Partner work',
-      help: 'drives the "off work" overlay on the Free tab (needs Partner busy).',
-      active: (id) => hasIn('partnerWorkCalendarIds', id),
-      disabled: (id) => !hasIn('partnerBlockingCalendarIds', id),
+      label: `${partner}'s work`,
+      help: `Drives the "off work" layer on the calendar. Needs ${partner} is busy.`,
+      active: (id) => has('partnerWorkCalendarIds', id),
+      disabled: (id) => !has('partnerBlockingCalendarIds', id),
       toggle: (id) => update(togglePartnerWork(settings, id)),
     },
     {
       key: 'joint',
       label: 'Joint',
-      help: 'shared events that block both of you (e.g. a couples calendar).',
-      active: (id) => hasIn('jointCalendarIds', id),
+      help: 'Shared events that block both of you (e.g. a couples calendar).',
+      active: (id) => has('jointCalendarIds', id),
       disabled: () => false,
       toggle: (id) => update(toggleJoint(settings, id)),
     },
   ]
-  const cols = rel ? [...youCols, ...relCols] : youCols
-  const relStart = relCols[0].key
 
-  const groups = (
-    [
-      { key: 'blocking', label: 'Blocking' },
-      { key: 'other', label: 'Other roles' },
-      { key: 'unused', label: 'Unused' },
-    ] as const
-  )
-    .map((g) => ({ ...g, cals: shown.filter((c) => roleOf(settings, c.id) === g.key) }))
-    .filter((g) => g.cals.length > 0)
+  const groupLabel: Record<CalendarGroup, string> = {
+    yours: 'Yours',
+    partner: `You and ${partner}`,
+    holidays: 'Holidays and days off',
+    unused: 'Not used',
+  }
 
-  const toggleGroup = (key: string) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
+  const q = query.trim().toLowerCase()
+  // Built-in calendars (B-50) are rows like any other, after the Google ones.
+  const all = [...calendars, ...BUILTIN_CALENDARS]
+  const shown = q ? all.filter((c) => c.summary.toLowerCase().includes(q)) : all
+  const groups = CALENDAR_GROUPS.map((key) => ({
+    key,
+    cals: shown.filter((c) => calendarGroup(settings, c.id) === key),
+  })).filter((g) => g.cals.length > 0)
+  const ordered = groups.flatMap((g) => g.cals)
+  // The picked row stays picked when a switch moves it to another group; when
+  // the search hides it, the details follow the first match instead.
+  const selected = ordered.find((c) => c.id === selectedId) ?? ordered[0] ?? null
 
   // Quick-block holds (B-07) go to a calendar you can write to.
   const writable = calendars.filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer')
   const holdFallback = settings.blockingCalendarIds.find((id) => writable.some((c) => c.id === id)) ?? writable[0]?.id ?? ''
 
-  return (
-    <div className="space-y-5">
-      <Section title="Calendars">
-        <Input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search calendars…"
-          className={`w-full px-3 py-2 text-sm ${INPUT}`}
-        />
-        {shown.length === 0 ? (
-          <p className="text-sm text-slate-500">No calendars match "{query}".</p>
-        ) : (
-          <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200 dark:border-slate-700">
-            <table className="w-full border-collapse text-sm">
-              <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-900">
-                <tr>
-                  <th
-                    rowSpan={2}
-                    className="sticky left-0 z-30 bg-slate-100 px-3 py-2 text-left font-medium text-slate-500 dark:bg-slate-900"
-                  >
-                    Calendar
-                  </th>
-                  <th
-                    colSpan={youCols.length}
-                    className="px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase"
-                  >
-                    You
-                  </th>
-                  {rel && (
-                    <th
-                      colSpan={relCols.length}
-                      className="border-l border-slate-200 px-2 py-1.5 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase dark:border-slate-700"
-                    >
-                      {settings.partnerName.trim() || 'Relationship'}
-                    </th>
-                  )}
-                </tr>
-                <tr>
-                  {cols.map((c) => (
-                    <th
-                      key={c.key}
-                      title={`${c.label} — ${c.help}`}
-                      className={`px-2 py-1.5 text-center align-bottom text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 ${
-                        rel && c.key === relStart ? 'border-l border-slate-200 dark:border-slate-700' : ''
-                      }`}
-                    >
-                      {c.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map((g) => {
-                  const open = !collapsed.has(g.key)
-                  return (
-                    <Fragment key={g.key}>
-                      <tr className={GROUP_HEADING}>
-                        <th colSpan={1 + cols.length} scope="colgroup" className="sticky left-0 px-1 py-1 text-left">
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => toggleGroup(g.key)}
-                            aria-expanded={open}
-                            className="w-full justify-start gap-1.5 font-semibold text-slate-600 dark:text-slate-300"
-                          >
-                            <span className="text-[10px]">{open ? '▾' : '▸'}</span>
-                            {g.label}
-                            <span className="font-normal text-slate-400">({g.cals.length})</span>
-                          </Button>
-                        </th>
-                      </tr>
-                      {open &&
-                        g.cals.map((cal, i) => (
-                          // Shading restarts in each group and counts only the rows
-                          // the search left, so it follows what is on screen.
-                          <tr
-                            key={cal.id}
-                            data-shaded={i % 2 === 1 ? '' : undefined}
-                            className={`border-t border-slate-100 dark:border-slate-700 ${
-                              i % 2 === 1 ? ROW_SHADED : ROW_PLAIN
-                            } ${ROW_HOVER}`}
-                          >
-                            <th
-                              scope="row"
-                              className="sticky left-0 z-10 bg-inherit px-3 py-1.5 text-left font-normal"
-                            >
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className="h-3 w-3 shrink-0 rounded-full"
-                                  style={{ backgroundColor: cal.backgroundColor ?? getColor(settings, 'calendar.fallback') }}
-                                />
-                                <span className="min-w-0 max-w-[40vw] truncate text-slate-800 dark:text-slate-200">
-                                  {cal.summary}
-                                </span>
-                              </span>
-                            </th>
-                            {cols.map((c) => (
-                              <td
-                                key={c.key}
-                                className={`px-2 py-1.5 text-center ${
-                                  rel && c.key === relStart ? 'border-l border-slate-200 dark:border-slate-600' : ''
-                                }`}
-                              >
-                                <CellToggle
-                                  active={c.active(cal.id)}
-                                  disabled={
-                                    (isBuiltinCalendar(cal.id) && !builtinCols.has(c.key)) || c.disabled(cal.id)
-                                  }
-                                  onToggle={() => c.toggle(cal.id)}
-                                  label={`${cal.summary} — ${c.label}`}
-                                />
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+  const row = (cal: GCalendar) => {
+    const roles = calendarRoleNames(settings, cal.id)
+    const isSel = selected?.id === cal.id
+    return (
+      <li key={cal.id}>
+        <button
+          type="button"
+          data-calendar-row={cal.id}
+          aria-pressed={isSel}
+          onClick={() => setSelectedId(cal.id)}
+          className={`flex w-full items-start gap-3 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+            isSel ? 'bg-muted' : 'hover:bg-muted/60'
+          }`}
+        >
+          <span
+            aria-hidden
+            className="mt-1.5 size-2.5 shrink-0 rounded-sm"
+            style={{ backgroundColor: cal.backgroundColor ?? getColor(settings, 'calendar.fallback') }}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">{cal.summary}</span>
+            <span className="block text-xs text-muted-foreground">{roles.length ? roles.join(', ') : 'No roles'}</span>
+          </span>
+          <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
+        </button>
+      </li>
+    )
+  }
 
-        <div className="pt-1 text-xs text-slate-500">
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => setLegendOpen((v) => !v)}
-            aria-expanded={legendOpen}
-            className="-ml-2 gap-1.5 text-slate-600 dark:text-slate-400"
-          >
-            <span className="text-[10px]">{legendOpen ? '▾' : '▸'}</span>
-            What do these mean?
-          </Button>
-          {legendOpen && (
-            <div className="space-y-1 pt-2">
-              {cols.map((c) => (
-                <p key={c.key}>
-                  <strong className="text-slate-600 dark:text-slate-400">{c.label}</strong> — {c.help}
-                </p>
-              ))}
+  const switchRow = (cal: GCalendar, r: Role) => (
+    <div key={r.key} className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
+      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+        {r.label}
+        <HelpLabel help={r.help} className="leading-none">
+          <Info aria-label={`About ${r.label}`} className="size-3.5 text-muted-foreground" />
+        </HelpLabel>
+      </span>
+      <Switch
+        aria-label={`${cal.summary} — ${r.label}`}
+        checked={r.active(cal.id)}
+        disabled={r.disabled(cal.id)}
+        onCheckedChange={() => r.toggle(cal.id)}
+      />
+    </div>
+  )
+
+  const builtin = selected ? isBuiltinCalendar(selected.id) : false
+
+  return (
+    <div className={PANEL_GRID}>
+      <div className="space-y-5">
+        <Section title="Calendars">
+          <Input
+            type="search"
+            aria-label="Search calendars"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search calendars…"
+            className={`w-full px-3 py-2 text-sm ${INPUT}`}
+          />
+          {shown.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No calendars match "{query}".</p>
+          ) : (
+            <div className="space-y-3" data-testid="calendar-list">
+              {groups.map((g) => {
+                // A search opens every group, so a match in "Not used" shows too.
+                const open = g.key !== 'unused' || unusedOpen || q !== ''
+                const headingId = `cal-group-${g.key}`
+                return (
+                  <div
+                    key={g.key}
+                    role="group"
+                    aria-labelledby={headingId}
+                    data-group={g.key}
+                    className={g.key === 'partner' ? `${PARTNER_GROUP} p-1` : ''}
+                  >
+                    {g.key === 'unused' ? (
+                      <button
+                        id={headingId}
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setUnusedOpen((v) => !v)}
+                        className="flex items-center gap-1 rounded px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        {open ? <ChevronDown aria-hidden className="size-3.5" /> : <ChevronRight aria-hidden className="size-3.5" />}
+                        {groupLabel[g.key]} ({g.cals.length})
+                      </button>
+                    ) : (
+                      <h3
+                        id={headingId}
+                        className={`px-3 py-1 text-xs font-medium ${g.key === 'partner' ? PARTNER_HEADING : 'text-muted-foreground'}`}
+                      >
+                        {groupLabel[g.key]}
+                      </h3>
+                    )}
+                    {open && <ul>{g.cals.map(row)}</ul>}
+                  </div>
+                )
+              })}
             </div>
           )}
-        </div>
-      </Section>
+        </Section>
 
-      <Section title="Holds">
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Add holds to
-          <SelectField
-            value={settings.holdTargetCalendarId || holdFallback}
-            onValueChange={(v) => update({ holdTargetCalendarId: v })}
-            className={`max-w-[60%] truncate px-2 py-1 ${INPUT}`}
-          >
-            {writable.length === 0 && <option value="">(no writable calendars)</option>}
-            {writable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.summary}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Hold title
-          <Input
-            type="text"
-            value={settings.holdEventTitle}
-            onChange={(e) => update({ holdEventTitle: e.target.value })}
-            placeholder="Hold"
-            className={`w-44 px-2 py-1 text-sm ${INPUT}`}
-          />
-        </label>
-        <p className="text-xs text-slate-500">
-          "Hold" on a free slot in the day card blocks that time on your calendar. You can change the title, calendar and
-          times before saving. Holds count as busy so the time stays protected.
-        </p>
-      </Section>
+        <Section title="Holds">
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+            Add holds to
+            <SelectField
+              value={settings.holdTargetCalendarId || holdFallback}
+              onValueChange={(v) => update({ holdTargetCalendarId: v })}
+              className={`max-w-[60%] truncate px-2 py-1 ${INPUT}`}
+            >
+              {writable.length === 0 && <option value="">(no writable calendars)</option>}
+              {writable.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.summary}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
+            Hold title
+            <Input
+              type="text"
+              value={settings.holdEventTitle}
+              onChange={(e) => update({ holdEventTitle: e.target.value })}
+              placeholder="Hold"
+              className={`w-44 px-2 py-1 text-sm ${INPUT}`}
+            />
+          </label>
+          <p className="text-xs text-slate-500">
+            "Hold" on a free slot in the day card blocks that time on your calendar. You can change the title, calendar
+            and times before saving. Holds count as busy so the time stays protected.
+          </p>
+        </Section>
+      </div>
+
+      {selected && (
+        <Section
+          title={selected.summary}
+          className="xl:sticky xl:top-4"
+          action={
+            <p className="text-xs text-muted-foreground">
+              {builtin ? 'Built into Scheddy: only Holiday and Day off apply' : 'From your Google account'}
+            </p>
+          }
+        >
+          <div role="group" aria-label={`${selected.summary} roles`}>
+            {youRoles.filter((r) => !builtin || BUILTIN_ROLES.has(r.key)).map((r) => switchRow(selected, r))}
+            {rel && !builtin && (
+              <>
+                <h3 className={`border-b border-border pt-4 pb-2 text-xs font-medium ${PARTNER_HEADING}`}>
+                  {groupLabel.partner}
+                </h3>
+                {partnerRoles.map((r) => switchRow(selected, r))}
+              </>
+            )}
+          </div>
+        </Section>
+      )}
     </div>
   )
 }
