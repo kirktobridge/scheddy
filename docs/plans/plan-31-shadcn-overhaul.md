@@ -928,10 +928,14 @@ No picture: extend the same style.
   var() references (now to `ash`/`brand`) rather than literal values, so a custom accent still
   flows through. Tailwind still emits a few unused `slate-*`/`emerald-*` utilities because it
   scans `docs/` (which names the old classes); nothing in the app uses them.
-- Remains: **part 3**. Delete the unused `src/components/TokenField.tsx`, `SliderField.tsx` and
-  `CellToggle.tsx` (no imports left; file deletion wasn't permitted in this run), look for other
-  pre-overhaul leftovers, and update `docs/ARCHITECTURE.md`, `docs/VISION.md` ("Where the current
-  UI stands") and `CLAUDE.md` (mention `ash-*`/`brand-*` instead of the remaps).
+- Part 3, docs half (same run): `docs/ARCHITECTURE.md` gains a **Colours** convention
+  (`ash`/`brand`, the bridged roles, `green-*` for good news); `docs/VISION.md` "Where the current
+  UI stands" gets a "Since then" paragraph on the shell and the overhaul; `CLAUDE.md` says the UI
+  is shadcn + lucide, no emoji, and which colour names to use.
+- Remains: **part 3, code half**. Delete the unused `src/components/TokenField.tsx`,
+  `SliderField.tsx` and `CellToggle.tsx` (no imports left; file deletion wasn't permitted in this
+  run), and look for other pre-overhaul leftovers (unused styles, settings no screen reads; older
+  settings files must still import). Then close B-110.
 
 ## Approach
 

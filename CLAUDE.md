@@ -57,6 +57,10 @@ Layout breakpoints: `lg` (1024px) = sidebar becomes left nav; `xl` (1280px) =
 single-month calendar + right-side metrics panel. Below `xl` = multi-month grid +
 mobile bottom sheet. Page content spans full width, left-aligned ([src/App.tsx](src/App.tsx)).
 
+UI is shadcn/ui + lucide icons (no emoji; `tests/noEmoji.test.ts`). Colours: shadcn
+roles (`bg-primary`, `text-muted-foreground`, …) or the app's `ash-*` greys and
+`brand-*` accent — never `slate-*`/`emerald-*` (see docs/ARCHITECTURE.md → Colours).
+
 ## Platform scope (desktop-first)
 **Desktop landscape is the primary, supported experience; min supported width is
 `xl` (1280px).** Mobile/narrow layouts (multi-month grid + `BottomSheet` below
