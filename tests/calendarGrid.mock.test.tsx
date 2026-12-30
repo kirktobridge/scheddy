@@ -217,6 +217,53 @@ describe('CalendarGrid (B-122)', () => {
   })
 })
 
+describe('CalendarGrid without a mouse (B-122)', () => {
+  it('Enter picks up a row, Tab goes through the boxes that can take it, Enter drops', async () => {
+    const user = userEvent.setup()
+    render({
+      relationshipMode: true,
+      partnerName: 'Robin',
+      blockingCalendarIds: [],
+      workCalendarIds: [],
+      jointCalendarIds: [],
+      partnerBlockingCalendarIds: [],
+      partnerWorkCalendarIds: [],
+      dayEventCalendarIds: [],
+      holidayCalendarIds: [],
+      dayOffCalendarIds: [],
+    })
+    row('mock-work')!.focus()
+    await user.keyboard('{Enter}')
+    const lit = screen.getAllByRole('group').filter((g) => g.getAttribute('data-lit') === 'true')
+    const stops: string[] = []
+    for (let i = 0; i < lit.length; i++) {
+      await user.tab()
+      stops.push(document.activeElement?.getAttribute('aria-label') ?? '')
+    }
+    expect(stops).toEqual(lit.map((g) => `Drop in ${g.getAttribute('aria-label')}`))
+    expect(stops[0]).toBe('Drop in You, at work')
+    // Back to the first box and drop there.
+    await user.tab({ shift: true })
+    for (let i = 1; i < lit.length - 1; i++) await user.tab({ shift: true })
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Drop in You, at work')
+    await user.keyboard('{Enter}')
+    expect(cardIn('You, at work', 'mock-work')).toBeTruthy()
+    expect(getSettings().workCalendarIds).toContain('mock-work')
+  })
+
+  it('Escape cancels a pick-up from the keyboard', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    const before = getSettings()
+    row('mock-work')!.focus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(getSettings()).toEqual(before)
+    expect(screen.getAllByRole('group').some((g) => g.getAttribute('data-lit') === 'true')).toBe(false)
+  })
+})
+
 describe('CalendarGrid new user (B-122)', () => {
   const empty: Partial<Settings> = {
     relationshipMode: true,

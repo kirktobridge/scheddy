@@ -241,6 +241,7 @@ export default function CalendarGrid({
             type="button"
             data-card={cal.id}
             aria-pressed={isHeld}
+            tabIndex={held ? -1 : undefined}
             title={cal.summary}
             onPointerDown={startPress({ id: cal.id, from: box })}
             onClick={(e) => {
@@ -269,6 +270,8 @@ export default function CalendarGrid({
           <button
             type="button"
             data-plus={cal.id}
+            // While something is in your hand, Tab only goes through the boxes that can take it.
+            tabIndex={held && !(held.copy && held.id === cal.id && held.from === box) ? -1 : undefined}
             aria-label={`Also put ${cal.summary} in another box`}
             onPointerDown={startPress({ id: cal.id, from: box, copy: true })}
             onClick={(e) => {
@@ -362,6 +365,7 @@ export default function CalendarGrid({
                     type="button"
                     data-calendar-row={c.id}
                     aria-pressed={isHeld}
+                    tabIndex={held && !isHeld ? -1 : undefined}
                     title={c.summary}
                     onPointerDown={startPress({ id: c.id })}
                     onClick={(e) => {
@@ -382,6 +386,7 @@ export default function CalendarGrid({
                           variant="ghost"
                           size="icon"
                           aria-label={`${c.summary} switches`}
+                          tabIndex={held ? -1 : undefined}
                           onClick={(e) => e.stopPropagation()}
                           className={`size-7 shrink-0 text-muted-foreground ${
                             anyOn || openKey === key
