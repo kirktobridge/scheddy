@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import MetricsPanel from '../src/pages/settings/MetricsPanel'
+import RelationshipPanel from '../src/pages/settings/RelationshipPanel'
 import { renderMock } from './helpers/mockApp'
 import { optionTexts, pickOption, selectValue } from './helpers/select'
 import { useSettings } from '../src/store/settings'
@@ -59,10 +60,16 @@ let latest: ReturnType<typeof useSettings>[0]
 function Panel() {
   const [settings, update] = useSettings()
   latest = settings
-  return <MetricsPanel settings={settings} update={update} blockingCalendars={null} />
+  // B-104: the picker moved to You and [partner]; the "Date nights" tag stays on Metrics.
+  return (
+    <>
+      <MetricsPanel settings={settings} update={update} blockingCalendars={null} />
+      <RelationshipPanel settings={settings} update={update} calendars={null} />
+    </>
+  )
 }
 
-describe('B-72 date rule picker in Settings → Metrics', () => {
+describe('B-72 date rule picker in Settings → You and [partner]', () => {
   const picker = () => screen.getByRole('combobox', { name: '"Date" events come from' })
 
   it('offers None first, sits at the top of Date picking and has an explainer', async () => {

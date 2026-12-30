@@ -6,6 +6,7 @@ import { renderMock } from './helpers/mockApp'
 import { optionTexts } from './helpers/select'
 import FreePage from '../src/pages/FreePage'
 import MetricsPanel from '../src/pages/settings/MetricsPanel'
+import RelationshipPanel from '../src/pages/settings/RelationshipPanel'
 import { useSettings } from '../src/store/settings'
 
 // B-97: metrics carry a line icon from a small set instead of an emoji.
@@ -16,7 +17,12 @@ function Panel() {
   return <MetricsPanel settings={settings} update={update} blockingCalendars={null} />
 }
 
-const EMOJI = /\p{Extended_Pictographic}/u
+function RelPanel() {
+  const [settings, update] = useSettings()
+  return <RelationshipPanel settings={settings} update={update} calendars={null} />
+}
+
+const EMOJI =/\p{Extended_Pictographic}/u
 
 describe('metric icon picker (B-97)', () => {
   it('replaces the emoji text box with a button showing the rule’s icon', () => {
@@ -51,7 +57,8 @@ describe('metric icon picker (B-97)', () => {
 
   it('the "Date" events select shows the rule name without an emoji', async () => {
     const user = userEvent.setup()
-    renderMock(<Panel />, { relationshipMode: true })
+    // B-104: the picker lives on You and [partner].
+    renderMock(<RelPanel />, { relationshipMode: true })
     const select = screen.getByRole('combobox', { name: '"Date" events come from' })
     expect(select.textContent).toBe('Planned dates')
     expect(await optionTexts(user, select)).toEqual(['None', 'Trips', 'Planned dates', 'Gym'])

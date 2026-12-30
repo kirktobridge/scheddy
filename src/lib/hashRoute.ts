@@ -21,14 +21,18 @@
 export type Route = 'free' | 'settings'
 
 /** Settings tabs, in nav order. Each is linkable as `#/settings/<tab>` (B-43). */
+// B-104: grouped as Your time / What matters to you / App. The ids of existing
+// tabs never change, so old links (#/settings/relationship, #/settings/account)
+// still open the same pages (You and [partner], Account and backup).
 export const SETTINGS_TABS = [
-  'account',
-  'appearance',
   'calendars',
   'availability',
-  'metrics',
+  'work',
   'budgets',
+  'metrics',
   'relationship',
+  'appearance',
+  'account',
 ] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 

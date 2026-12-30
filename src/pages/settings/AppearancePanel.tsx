@@ -7,7 +7,7 @@ import { TOKEN_GROUPS, getToken } from '../../lib/designTokens'
 import { LAYER_GRAY } from '../../components/LayersLegend'
 import { resolveDateRule } from '../../lib/relationship'
 import type { Settings } from '../../store/settings'
-import type { Update } from './shared'
+import { PANEL_GRID, type Update } from './shared'
 
 /** Quiet underlined text action ("Reset group"). */
 const LINK = 'h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400'
@@ -53,7 +53,7 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
   const hasOverrides = Object.keys(settings.tokens).length > 0
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div className={PANEL_GRID}>
       <Section title="Appearance" className="xl:col-span-2">
         <div className="flex gap-2">
           {(['light', 'dark'] as const).map((mode) => (

@@ -4,13 +4,19 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
 import { optionTexts, pickOption, selectText, selectValue } from './helpers/select'
-import AvailabilityPanel from '../src/pages/settings/AvailabilityPanel'
+import AvailabilityPanel, { WorkPanel } from '../src/pages/settings/AvailabilityPanel'
 import { useSettings, type Settings } from '../src/store/settings'
 
 // B-47 / Plan 18: renamed Availability labels, each with a hover/focus explainer.
 function Panel() {
   const [settings, update] = useSettings()
-  return <AvailabilityPanel settings={settings} update={update} />
+  // B-104: Work location and PTO moved to their own page; these tests cover both.
+  return (
+    <>
+      <AvailabilityPanel settings={settings} update={update} />
+      <WorkPanel settings={settings} update={update} />
+    </>
+  )
 }
 
 const renderPanel = (overrides: Partial<Settings> = {}) => renderMock(<Panel />, overrides)
@@ -379,11 +385,20 @@ describe('Availability settings — dropdowns and layout', () => {
     expect(value('How open must a window be?')).toBe('73')
   })
 
-  it('lays the panels out in equal fixed-width columns that stretch to one height', () => {
+  it('splits into Availability (two panels) and Work and PTO (two panels), ~380px columns, at most two (B-104)', () => {
     renderPanel()
-    const grid = screen.getByTestId('availability-panels')
-    expect(grid.className).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,27rem),27rem))]')
-    expect(grid.className).not.toContain('items-start')
-    expect(grid.querySelectorAll(':scope > section')).toHaveLength(4)
+    const avail = screen.getByTestId('availability-panels')
+    const work = screen.getByTestId('work-panels')
+    for (const grid of [avail, work]) {
+      expect(grid.className).toContain('xl:grid-cols-[repeat(2,minmax(0,24rem))]')
+      expect(grid.className).toContain('items-start')
+    }
+    const titles = (g: HTMLElement) => [...g.querySelectorAll(':scope > section h2')].map((h) => h.textContent)
+    // The Day segmentation heading carries its hover explainer's text too.
+    const a = titles(avail)
+    expect(a).toHaveLength(2)
+    expect(a[0]).toMatch(/^Day segmentation/)
+    expect(a[1]).toBe('Availability window')
+    expect(titles(work)).toEqual(['Work location', 'PTO'])
   })
 })

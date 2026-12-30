@@ -10,3 +10,10 @@ export type Update = (patch: Partial<Settings>) => void
  */
 export const INPUT = 'h-auto rounded-md border border-input bg-background text-foreground shadow-xs'
 export const INPUT_NESTED = 'h-auto rounded-md border border-input bg-muted text-foreground shadow-xs'
+
+/**
+ * B-104: every settings page lays its panels out the same way: about 380px
+ * (24rem) each, at most two columns, top-aligned so a short panel doesn't
+ * stretch and push its controls away from their labels.
+ */
+export const PANEL_GRID = 'grid grid-cols-1 items-start gap-5 xl:grid-cols-[repeat(2,minmax(0,24rem))]'
