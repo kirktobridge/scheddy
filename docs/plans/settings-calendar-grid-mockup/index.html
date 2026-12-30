@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Scheddy calendar settings mockup</title>
+<meta name="claude:search" content="Interactive desktop mockup of Scheddy's Settings pages. Drag or click calendars from a list into a grid that asks who is busy, and use the plus on a placed calendar to put a copy in a second box. Starts as a new user sees it and can switch to a filled-in example. Uses demo data.">
+<meta name="viewport" content="width=1280">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#171717;--card:#262626;--ink:#f5f5f5;--mut:#a8a8a8;--line:#404040;--fill:#333;--in:#525252;--pri:#f0f0f0;--onpri:#171717;--rose:#fda4af;--roseb:#3a2329;--shadow:0 12px 32px #0009}
+:root.light{color-scheme:light;--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#56647a;--line:#dbe2ea;--fill:#e2e8f0;--in:#b6c2d1;--pri:#3a3a3a;--onpri:#fff;--rose:#be123c;--roseb:#fff1f2;--shadow:0 12px 32px #0f172a33}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg{flex:none}
+header{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 32px}
+header b{font-weight:500}header .sp{flex:1}
+.demo{background:#452f06;color:#fcd34d;font-weight:600;font-size:12px;padding:3px 9px;border-radius:6px}
+.light .demo{background:#fef3c7;color:#854d0e}
+.btn{border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card)}
+.btn:hover{background:var(--fill)}
+.mut{color:var(--mut)}.sm{font-size:13px}
+main{display:flex;gap:32px;padding:20px 32px 32px}
+nav{width:208px;flex:none}
+nav h1{font-size:20px;margin-bottom:16px}
+nav h2{font-size:12px;font-weight:500;color:var(--mut);padding:0 12px 4px;margin-top:16px}
+nav button{display:block;width:100%;padding:8px 12px;border-radius:8px;color:var(--mut);margin-bottom:2px}
+nav button:hover{color:var(--ink)}
+nav button[aria-current]{background:var(--fill);color:var(--ink);font-weight:500}
+#page{flex:1}
+#page>h2{font-size:20px;font-weight:600}
+#page>p{margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.cal{max-width:1330px;margin-top:20px;display:grid;grid-template-columns:216px 1fr;gap:0 28px}
+.cal h3{font-size:15px;font-weight:600;height:32px}
+.box{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.left{display:flex;flex-direction:column}
+.list{flex:1;height:0;display:flex;flex-direction:column}
+#q{height:41px;border:0;border-bottom:1px solid var(--line);background:none;padding:0 16px;width:100%;outline-offset:-2px;flex:none}
+#list{overflow-y:auto;padding:8px;flex:1}
+.none{color:var(--mut);padding:6px 8px}
+.row{display:flex;align-items:center;gap:9px;width:100%;height:28px;padding:0 8px;border-radius:6px;touch-action:none;user-select:none;cursor:grab}
+.row:hover{background:var(--fill)}
+.n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.who{display:grid;grid-template-columns:88px 1fr 1fr;grid-template-rows:40px repeat(3,92px);position:relative;margin-bottom:24px}
+.ch,.rh{font-weight:500;display:flex;align-items:center;padding:0 16px}
+.ch{color:var(--mut)}.rh.r{color:var(--rose)}
+.who>*{border-top:1px solid var(--line)}.who>:nth-child(-n+3){border-top:0}
+.cell{padding:8px 16px;overflow-y:auto;display:grid;align-content:safe center;border-left:1px solid var(--line)}
+.days .cell{border:0;height:76px}
+.w2{grid-column:span 2}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,139px);gap:10px}
+.chip{position:relative;height:30px;border-radius:6px;background:var(--pri);color:var(--onpri)}
+.chip.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--pri)}
+.chip .g{font-size:13px;display:flex;align-items:center;gap:7px;width:100%;height:30px;padding:0 8px;touch-action:none;user-select:none;cursor:grab}
+.chip svg{opacity:.75}
+.plus{position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink);display:grid;place-items:center;opacity:0;transform:scale(.6);transition:.12s;touch-action:none;z-index:2}
+.plus::before{content:"";position:absolute;inset:-5px}
+.chip .plus svg{opacity:1}
+.chip:hover .plus,.chip:focus-within .plus,.chip.on .plus{opacity:1;transform:none}
+.carry .plus{display:none}
+.carry,.carry *{cursor:grabbing!important}
+.carry .cell:not(.ok){opacity:.35}
+.carry .cell.ok{background:var(--fill)}
+.cell.over,.list.over{box-shadow:inset 0 0 0 2px var(--pri)}
+.chip.src{opacity:.4}
+.fresh:not(.carry) .quiet{opacity:.4}
+.hint{position:absolute;left:88px;right:0;top:41px;height:91px;border:0!important;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:500;pointer-events:none;background:var(--fill);box-shadow:inset 0 0 0 2px var(--pri);border-radius:0}
+.carry .hint{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;max-width:1330px;height:32px}.top h2{font-size:20px;font-weight:600}
+.go{background:var(--pri);color:var(--onpri);border-radius:8px;padding:7px 14px;font-weight:500}
+.in{background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.hold{max-width:1330px;margin-top:24px;height:52px;padding:0 16px;display:flex;align-items:center;gap:24px}
+.hold b{font-weight:500}.hold label{display:flex;gap:10px;align-items:center;color:var(--mut)}.hold .in{width:150px;padding:4px 9px;color:var(--ink)}
+#ghost{display:flex;align-items:center;gap:7px;width:139px;height:30px;font-size:13px;position:fixed;z-index:9;pointer-events:none;background:var(--pri);color:var(--onpri);border-radius:8px;padding:0 9px;box-shadow:var(--shadow)}
+#ghost span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pop{position:fixed;z-index:8;width:296px;background:var(--card);border:1px solid var(--in);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px}
+#pop h3{margin-bottom:8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.rm{display:block;width:100%;height:32px;border-radius:7px;background:var(--fill);text-align:center;margin-top:6px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.cols .set:first-of-type{border-top:0}
+.sw{width:32px;height:18px;border-radius:9px;background:var(--in);padding:2px;flex:none}
+.sw i{display:block;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw[aria-checked=true]{background:var(--pri)}.sw[aria-checked=true] i{margin-left:14px;background:var(--onpri)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pri);color:var(--onpri);border-radius:9px;padding:9px 14px;display:flex;gap:16px;box-shadow:var(--shadow);z-index:7}
+#toast button{font-weight:600;text-decoration:underline}
+[hidden]{display:none!important}
+.cols{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,384px);gap:20px;align-items:start}
+.cols h3{font-size:16px;font-weight:600}.cols .card{padding:20px}
+.cols .set{min-height:52px;font-weight:500}.cols .set span:last-child:not(.k){font-weight:400}
+.val{border:1px solid var(--in);border-radius:8px;padding:5px 10px;font-weight:400}
+</style></head><body>
+<div id="app">
+<header><b>‹&nbsp; Calendar</b><span class="mut sm">Changes save as you make them</span><span class="sp"></span>
+<button class="btn sm" id="fresh"></button><button class="btn sm" id="theme">Light theme</button><span class="demo">DEMO</span></header>
+<main><nav aria-label="Settings"><h1>Settings</h1><div id="menu"></div></nav><div id="page"></div></main>
+</div>
+<div id="pop" role="dialog" hidden></div><div id="ghost" hidden></div><div id="toast" role="status" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s)
+const CALS=[['personal','Personal','#10b981'],['work','Work','#6366f1'],['oncall','On call','#ef4444'],['school','School calendar','#eab308'],['gym','Gym classes','#22c55e'],['book','Book club','#f97316'],['birthdays','Birthdays','#8b5cf6'],['soccer','Soccer league','#64748b'],['family','Family','#0ea5e9'],['rwork','Robin: hospital shifts','#a855f7'],['rsocial','Robin: social','#d946ef'],['us','Us','#ec4899'],['holidays','Holidays','#f59e0b'],['bank','US bank holidays','#94a3b8']].map(([id,name,color])=>({id,name,color}))
+const cal=id=>CALS.find(c=>c.id===id)
+const L='List events in day card',H='Sets the horizon',B='All-day events block time'
+const PLACES={
+ youWork:{name:'You, at work',who:'you'},youOther:{name:'You, other plans',who:'you'},
+ robinWork:{name:'Robin, at work',who:'robin'},robinOther:{name:'Robin, other plans',who:'robin'},
+ both:{name:'Both of you',who:'both',w2:1},off:{name:'Days off',who:'off'}}
+const FRESH=()=>({at:{bank:['off']},tweak:{}})
+const FULL=()=>({at:{personal:['youOther'],work:['youWork'],school:['youWork','off'],gym:['youOther'],rwork:['robinWork'],rsocial:['robinOther'],us:['both'],holidays:['off'],bank:['off']},tweak:{work:{[H]:true},gym:{[L]:false}}})
+let st=FRESH(),isNew=true,prev=null,page='Calendars',q='',open=null,timer,held=null,press=null,swallow=false
+const at=id=>st.at[id]||[]
+const base=id=>new Set(at(id).flatMap(p=>p==='off'?['Holiday notes','Day off']:[L]))
+const isOn=(id,k)=>st.tweak[id]?.[k]??base(id).has(k)
+const extras=id=>Object.entries(st.tweak[id]||{}).filter(([k,v])=>v!==base(id).has(k)).map(([k,v])=>k+(v?': on':': off'))
+const clash=(a,b)=>a===b||(a!=='off'&&b!=='off'&&(a==='both'||b==='both'))
+// Where a calendar can go. A copy never pushes out a box the calendar is already in; a move can.
+function can(id,p,mode){if(id==='bank')return p==='off'&&!at(id).includes(p)
+ if(at(id).includes(p))return false
+ return mode!=='copy'||!at(id).some(x=>clash(PLACES[x].who,PLACES[p].who))}
+const canCopy=id=>Object.keys(PLACES).some(p=>can(id,p,'copy'))
+function put(id,p,from){st.at[id]=[...at(id).filter(x=>x!==from&&!clash(PLACES[x].who,PLACES[p].who)),p]}
+function take(id,p){st.at[id]=p?at(id).filter(x=>x!==p):[];if(!st.at[id].length){delete st.at[id];delete st.tweak[id]}}
+const save=()=>{prev=JSON.stringify(st)}
+function toast(t){const e=$('#toast');e.innerHTML='<span></span><button>Undo</button>';e.firstChild.textContent=t;e.hidden=false;e.lastChild.onclick=()=>{if(prev)st=JSON.parse(prev);e.hidden=true;close();draw()};clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,5000)}
+const dot=c=>`<span class="dot" style="background:${c.color}"></span>`
+const ico=(d,n=14,w=2)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const TUNE=ico('<path d="M4 8h8m6 0h2M4 16h2m6 0h8"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/>'),PLUS=ico('<path d="M12 5v14M5 12h14"/>',12,3),LEFT=ico('<path d="M19 12H5m6-6-6 6 6 6"/>',16)
+function chip(id,p){const c=cal(id),x=extras(id),t=[c.name,...x].join(', ');return `<div class="chip" data-chip="${id}" data-in="${p}"><button class="g" data-id="${id}" data-from="${p}" title="${t}" aria-label="${t}">${dot(c)}<span class="n">${c.name}</span>${x.length?TUNE:''}</button>${canCopy(id)?`<button class="plus" data-id="${id}" data-copy="${p}" title="Add to another box" aria-label="Add ${c.name} to another box">${PLUS}</button>`:''}</div>`}
+const cell=p=>`<section class="cell ${PLACES[p].w2?'w2':''} ${p.startsWith('you')?'':'quiet'}" data-place="${p}" aria-label="${PLACES[p].name}"><div class="chips">${CALS.filter(c=>at(c.id).includes(p)).map(c=>chip(c.id,p)).join('')}</div></section>`
+function list(){const un=CALS.filter(c=>!at(c.id).length),f=un.filter(c=>c.name.toLowerCase().includes(q.trim().toLowerCase()))
+ return f.map(c=>`<button class="row" data-id="${c.id}">${dot(c)}<span class="n">${c.name}</span></button>`).join('')||`<div class="none">${un.length?'No matches':'All placed'}</div>`}
+const you=()=>CALS.some(c=>at(c.id).some(p=>PLACES[p].who==='you'))
+const calendars=()=>`<div class="top"><h2>Calendars</h2>${isNew&&you()?'<button class="go" id="go">See your free time</button>':''}</div>
+<div class="cal"><div class="left"><h3>${isNew&&!you()?'Your calendars':'Not used'}</h3><div class="box list"><input id="q" aria-label="Search calendars" placeholder="Search"><div id="list">${list()}</div></div></div>
+<div><h3>Who’s busy?</h3><div class="box who"><span></span><div class="ch">At work</div><div class="ch">Other plans</div>
+<div class="rh">You</div>${cell('youWork')}${cell('youOther')}
+<div class="rh r quiet">Robin</div>${cell('robinWork')}${cell('robinOther')}
+<div class="rh r quiet">Both</div>${cell('both')}
+${isNew&&!you()?`<div class="hint">${LEFT}Drag in the calendars that make you busy</div>`:''}</div>
+<h3 class="quiet">Which days are you off?</h3><div class="box days">${cell('off')}</div></div></div>
+<div class="card hold quiet"><b>Holds</b><label>Calendar <select class="in"><option>Personal</option><option>Work</option></select></label><label>Title <input class="in" value="Hold"></label></div>`
+const v=t=>`<span class="val">${t}</span>`,s=on=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="toggle"><i></i></button>`
+const card=(t,d,r)=>`<section class="card"><h3>${t}</h3>${d?`<p class="mut">${d}</p>`:''}${r.map(([a,b])=>`<div class="set"><span>${a}</span><span>${b}</span></div>`).join('')}</section>`
+const OTHER={
+ Availability:()=>card('Parts of the day','Each part counts as free or busy on its own',[['Morning',v('8am')+' to '+v('12pm')],['Afternoon',v('12pm')+' to '+v('5pm')],['Evening',v('5pm')+' to '+v('10pm')],['Need another part, like lunch?',v('Add part')]])+card('What counts as free','',[['A part must be at least',v('50% free')],['All-day events block time',s(false)],['Day starts at',v('8am')]])+card('How far ahead to look','',[['At least',v('4 weeks')],['At most',v('6 months')]]),
+ 'Work and PTO':()=>card('Where you work','',[['Location',v('Hybrid')],['Home days a week',v('2')],['Home days can be back to back',s(false)]])+card('PTO balance','',[['Balance',v('64 hours')],['Hours in a workday',v('8')]])+card('How it builds up','',[['You earn',v('10 hours')],['Every',v('Month')]])+card('Carrying over','Carried hours are used first, since they can expire',[['From last year',v('16 hours')],['Most you can carry',v('40 hours')],['Expires every year on',v('Mar 31')]])+card('Finding PTO on your calendar','',[['Words',v('vacation, PTO, trip')]])}
+function draw(){
+ $('#menu').innerHTML=[['Your time',['Calendars','Availability','Work and PTO']],['What matters to you',['Budgets','Metrics','You and Robin']],['App',['Appearance','Account and backup']]].map(([g,i])=>`<h2>${g}</h2>`+i.map(n=>`<button data-page="${n}" ${n===page?'aria-current="page"':''}>${n}</button>`).join('')).join('')
+ $('#fresh').textContent=isNew?'Show it filled in':'Start as a new user'
+ document.body.classList.toggle('fresh',isNew&&!you()&&page==='Calendars')
+ $('#page').innerHTML=page==='Calendars'?calendars():`<h2>${page}</h2>${OTHER[page]?'':'<p class="mut">Not drawn in this mockup</p>'}<div class="cols">${OTHER[page]?.()||''}</div>`
+ const i=$('#q');if(i){i.value=q;i.oninput=()=>{q=i.value;$('#list').innerHTML=list()}}
+ $$(`[data-chip="${open}"]`).forEach(e=>e.classList.add('on'))}
+function close(){open=null;$('#pop').hidden=true;$$('.chip.on').forEach(e=>e.classList.remove('on'))}
+let box
+function pop(id,el){
+ if(el){box=el.getBoundingClientRect();open=id;draw()}
+ const c=cal(id),P=$('#pop'),off=at(id).includes('off'),busy=at(id).some(p=>p!=='off'),keys=[...(id==='bank'?[]:[L,H]),...(busy?[B]:[]),...(off?['Holiday notes','Day off']:[])]
+ P.setAttribute('aria-label',c.name)
+ P.innerHTML=`<h3>${dot(c)}${c.name}</h3>${keys.map(k=>`<div class="set"><span>${k}</span><button class="sw" role="switch" aria-label="${k}" aria-checked="${isOn(id,k)}" data-k="${k}"><i></i></button></div>`).join('')}<button class="rm">Stop using</button>`
+ P.hidden=false
+ const h=P.offsetHeight,w=P.offsetWidth;let x=box.left,y=box.bottom+8
+ if(y+h>innerHeight-8)y=Math.max(8,box.top-h-12)
+ P.style.left=Math.min(x,innerWidth-w-8)+'px';P.style.top=y+'px'}
+$('#pop').onclick=e=>{const b=e.target.closest('button');if(!b)return;save();const id=open
+ if(b.dataset.k){(st.tweak[id]??={})[b.dataset.k]=!isOn(id,b.dataset.k);draw();pop(id);$(`#pop [data-k="${b.dataset.k}"]`).focus()}
+ else{take(id);close();draw();toast(`${cal(id).name} is no longer used`)}}
+// Picking up. mode: add (from the list), move (a placed tile), copy (its plus badge).
+// sticky = picked up with a click, so it stays in hand until the next click.
+function lift(o,x,y){close();held=o;document.body.classList.add('carry')
+ $$('.cell').forEach(c=>{if(can(o.id,c.dataset.place,o.mode)){c.classList.add('ok');c.tabIndex=0}})
+ $$('.chip button,.row,#q').forEach(b=>b.tabIndex=-1)
+ if(o.mode==='move')$(`[data-chip="${o.id}"][data-in="${o.from}"]`)?.classList.add('src')
+ const g=$('#ghost');g.innerHTML=dot(cal(o.id))+'<span></span>';g.lastChild.textContent=cal(o.id).name;g.hidden=false;track(x,y)}
+function track(x,y){const g=$('#ghost');g.style.left=x-18+'px';g.style.top=y-15+'px'
+ const e=document.elementFromPoint(x,y),c=e?.closest('.cell.ok'),l=held.mode==='move'&&e?.closest('.list')
+ $$('.over').forEach(o=>o.classList.remove('over'));(c||l)?.classList?.add('over')
+ held.over=c?c.dataset.place:l?'list':null}
+function release(){const t=held;held=null;document.body.classList.remove('carry');$('#ghost').hidden=true
+ if(t?.over){save();t.over==='list'?take(t.id,t.from):put(t.id,t.over,t.mode==='move'?t.from:null)
+  toast(at(t.id).length?`${cal(t.id).name}: ${at(t.id).map(p=>PLACES[p].name).join(' + ')}`:`${cal(t.id).name} is no longer used`)}
+ draw()}
+const grab=b=>({id:b.dataset.id,from:b.dataset.from,mode:b.dataset.copy?'copy':b.dataset.from?'move':'add'})
+addEventListener('pointerdown',e=>{if(e.button)return
+ if(held?.sticky){track(e.clientX,e.clientY);swallow=true;release();return}
+ swallow=false
+ const b=e.target.closest('#app [data-id]');if(!b&&!e.target.closest('#pop'))close()
+ if(b)press={b,x:e.clientX,y:e.clientY}})
+addEventListener('pointermove',e=>{
+ if(press&&!held&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>5)lift(grab(press.b),e.clientX,e.clientY)
+ else if(held)track(e.clientX,e.clientY)})
+addEventListener('pointerup',()=>{press=null;setTimeout(()=>swallow=false);if(held&&!held.sticky){swallow=true;release()}})
+addEventListener('pointercancel',()=>{press=null;if(held){held.over=null;release()}})
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){press=null;close();if(held){held.over=null;release()}}
+ if(e.key==='Enter'&&held?.sticky){const c=document.activeElement.closest('.cell.ok');if(c){e.preventDefault();held.over=c.dataset.place;release()}}})
+$('#app').onclick=e=>{if(swallow){swallow=false;return}
+ const t=e.target.closest('button');if(!t)return
+ if(t.dataset.id){
+  if(t.dataset.from){const o=open;close();if(o!==t.dataset.id)pop(t.dataset.id,t)}
+  else{const r=t.getBoundingClientRect(),key=!e.detail;lift({...grab(t),sticky:true},key?r.left+18:e.clientX,key?r.top+15:e.clientY);if(key)$('.cell.ok')?.focus()}}
+ else if(t.dataset.page){page=t.dataset.page;close();draw()}
+ else if(t.id==='fresh'){isNew=!isNew;st=isNew?FRESH():FULL();q='';page='Calendars';close();$('#toast').hidden=true;draw()}
+ else if(t.id==='go'){t.textContent='Opens your calendar'}
+ else if(t.id==='theme'){const l=document.documentElement.classList.toggle('light');t.textContent=l?'Dark theme':'Light theme'}
+ else if(t.matches('.sw'))t.setAttribute('aria-checked',t.getAttribute('aria-checked')!=='true')}
+// Desktop only, like Scheddy: a smaller window shows the 1280px layout scaled down.
+const fit=()=>{$('#app').style.zoom=Math.min(1,innerWidth/1240)}
+addEventListener('resize',fit);addEventListener('scroll',()=>open&&close());fit();draw()
+}
+</script></body></html>
