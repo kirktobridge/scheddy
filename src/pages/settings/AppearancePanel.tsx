@@ -1,159 +1,208 @@
 import { Button } from '@/components/ui/button'
-import { Toggle } from '@/components/ui/toggle'
-import Section from '../../components/Section'
-import TokenField from '../../components/TokenField'
+import { ColorWheel } from '@/components/ui/color-wheel'
+import { SelectField } from '@/components/SelectField'
 import FreeTimeStyle from '../../components/FreeTimeStyle'
-import { TOKEN_GROUPS, getToken } from '../../lib/designTokens'
-import { LAYER_GRAY } from '../../components/LayersLegend'
+import { SANS_FONTS, getToken, tokenDefault } from '../../lib/designTokens'
+import {
+  CORNERS,
+  SPACINGS,
+  TEXT_SIZES,
+  cornerTokens,
+  currentCorners,
+  currentSpacing,
+  currentText,
+  spacingTokens,
+  textTokens,
+} from '../../lib/appearanceChoices'
+import { markerColor } from '../../lib/markerColors'
 import { resolveDateRule } from '../../lib/relationship'
 import type { Settings } from '../../store/settings'
-import { PANEL_GRID, type Update } from './shared'
+import { SettingRow, SettingsCard, Segment } from './SettingsCard'
+import { INPUT, type Update } from './shared'
 
-/** Quiet underlined text action ("Reset group"). */
-const LINK = 'h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400'
+const HEX = /^#[0-9a-f]{6}$/i
 
+/** Quiet text action ("Reset", "Reset all colors"). */
+const RESET = 'h-auto px-1.5 py-0.5 text-xs font-normal text-muted-foreground hover:text-foreground'
+
+/**
+ * One marker colour: where it's stored, and its built-in value. Most live in
+ * `metricColors`; You & [partner] and Getaway windows keep their design tokens.
+ */
+type Marker = { id: string; label: string } & ({ metric: string } | { token: string })
+
+/**
+ * Settings → Appearance (B-107), after the mockup: Free time on top (the same
+ * component and settings as the quick panel), then Theme and Text and spacing
+ * on the left, Marker colors on the right. Sizes are three choices each.
+ */
 export default function AppearancePanel({ settings, update }: { settings: Settings; update: Update }) {
-  const setToken = (key: string, value: string) =>
-    update({ tokens: { ...settings.tokens, [key]: value } })
-  const metricDefault = getToken(settings, 'metric.default')
-  // Per-metric highlight colors (the toggles' calendar tint). Moved here from the
-  // Metrics panel (B-25); keys mirror the metric overlay keys in useMetrics.
-  // B-119: the date rule takes the You & Partner colour (B-118), so it isn't listed
-  // in relationship mode; tracked metrics' unset colour is the gray their icons draw.
+  const tokens = settings.tokens
+  const setTokens = (keys: string[], next: Record<string, string>) => {
+    const rest = { ...tokens }
+    for (const k of keys) delete rest[k]
+    update({ tokens: { ...rest, ...next } })
+  }
+  const resetToken = (key: string) => setTokens([key], {})
+
+  const partner = settings.partnerName || 'Partner'
+  // B-118 / B-119: the date rule takes the You & [partner] colour, so it has no row in relationship mode.
   const dateRule = settings.relationshipMode ? resolveDateRule(settings.metricRules, settings.dateRuleId) : undefined
-  const metricEntries = [
-    { key: 'evenings', label: 'Unbooked evenings', fallback: metricDefault },
-    { key: 'weekend', label: 'Free weekend days', fallback: metricDefault },
+  const markers: Marker[] = [
+    { id: 'picks', label: 'Top picks', metric: 'picks' },
+    { id: 'budget-days', label: 'Days to protect', metric: 'budget-days' },
+    { id: 'partner', label: `You and ${partner}`, token: 'relationship.dateMarker' },
+    { id: 'evenings', label: 'Unbooked evenings', metric: 'evenings' },
+    { id: 'weekend', label: 'Free weekend days', metric: 'weekend' },
+    { id: 'getaway', label: 'Getaway windows', token: 'getaway.window' },
+    { id: 'overlap', label: 'Our overlap', token: 'relationship.overlap' },
     ...settings.metricRules
       .filter((r) => r.id !== dateRule?.id)
-      .map((r) => ({ key: `rule:${r.id}`, label: r.name, fallback: LAYER_GRAY })),
+      .map((r) => ({ id: `rule:${r.id}`, label: r.name, metric: `rule:${r.id}` })),
   ]
-  const setMetricColor = (key: string, value: string) =>
-    update({ metricColors: { ...settings.metricColors, [key]: value } })
-  const resetMetricColor = (key: string) => {
-    const { [key]: _, ...rest } = settings.metricColors
+  const valueOf = (m: Marker) => ('metric' in m ? markerColor(settings, m.metric) : getToken(settings, m.token))
+  const isSet = (m: Marker) => ('metric' in m ? m.metric in settings.metricColors : m.token in tokens)
+  const setMarker = (m: Marker, hex: string) =>
+    'metric' in m
+      ? update({ metricColors: { ...settings.metricColors, [m.metric]: hex } })
+      : update({ tokens: { ...tokens, [m.token]: hex } })
+  const resetMarker = (m: Marker) => {
+    if ('token' in m) return resetToken(m.token)
+    const { [m.metric]: _, ...rest } = settings.metricColors
     update({ metricColors: rest })
   }
-  const metricHasOverrides = metricEntries.some((m) => m.key in settings.metricColors)
-  const resetMetricGroup = () => {
-    const rest = { ...settings.metricColors }
-    for (const m of metricEntries) delete rest[m.key]
-    update({ metricColors: rest })
+  const anyMarkerSet = markers.some(isSet)
+  const resetAllMarkers = () => {
+    const colors = { ...settings.metricColors }
+    const nextTokens = { ...tokens }
+    for (const m of markers) {
+      if ('metric' in m) delete colors[m.metric]
+      else delete nextTokens[m.token]
+    }
+    update({ metricColors: colors, tokens: nextTokens })
   }
-  const resetToken = (key: string) => {
-    const { [key]: _, ...rest } = settings.tokens
-    update({ tokens: rest })
-  }
-  const resetGroup = (keys: string[]) => {
-    const rest = { ...settings.tokens }
-    for (const k of keys) delete rest[k]
-    update({ tokens: rest })
-  }
-  const groupHasOverrides = (keys: string[]) => keys.some((k) => k in settings.tokens)
-  const hasOverrides = Object.keys(settings.tokens).length > 0
+
+  // Built in, the accent is dark grey in light and white in dark (B-57); show the one in use.
+  const accent = tokens['accent.primary'] ?? (settings.theme === 'dark' ? '#ffffff' : tokenDefault('accent.primary'))
+  const font = getToken(settings, 'font.sans')
+  const knownFont = SANS_FONTS.some((f) => f.value === font)
+  const text = currentText(tokens)
+  const spacing = currentSpacing(tokens)
+  const corners = currentCorners(tokens)
 
   return (
-    <div className={PANEL_GRID}>
-      <Section title="Appearance" className="xl:col-span-2">
-        <div className="flex gap-2">
-          {(['light', 'dark'] as const).map((mode) => (
-            <Toggle
-              key={mode}
-              variant="outline"
-              pressed={settings.theme === mode}
-              onPressedChange={() => update({ theme: mode })}
-              className="flex-1 capitalize"
-            >
-              {mode === 'light' ? '☀️ Light' : '🌙 Dark'}
-            </Toggle>
-          ))}
-        </div>
-      </Section>
-
+    <div className="grid max-w-[49rem] grid-cols-1 items-start gap-5 xl:grid-cols-2">
       {/* B-99: the same finish and tint choices as the quick panel beside the calendar. */}
-      <Section title="Free time">
-        <p className="text-xs text-slate-500 dark:text-slate-400">How free time looks on the calendar.</p>
-        <FreeTimeStyle settings={settings} update={update} />
-      </Section>
-
-      <div className="flex items-center justify-between gap-3 xl:col-span-2">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-            Design tokens
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Live controls for every CSS variable the app theme is built from.
-          </p>
+      <SettingsCard title="Free time" description="How open time looks on the calendar" className="xl:col-span-2">
+        <div className="pt-3">
+          <FreeTimeStyle settings={settings} update={update} />
         </div>
-        {hasOverrides && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => update({ tokens: {} })}
-            className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
-          >
-            Reset all
-          </Button>
-        )}
-      </div>
+      </SettingsCard>
 
-      {TOKEN_GROUPS.map((group) => {
-        const keys = group.entries.map((e) => e.key)
-        return (
-          <Section
-            key={group.id}
-            title={group.title}
-            action={
-              groupHasOverrides(keys) && (
-                <Button variant="link" size="xs" onClick={() => resetGroup(keys)} className={LINK}>
-                  Reset group
-                </Button>
-              )
-            }
+      <div className="grid gap-5">
+        <SettingsCard title="Theme">
+          <SettingRow label="Mode">
+            <div role="group" aria-label="Mode" className="flex rounded-lg bg-muted p-0.5">
+              <Segment pressed={settings.theme === 'light'} onPress={() => update({ theme: 'light' })}>
+                Light
+              </Segment>
+              <Segment pressed={settings.theme === 'dark'} onPress={() => update({ theme: 'dark' })}>
+                Dark
+              </Segment>
+            </div>
+          </SettingRow>
+          <SettingRow
+            label="Buttons and highlights"
+            help="Built in: dark grey in the light theme, white in the dark theme. A custom color applies to both."
           >
-            {group.description && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">{group.description}</p>
+            {'accent.primary' in tokens && (
+              <Button variant="ghost" size="xs" className={RESET} onClick={() => resetToken('accent.primary')} aria-label="Reset Buttons and highlights">
+                Reset
+              </Button>
             )}
-            <div className="rounded-lg bg-slate-50 px-3 py-1 dark:bg-slate-900">
-              {group.entries.map((entry) => (
-                <TokenField
-                  key={entry.key}
-                  entry={entry}
-                  value={getToken(settings, entry.key)}
-                  onChange={(value) => setToken(entry.key, value)}
-                  onReset={() => resetToken(entry.key)}
-                />
+            <ColorWheel
+              label="Buttons and highlights color"
+              value={HEX.test(accent) ? accent.toLowerCase() : tokenDefault('accent.primary')}
+              onChange={(hex) => update({ tokens: { ...tokens, 'accent.primary': hex } })}
+            />
+          </SettingRow>
+        </SettingsCard>
+
+        <SettingsCard title="Text and spacing">
+          <SettingRow label="Font">
+            <SelectField
+              value={font}
+              onValueChange={(v) => update({ tokens: { ...tokens, 'font.sans': v } })}
+              style={{ fontFamily: font }}
+              className={`w-40 px-2 py-1.5 text-sm ${INPUT}`}
+              aria-label="Font"
+            >
+              {!knownFont && <option value={font}>Custom</option>}
+              {SANS_FONTS.map((f) => (
+                <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>
+                  {f.label}
+                </option>
+              ))}
+            </SelectField>
+          </SettingRow>
+          <SettingRow label="Text size">
+            <div role="group" aria-label="Text size" className="flex rounded-lg bg-muted p-0.5">
+              {TEXT_SIZES.map((c) => (
+                <Segment key={c.label} pressed={text === c.value} onPress={() => setTokens(['text.base'], textTokens(c.value))}>
+                  {c.label}
+                </Segment>
               ))}
             </div>
-          </Section>
-        )
-      })}
+          </SettingRow>
+          <SettingRow label="Spacing">
+            <div role="group" aria-label="Spacing" className="flex rounded-lg bg-muted p-0.5">
+              {SPACINGS.map((c) => (
+                <Segment key={c.label} pressed={spacing === c.value} onPress={() => setTokens(['spacing.base'], spacingTokens(c.value))}>
+                  {c.label}
+                </Segment>
+              ))}
+            </div>
+          </SettingRow>
+          <SettingRow label="Corners">
+            <div role="group" aria-label="Corners" className="flex rounded-lg bg-muted p-0.5">
+              {CORNERS.map((c) => (
+                <Segment
+                  key={c.label}
+                  pressed={corners === c.value}
+                  onPress={() => setTokens(['radius.md', 'radius.lg', 'radius.xl'], cornerTokens(c.value))}
+                >
+                  {c.label}
+                </Segment>
+              ))}
+            </div>
+          </SettingRow>
+        </SettingsCard>
+      </div>
 
-      <Section
-        title="Metric highlight colors"
-        action={
-          metricHasOverrides && (
-            <Button variant="link" size="xs" onClick={resetMetricGroup} className={LINK}>
-              Reset group
-            </Button>
-          )
+      <SettingsCard
+        title={
+          <span className="flex items-center justify-between gap-2">
+            Marker colors
+            {anyMarkerSet && (
+              <Button variant="ghost" size="xs" className={RESET} onClick={resetAllMarkers}>
+                Reset all colors
+              </Button>
+            )}
+          </span>
         }
+        description="Icons on the calendar and in Layers"
       >
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Per-metric calendar colors; a tracked metric&rsquo;s icons take its color. Unset tracked metrics are gray.
-        </p>
-        <div className="rounded-lg bg-slate-50 px-3 py-1 dark:bg-slate-900">
-          {metricEntries.map((m) => (
-            <TokenField
-              key={m.key}
-              entry={{ key: m.key, label: m.label, default: m.fallback, type: 'color' }}
-              value={settings.metricColors[m.key] ?? m.fallback}
-              onChange={(value) => setMetricColor(m.key, value)}
-              onReset={() => resetMetricColor(m.key)}
-            />
-          ))}
-        </div>
-      </Section>
+        {markers.map((m) => (
+          <SettingRow key={m.id} label={m.label}>
+            {isSet(m) && (
+              <Button variant="ghost" size="xs" className={RESET} onClick={() => resetMarker(m)} aria-label={`Reset ${m.label}`}>
+                Reset
+              </Button>
+            )}
+            <ColorWheel label={`${m.label} color`} value={valueOf(m).toLowerCase()} onChange={(hex) => setMarker(m, hex)} />
+          </SettingRow>
+        ))}
+      </SettingsCard>
     </div>
   )
 }

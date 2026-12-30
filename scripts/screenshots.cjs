@@ -142,8 +142,8 @@ const SHOTS = [
   { name: 'getaway-goodnews-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['No PTO'] },
   { name: 'getaway-goodnews-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', expect: ['No PTO'] },
   // B-86: a light custom accent gets black button text; a dark one keeps white.
-  { name: 'accent-light-settings-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', theme: 'light', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Primary accent'] },
-  { name: 'accent-light-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Primary accent'] },
+  { name: 'accent-light-settings-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', theme: 'light', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Buttons and highlights'] },
+  { name: 'accent-light-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#fde68a' } }, expect: ['Buttons and highlights'] },
   // B-85: a primary button under the mouse (welcome card's "Open Settings"):
   // dark theme steps down to 85% white; light is unchanged.
   { name: 'primary-hover-1600-dark', width: 1600, height: 1000, patch: { blockingCalendarIds: [] }, hover: 'button:text-is("Open Settings")', expect: ['Open Settings'] },
@@ -153,7 +153,7 @@ const SHOTS = [
   { name: 'shadcn-bridge-1600-light', width: 1600, height: 1000, theme: 'light', bridge: {}, tap: LAYERS_TAB, expect: ['Top picks'] },
   { name: 'shadcn-bridge-1600-dark', width: 1600, height: 1000, bridge: {}, tap: LAYERS_TAB, expect: ['Top picks'] },
   { name: 'shadcn-bridge-yellow-1600-light', width: 1600, height: 1000, theme: 'light', patch: { tokens: { 'accent.primary': '#fde047' } }, bridge: { primary: 'rgb(253, 224, 71)', 'primary-foreground': 'rgb(0, 0, 0)' }, tap: LAYERS_TAB, expect: ['Top picks'] },
-  { name: 'accent-dark-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#1e3a8a' } }, expect: ['Primary accent'] },
+  { name: 'accent-dark-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Appearance', patch: { tokens: { 'accent.primary': '#1e3a8a' } }, expect: ['Buttons and highlights'] },
   // B-43: opened by its deep link, the target of the Getaway "Ignore…" link.
   { name: 'settings-metrics-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true },
   // B-53: plain rule labels, the first rule's "Always busy" explainer open.
@@ -196,6 +196,9 @@ const SHOTS = [
   { name: 'settings-metrics-b106-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', full: true, theme: 'light', expect: ['Add metric', 'Search descriptions too', 'Days to star', '3 times a week'] },
   { name: 'settings-account-1600-light', width: 1600, height: 1000, hash: '#/settings/account', theme: 'light', expect: ['Google account', 'Restore', 'Save a file'] },
   { name: 'settings-account-1600-dark', width: 1600, height: 1000, hash: '#/settings/account', expect: ['Google account', 'Use the copied text'] },
+  // B-107: the Appearance page in the mockup's look, both themes.
+  { name: 'settings-appearance-1600-dark', width: 1600, height: 1000, full: true, hash: '#/settings/appearance', expect: ['Free time', 'Theme', 'Marker colors', 'Text and spacing', 'Roomy'] },
+  { name: 'settings-appearance-1600-light', width: 1600, height: 1000, hash: '#/settings/appearance', theme: 'light', expect: ['Buttons and highlights', 'Top picks', 'Getaway windows', 'Square'] },
   // B-96: dropdowns are shadcn Selects; one open on Settings and one in the Getaway bar.
   {
     name: 'settings-select-open-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
@@ -287,7 +290,7 @@ const SHOTS = [
   },
   {
     name: 'settings-metric-colors-1600-light', width: 1600, height: 1000, theme: 'light', full: true, hash: '#/settings', click: 'Appearance',
-    patch: { metricColors: { 'rule:gym': '#22c55e' } }, expect: ['Unset tracked metrics are gray.'],
+    patch: { metricColors: { 'rule:gym': '#22c55e' } }, expect: ['Marker colors', 'Gym'],
   },
 ]
 

@@ -1,7 +1,9 @@
 // B-93: Getaway windows get their own colour token, a green, while the top-pick
-// and query rings stay on the amber `metric.default`.
+// and query rings stay amber (the Top picks marker colour since B-107).
 import { describe, expect, it } from 'vitest'
 import { tokenDefault } from '../src/lib/designTokens'
+import { markerColor } from '../src/lib/markerColors'
+import { DEFAULT_SETTINGS } from '../src/store/settings'
 import { contrast, dark, light } from './helpers/themeColors'
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -43,7 +45,8 @@ describe('Getaway window colour (B-93)', () => {
 
   it('is its own token, a green, and the rings stay amber', () => {
     expect(win).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(tokenDefault('metric.default')).toBe('#fbbf24')
+    // B-107: the rings take the Top picks colour, still amber.
+    expect(markerColor(DEFAULT_SETTINGS, 'picks')).toBe('#f59e0b')
     const h = hue(win)
     expect(h).toBeGreaterThan(90)
     expect(h).toBeLessThan(170)

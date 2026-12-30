@@ -5,6 +5,7 @@ import { BANK_HOLIDAYS_ID } from '../lib/builtinCalendars'
 import { isMetricIcon, toMetricIcon } from '../lib/metricIcons'
 import { DEFAULT_DAYLIGHT, type DaylightStops } from '../lib/freeFill'
 import { parseHistoryImport, type MonthlyRecord } from '../lib/snapshots'
+import { snapAppearanceTokens } from '../lib/appearanceChoices'
 import { TRIP_SORTS, type TripSort } from '../lib/trips'
 
 export interface MetricRule {
@@ -187,7 +188,7 @@ export function leaveRules(s: Pick<Settings, 'workLocation' | 'homeDaysPerWeek' 
 }
 
 /** Current settings shape version. A higher version in an import means a newer app made it. */
-export const SETTINGS_VERSION = 7
+export const SETTINGS_VERSION = 8
 
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
@@ -293,7 +294,22 @@ const MIGRATIONS: ((raw: Raw) => Raw)[] = [
   // v6 → v7 (B-98): the accent coloured the free-time bars, so a saved custom
   // accent also becomes the new free-time tint.
   accentToFreeTint,
+  // v7 → v8 (B-107): sizes become three choices each, the monospace font goes,
+  // and the old "Default highlight" becomes the Top picks (and weekend) colour.
+  appearanceChoices,
 ]
+
+function appearanceChoices(raw: Raw): Raw {
+  const tokens: Record<string, unknown> = isPlainObject(raw.tokens) ? { ...raw.tokens } : {}
+  const colors: Record<string, unknown> = isPlainObject(raw.metricColors) ? { ...raw.metricColors } : {}
+  const highlight = tokens['metric.default']
+  if (typeof highlight === 'string' && HEX_COLOR.test(highlight)) {
+    colors.picks ??= highlight
+    colors.weekend ??= highlight
+  }
+  delete tokens['metric.default']
+  return { ...raw, tokens: snapAppearanceTokens(tokens), metricColors: colors }
+}
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 

@@ -779,6 +779,26 @@ Picture: [Appearance](shadcn-mockups/screenshots/settings-appearance.png)
   metric color → its own row.
 - Each color can be reset, and so can everything at once.
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: `src/lib/appearanceChoices.ts` (the three choices, nearest-choice snapping, Soft radii in
+  today's proportions) and `src/lib/markerColors.ts` (built-in marker colours; `markerColor`).
+  Settings v8 migration: sizes snap, `font.mono` goes, `metric.default` moves to
+  `metricColors.picks` (and `weekend`, which it also coloured, unless set). Middle choices are
+  stored as no override. Top picks and Days to protect now read their colour from
+  `metricColors` (`picks`, `budget-days`); You & [partner] and Getaway windows keep their tokens.
+- Page: SettingsCard panels. Free time (same `FreeTimeStyle` as the quick panel) full width; Theme
+  (Mode segmented, Buttons and highlights) and Text and spacing (Font, Text size, Spacing,
+  Corners) left; Marker colors right, every colour a `ColorWheel` with Reset, "Reset all colors".
+- Deviations: an "Our overlap" row stays (its setting isn't named as going); the query ring takes
+  the Top picks colour now that "Default highlight" is gone; Free time stacks finish and tint
+  instead of the picture's two columns, and has no week preview (the quick panel has none
+  either). `TokenField.tsx` is unused now, left for B-110.
+- Checked: `tests/appearanceChoices.test.ts` (every plan example, migration, marker carry-over),
+  `tests/designTokens.mock.test.tsx` (order, Mode, accent, three choices, nearest shown, font,
+  marker rows and resets), `tests/trackedIconColor.mock.test.tsx`; shots
+  `settings-appearance-1600-{dark,light}`.
+
 ### B-108: Getaway search, results and calendar windows
 
 No picture: extend the same style. Feedback: **ask**.

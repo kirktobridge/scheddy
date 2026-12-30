@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-107 | Appearance page: free-time style, marker colors and three choices per size | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-108 | Getaway search, cards and calendar windows in the new look | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
 | B-109 | What if, share list, year view, welcome, errors and loading in the new look | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-110 | Overhaul cleanup: last emoji, old color remaps and unused styles removed | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
@@ -141,3 +140,4 @@ under "Needs you" is skipped until it's answered.
 | B-104 | Settings: new menu, compact panels, all relationship settings on one page | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-105 | Calendar settings: a searchable list with details replaces the table | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-106 | Availability, Work and PTO, Budgets, Metrics and Account pages in the new look | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
+| B-107 | Appearance page: free-time style, marker colors and three choices per size | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
