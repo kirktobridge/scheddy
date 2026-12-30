@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Calendars as a "Who's busy?" grid
+Refs: B-122
+
+Settings → Calendars is now a grid: drag or click each calendar into You, your partner or Both,
+at work or other plans, and into Days off, instead of flipping switches calendar by calendar.
+The boxes read and write the same switches as before, so free time is worked out as it was.
+
 ## 2026-12-30 — Settings menu at the left, up to three columns
 Refs: B-123
 

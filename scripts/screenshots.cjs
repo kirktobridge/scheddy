@@ -139,19 +139,21 @@ const SHOTS = [
   { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days a week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
-  // B-105: the Calendars list with details. Groups (incl. the built-in "US bank
-  // holidays", B-50), Work picked with its switches, and the partner group tinted.
-  // ":visible": a #/settings/<tab> URL also renders the hidden mobile copy first.
-  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Holidays and days off'] },
-  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', expect: ['US bank holidays', 'Holidays and days off'] },
-  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
-  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin', jointCalendarIds: ['mock-us'], partnerBlockingCalendarIds: ['mock-us', 'mock-partner'] }, tap: '[data-calendar-row="mock-work"]:visible',expect: ['You and Robin', 'Sets the horizon'] },
-  // B-121: a short window so the page scrolls; the last "Not used" calendar's switches stay in view.
-  { name: 'settings-calendars-sticky-1600-dark', width: 1600, height: 560, hash: '#/settings/calendars', stickyCalendar: true },
-  { name: 'settings-calendars-sticky-1600-light', width: 1600, height: 560, hash: '#/settings/calendars', theme: 'light', stickyCalendar: true },
-  // B-105: search "hol" → Holidays and US bank holidays.
-  { name: 'settings-calendars-search-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
-  { name: 'settings-calendars-search-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', fill: { label: 'Search calendars', text: 'hol' }, expect: ['US bank holidays'] },
+  // B-122: Calendars as the "Who's busy?" grid. `calendarGrid` checks it fits the window (no page
+  // scroll either way) and that every card is the same size. ":visible": a #/settings/<tab> URL
+  // also renders the hidden mobile copy first.
+  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', calendarGrid: true, expect: ["Who's busy?", 'Which days are you off?', 'US bank holidays'] },
+  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', calendarGrid: true, expect: ["Who's busy?", 'US bank holidays'] },
+  { name: 'settings-calendars-1280-dark', width: 1280, height: 800, hash: '#/settings/calendars', calendarGrid: true, expect: ["Who's busy?", 'Holds'] },
+  // Partner rows, and Work's pop-up open beside its card.
+  { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
+  { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
+  // Carrying a copy (Work's plus): the boxes that can take it light up, the rest fade.
+  { name: 'settings-calendars-copy-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ["Who's busy?"] },
+  { name: 'settings-calendars-copy-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ["Who's busy?"] },
+  // A new user: nothing blocks your time yet, so the You row stands out and the rest fades.
+  { name: 'settings-calendars-new-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
+  { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   // B-80: time-of-day filters with "morning" off still read as pills on the card.
   { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
   { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },
@@ -362,7 +364,7 @@ async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url
 
 // What a view asks for once it's open: clicks, and checks that need more than a text.
 async function act(page, view, { fail }) {
-  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, stickyCalendar = false, stickyRails = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
+  const { theme, click, button, tap, nth = 0, hover, fill, hoverWindow, hoverCorner, clickCard, railLines, scrollEnd = false, calendarGrid = false,stickyRails = false, mock = '1', columns, phone = false, layoutWidth, bridge } = view
   // Open a Settings section from the desktop side nav (#/settings/<tab> also works).
   if (click) {
     await page.locator('nav button', { hasText: click }).click()
@@ -471,26 +473,19 @@ async function act(page, view, { fail }) {
     }, null, { timeout: 5000 }).catch(() => false)
     if (!onScreen) fail(`the DEMO badge scrolled off screen`)
   }
-  // B-121: on Calendars, open "Not used" if there is one, click the last calendar, scroll to the bottom:
-  // the switches panel stays in view, starting below the top bar.
-  if (stickyCalendar) {
-    const unused = page.locator('[data-group="unused"]:visible button[aria-expanded="false"]')
-    if (await unused.count()) await unused.click()
-    await page.locator('[data-calendar-row]:visible').last().click()
-    await page.waitForTimeout(300)
-    const at = await page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight)
-      return window.scrollY
-    })
-    await page.waitForTimeout(300)
-    if (!at) fail(`the page does not scroll, so this proves nothing`)
-    const box = await page.locator('section:has([role="group"][aria-label$=" roles"]):visible').first().evaluate((el) => {
-      const r = el.getBoundingClientRect()
-      const bar = document.querySelector('[data-corner-controls]').getBoundingClientRect().bottom
-      return { top: Math.round(r.top), bottom: Math.round(r.bottom), bar: Math.round(bar), vh: innerHeight }
-    }, null, { timeout: 5000 }).catch(() => null)
-    if (!box) fail(`no switches panel after clicking a calendar`)
-    else if (box.top < box.bar || box.bottom > box.vh) fail(`the switches panel is not wholly in view ${JSON.stringify(box)}`)
+  // B-122: the Calendars grid fits the window without scrolling, and its cards are all one size.
+  if (calendarGrid) {
+    const fit = await page.evaluate(() => ({
+      down: document.documentElement.scrollHeight - innerHeight,
+      side: document.documentElement.scrollWidth - innerWidth,
+      cards: [...new Set([...document.querySelectorAll('[data-card]')].filter((c) => c.offsetParent).map((c) => {
+        const r = c.getBoundingClientRect()
+        return `${Math.round(r.width)}x${Math.round(r.height)}`
+      }))],
+    }))
+    if (fit.down > 0) fail(`the Calendars page scrolls down by ${fit.down}px`)
+    if (fit.side > 0) fail(`the Calendars page scrolls sideways by ${fit.side}px`)
+    if (fit.cards.length !== 1) fail(`calendar cards differ in size: ${fit.cards.join(', ')}`)
   }
   // B-121: scroll the home page as far as it goes; each side rail stays wholly in view, between
   // the bottom of the top bar and the bottom of the window (the rails scroll inside themselves).

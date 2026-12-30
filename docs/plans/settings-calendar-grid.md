@@ -179,10 +179,16 @@ plus picks it up; while something is in your hand every card, plus, other row an
 drops out of the tab order, so Tab only stops at the lit boxes' "Drop here" buttons; Enter drops,
 Escape cancels. Holds is `HoldsStrip` in the same file, one row under the grid ("Holds", "Add
 to" calendar, "Title"); the old explainer paragraph is dropped, per "no commentary". It isn't on
-the page yet: `CalendarsPanel.tsx` still renders the old list. Still to do, in order:
-swapping the grid into `CalendarsPanel.tsx` (its tests and the
-`settings-calendars-*` entries in `scripts/screenshots.cjs` lean on the old group headings),
-screenshots, and the UAT.
+`CalendarsPanel.tsx` now just renders the grid (sign-in and loading text aside), and
+`calendarSettings.mock.test.tsx` checks the page. `PARTNER_HEADING` moved to `shared.ts`.
+
+**Shipped (B-122, 2026-12-30).** Deviations: no drag ghost, the card in your hand gets a ring
+instead; Holds' explainer paragraph is gone ("no commentary"). B-121's sticky switches panel and
+its `settings-calendars-sticky-*` check are gone with the list: the pop-up opens beside its card.
+The search screenshots went too, since the demo has no unused calendar; the new-user shots show
+the list instead. `calendarGrid` in `scripts/screenshots.cjs` checks no page scroll at 1280×800
+and 1600×1000 and one card size; the demo has 6 calendars, not the plan's 14 or 30, so the
+"list scrolls inside its own box" case is only covered by its `max-h` class.
 
 ## Not included
 
