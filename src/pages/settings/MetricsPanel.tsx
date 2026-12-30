@@ -1,17 +1,18 @@
 import type { GCalendar } from '../../api/calendar'
 import { useState } from 'react'
+import { Heart, Minus, Plus, Star, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
-import HelpLabel from '../../components/HelpLabel'
+import MetricIcon from '../../components/MetricIcon'
 import MetricIconPicker from '../../components/MetricIconPicker'
-import Section from '../../components/Section'
-import SliderField from '../../components/SliderField'
 import { getColor } from '../../lib/designTokens'
 import { normalizeRankOrder, resolveDateRule } from '../../lib/relationship'
 import type { Cadence, DateRankFactor, MetricRule, Settings } from '../../store/settings'
-import { INPUT_NESTED, PANEL_GRID, type Update } from './shared'
+import { SettingRow, SettingsCard } from './SettingsCard'
+import { INPUT, PANEL_GRID, type Update } from './shared'
 
 /** Hover explainers for each keyword rule's settings (B-53 / Plan 23). */
 const RULE_HELP = {
@@ -19,6 +20,43 @@ const RULE_HELP = {
     'Timed events this rule finds count as busy, even ones Google shows as Free. All-day events follow the setting below.',
   allDay: 'Whether all-day events this rule finds make that day busy or leave it free.',
   rhythm: "How often you want this, like 3 times a week. Scheddy shows how you're doing and suggests a free time.",
+  keywords: 'Words that mark an event as this metric, split by commas. Matching ignores case.',
+  spacing: 'Picks prefer days with the most empty calendar within ± this many days, then the most free time, then weekends.',
+}
+
+/** The grey line under a metric's name (B-106): its rhythm in words. */
+export function rhythmSummary(c: Cadence | undefined): string {
+  if (!c) return 'Counted, with no target'
+  if (c.count !== undefined) return `${c.count} time${c.count === 1 ? '' : 's'} a week`
+  const unit = c.unit === 'weeks' ? 'week' : 'day'
+  return c.every === 1 ? `Every ${unit}` : `Every ${c.every} ${unit}s`
+}
+
+/** A − n + stepper (B-106), as on the Budgets page. */
+function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (v: number) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className={`flex items-center ${INPUT}`}>
+      <Button variant="ghost" size="icon-sm" aria-label="Fewer" disabled={value <= min} onClick={() => onChange(value - 1)}>
+        <Minus aria-hidden="true" />
+      </Button>
+      <span className="min-w-8 text-center tabular-nums">{value}</span>
+      <Button variant="ghost" size="icon-sm" aria-label="More" disabled={value >= max} onClick={() => onChange(value + 1)}>
+        <Plus aria-hidden="true" />
+      </Button>
+    </div>
+  )
 }
 
 export default function MetricsPanel({
@@ -34,151 +72,172 @@ export default function MetricsPanel({
     update({ metricRules: settings.metricRules.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
   const rel = settings.relationshipMode
   const dateRule = resolveDateRule(settings.metricRules, settings.dateRuleId)
+  const add = () =>
+    update({
+      metricRules: [
+        ...settings.metricRules,
+        { id: crypto.randomUUID(), name: '', keyword: '', icon: 'tag', matchDescription: false },
+      ],
+    })
 
+  // B-106: the picture's layout: a card per keyword metric, then Top picks, two columns.
   return (
     <div className={PANEL_GRID}>
-      <Section title="Metric keywords" className="xl:col-span-2">
-        {settings.metricRules.map((rule) => (
-          <div key={rule.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
-            <div className="flex gap-2">
-              {/* B-118: the date rule always draws the filled heart, so it has no icon to pick. */}
-              {!(rel && dateRule?.id === rule.id) && (
-                <MetricIconPicker value={rule.icon} onChange={(icon) => updateRule(rule.id, { icon })} />
-              )}
-              <Input
-                type="text"
-                value={rule.name}
-                onChange={(e) => updateRule(rule.id, { name: e.target.value })}
-                placeholder="Metric name"
-                className={`flex-1 px-2 py-1 text-sm ${INPUT_NESTED}`}
-              />
-              {rel && dateRule?.id === rule.id && (
-                <span
-                  data-date-rule-tag
-                  className="self-center whitespace-nowrap rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-300"
-                >
-                  Planned dates
-                </span>
-              )}
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => update({ metricRules: settings.metricRules.filter((r) => r.id !== rule.id) })}
-                className="text-rose-600 hover:text-rose-700 dark:text-rose-300 dark:hover:text-rose-200"
-                aria-label={`Delete ${rule.name}`}
-              >
-                ✕
-              </Button>
-            </div>
-            <div className="flex items-center gap-3">
-              <Input
-                type="text"
-                value={rule.keyword}
-                onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
-                placeholder="Keywords (comma-separated)"
-                className={`flex-1 px-2 py-1 text-sm ${INPUT_NESTED}`}
-              />
-              <label className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                <Switch
-                  checked={rule.matchDescription}
-                  onCheckedChange={(checked) => updateRule(rule.id, { matchDescription: checked })}
-                />
-                + description
-              </label>
-            </div>
-            <RuleScope
-              rule={rule}
-              calendars={blockingCalendars}
-              settings={settings}
-              onChange={(calendarIds) => updateRule(rule.id, { calendarIds })}
-            />
-            <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <Switch
-                aria-label={`${rule.name || 'Rule'}: Always busy`}
-                checked={!!rule.blocking}
-                onCheckedChange={(checked) => updateRule(rule.id, { blocking: checked })}
-              />
-              <HelpLabel help={RULE_HELP.alwaysBusy}>Always busy</HelpLabel>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <HelpLabel help={RULE_HELP.allDay}>All-day events</HelpLabel>
-              <SelectField
-                aria-label={`${rule.name || 'Rule'}: All-day events`}
-                value={rule.allDay ?? 'inherit'}
-                onValueChange={(v) =>
-                  updateRule(rule.id, {
-                    allDay: v === 'inherit' ? undefined : (v as 'block' | 'free'),
-                  })
-                }
-                className={`px-2 py-1 ${INPUT_NESTED}`}
-              >
-                <option value="inherit">Use my all-day setting</option>
-                <option value="block">Busy</option>
-                <option value="free">Free</option>
-              </SelectField>
-            </div>
-          </div>
-        ))}
-        <Button
-          variant="outline"
-          onClick={() =>
-            update({
-              metricRules: [
-                ...settings.metricRules,
-                { id: crypto.randomUUID(), name: '', keyword: '', icon: 'tag', matchDescription: false },
-              ],
-            })
-          }
-          className="w-full border-dashed font-normal text-slate-500 dark:text-slate-400"
-        >
-          + Add metric
-        </Button>
-      </Section>
-
-      <div className="xl:col-span-2">
-        <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200">Advanced metrics</h2>
-        <p className="text-xs text-slate-500">
-          Non-keyword metrics: the ★ Top free-day picks.
+      <div className="flex items-center justify-between gap-3 xl:col-span-2">
+        <p className="text-sm text-muted-foreground">
+          Things to count by keyword, and how top picks are chosen.
           {rel ? ` Overlap and date picking are under You and ${settings.partnerName || 'partner'}.` : ''}
         </p>
+        <Button variant="outline" size="sm" onClick={add}>
+          <Plus aria-hidden="true" />
+          Add metric
+        </Button>
       </div>
+      {settings.metricRules.map((rule) => {
+        const isDate = rel && dateRule?.id === rule.id
+        const who = rule.name || 'Rule'
+        return (
+          <Card asChild key={rule.id} className="block p-5">
+            <section data-settings-card="" data-metric-rule={rule.id}>
+              <div className="flex items-start gap-2.5">
+                {isDate ? (
+                  <Heart aria-hidden="true" className="mt-0.5 size-4.5 shrink-0 fill-pink-500 text-pink-500" />
+                ) : (
+                  <MetricIcon name={rule.icon} className="mt-0.5 size-4.5 shrink-0 text-card-foreground" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-base font-semibold text-card-foreground">{rule.name || 'New metric'}</h2>
+                  <p className="text-sm text-muted-foreground">{rhythmSummary(rule.cadence)}</p>
+                </div>
+                {isDate && (
+                  <span
+                    data-date-rule-tag
+                    className="self-center whitespace-nowrap rounded-full bg-pink-500/15 px-2 py-0.5 text-xs text-pink-700 dark:text-pink-300"
+                  >
+                    Planned dates
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => update({ metricRules: settings.metricRules.filter((r) => r.id !== rule.id) })}
+                  className="text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
+                  aria-label={`Delete ${rule.name}`}
+                  title="Delete metric"
+                >
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              </div>
+              <div className="mt-3 divide-y divide-border">
+                <SettingRow label="Name">
+                  <Input
+                    type="text"
+                    value={rule.name}
+                    onChange={(e) => updateRule(rule.id, { name: e.target.value })}
+                    placeholder="Metric name"
+                    aria-label="Metric name"
+                    className={`w-44 px-2 py-1 ${INPUT}`}
+                  />
+                </SettingRow>
+                {/* B-118: the date rule always draws the filled heart, so it has no icon to pick. */}
+                {!isDate && (
+                  <SettingRow label="Icon">
+                    <MetricIconPicker value={rule.icon} onChange={(icon) => updateRule(rule.id, { icon })} />
+                  </SettingRow>
+                )}
+                <SettingRow label="Keywords" help={RULE_HELP.keywords}>
+                  <Input
+                    type="text"
+                    value={rule.keyword}
+                    onChange={(e) => updateRule(rule.id, { keyword: e.target.value })}
+                    placeholder="Comma-separated"
+                    aria-label={`${who}: Keywords`}
+                    className={`w-44 px-2 py-1 ${INPUT}`}
+                  />
+                </SettingRow>
+                <SettingRow label="Search descriptions too">
+                  <Switch
+                    aria-label={`${who}: Search descriptions too`}
+                    checked={rule.matchDescription}
+                    onCheckedChange={(checked) => updateRule(rule.id, { matchDescription: checked })}
+                  />
+                </SettingRow>
+                <div className="py-2">
+                  <RuleScope
+                    rule={rule}
+                    calendars={blockingCalendars}
+                    settings={settings}
+                    onChange={(calendarIds) => updateRule(rule.id, { calendarIds })}
+                  />
+                </div>
+                <RuleRhythm rule={rule} onChange={(cadence) => updateRule(rule.id, { cadence })} />
+                <SettingRow label="Always busy" help={RULE_HELP.alwaysBusy}>
+                  <Switch
+                    aria-label={`${who}: Always busy`}
+                    checked={!!rule.blocking}
+                    onCheckedChange={(checked) => updateRule(rule.id, { blocking: checked })}
+                  />
+                </SettingRow>
+                <SettingRow label="All-day events" help={RULE_HELP.allDay}>
+                  <SelectField
+                    aria-label={`${who}: All-day events`}
+                    value={rule.allDay ?? 'inherit'}
+                    onValueChange={(v) =>
+                      updateRule(rule.id, {
+                        allDay: v === 'inherit' ? undefined : (v as 'block' | 'free'),
+                      })
+                    }
+                    className={`px-2 py-1 ${INPUT}`}
+                  >
+                    <option value="inherit">Use my all-day setting</option>
+                    <option value="block">Busy</option>
+                    <option value="free">Free</option>
+                  </SelectField>
+                </SettingRow>
+              </div>
+            </section>
+          </Card>
+        )
+      })}
 
-      <Section title="Top picks">
-        <SliderField
-          label="Top days to highlight"
-          value={settings.freeSlotCount}
-          min={0}
-          max={10}
-          format={(v) => String(v)}
-          onChange={(v) => update({ freeSlotCount: v })}
-        />
-        <SliderField
-          label="Top picks this week"
-          value={settings.freeSlotCountWeek}
-          min={0}
-          max={7}
-          format={(v) => String(v)}
-          onChange={(v) => update({ freeSlotCountWeek: v })}
-        />
-        <SliderField
-          label="Spacing window"
-          value={settings.isolationWindowDays}
-          min={0}
-          max={7}
-          format={(v) => `± ${v} day${v === 1 ? '' : 's'}`}
-          onChange={(v) => update({ isolationWindowDays: v })}
-        />
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
-          Favor weekends
-          <Switch checked={settings.favorWeekends} onCheckedChange={(checked) => update({ favorWeekends: checked })} />
-        </label>
-        <p className="text-xs text-slate-500">
-          Picks prefer days with the most empty calendar within ± this many days, then the most free time, then
-          weekends.
-        </p>
-      </Section>
-
+      <SettingsCard
+        title={
+          <span className="flex items-center gap-2.5">
+            <Star aria-hidden="true" className="size-4.5 text-amber-500" />
+            Top picks
+          </span>
+        }
+        description="The starred days worth keeping open"
+      >
+        <SettingRow label="Days to star">
+          <Stepper label="Days to star" value={settings.freeSlotCount} min={0} max={10} onChange={(v) => update({ freeSlotCount: v })} />
+        </SettingRow>
+        <SettingRow label="Picks this week">
+          <Stepper
+            label="Picks this week"
+            value={settings.freeSlotCountWeek}
+            min={0}
+            max={7}
+            onChange={(v) => update({ freeSlotCountWeek: v })}
+          />
+        </SettingRow>
+        <SettingRow label="Spacing, in days" help={RULE_HELP.spacing}>
+          <Stepper
+            label="Spacing, in days"
+            value={settings.isolationWindowDays}
+            min={0}
+            max={7}
+            onChange={(v) => update({ isolationWindowDays: v })}
+          />
+        </SettingRow>
+        <SettingRow label="Favor weekends">
+          <Switch
+            aria-label="Favor weekends"
+            checked={settings.favorWeekends}
+            onCheckedChange={(checked) => update({ favorWeekends: checked })}
+          />
+        </SettingRow>
+      </SettingsCard>
     </div>
   )
 }
@@ -224,8 +283,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
     setDraft(null)
   }
   return (
-    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-      <HelpLabel help={RULE_HELP.rhythm}>Rhythm</HelpLabel>
+    <SettingRow label="Rhythm" help={RULE_HELP.rhythm}>
       {mode !== 'none' && (
         <Input
           type="number"
@@ -242,7 +300,7 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
           }}
-          className="h-auto w-12 px-1 py-0.5 text-xs md:text-xs"
+          className={`w-14 px-2 py-1 ${INPUT}`}
         />
       )}
       <SelectField
@@ -252,14 +310,14 @@ function RuleRhythm({ rule, onChange }: { rule: MetricRule; onChange: (c: Cadenc
           setDraft(null)
           onChange(toCadence(v as RhythmMode, n))
         }}
-        className="rounded border border-slate-300 bg-transparent px-1 py-0.5 text-slate-700 dark:border-slate-600 dark:text-slate-300"
+        className={`px-2 py-1 ${INPUT}`}
       >
-        <option value="none">none</option>
+        <option value="none">No rhythm</option>
         <option value="perWeek">times a week</option>
         <option value="everyWeeks">every … weeks</option>
         <option value="everyDays">every … days</option>
       </SelectField>
-    </div>
+    </SettingRow>
   )
 }
 
@@ -287,9 +345,9 @@ function RuleScope({
   }
 
   return (
-    <details className="text-xs">
-      <summary className="cursor-pointer text-slate-500 dark:text-slate-400">
-        Scope: <span className="text-slate-700 dark:text-slate-300">{summary}</span>
+    <details className="text-sm">
+      <summary className="flex cursor-pointer items-center justify-between font-medium text-card-foreground">
+        Calendars <span className="font-normal text-muted-foreground">{summary}</span>
       </summary>
       <div className="mt-1 space-y-1 pl-1">
         {calendars === null ? (

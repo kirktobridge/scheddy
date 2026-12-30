@@ -94,7 +94,7 @@ describe('B-72 date rule picker in Settings → You and [partner]', () => {
     const tags = () => document.querySelectorAll('[data-date-rule-tag]')
     expect(tags()).toHaveLength(1)
     // The tag sits on the chosen rule's row.
-    expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Planned dates')
+    expect((tags()[0].closest('[data-settings-card]')!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Planned dates')
     expect(tags()[0].textContent).toBe('Planned dates')
     await pickOption(user, picker(), '')
     expect(latest.dateRuleId).toBe('')
@@ -102,6 +102,6 @@ describe('B-72 date rule picker in Settings → You and [partner]', () => {
     expect(tags()).toHaveLength(0)
     await pickOption(user, picker(), 'gym')
     expect(latest.dateRuleId).toBe('gym')
-    expect((tags()[0].parentElement!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Gym')
+    expect((tags()[0].closest('[data-settings-card]')!.querySelector('input[placeholder="Metric name"]') as HTMLInputElement).value).toBe('Gym')
   })
 })
