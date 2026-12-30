@@ -19,7 +19,16 @@ const list = () => screen.getByTestId('unused-list')
 const cardIn = (label: string, id: string) => box(label).querySelector<HTMLElement>(`[data-card="${id}"]`)
 const row = (id: string) => list().querySelector<HTMLElement>(`[data-calendar-row="${id}"]`)
 
-const render = (overrides: Partial<Settings> = {}) => renderMock(<Grid />, overrides)
+type User = ReturnType<typeof userEvent.setup>
+/** Press on `from`, move, let go over `to`. */
+const drag = (user: User, from: HTMLElement, to: HTMLElement) =>
+  user.pointer([
+    { keys: '[MouseLeft>]', target: from, coords: { x: 10, y: 10 } },
+    { target: to, coords: { x: 60, y: 60 } },
+    { keys: '[/MouseLeft]', target: to, coords: { x: 60, y: 60 } },
+  ])
+
+const render =(overrides: Partial<Settings> = {}) => renderMock(<Grid />, overrides)
 
 describe('CalendarGrid (B-122)', () => {
   it('reads each calendar\'s boxes from its switches', () => {
@@ -74,16 +83,64 @@ describe('CalendarGrid (B-122)', () => {
     expect(getSettings().blockingCalendarIds).toEqual(before.blockingCalendarIds)
   })
 
-  it('moves a card between boxes: other plans → at work', async () => {
+  it('drags a card between boxes: other plans → at work', async () => {
     const user = userEvent.setup()
     render({ blockingCalendarIds: ['mock-personal'], workCalendarIds: [], jointCalendarIds: [] })
-    await user.click(cardIn('You, other plans', 'mock-personal')!)
-    await user.click(box('You, at work'))
+    await drag(user, cardIn('You, other plans', 'mock-personal')!, box('You, at work'))
     expect(cardIn('You, at work', 'mock-personal')).toBeTruthy()
     expect(cardIn('You, other plans', 'mock-personal')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Personal (mock) switches' })).toBeNull()
   })
 
-  it('a card dropped on the list leaves that box only', async () => {
+  it('drags a list row into a box', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    await drag(user, row('mock-personal')!, box('You, other plans'))
+    expect(cardIn('You, other plans', 'mock-personal')).toBeTruthy()
+  })
+
+  it('a card dragged back to the list leaves that box only', async () => {
+    const user = userEvent.setup()
+    render({
+      blockingCalendarIds: ['mock-holidays'],
+      workCalendarIds: ['mock-holidays'],
+      holidayCalendarIds: ['mock-holidays'],
+      dayOffCalendarIds: ['mock-holidays'],
+    })
+    await drag(user, cardIn('Days off', 'mock-holidays')!, list())
+    expect(cardIn('Days off', 'mock-holidays')).toBeNull()
+    expect(cardIn('You, at work', 'mock-holidays')).toBeTruthy()
+  })
+
+  it('US bank holidays lights up no other box', async () => {
+    const user = userEvent.setup()
+    render({ relationshipMode: true })
+    await user.pointer([{ keys: '[MouseLeft>]', target: cardIn('Days off', BANK_HOLIDAYS_ID)! }, { coords: { x: 40, y: 40 } }])
+    const lit = [...document.querySelectorAll('[data-lit]')].map((el) => el.getAttribute('data-box'))
+    expect(lit).toEqual([])
+  })
+
+  it('click a card → its switches; Gym-style difference shows the sliders icon', async () => {
+    const user = userEvent.setup()
+    render({
+      blockingCalendarIds: ['mock-personal'],
+      workCalendarIds: [],
+      jointCalendarIds: [],
+      dayEventCalendarIds: ['mock-personal'],
+      horizonCalendarIds: [],
+      allDayBlockingCalendarIds: [],
+    })
+    const card = () => cardIn('You, other plans', 'mock-personal')!
+    expect(card().querySelector('[data-differences]')).toBeNull()
+    await user.click(card())
+    const pop = screen.getByRole('group', { name: 'Personal (mock) switches' })
+    expect(within(pop).queryByRole('switch', { name: 'Holiday notes' })).toBeNull()
+    await user.click(within(pop).getByRole('switch', { name: 'List events in day card' }))
+    expect(getSettings().dayEventCalendarIds).not.toContain('mock-personal')
+    expect(card().querySelector('[data-differences]')?.getAttribute('title')).toBe('List events in day card: off')
+  })
+
+  it('Stop using takes it out of every box and turns everything off', async () => {
     const user = userEvent.setup()
     render({
       blockingCalendarIds: ['mock-holidays'],
@@ -92,17 +149,22 @@ describe('CalendarGrid (B-122)', () => {
       dayOffCalendarIds: ['mock-holidays'],
     })
     await user.click(cardIn('Days off', 'mock-holidays')!)
-    await user.click(list())
+    await user.click(screen.getByRole('button', { name: 'Stop using' }))
     expect(cardIn('Days off', 'mock-holidays')).toBeNull()
-    expect(cardIn('You, at work', 'mock-holidays')).toBeTruthy()
+    expect(cardIn('You, at work', 'mock-holidays')).toBeNull()
+    expect(row('mock-holidays')).toBeTruthy()
+    const s = getSettings()
+    expect(s.blockingCalendarIds).not.toContain('mock-holidays')
+    expect(s.holidayCalendarIds).not.toContain('mock-holidays')
   })
 
-  it('US bank holidays only lights up Days off', async () => {
+  it('a "Not used" row has a sliders button for its list and horizon switches', async () => {
     const user = userEvent.setup()
-    render({ relationshipMode: true })
-    await user.click(cardIn('Days off', BANK_HOLIDAYS_ID)!)
-    const lit = [...document.querySelectorAll('[data-lit]')].map((el) => el.getAttribute('data-box'))
-    expect(lit).toEqual([])
-    expect(within(box('You, at work')).queryByText('Drop here')).toBeNull()
+    render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [], horizonCalendarIds: [] })
+    await user.click(screen.getByRole('button', { name: 'Personal (mock) switches' }))
+    const pop = screen.getByRole('group', { name: 'Personal (mock) switches' })
+    await user.click(within(pop).getByRole('switch', { name: 'Sets the horizon' }))
+    expect(getSettings().horizonCalendarIds).toContain('mock-personal')
+    expect(row('mock-personal')).toBeTruthy()
   })
 })

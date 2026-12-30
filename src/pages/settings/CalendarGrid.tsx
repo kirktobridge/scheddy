@@ -1,16 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { SlidersHorizontal } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 import type { GCalendar } from '../../api/calendar'
 import {
   addToBox,
+  allDayOn,
+  boxDifferences,
   calendarBoxes,
   dropTargets,
   moveBetweenBoxes,
   partnerLabel,
   removeFromBox,
+  stopUsingCalendar,
+  toggleAllDay,
+  toggleBlocking,
+  toggleDayEvents,
+  toggleDayOff,
+  toggleHoliday,
+  toggleHorizon,
   type CalendarBox,
 } from '../../lib/calendarRoles'
-import { BUILTIN_CALENDARS } from '../../lib/builtinCalendars'
+import { BUILTIN_CALENDARS, isBuiltinCalendar } from '../../lib/builtinCalendars'
 import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import type { Update } from './shared'
@@ -22,14 +35,13 @@ export type Held = { id: string; from?: CalendarBox }
 /**
  * B-122 (in progress): Settings → Calendars as a "Who's busy?" grid. On the
  * left, the calendars in no box ("Not used"); on the right, You / partner /
- * Both × At work / Other plans, then "Which days are you off?". Click a
- * calendar to pick it up, click a box to drop it; click a card's box-mate
- * in the list area to take it out. Every drop is a settings patch from
- * calendarRoles.ts, so no new setting is stored.
+ * Both × At work / Other plans, then "Which days are you off?". Click a list
+ * row to pick it up and a box to drop it, or drag a row or card; a card
+ * dropped on the list leaves that box. Click a card for its switches. Every
+ * drop is a settings patch from calendarRoles.ts, so no new setting is stored.
  *
  * Not yet on the page: CalendarsPanel still renders the old list. Still to
- * come: pointer drag, the plus, the pop-up, the toast with Undo, the
- * new-user state.
+ * come: the plus, the toast with Undo, the new-user state, the keyboard path.
  */
 export default function CalendarGrid({
   calendars,
@@ -42,6 +54,8 @@ export default function CalendarGrid({
 }) {
   const [query, setQuery] = useState('')
   const [held, setHeld] = useState<Held | null>(null)
+  // Which pop-up is open: `${box}:${id}`, or `list:${id}` for a "Not used" row.
+  const [openKey, setOpenKey] = useState<string | null>(null)
 
   // Escape puts it back.
   useEffect(() => {
@@ -77,26 +91,143 @@ export default function CalendarGrid({
   const pickUp = (next: Held) =>
     setHeld((cur) => (cur && cur.id === next.id && cur.from === next.from ? null : next))
 
+  // Pointer drag: press on a card or row, move a few pixels → it's in your hand;
+  // let go over a box (or the list) → dropped there. No drag package (plan).
+  const press = useRef<{ held: Held; x: number; y: number; moved: boolean } | null>(null)
+  const swallowClick = useRef(false)
+  const latest = useRef({ drop, dropInList })
+  latest.current = { drop, dropInList }
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const p = press.current
+      if (!p || p.moved) return
+      if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 5) return
+      p.moved = true
+      setHeld(p.held)
+      setOpenKey(null)
+    }
+    const onUp = (e: PointerEvent) => {
+      const p = press.current
+      press.current = null
+      if (!p?.moved) return
+      swallowClick.current = true
+      const target = (e.target as Element | null)?.closest?.('[data-box]')?.getAttribute('data-box')
+      if (target === 'list') latest.current.dropInList()
+      else if (target) latest.current.drop(target as CalendarBox)
+      else setHeld(null)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }, [])
+  const startPress = (next: Held) => (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    press.current = { held: next, x: e.clientX, y: e.clientY, moved: false }
+  }
+  /** A click that ended a drag isn't also a click. */
+  const clicked = () => {
+    if (!swallowClick.current) return true
+    swallowClick.current = false
+    return false
+  }
+
+  const switchRow = (label: string, checked: boolean, toggle: () => void, disabled = false) => (
+    <label key={label} className="flex items-center justify-between gap-3 border-t border-border py-2 text-sm text-foreground">
+      {label}
+      <Switch checked={checked} disabled={disabled} onCheckedChange={toggle} aria-label={label} />
+    </label>
+  )
+
+  /** The pop-up's switches: the list ones always, the rest by box (plan, "The pop-up"). */
+  const popUp = (cal: GCalendar) => {
+    const id = cal.id
+    const boxes = calendarBoxes(settings, id)
+    const has = (ids: string[]) => ids.includes(id)
+    const builtin = isBuiltinCalendar(id)
+    const busy = boxes.some((b) => b !== 'days-off')
+    return (
+      <div role="group" aria-label={`${cal.summary} switches`}>
+        <p className="flex items-center gap-2 pb-2 text-sm font-semibold text-foreground">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(cal) }} />
+          <span className="truncate">{cal.summary}</span>
+        </p>
+        {!builtin && (
+          <>
+            {switchRow('List events in day card', has(settings.dayEventCalendarIds), () =>
+              update(toggleDayEvents(settings, id)),
+            )}
+            {switchRow('Sets the horizon', has(settings.horizonCalendarIds), () => update(toggleHorizon(settings, id)))}
+          </>
+        )}
+        {busy &&
+          switchRow(
+            'All-day events block time',
+            allDayOn(settings, id),
+            () => update(toggleAllDay(settings, id)),
+            settings.blockAllDayEvents,
+          )}
+        {boxes.includes('both') &&
+          switchRow('Blocks your time', has(settings.blockingCalendarIds), () => update(toggleBlocking(settings, id)))}
+        {boxes.includes('days-off') && (
+          <>
+            {switchRow('Holiday notes', has(settings.holidayCalendarIds), () => update(toggleHoliday(settings, id)))}
+            {switchRow('Day off', has(settings.dayOffCalendarIds), () => update(toggleDayOff(settings, id)))}
+          </>
+        )}
+        {boxes.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2 w-full"
+            onClick={() => {
+              update(stopUsingCalendar(settings, id))
+              setOpenKey(null)
+            }}
+          >
+            Stop using
+          </Button>
+        )}
+      </div>
+    )
+  }
+
   const card = (cal: GCalendar, box: CalendarBox) => {
     const isHeld = held?.id === cal.id && held.from === box
+    const key = `${box}:${cal.id}`
+    const diffs = boxDifferences(settings, cal.id)
     return (
-      <button
-        key={cal.id}
-        type="button"
-        data-card={cal.id}
-        aria-pressed={isHeld}
-        title={cal.summary}
-        onClick={(e) => {
-          e.stopPropagation()
-          pickUp({ id: cal.id, from: box })
-        }}
-        className={`flex h-8 w-36 items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-          isHeld ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
-        }`}
-      >
-        <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(cal) }} />
-        <span className="min-w-0 flex-1 truncate">{cal.summary}</span>
-      </button>
+      <Popover key={cal.id} open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-card={cal.id}
+            aria-pressed={isHeld}
+            title={cal.summary}
+            onPointerDown={startPress({ id: cal.id, from: box })}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (!clicked()) e.preventDefault()
+            }}
+            className={`flex h-8 w-36 touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+              isHeld || openKey === key ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
+            }`}
+          >
+            <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(cal) }} />
+            <span className="min-w-0 flex-1 truncate">{cal.summary}</span>
+            {diffs.length > 0 && (
+              <span data-differences title={diffs.join('\n')} className="shrink-0">
+                <SlidersHorizontal aria-label={diffs.join(', ')} className="size-3.5" />
+              </span>
+            )}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="start" className="w-72 p-3" onClick={(e) => e.stopPropagation()}>
+          {popUp(cal)}
+        </PopoverContent>
+      </Popover>
     )
   }
 
@@ -167,24 +298,49 @@ export default function CalendarGrid({
           <ul className="max-h-[26rem] overflow-y-auto p-2" data-testid="unused-list">
             {unused.map((c) => {
               const isHeld = held?.id === c.id && held.from === undefined
+              const key = `list:${c.id}`
+              const anyOn = settings.dayEventCalendarIds.includes(c.id) || settings.horizonCalendarIds.includes(c.id)
               return (
-                <li key={c.id}>
+                <li key={c.id} className="group/row flex items-center gap-1">
                   <button
                     type="button"
                     data-calendar-row={c.id}
                     aria-pressed={isHeld}
                     title={c.summary}
+                    onPointerDown={startPress({ id: c.id })}
                     onClick={(e) => {
                       e.stopPropagation()
-                      pickUp({ id: c.id })
+                      if (clicked()) pickUp({ id: c.id })
                     }}
-                    className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                      isHeld ? 'bg-primary text-primary-foreground' : 'hover:bg-accent/60'
+                    className={`flex min-w-0 flex-1 touch-none items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+                      isHeld ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent/60'
                     }`}
                   >
                     <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(c) }} />
                     <span className="min-w-0 flex-1 truncate">{c.summary}</span>
                   </button>
+                  {!isBuiltinCalendar(c.id) && (
+                    <Popover open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${c.summary} switches`}
+                          onClick={(e) => e.stopPropagation()}
+                          className={`size-7 shrink-0 text-muted-foreground ${
+                            anyOn || openKey === key
+                              ? ''
+                              : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
+                          }`}
+                        >
+                          <SlidersHorizontal className="size-3.5" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent side="right" align="start" className="w-72 p-3" onClick={(e) => e.stopPropagation()}>
+                        {popUp(c)}
+                      </PopoverContent>
+                    </Popover>
+                  )}
                 </li>
               )
             })}

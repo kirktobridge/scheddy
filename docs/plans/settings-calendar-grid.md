@@ -165,10 +165,12 @@ free time is worked out as before.
 `stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`, and `boxDifferences` for the
 sliders icon's hover text), tested in `tests/calendarBoxes.test.ts` against this section's
 examples. The grid itself is `src/pages/settings/CalendarGrid.tsx`: the "Not used" list with
-search, the boxes, click to pick up, click a box to drop, click the list to take a card out of
-its box, Escape to cancel (tested in `tests/calendarGrid.mock.test.tsx`). It isn't on the page
-yet: `CalendarsPanel.tsx` still renders the old list until the grid can reach every switch.
-Still to do, in order: pointer drag, the plus, the pop-up with the sliders icon, the toast with Undo, the new-user state, the keyboard path, screenshots for
+search, the boxes, click a row to pick it up and a box to drop it, pointer drag for rows and
+cards (a card dragged to the list leaves that box), Escape to cancel, the pop-up on a card
+click with "Stop using", the sliders icon (hover names the differences), and the sliders button
+on "Not used" rows (tested in `tests/calendarGrid.mock.test.tsx`). It isn't on the page
+yet: `CalendarsPanel.tsx` still renders the old list.
+Still to do, in order: the plus, the toast with Undo, the new-user state, the keyboard path, screenshots for
 `scripts/screenshots.cjs`, and the UAT.
 
 ## Not included
