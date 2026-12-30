@@ -592,6 +592,33 @@ Picture: [You and Robin](shadcn-mockups/screenshots/settings-you-and-partner.png
 - Calendars, Availability, Budgets, Metrics, Appearance and Account move into the new frame with
   their contents as they are. B-105 to B-107 rebuild them.
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: `SettingsPage` menu in three `role="group"` groups with lucide icons (no emoji), the
+  active item in muted fill with `aria-current="page"`, and the page name as a heading above the
+  panels. The relationship item reads "You and Robin" with the mode on, "Relationship" off
+  (`relationshipLabel`). Menu and panels are one centered group (`lg:mx-auto lg:w-fit`); the
+  panel area is at least two 24rem columns wide so pages don't jump. `PANEL_GRID` in
+  `src/pages/settings/shared.ts` (24rem columns, at most two, `items-start`) is used by
+  Availability, Work and PTO, Budgets, Metrics, Relationship and Appearance.
+- New tab `work` (`#/settings/work`): `WorkPanel` renders AvailabilityPanel's Work location and
+  PTO panels; Availability keeps Day segmentation and Availability window. Tab ids are unchanged,
+  so `#/settings/relationship` and `#/settings/account` open You and [partner] and Account and
+  backup. `SETTINGS_TABS` is in the new menu order.
+- Overlap and Date picking moved from Metrics to `RelationshipPanel`, gated on the mode as
+  before (mode off → only the switch). Metrics' "Advanced metrics" line points there.
+- Opens on Calendars; before the first sign-in (and not in demo mode), on Account and backup.
+- Deviations: the page subtitle and the mockup's restyled panels ("What matters most", "Choosing
+  date options") aren't drawn: panel contents move as they are, per this item. Calendars keeps its
+  wide table (B-105 replaces it), so its panel spans the full area. The frozen mobile drill-down
+  gets the icons and labels only.
+- Checked: `tests/settingsMenu.mock.test.tsx` (groups and order, Relationship label off/on, only
+  the switch when off, Overlap/Date picking moved, Work and PTO split, opens on Calendars / Account,
+  old links, layout classes); availability, date-rule and metric-icon tests point at the new
+  pages. Shots `settings-work-*`, `settings-you-and-partner-*`, `settings-relationship-off-*`;
+  PTO and work-location shots open `#/settings/work`; Availability at 1680px now asserts 2 columns.
+- Remains: nothing for B-104.
+
 ### B-105: Calendars page as a list with details
 
 Picture: [Calendars](shadcn-mockups/screenshots/settings-calendars.png). Feedback: **ask**.

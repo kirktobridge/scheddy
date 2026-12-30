@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Settings menu in three groups
+Refs: B-104, plan-31
+
+Settings has a grouped menu (Your time, What matters to you, App) with line icons, opens on
+Calendars, and centers menu and ~380px panels as one group. Work and PTO is its own page, and
+Overlap and Date picking moved from Metrics to "You and [partner]", which holds every
+relationship setting.
+
 ## 2026-12-29 — Evenings and weekends shade their hours
 Refs: B-114, plan-32
 
