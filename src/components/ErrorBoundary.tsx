@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface Props {
@@ -39,8 +40,14 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!error) return this.props.children
 
     return (
-      <div className="mx-auto max-w-lg rounded-lg border border-rose-400/60 bg-rose-500/10 px-4 py-4 text-sm text-rose-700 dark:border-rose-500/40 dark:text-rose-300">
-        <p className="font-bold">Something broke.</p>
+      <div
+        data-slot="crash"
+        className="mx-auto max-w-lg rounded-2xl border border-rose-400/60 bg-rose-500/10 px-4 py-4 text-sm text-rose-700 shadow-sm dark:border-rose-500/40 dark:text-rose-300"
+      >
+        <p className="flex items-center gap-2 font-bold">
+          <TriangleAlert aria-hidden data-icon="crash" className="size-4 shrink-0" />
+          Something broke.
+        </p>
         <p className="mt-1 break-words">{error.message || 'An unexpected error occurred.'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="button" variant="destructive" onClick={() => location.reload()} className="font-bold">

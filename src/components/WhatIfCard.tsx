@@ -1,4 +1,5 @@
 import type { WhatIfLine } from '../lib/whatIf'
+import { ArrowLeftRight, Check, ChevronDown, CircleSlash2, Heart, Shield, Star, StarOff, X, type LucideIcon } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import ActionButton from './ActionButton'
@@ -31,6 +32,29 @@ interface Props {
 // B-96: shadcn Input, kept compact for the card.
 const field = 'h-auto px-2 py-1 text-xs md:text-xs bg-background'
 
+/**
+ * B-109: line icons for the what-if lines. `describeWhatIf` still names each
+ * line with a character (its tests read them); the card draws the lucide icon.
+ */
+const LINE_ICONS: Record<string, { Icon: LucideIcon; name: string }> = {
+  '✓': { Icon: Check, name: 'fits' },
+  '✕': { Icon: X, name: 'window-lost' },
+  '◐': { Icon: CircleSlash2, name: 'window-trimmed' },
+  '★': { Icon: StarOff, name: 'pick-lost' },
+  '☆': { Icon: Star, name: 'pick-gained' },
+  '▾': { Icon: ChevronDown, name: 'count-down' },
+  '🛡': { Icon: Shield, name: 'budget' },
+  '⇄': { Icon: ArrowLeftRight, name: 'overlap' },
+  '❤': { Icon: Heart, name: 'date' },
+}
+
+function LineIcon({ icon }: { icon: string }) {
+  const hit = LINE_ICONS[icon]
+  if (!hit) return <span aria-hidden className="size-3.5 shrink-0" />
+  const { Icon, name } = hit
+  return <Icon aria-hidden data-icon={name} className="mt-0.5 size-3.5 shrink-0" />
+}
+
 const toneClass: Record<WhatIfLine['tone'], string> = {
   loss: 'text-rose-700 dark:text-rose-300',
   gain: 'text-amber-700 dark:text-amber-300',
@@ -48,7 +72,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
     <Card asChild className="block space-y-3 rounded-2xl">
     <section aria-label="What if">
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">What if I say yes?</h2>
+        <h2 className="text-sm font-semibold text-foreground">What if I say yes?</h2>
         <ActionButton variant="ghost" onClick={onClear}>
           Clear
         </ActionButton>
@@ -81,7 +105,7 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
             onChange={(e) => set({ start: e.target.value })}
             className={field}
           />
-          <span className="text-xs text-slate-400">–</span>
+          <span className="text-xs text-muted-foreground">–</span>
           <Input
             type="time"
             aria-label="What if end"
@@ -94,21 +118,19 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
       </div>
 
       {problem ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{problem}</p>
+        <p className="text-xs text-muted-foreground">{problem}</p>
       ) : lines ? (
         <ul aria-label="What it costs" className="space-y-1.5">
           {lines.map((l) => (
             <li key={l.key} className={`flex items-start gap-2 text-sm leading-snug ${toneClass[l.tone]}`}>
-              <span aria-hidden className="w-4 shrink-0 text-center">
-                {l.icon}
-              </span>
+              <LineIcon icon={l.icon} />
               <span>{l.text}</span>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <p className="text-[11px] text-slate-400 dark:text-slate-500">
+      <p className="text-[11px] text-muted-foreground">
         A preview only: nothing is written to your calendar. Esc clears it.
       </p>
     </section>
