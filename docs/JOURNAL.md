@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-29 — Evenings and weekends shade their hours
+Refs: B-114, plan-32
+
+From issue #148: Unbooked evenings and Free weekend days no longer put a moon or sun on the day;
+they shade the free hours inside the block, violet for the evening window and amber for the
+whole weekend day, like Our overlap does. Pink wins over violet, violet over amber.
+
 ## 2026-12-29 — Colour wheel for gradient and tint
 Refs: B-116, plan-33
 

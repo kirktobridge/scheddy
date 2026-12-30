@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-114 | Unbooked evenings and free weekend days shade their free hours instead of icons | M | [Plan 32](plans/plan-32-uat-143-layers.md) | ask | |
 | B-104 | Settings: new menu, compact panels, all relationship settings on one page | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 | B-105 | Calendar settings: a searchable list with details replaces the table | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ask | |
 | B-106 | Availability, Work and PTO, Budgets, Metrics and Account pages in the new look | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
@@ -136,6 +135,7 @@ under "Needs you" is skipped until it's answered.
 | B-111 | Picking a Getaway card no longer boxes the first day of its window | [Plan 30](plans/plan-30-uat-105-polish.md) | ✅ 2026-12-29 |
 | B-112 | Layers you turn on stay on when you change months | [Plan 32](plans/plan-32-uat-143-layers.md) | ✅ 2026-12-29 |
 | B-113 | A Today button on the calendar brings back this month and today | [Plan 32](plans/plan-32-uat-143-layers.md) | ✅ 2026-12-29 |
+| B-114 | Unbooked evenings and free weekend days shade their free hours instead of icons | [Plan 32](plans/plan-32-uat-143-layers.md) | ✅ 2026-12-29 |
 | B-115 | Tracked metrics like Gym shade their event's hours instead of a gray icon | [Plan 32](plans/plan-32-uat-143-layers.md) | ✂️ dropped by user 2026-12-29 (yes/no goals keep icons; colour setting is B-119) |
 | B-116 | Pick your own gradient and tint colours on a colour wheel | [Plan 33](plans/plan-33-color-wheel.md) | ✅ 2026-12-29 |
 | B-117 | Default grey free-time blocks are about 50% lighter in both themes | [Plan 34](plans/plan-34-lighter-milky-grey.md) | ✅ 2026-12-29 |

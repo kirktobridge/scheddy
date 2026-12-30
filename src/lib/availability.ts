@@ -107,6 +107,25 @@ export function atTime(day: Date, hm: string): Date {
   return out
 }
 
+/**
+ * `busy` plus everything on `date` outside window `key` (B-114), so the free
+ * time left is only the window's: the Unbooked evenings shading uses it to
+ * shade just the free evening hours. An unknown window leaves `busy` as is.
+ */
+export function busyOutsideWindow(busy: BusyInterval[], windows: Windows, key: WindowKey, date: string): BusyInterval[] {
+  const w = windows[key]
+  if (!w) return busy
+  const day = new Date(date + 'T00:00:00')
+  const start = atTime(day, w.start)
+  const end = atTime(day, w.end)
+  if (end.getTime() <= start.getTime()) end.setDate(end.getDate() + 1)
+  const before = new Date(day)
+  before.setDate(before.getDate() - 1)
+  const after = new Date(day)
+  after.setDate(after.getDate() + 2)
+  return mergeIntervals([...busy, { start: before, end: start }, { start: end, end: after }])
+}
+
 /** Free sub-intervals of [from, to) after removing merged busy intervals. */
 export function freeGaps(busy: BusyInterval[], from: Date, to: Date): BusyInterval[] {
   const gaps: BusyInterval[] = []
