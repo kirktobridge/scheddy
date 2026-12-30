@@ -17,6 +17,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
+| B-120 | Free-hours number sits on an even, rounded badge-style chip | S | [Plan](plans/free-hours-chip.md) | ask | |
 
 ## Done
 
