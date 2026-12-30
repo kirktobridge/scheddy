@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Getaway in the new look
+Refs: B-108, plan-31
+
+Getaway's trip cards, math pop-up, near misses and search row move onto shadcn cards, theme
+colours and line icons (an arrow replaces the ▼ before the PTO cost). What the cards say, their
+order and their math are unchanged.
+
 ## 2026-12-30 — Appearance page in the new look
 Refs: B-107, plan-31
 
