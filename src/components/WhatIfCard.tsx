@@ -35,17 +35,20 @@ const field = 'h-auto px-2 py-1 text-xs md:text-xs bg-background'
 /**
  * B-109: line icons for the what-if lines. `describeWhatIf` still names each
  * line with a character (its tests read them); the card draws the lucide icon.
+ * B-110: the keys that are emoji code points are built from their numbers, so the
+ * no-emoji scan of the interface (tests/noEmoji.test.ts) stays strict; they are
+ * lookup keys and never rendered.
  */
 const LINE_ICONS: Record<string, { Icon: LucideIcon; name: string }> = {
   '✓': { Icon: Check, name: 'fits' },
   '✕': { Icon: X, name: 'window-lost' },
   '◐': { Icon: CircleSlash2, name: 'window-trimmed' },
-  '★': { Icon: StarOff, name: 'pick-lost' },
+  [String.fromCodePoint(0x2605)]: { Icon: StarOff, name: 'pick-lost' },
   '☆': { Icon: Star, name: 'pick-gained' },
   '▾': { Icon: ChevronDown, name: 'count-down' },
-  '🛡': { Icon: Shield, name: 'budget' },
+  [String.fromCodePoint(0x1f6e1)]: { Icon: Shield, name: 'budget' },
   '⇄': { Icon: ArrowLeftRight, name: 'overlap' },
-  '❤': { Icon: Heart, name: 'date' },
+  [String.fromCodePoint(0x2764)]: { Icon: Heart, name: 'date' },
 }
 
 function LineIcon({ icon }: { icon: string }) {

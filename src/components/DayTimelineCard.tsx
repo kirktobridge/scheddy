@@ -1,4 +1,4 @@
-import { CalendarPlus } from 'lucide-react'
+import { Bed, CalendarDays, CalendarPlus, Handshake, Moon, PartyPopper, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -71,7 +71,8 @@ function Chip({
   title,
   children,
 }: {
-  icon: string
+  /** A short glyph ("●") or a lucide icon; never an emoji (B-110). */
+  icon: ReactNode
   tone?: 'default' | 'warn'
   title?: string
   children: ReactNode
@@ -82,7 +83,7 @@ function Chip({
   }
   return (
     <Badge variant="secondary" title={title} className={`rounded-full text-[11px] ${tones[tone]}`}>
-      <span aria-hidden>{icon}</span>
+      <span aria-hidden className="inline-flex items-center">{icon}</span>
       {children}
     </Badge>
   )
@@ -235,7 +236,8 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
               {weekendReason && <span>{info.label ? ' · ' : ''}Weekend</span>}
               {holidayTag && (
                 <span className="text-violet-500 dark:text-violet-300">
-                  {info.label || weekendReason ? ' · ' : ''}🎉 {holidayTag}
+                  {info.label || weekendReason ? ' · ' : ''}
+                  <PartyPopper aria-hidden data-icon="holiday" className="inline size-3 align-[-2px]" /> {holidayTag}
                 </span>
               )}
             </p>
@@ -259,7 +261,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
 
       {holidayBanner && (
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-violet-100 px-3 py-2 text-sm font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-          <span aria-hidden>🎉</span>
+          <PartyPopper aria-hidden data-icon="holiday" className="size-4 shrink-0" />
           <span className="min-w-0 truncate">{holidayBanner}</span>
         </div>
       )}
@@ -385,14 +387,14 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
         <SectionLabel>Your time</SectionLabel>
         <div className="flex flex-wrap gap-1.5">
           <Chip icon="●">{slots.length === 0 ? 'Fully booked' : allDay ? 'Free all day' : `${fmtDur(freeTotal)} free`}</Chip>
-          {afterWork && <Chip icon="🌙">free after work</Chip>}
+          {afterWork && <Chip icon={<Moon data-icon="after-work" className="size-3" />}>free after work</Chip>}
           {warning && (
-            <Chip icon="⚠" tone="warn" title={warning}>
+            <Chip icon={<TriangleAlert data-icon="warning" className="size-3" />} tone="warn" title={warning}>
               {warnLabel}
             </Chip>
           )}
           {opennessReasons.map((r, i) => (
-            <Chip key={i} icon="🗓">
+            <Chip key={i} icon={<CalendarDays data-icon="openness" className="size-3" />}>
               {r}
             </Chip>
           ))}
@@ -434,11 +436,11 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
           <SectionLabel>Together</SectionLabel>
           <div className="flex flex-wrap gap-1.5">
             {mutualGaps.length > 0 ? (
-              <Chip icon="🤝" title={mutualRanges}>{`${fmtDur(mutualTotal)} together`}</Chip>
+              <Chip icon={<Handshake data-icon="together" className="size-3" />} title={mutualRanges}>{`${fmtDur(mutualTotal)} together`}</Chip>
             ) : (
-              <Chip icon="🤝">no shared time</Chip>
+              <Chip icon={<Handshake data-icon="together" className="size-3" />}>no shared time</Chip>
             )}
-            {partnerOffReason && <Chip icon="💤">{partnerOffReason}</Chip>}
+            {partnerOffReason && <Chip icon={<Bed data-icon="partner-off" className="size-3" />}>{partnerOffReason}</Chip>}
           </div>
         </div>
       )}

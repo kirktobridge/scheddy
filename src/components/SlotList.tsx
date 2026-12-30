@@ -1,3 +1,4 @@
+import { PartyPopper, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Toggle } from '@/components/ui/toggle'
 import type { Slot, WindowKey } from '../lib/availability'
@@ -101,7 +102,12 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                 </span>
               )}
             </p>
-            {info.note && <p className="-mt-1 mb-2 text-xs text-emerald-600 dark:text-emerald-400">🎉 {info.note}</p>}
+            {info.note && (
+              <p className="-mt-1 mb-2 text-xs text-emerald-600 dark:text-emerald-400">
+                <PartyPopper aria-hidden data-icon="note" className="mr-1 inline size-3 align-[-2px]" />
+                {info.note}
+              </p>
+            )}
             <div className="space-y-1.5">
               {daySlots.map((slot) => {
                 const extra = slotInfo?.(slot) ?? {}
@@ -131,7 +137,10 @@ export default function SlotList({ slots, emptyText, windowOrder = [], dayInfo, 
                       </p>
                     )}
                     {extra.warning && (
-                      <p className="mt-0.5 ml-1 text-xs text-amber-600 dark:text-amber-400">⚠️ {extra.warning}</p>
+                      <p className="mt-0.5 ml-1 text-xs text-amber-600 dark:text-amber-400">
+                        <TriangleAlert aria-hidden data-icon="warning" className="mr-1 inline size-3 align-[-2px]" />
+                        {extra.warning}
+                      </p>
                     )}
                   </div>
                 )

@@ -68,15 +68,16 @@ describe('Free page regression — desktop', () => {
     await waitFor(() => screen.getByTitle('Next month'))
 
     // At least one arrow should advertise picks in its target month.
-    const badged = ['Previous month', 'Next month'].some((t) =>
-      /★\s*\d/.test(screen.getByTitle(t).textContent ?? ''),
-    )
+    // B-110: the badge is a star icon and a count, no ★ character.
+    const badge = (t: string) => screen.getByTitle(t).querySelector('svg[data-icon="nav-picks"]')?.parentElement
+    const badged = ['Previous month', 'Next month'].some((t) => /^\d+$/.test(badge(t)?.textContent ?? ''))
     expect(badged).toBe(true)
 
     // Turning off "Top picks" (on the Layers tab, B-101) hides all badges.
     await user.click(screen.getByRole('tab', { name: 'Layers' }))
     await user.click(screen.getByRole('button', { name: /Top picks/ }))
-    expect(screen.getByTitle('Next month').textContent).not.toMatch(/★\s*\d/)
+    expect(badge('Next month')).toBeUndefined()
+    expect(badge('Previous month')).toBeUndefined()
   })
 
   it('lists "Top N this week" beside "Top picks" under Picks (B-101)', async () => {
