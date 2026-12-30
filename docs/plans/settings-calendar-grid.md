@@ -160,6 +160,15 @@ free time is worked out as before.
 - Enter on a list row or a plus picks it up; Tab goes through the boxes that can take it; Enter
   drops it, Escape cancels.
 
+**In progress (B-122).** Done so far: the box ↔ settings mapping, as pure functions in
+`src/lib/calendarRoles.ts` (`calendarBoxes`, `addToBox`, `removeFromBox`, `moveBetweenBoxes`,
+`stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`), tested in
+`tests/calendarBoxes.test.ts` against this section's examples. Nothing on screen uses them yet.
+Still to do, in order: the grid UI in `CalendarsPanel.tsx` (list, boxes, click-to-pick-up, then
+pointer drag, then the plus), the pop-up with the sliders icon (needs a pure "differs from its
+boxes" helper), the toast with Undo, the new-user state, the keyboard path, screenshots for
+`scripts/screenshots.cjs`, and the UAT.
+
 ## Not included
 
 - Boxes the user makes or names.
