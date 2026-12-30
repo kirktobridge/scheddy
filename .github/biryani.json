@@ -18,8 +18,10 @@
   "review_criteria": [
     "Buttons and controls are a normal size for what they do.",
     "Panels side by side match in width, and aren't wider than what's in them needs.",
+    "What you picked clearly stands out, and nothing else has a stray box or outline."
+  ],
+  "review_notes": [
     "Text and numbers are easy to read, including faded ones.",
-    "What you picked clearly stands out, and nothing else has a stray box or outline.",
     "One color means one thing.",
     "Labels are short and plain."
   ],
