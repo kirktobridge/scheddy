@@ -16,7 +16,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { dayTimeline, freeHours, type BusyInterval, type Slot, type Windows } from '../lib/availability'
+import { busyOutsideWindow, dayTimeline, freeHours, type BusyInterval, type Slot, type WindowKey, type Windows } from '../lib/availability'
 import { fmtDay, fmtTime } from '../lib/format'
 import { onAccentColor } from '../lib/colorMix'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -83,6 +83,12 @@ interface Props {
   overlapShadeColor?: string
   /** Limit the overlap shading to these dates (omit = all days). */
   overlapShadeDates?: Set<string>
+  /**
+   * B-114: layers drawn as shading on the free hours instead of an icon, lowest
+   * priority first (a later shade covers an earlier one where hours meet). The
+   * overlap shading always sits on top of these.
+   */
+  shades?: DayShade[]
   /** Month whose card is selected (drives the Metrics section). */
   selectedMonth: Date
   onSelectMonth: (month: Date) => void
@@ -95,6 +101,12 @@ interface Props {
   queryRange?: { start: number; end: number } | null
   /** Opens the year-in-review (B-21); shows a "Year" control beside the month title. */
   onOpenYear?: () => void
+  /**
+   * B-113: selects today when the "Today" button in the month header is
+   * clicked. Defaults to `onSelectDay`; FreePage passes a plain setter so the
+   * button never moves a What if event.
+   */
+  onSelectToday?: (date: string) => void
   /**
    * Getaway windows (B-45): each is shaded and outlined as one block per week
    * row, bridging the gaps between cells. `strong` = the picked window.
@@ -139,6 +151,24 @@ function DayTag({ date, kind }: { date: string; kind: DayKind }) {
   )
 }
 
+/** A layer that shades its days' free hours (B-114). */
+export interface DayShade {
+  key: string
+  dates: Set<string>
+  color: string
+  /** Only the free hours inside this window (e.g. 'evening'); omit = the whole day. */
+  window?: WindowKey
+  /** Spoken name, listed in the day's accessible name. */
+  label?: string
+}
+
+/** One shading pass inside a day's free-time block: free of `busy`, in `color`. */
+interface ShadePass {
+  key: string
+  busy: BusyInterval[]
+  color: string
+}
+
 export interface OverlayLayer {
   key: string
   dates: Set<string>
@@ -171,8 +201,7 @@ function DayFill({
   date,
   now,
   dayStart,
-  overlapBusy,
-  overlapShadeColor,
+  shades,
   daylight,
 }: {
   busy: BusyInterval[]
@@ -180,13 +209,12 @@ function DayFill({
   date: string
   now: Date
   dayStart: string
-  overlapBusy?: BusyInterval[]
-  overlapShadeColor?: string
+  /** Drawn in order, so the last pass wins where hours meet (B-114). */
+  shades: ShadePass[]
   /** B-100: cut each block out of the full-day sky instead of a rounded block. */
   daylight?: boolean
 }) {
   const { segments, nowFrac } = dayTimeline(busy, windows, date, now, dayStart)
-  const overlapSegments = overlapBusy ? dayTimeline(overlapBusy, windows, date, now, dayStart).segments : []
   return (
     <>
       {segments
@@ -206,17 +234,19 @@ function DayFill({
             />
           )
         })}
-      {overlapShadeColor &&
-        overlapSegments
-          .filter((s) => s.kind === 'free')
+      {shades.flatMap((p) =>
+        dayTimeline(p.busy, windows, date, now, dayStart)
+          .segments.filter((s) => s.kind === 'free')
           .map((s, i) => (
             <div
-              key={`o${i}`}
-              data-overlap
+              key={`${p.key}${i}`}
+              data-overlap={p.key === 'overlap' || undefined}
+              data-shade={p.key}
               className="absolute inset-x-0"
-              style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%`, backgroundColor: overlapShadeColor }}
+              style={{ top: `${s.startFrac * 100}%`, height: `${(s.endFrac - s.startFrac) * 100}%`, backgroundColor: p.color }}
             />
-          ))}
+          )),
+      )}
       {nowFrac > 0 && (
         <div data-passed className="absolute inset-x-0 top-0 bg-white/70 dark:bg-slate-800/70" style={{ height: `${nowFrac * 100}%` }} />
       )}
@@ -320,9 +350,11 @@ export default function FreeCalendar({
   overlapBusy,
   overlapShadeColor,
   overlapShadeDates,
+  shades,
   selectedMonth,
   onSelectMonth,
   onOpenYear,
+  onSelectToday,
   headerSlot,
   queryRange,
   windowBlocks,
@@ -491,6 +523,14 @@ export default function FreeCalendar({
     setFocusDate(toStr)
   }
 
+  /** B-113: back to the current month, today selected and keyboard-focused. */
+  const goToday = () => {
+    if (viewMonth.getTime() !== nowMonth.getTime()) onSelectMonth(nowMonth)
+    ;(onSelectToday ?? onSelectDay)(todayStr)
+    pendingFocus.current = todayStr
+    setFocusDate(todayStr)
+  }
+
   /** One month's grid card. `blankSpillover` blanks adjacent-month days that have
    *  their own card (multi-month view); single view greys them instead. */
   const renderMonth = (month: Date, blankSpillover: boolean, fill = false) => {
@@ -593,7 +633,13 @@ export default function FreeCalendar({
             ...(ownStar ? [{ key: 'pick', Icon: Star, color: PICK_COLOR, label: 'Top pick' }] : []),
             ...markers.map((l) => ({ key: l.key, Icon: l.icon!, color: l.color, label: l.label })),
           ]
-          const iconNames = icons.flatMap((ic) => (ic.label ? [ic.label] : []))
+          // B-114: shading layers on this day (the month's own days only, like
+          // the other layers); the overlap goes on top of them.
+          const dayShades = inMonth ? (shades ?? []).filter((sh) => sh.dates.has(dateStr)) : []
+          const iconNames = [
+            ...icons.flatMap((ic) => (ic.label ? [ic.label] : [])),
+            ...dayShades.flatMap((sh) => (sh.label ? [sh.label] : [])),
+          ]
           // The same number the hover preview and day card show (B-98).
           const hours = active && slotsForDate ? freeHours(slotsForDate(dateStr)) : 0
           // B-101: overlap is solid shading. The hours number sits at the bottom of
@@ -601,9 +647,24 @@ export default function FreeCalendar({
           // pink under it: then pick black or white text by contrast. Otherwise
           // the number sits on the finish and keeps the finish's colours.
           const dayOverlap = overlapShadeDates && !overlapShadeDates.has(dateStr) ? undefined : overlapBusy
-          const shaded =
-            active && hours > 0 && !!dayOverlap && !!overlapShadeColor &&
-            dayTimeline(dayOverlap, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999)
+          const passes: ShadePass[] = active
+            ? [
+                ...dayShades.map((sh) => ({
+                  key: sh.key,
+                  busy: sh.window ? busyOutsideWindow(busy, windows, sh.window, dateStr) : busy,
+                  color: sh.color,
+                })),
+                ...(dayOverlap && overlapShadeColor ? [{ key: 'overlap', busy: dayOverlap, color: overlapShadeColor }] : []),
+              ]
+            : []
+          // B-114: the topmost pass whose shading reaches the bottom of the day
+          // is under the hours number (the overlap's rule from B-101).
+          const bottomShade =
+            hours > 0
+              ? [...passes]
+                  .reverse()
+                  .find((p) => dayTimeline(p.busy, windows, dateStr, now, dayStart).segments.some((s) => s.kind === 'free' && s.endFrac >= 0.999))
+              : undefined
           const hatches = cellLayers.filter((l) => l.style === 'hatch')
           // B-82: a hatched day (the what-if event's own day) skips the red strike,
           // whose wash would turn the grey stripes pink; the hatch already says it.
@@ -673,15 +734,15 @@ export default function FreeCalendar({
                     date={dateStr}
                     now={now}
                     dayStart={dayStart}
-                    overlapBusy={dayOverlap}
-                    overlapShadeColor={overlapShadeColor}
+                    shades={passes}
                   />
                   {hours > 0 && (
                     <span
                       data-free-hours
-                      data-on-overlap={shaded || undefined}
+                      data-on-overlap={bottomShade?.key === 'overlap' || undefined}
+                      data-on-shade={bottomShade?.key}
                       className="milky-hours absolute bottom-0 left-1 text-[11px] font-medium leading-[13px] tabular-nums"
-                      style={shaded ? { color: onAccentColor(overlapShadeColor!), background: 'transparent' } : undefined}
+                      style={bottomShade ? { color: onAccentColor(bottomShade.color), background: 'transparent' } : undefined}
                     >
                       {hours}h
                     </span>
@@ -844,6 +905,16 @@ export default function FreeCalendar({
                 Year
               </Button>
             )}
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={goToday}
+              aria-label="Back to today"
+              title="Back to this month and today"
+            >
+              Today
+            </Button>
           </div>
           <Button
             type="button"

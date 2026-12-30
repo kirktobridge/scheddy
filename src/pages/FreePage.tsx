@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Blend, Coffee, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon } from 'lucide-react'
+import { ArrowUp, Blend, Heart, Medal, Moon, Shield, Star, Sun, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { metricIconComponent } from '../components/MetricIcon'
 
@@ -12,7 +12,7 @@ import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, 
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
 import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
-import type { OverlayLayer, WindowBlock } from '../components/FreeCalendar'
+import type { DayShade, OverlayLayer, WindowBlock } from '../components/FreeCalendar'
 import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
@@ -47,7 +47,8 @@ import CalendarSkeleton from '../components/CalendarSkeleton'
 import MetricsStats from '../components/MetricsStats'
 import RelationshipStats from '../components/RelationshipStats'
 import LayersLegend, { LAYER_GRAY, type LegendItem } from '../components/LayersLegend'
-import DefenseRail, { LOVE, type DefenseRow } from '../components/DefenseRail'
+import DefenseRail, { type DefenseRow } from '../components/DefenseRail'
+import { BriefcaseX, FilledHeart } from '../components/RelationshipIcons'
 import WhatIfCard, { type WhatIfDraft } from '../components/WhatIfCard'
 import { useMetrics } from '../hooks/useMetrics'
 import { useCountdown } from '../hooks/useCountdown'
@@ -93,6 +94,11 @@ export default function FreePage({
   const partnerOffColor = getColor(settings, 'relationship.partnerOff')
   const dateColor = getColor(settings, 'relationship.dateMarker')
   const colorFor = (key: string) => settings.metricColors[key] ?? getColor(settings, 'metric.default')
+  /** B-119: a tracked metric's icon takes its Appearance colour; unset stays gray. */
+  const iconColorFor = (key: string) => settings.metricColors[key] ?? LAYER_GRAY
+  /** B-114: the shading colours (and their legend icons): violet evenings, amber weekends unless set. */
+  const eveningColor = settings.metricColors.evenings ?? MOON_VIOLET
+  const weekendColor = colorFor('weekend')
   // "now" re-reads itself (visibility/interval) so a long-open PWA doesn't show
   // stale slots; bumpNow forces it (Refresh, post-booking).
   const [nowMs, bumpNow] = useNow()
@@ -416,22 +422,36 @@ export default function FreePage({
     }
     const ruleOf = (key: string) => metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === key)?.rule
     if (rel) {
-      if (showDates && dateRule) mark('dates', relationship.dateSet, Heart, LOVE, 'Date option')
-      if (showNotWorking) mark('not-working', relationship.notWorkingSet, Coffee, LAYER_GRAY, `${partnerName} off work`)
+      // B-118: the whole You & Partner section takes one colour, the date marker's.
+      if (showDates && dateRule) mark('dates', relationship.dateSet, Heart, dateColor, 'Date option')
+      if (showNotWorking) mark('not-working', relationship.notWorkingSet, BriefcaseX, dateColor, `${partnerName} off work`)
       const dr = dateKey ? ruleOf(dateKey) : undefined
-      if (dateKey && dr) metricMark(dateKey, metricIconComponent(dr.icon), LAYER_GRAY, dr.name)
+      if (dateKey && dr) metricMark(dateKey, FilledHeart, dateColor, dr.name)
     }
-    metricMark('evenings', Moon, MOON_VIOLET, 'Unbooked evening')
-    metricMark('weekend', Sun, LAYER_GRAY, 'Free weekend day')
+    // B-114: Unbooked evenings and Free weekend days shade their free hours
+    // (`shades` below) instead of putting an icon on the day.
     for (const { rule } of metrics.ruleResults) {
       const key = `rule:${rule.id}`
-      if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), LAYER_GRAY, rule.name)
+      if (key !== dateKey) metricMark(key, metricIconComponent(rule.icon), iconColorFor(key), rule.name)
     }
     return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     rel, showNotWorking, showDates, showWeekPicks, weekPicks, showBudgetDays, budgetDays, relationship, settings.freeSlotCountWeek,
-    highlightPicks, topPickDates, metrics, dateRule, partnerName,
+    highlightPicks, topPickDates, metrics, dateRule, partnerName, dateColor, settings.metricColors,
   ])
+
+  // B-114: layers about how much time there really is shade their free hours
+  // inside the block. Lowest priority first: Free weekend days amber, then
+  // Unbooked evenings violet; Our overlap pink goes on top of both.
+  const shades = useMemo<DayShade[]>(() => {
+    const out: DayShade[] = []
+    if (metrics.activeKeys.has('weekend'))
+      out.push({ key: 'weekend', dates: new Set(metrics.weekendDates), color: weekendColor, label: 'Free weekend day' })
+    if (metrics.activeKeys.has('evenings'))
+      out.push({ key: 'evenings', dates: new Set(metrics.eveningDates), color: eveningColor, window: 'evening', label: 'Unbooked evening' })
+    return out
+  }, [metrics, weekendColor, eveningColor])
 
   // Query layer (B-24): free slots matching the active query range, filtered to
   // its windows. "Both of us" runs the search against the mutual busy (partner +
@@ -1030,7 +1050,7 @@ export default function FreePage({
           label: 'Date options',
           group: 'together',
           Icon: Heart,
-          iconColor: LOVE,
+          iconColor: dateColor,
           count: relationship.dateSet.size,
           active: showDates,
           onToggle: () => setShowDates((v) => !v),
@@ -1041,7 +1061,7 @@ export default function FreePage({
           label: 'Our overlap',
           group: 'together',
           Icon: Blend,
-          iconColor: LOVE,
+          iconColor: dateColor,
           count: relationship.overlapSet.size,
           active: showOverlap,
           onToggle: () => setShowOverlap((v) => !v),
@@ -1055,14 +1075,16 @@ export default function FreePage({
           key: 'partner-off',
           label: `${partnerName} off work`,
           group: 'together',
-          Icon: Coffee,
+          Icon: BriefcaseX,
+          iconColor: dateColor,
           count: relationship.notWorkingSet.size,
           active: showNotWorking,
           onToggle: () => setShowNotWorking((v) => !v),
         },
       )
       const dr = metrics.ruleResults.find(({ rule }) => `rule:${rule.id}` === dateKey)
-      if (dr) items.push(ruleItem(dr, 'together'))
+      // B-118: the date rule is always the filled heart, whatever icon it has saved.
+      if (dr) items.push({ ...ruleItem(dr, 'together'), icon: undefined, Icon: FilledHeart, iconColor: dateColor })
     }
     items.push(
       {
@@ -1070,7 +1092,7 @@ export default function FreePage({
         label: 'Unbooked evenings',
         group: 'free',
         Icon: Moon,
-        iconColor: MOON_VIOLET,
+        iconColor: eveningColor,
         count: metrics.eveningDates.length,
         active: metrics.activeKeys.has('evenings'),
         onToggle: () => metrics.toggle('evenings'),
@@ -1080,11 +1102,15 @@ export default function FreePage({
         label: 'Free weekend days',
         group: 'free',
         Icon: Sun,
+        iconColor: weekendColor,
         count: metrics.weekendDates.length,
         active: metrics.activeKeys.has('weekend'),
         onToggle: () => metrics.toggle('weekend'),
       },
-      ...metrics.ruleResults.filter(({ rule }) => `rule:${rule.id}` !== dateKey).map((r) => ruleItem(r, 'tracked')),
+      ...metrics.ruleResults
+        .filter(({ rule }) => `rule:${rule.id}` !== dateKey)
+        // B-119: the colour set in Appearance; unset leaves the legend's own gray.
+        .map((r) => ({ ...ruleItem(r, 'tracked'), iconColor: settings.metricColors[`rule:${r.rule.id}`] })),
     )
     return items
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1434,11 +1460,13 @@ export default function FreePage({
             overlapBusy={showOverlap ? relationship.overlapBusy : undefined}
             overlapShadeColor={overlapColor}
             overlapShadeDates={overlapHighlight}
+            shades={shades}
             selectedMonth={selectedMonth}
             onSelectMonth={(m) => setSelectedMonth(startOfMonth(m))}
             headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
+            onSelectToday={setSelected}
             freeTint={settings.freeTint}
             freeFinish={settings.freeFinish}
             daylightStops={settings.daylightStops}

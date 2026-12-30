@@ -49,7 +49,7 @@ function Row({ item, indent }: { item: LegendItem; indent?: boolean }) {
       )}
     >
       {item.icon ? (
-        <MetricIcon name={item.icon} className="text-zinc-500 dark:text-zinc-400" />
+        <MetricIcon name={item.icon} className="text-zinc-500 dark:text-zinc-400" color={item.iconColor} />
       ) : item.Icon ? (
         <item.Icon aria-hidden data-layer-icon={item.key} className="size-4 shrink-0" style={{ color: item.iconColor ?? LAYER_GRAY }} />
       ) : (
@@ -98,7 +98,7 @@ export default function LayersLegend({ items, partnerName }: { items: LegendItem
         <Group key={g.key} title={g.title} items={groupsOf(g.key)} />
       ))}
       {together.length > 0 && (
-        <TogetherSection title={`You and ${partnerName || 'Partner'}`}>
+        <TogetherSection title={`You & ${partnerName || 'Partner'}`}>
           <Rows items={together} />
         </TogetherSection>
       )}

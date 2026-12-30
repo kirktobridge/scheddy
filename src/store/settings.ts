@@ -213,7 +213,7 @@ export const DEFAULT_SETTINGS: Settings = {
   metricRules: [
     {
       id: 'date-nights',
-      name: 'Date nights',
+      name: 'Planned dates',
       keyword: 'date',
       icon: 'heart',
       matchDescription: false,
@@ -445,6 +445,8 @@ function normalize(parsed: Raw): Settings {
   out.budgets = sanitizeBudgets(out.budgets)
   // B-97: whatever got stored, every rule draws an icon from the set.
   out.metricRules = out.metricRules.map((r) => (isPlainObject(r) && !isMetricIcon(r.icon) ? { ...r, icon: toMetricIcon(r.icon) } : r))
+  // B-118: the untouched default "Date nights" is now "Planned dates"; a name the user typed stays.
+  out.metricRules = out.metricRules.map((r) => (isPlainObject(r) && r.name === 'Date nights' ? { ...r, name: 'Planned dates' } : r))
   out.homeDaysPerWeek = Number.isFinite(out.homeDaysPerWeek) ? Math.min(5, Math.max(0, Math.floor(out.homeDaysPerWeek))) : 0
   // B-60: settings saved before the toggle read as hybrid when they had home days.
   if (!WORK_LOCATIONS.includes(raw.workLocation as WorkLocation)) {

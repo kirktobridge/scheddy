@@ -50,6 +50,12 @@ ways plus turning off with a click; Gym stays pressed). No deviations.
   screen readers, this button's accessible name is "Back to today" (visible text "Today").
 - Keyboard focus (B-13's roving tabindex) moves to today too.
 
+**Shipped 2026-12-29.** A secondary "Today" button (accessible name "Back to today") sits after
+"Year" in `FreeCalendar`'s single-month header. It pages to the current month, selects today
+and moves keyboard focus to today's cell. FreePage passes a new `onSelectToday` prop (a plain
+`setSelected`). That way the button doesn't go through `onSelectDay`, which would move a What if
+event to today. Covered by `tests/todayButton.mock.test.tsx`. No deviations.
+
 ### B-114: Unbooked evenings and Free weekend days shade their free hours
 
 The rule from the user, refined in issue #148: **icons are for goals with a yes/no outcome**
@@ -79,6 +85,23 @@ free-time block, as "Our overlap" already does (B-101).
   key to the colours.
 - With fewer icons left, the "at most three, then +N" rule stays.
 - Feedback: **ask** (whether the day now reads at a glance).
+
+**Shipped 2026-12-29.** `FreeCalendar` takes a new `shades` prop (`DayShade[]`, lowest priority
+first); each shade is drawn like the overlap inside the free-time block, and the overlap is the
+last pass so pink always wins. FreePage passes Free weekend days (amber, `metricColors.weekend`
+or `metric.default`) then Unbooked evenings (violet `#8b5cf6` unless `metricColors.evenings` is
+set). The evening shade uses the new `busyOutsideWindow` helper (`src/lib/availability.ts`) so
+only free hours inside the evening window are shaded. The hours number takes black or white by
+contrast on whichever shade reaches the bottom of the day (`data-on-shade`; `data-on-overlap` is
+kept for the overlap). Shades are drawn on the month's own days only, like the other layers. The
+Layers list's moon and sun take the shading colours. Covered by `tests/freeCalendarLayers.test.tsx`
+(placement, priority order, 4.5:1 on violet and amber) and the updated `defenseRail` and
+`layersStayOn` mock tests.
+
+Deviation: the plan's example ("7–10pm pink, the day's other free hours amber") leaves out the
+evening rule. With all three on, a free 5–7pm stays violet, since violet beats amber; only the
+hours before the evening window are amber. The Defense rows' accent colours are unchanged (out
+of scope), so the Unbooked evenings row still uses its own colour there.
 
 ### B-115: dropped
 

@@ -6,7 +6,7 @@ import SliderField from '../../components/SliderField'
 import { windowKeys } from '../../lib/availability'
 import { budgetNoun, isBudgetTargetValid, type Budget, type BudgetPer, type BudgetTarget } from '../../lib/budgets'
 import type { Settings } from '../../store/settings'
-import { INPUT_NESTED, type Update } from './shared'
+import { INPUT_NESTED, PANEL_GRID, type Update } from './shared'
 
 /** Most units a period can hold, so the floor slider can't ask for the impossible. */
 function maxFor(target: BudgetTarget, per: BudgetPer): number {
@@ -40,7 +40,7 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
     })
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div className={PANEL_GRID}>
       <Section title="Time budgets" className="xl:col-span-2">
         <p className="text-xs text-slate-500">
           Floors for your free time, like "at least 2 free evenings a week". Each budget gets a row in the Defense rail:

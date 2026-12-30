@@ -48,6 +48,20 @@ for yes/no goals, shading is for "how much time is there".
   and off-work markers on a day carry the marker colour, and the rename of a saved
   "Date nights" rule (a renamed "Our dates" rule stays as is).
 
+**Shipped 2026-12-29.** As planned, with these notes:
+
+- The icons live in `src/components/RelationshipIcons.tsx` (`FilledHeart`, `BriefcaseX`), built
+  with Lucide's `createLucideIcon`. The briefcase's handle is trimmed to the lid so the X sits on
+  a clear body.
+- The rename runs in `normalize`, so it covers both load and import, and any rule named exactly
+  "Date nights" (not only the date rule).
+- The Defense date row still has no icon of its own (it never had a heart before its label);
+  only the section heading heart shows there, unchanged.
+- The test covers the date-rule icon and colour in the Layers list, but not the date-rule marker
+  on a calendar day: the mock has no planned date in the viewed month. It goes through the same
+  `mark()` path as the off-work and date-option markers, which are tested.
+- Mock history labels stay "Date nights" (closed months keep their saved label).
+
 ### B-119: Tracked-metric icons use a colour you set
 
 "For those metrics for which we show icons, the icon color should be configurable as a setting."
@@ -67,6 +81,20 @@ for yes/no goals, shading is for "how much time is there".
   [Plan 31](plan-31-shadcn-overhaul.md)).
 - Test: a mock test sets Gym's colour and checks the Gym marker on its day and in the Layers list
   uses it; unset shows gray.
+
+**Shipped 2026-12-29.** As planned, with these notes:
+
+- Only tracked rules changed. Unbooked evenings (violet moon) and Free weekend days (gray sun)
+  keep their icon colours until B-114 turns them into shading; their swatches still show the
+  default highlight.
+- The date rule is left out of the Appearance list only in relationship mode, where it takes the
+  You & Partner colour. With relationship mode off it is an ordinary tracked metric, so it stays.
+- In Layers, an unset icon keeps the legend's theme gray class (lighter in dark mode); only a
+  set colour adds an inline style. On calendar days unset is `LAYER_GRAY`, as before.
+- The Defense rail's ritual-row accent still falls back to the default highlight; the plan only
+  covers icons on days and in Layers.
+- Tests: `tests/trackedIconColor.mock.test.tsx`; browser check shots `tracked-icon-color-1600-dark`
+  and `settings-metric-colors-1600-light`.
 
 ## Not included
 

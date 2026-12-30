@@ -70,18 +70,18 @@ const SHOTS = [
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
   {
-    name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
+    name: 'settings-leave-balance-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', full: true,
     // B-68: "As of <today>" under the balance; the expiry shows month and day only.
     expect: ['PTO balance (hours)', 'As of ', 'Mar 31, every year', 'Hours in a workday', 'Hours that carry into a new year', 'Words that mark PTO'],
   },
   // B-68: a balance from last year shows its year.
   {
-    name: 'settings-balance-asof-lastyear-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true, theme: 'light',
+    name: 'settings-balance-asof-lastyear-1600-light', width: 1600, height: 1000, hash: '#/settings/work', full: true, theme: 'light',
     patch: { leaveBalanceDate: '2025-12-27' }, expect: ['As of Dec 27, 2025', 'Mar 31, every year'],
   },
   // B-69: a balance dated last year, retyped: carried-over hours clear, with a note.
   {
-    name: 'settings-balance-newyear-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', full: true,
+    name: 'settings-balance-newyear-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', full: true,
     patch: { leaveBalanceDate: '2025-12-27', leaveCarriedOver: 16 }, fill: { label: 'PTO balance (hours)', text: '40' },
     expect: ['Carried-over hours cleared for the new year'],
   },
@@ -89,21 +89,27 @@ const SHOTS = [
   // :visible skips the copy in the hidden narrow layout, which renders first.
   {
     name: 'settings-availability-help-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
-    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Work location', 'PTO', 'Splits each day'],
+    hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Day segmentation', 'Day starts at', 'Splits each day'],
   },
   {
     name: 'settings-availability-help-1280-light', width: 1280, height: 800, hash: '#/settings', click: 'Availability', theme: 'light',
     hover: 'span[aria-describedby][tabindex="0"]:visible', expect: ['Splits each day'], columns: 2,
   },
-  // B-48: equal-width panels, three columns at ~1680px, dropdowns instead of sliders.
+  // B-48 / B-104: ~380px panels, at most two columns even at ~1680px, dropdowns instead of sliders.
   {
     name: 'settings-availability-1680-dark', width: 1680, height: 1000, hash: '#/settings', click: 'Availability',
-    expect: ['Day starts at', 'Minimum horizon', 'Home days per week', 'PTO'], columns: 3,
+    expect: ['Day starts at', 'Minimum horizon'], columns: 2,
   },
+  // B-104: Work and PTO is its own page; the grouped menu and the "You and Robin" page.
+  { name: 'settings-work-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', expect: ['Work location', 'Home days per week', 'PTO balance (hours)'], columns: 2 },
+  { name: 'settings-work-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Work location', 'PTO balance (hours)'] },
+  { name: 'settings-you-and-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/relationship', theme: 'light', full: true, patch: { relationshipMode: true }, expect: ['Your time', 'What matters to you', 'You and Robin', 'Overlap', 'Date picking', 'Book a date'] },
+  { name: 'settings-you-and-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', full: true, patch: { relationshipMode: true }, expect: ['You and Robin', 'Overlap', 'Date picking'] },
+  { name: 'settings-relationship-off-1280-light', width: 1280, height: 800, hash: '#/settings/relationship', theme: 'light', patch: { relationshipMode: false }, expect: ['Relationship', 'Enable relationship mode'] },
   // B-60: the work-location icon toggle. Demo is Hybrid (home-day rows shown);
   // on Onsite they hide, and a 5-day trip's weekdays are all PTO (no home days).
-  { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', theme: 'light', expect: ['Where you work', 'Home days per week'] },
-  { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
+  { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days per week'] },
+  { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
   // B-50: the built-in "US bank holidays" row and the Day off column in the calendar matrix.
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', expect: ['US bank holidays', 'Day off'] },
@@ -146,11 +152,11 @@ const SHOTS = [
     expect: ['All-day events', 'Rhythm', 'even ones Google shows as Free'],
   },
   // B-72: the date-rule picker at the top of Date picking, its explainer open,
-  // and the "Date nights" tag on the chosen rule's row.
+  // and the "Planned dates" tag on the chosen rule's row (renamed in B-118).
   {
-    name: 'settings-metrics-daterule-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', full: true,
+    name: 'settings-metrics-daterule-1600-dark', width: 1600, height: 1000, hash: '#/settings/relationship', full: true, patch: { relationshipMode: true },
     hover: 'span[aria-describedby][tabindex="0"]:visible:text-is("\\"Date\\" events come from")',
-    expect: ['Which rule\'s events count as dates', 'Date nights'],
+    expect: ['Which rule\'s events count as dates', 'Planned dates'],
   },
   // B-72: "None" picked: no date row on the rail and no "Date Options" layer.
   { name: 'home-nodaterule-1600-dark', width: 1600, height: 1000, patch: { dateRuleId: '' }, tap: LAYERS_TAB, expect: ['Top picks'] },
@@ -186,7 +192,7 @@ const SHOTS = [
   // in Layers and Defense on the calendar page.
   { name: 'settings-metric-icons-1600-dark', width: 1600, height: 1000, hash: '#/settings/metrics', tap: 'button[aria-label="Icon: Fitness"]:visible' },
   { name: 'settings-metric-icons-1600-light', width: 1600, height: 1000, hash: '#/settings/metrics', theme: 'light', tap: 'button[aria-label="Icon: Fitness"]:visible' },
-  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, tap: LAYERS_TAB, expect: ['Date nights', 'Gym'] },
+  { name: 'home-metric-icons-1600-light', width: 1600, height: 1000, theme: 'light', full: true, tap: LAYERS_TAB, expect: ['Planned dates', 'Gym'] },
   // B-98: Milky free-time blocks, the number and icons above them, free hours
   // at the bottom. Grey in both themes, a saved blue tint, and 1280 px wide.
   { name: 'milky-1600-dark', width: 1600, height: 1000, expect: [/^\d+(\.\d)?h$/] },
@@ -216,6 +222,19 @@ const SHOTS = [
     name: 'daylight-panel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' },
     tap: 'button[aria-label="Appearance"]', expect: ['Gradient', 'Sunset', 'Meadow', 'Evening', 'Reset'],
   },
+  // B-116: the colour wheel open on Evening, in both themes, and on the tint's Custom color.
+  {
+    name: 'color-wheel-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'daylight' },
+    button: 'Appearance', tap: 'button[aria-label="Evening color"]',
+  },
+  {
+    name: 'color-wheel-1600-light', width: 1600, height: 1000, theme: 'light', patch: { freeFinish: 'daylight' },
+    button: 'Appearance', tap: 'button[aria-label="Evening color"]',
+  },
+  {
+    name: 'color-wheel-tint-1600-dark', width: 1600, height: 1000, patch: { freeFinish: 'milky', freeTint: '#4a9be0' },
+    button: 'Appearance', tap: 'button[aria-label="Custom color"]',
+  },
   {
     name: 'daylight-sunset-1600-light', width: 1600, height: 1000, theme: 'light',
     patch: { freeFinish: 'daylight', daylightStops: { light: ['#ffdcae', '#ffc2b8', '#eab6dc', '#bdb0ea'], dark: ['#e8b23a', '#4b8fc4', '#4169ab', '#6048a6'] } },
@@ -243,6 +262,16 @@ const SHOTS = [
   { name: 'pickdates-1600-dark', width: 1600, height: 1000, tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day', 'January'] },
   { name: 'pickdates-1280-light', width: 1280, height: 800, theme: 'light', tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day'] },
   { name: 'pickdates-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Jan 5–9'] },
+  // B-119: tracked-metric icons take the colour set in Appearance (Gym green, Trips unset gray),
+  // and the Appearance list where it is set.
+  {
+    name: 'tracked-icon-color-1600-dark', width: 1600, height: 1000, full: true, patch: { metricColors: { 'rule:gym': '#22c55e' } },
+    tap: LAYERS_TAB, expect: ['Gym', 'Trips'],
+  },
+  {
+    name: 'settings-metric-colors-1600-light', width: 1600, height: 1000, theme: 'light', full: true, hash: '#/settings', click: 'Appearance',
+    patch: { metricColors: { 'rule:gym': '#22c55e' } }, expect: ['Unset tracked metrics are gray.'],
+  },
 ]
 
 // Gets to a view: demo mode on, then the settings the view asks for.
@@ -387,7 +416,7 @@ async function act(page, view, { fail }) {
   }
   // B-48: Availability panels — how many columns, and all the same width.
   if (columns) {
-    const boxes = await page.locator('[data-testid="availability-panels"]:visible > section').evaluateAll((els) =>
+    const boxes = await page.locator('[data-testid="availability-panels"]:visible > section, [data-testid="work-panels"]:visible > section').evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) } }))
     const xs = new Set(boxes.map((b) => b.x))
     const ws = new Set(boxes.map((b) => b.w))

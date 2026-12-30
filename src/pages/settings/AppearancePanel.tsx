@@ -4,8 +4,10 @@ import Section from '../../components/Section'
 import TokenField from '../../components/TokenField'
 import FreeTimeStyle from '../../components/FreeTimeStyle'
 import { TOKEN_GROUPS, getToken } from '../../lib/designTokens'
+import { LAYER_GRAY } from '../../components/LayersLegend'
+import { resolveDateRule } from '../../lib/relationship'
 import type { Settings } from '../../store/settings'
-import type { Update } from './shared'
+import { PANEL_GRID, type Update } from './shared'
 
 /** Quiet underlined text action ("Reset group"). */
 const LINK = 'h-auto px-0 font-normal text-slate-500 underline dark:text-slate-400'
@@ -16,10 +18,15 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
   const metricDefault = getToken(settings, 'metric.default')
   // Per-metric highlight colors (the toggles' calendar tint). Moved here from the
   // Metrics panel (B-25); keys mirror the metric overlay keys in useMetrics.
+  // B-119: the date rule takes the You & Partner colour (B-118), so it isn't listed
+  // in relationship mode; tracked metrics' unset colour is the gray their icons draw.
+  const dateRule = settings.relationshipMode ? resolveDateRule(settings.metricRules, settings.dateRuleId) : undefined
   const metricEntries = [
-    { key: 'evenings', label: 'Unbooked evenings' },
-    { key: 'weekend', label: 'Free weekend days' },
-    ...settings.metricRules.map((r) => ({ key: `rule:${r.id}`, label: r.name })),
+    { key: 'evenings', label: 'Unbooked evenings', fallback: metricDefault },
+    { key: 'weekend', label: 'Free weekend days', fallback: metricDefault },
+    ...settings.metricRules
+      .filter((r) => r.id !== dateRule?.id)
+      .map((r) => ({ key: `rule:${r.id}`, label: r.name, fallback: LAYER_GRAY })),
   ]
   const setMetricColor = (key: string, value: string) =>
     update({ metricColors: { ...settings.metricColors, [key]: value } })
@@ -46,7 +53,7 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
   const hasOverrides = Object.keys(settings.tokens).length > 0
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+    <div className={PANEL_GRID}>
       <Section title="Appearance" className="xl:col-span-2">
         <div className="flex gap-2">
           {(['light', 'dark'] as const).map((mode) => (
@@ -133,14 +140,14 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
         }
       >
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Per-metric calendar highlight colors. Unset metrics use the default highlight above.
+          Per-metric calendar colors; a tracked metric&rsquo;s icons take its color. Unset tracked metrics are gray.
         </p>
         <div className="rounded-lg bg-slate-50 px-3 py-1 dark:bg-slate-900">
           {metricEntries.map((m) => (
             <TokenField
               key={m.key}
-              entry={{ key: m.key, label: m.label, default: metricDefault, type: 'color' }}
-              value={settings.metricColors[m.key] ?? metricDefault}
+              entry={{ key: m.key, label: m.label, default: m.fallback, type: 'color' }}
+              value={settings.metricColors[m.key] ?? m.fallback}
               onChange={(value) => setMetricColor(m.key, value)}
               onReset={() => resetMetricColor(m.key)}
             />

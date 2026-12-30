@@ -20,6 +20,49 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Settings menu in three groups
+Refs: B-104, plan-31
+
+Settings has a grouped menu (Your time, What matters to you, App) with line icons, opens on
+Calendars, and centers menu and ~380px panels as one group. Work and PTO is its own page, and
+Overlap and Date picking moved from Metrics to "You and [partner]", which holds every
+relationship setting.
+
+## 2026-12-29 — Evenings and weekends shade their hours
+Refs: B-114, plan-32
+
+From issue #148: Unbooked evenings and Free weekend days no longer put a moon or sun on the day;
+they shade the free hours inside the block, violet for the evening window and amber for the
+whole weekend day, like Our overlap does. Pink wins over violet, violet over amber.
+
+## 2026-12-29 — Colour wheel for gradient and tint
+Refs: B-116, plan-33
+
+From the B-100 UAT: the Daylight stops and the tint's Custom color open a shadcn-styled colour
+wheel (hue/saturation disc, brightness slider, hex field) instead of the browser's own picker.
+Changes are live, it saves the same lowercase hex, and opening a colour never changes it.
+
+## 2026-12-29 — Tracked-metric icon colours
+Refs: B-119, plan-35
+
+From issue #148: the per-metric colour in Settings → Appearance now colours a tracked metric's
+icon (Gym, Trips, …) on calendar days and in Layers. Unset stays gray, and its swatch shows that
+gray; the date rule is left off the list because it takes the You & Partner colour.
+
+## 2026-12-29 — You & Partner icons and Planned dates
+Refs: B-118, plan-35
+
+From issue #148: the relationship section is "You & [partner]", "Date nights" is "Planned dates"
+(the untouched default is renamed on load), drawn as a filled heart, and partner off work is a
+crossed-out briefcase. Every icon in the section takes the one date-marker colour.
+
+## 2026-12-29 — Today button on the calendar
+Refs: B-113, plan-32
+
+From the B-101 UAT: a "Today" button beside "Year" brings the calendar back to this month,
+selects today and puts keyboard focus on it. It leaves a date search, Getaway and What if as
+they are.
+
 ## 2026-12-29 — Layers stay on across months
 Refs: B-112, plan-32
 

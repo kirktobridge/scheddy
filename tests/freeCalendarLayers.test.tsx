@@ -2,15 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { Dumbbell, Heart, Moon, Shield, Star } from 'lucide-react'
-import FreeCalendar, { type OverlayLayer } from '../src/components/FreeCalendar'
-import { DEFAULT_WINDOWS, type BusyInterval } from '../src/lib/availability'
+import FreeCalendar, { type DayShade, type OverlayLayer } from '../src/components/FreeCalendar'
+import { busyOutsideWindow, DEFAULT_WINDOWS, type BusyInterval } from '../src/lib/availability'
 import { contrastRatio } from '../src/lib/colorMix'
 
 const JAN6 = '2027-01-06'
 const at = (hm: string) => new Date(`${JAN6}T${hm}:00`)
 const PINK = '#ec4899'
 
-function renderJan(props: { layers?: OverlayLayer[]; busy?: BusyInterval[]; overlapBusy?: BusyInterval[]; highlightPicks?: boolean }) {
+function renderJan(props: { layers?: OverlayLayer[]; busy?: BusyInterval[]; overlapBusy?: BusyInterval[]; highlightPicks?: boolean; shades?: DayShade[] }) {
   return render(
     <FreeCalendar
       days={[]}
@@ -26,6 +26,7 @@ function renderJan(props: { layers?: OverlayLayer[]; busy?: BusyInterval[]; over
       layers={props.layers}
       overlapBusy={props.overlapBusy}
       overlapShadeColor={props.overlapBusy ? PINK : undefined}
+      shades={props.shades}
       slotsForDate={(d) =>
         d === JAN6 ? [{ date: d, window: 'evening', freeFrom: at('17:00'), freeTo: at('22:00'), fullyFree: true, freeRatio: 1 }] : []
       }
@@ -118,5 +119,76 @@ describe('FreeCalendar overlap shading (B-101)', () => {
     const hours = cell(container, JAN6).querySelector<HTMLElement>('[data-free-hours]')!
     expect(hours.hasAttribute('data-on-overlap')).toBe(false)
     expect(hours.style.color).toBe('')
+  })
+})
+
+// B-114: Unbooked evenings and Free weekend days shade their free hours, like the overlap.
+const VIOLET = '#8b5cf6'
+const AMBER = '#fbbf24'
+const eveningsShade: DayShade = { key: 'evenings', dates: new Set([JAN6]), color: VIOLET, window: 'evening', label: 'Unbooked evening' }
+const weekendShade: DayShade = { key: 'weekend', dates: new Set([JAN6]), color: AMBER, label: 'Free weekend day' }
+
+describe('busyOutsideWindow (B-114)', () => {
+  it('leaves only the evening window free', () => {
+    const out = busyOutsideWindow([{ start: at('18:00'), end: at('19:00') }], DEFAULT_WINDOWS, 'evening', JAN6)
+    const free = (t: string) => !out.some((b) => b.start <= at(t) && at(t) < b.end)
+    expect(free('16:30')).toBe(false)
+    expect(free('17:30')).toBe(true)
+    expect(free('18:30')).toBe(false)
+    expect(free('21:30')).toBe(true)
+    expect(free('22:30')).toBe(false)
+  })
+  it('an unknown window leaves busy as is', () => {
+    const busy = [{ start: at('18:00'), end: at('19:00') }]
+    expect(busyOutsideWindow(busy, DEFAULT_WINDOWS, 'nope', JAN6)).toBe(busy)
+  })
+})
+
+describe('FreeCalendar free-hours shading (B-114)', () => {
+  it('free noon–10pm, Unbooked evenings on → 5–10pm violet, earlier hours keep the finish, no moon', () => {
+    const { container } = renderJan({ busy: [{ start: at('08:00'), end: at('12:00') }], shades: [eveningsShade] })
+    const day = cell(container, JAN6)
+    const shade = [...day.querySelectorAll<HTMLElement>('[data-shade="evenings"]')]
+    expect(shade).toHaveLength(1)
+    // Day bar is 8am–10pm (14h): 5pm = 9/14.
+    expect(parseFloat(shade[0].style.top)).toBeCloseTo((9 / 14) * 100, 3)
+    expect(parseFloat(shade[0].style.top) + parseFloat(shade[0].style.height)).toBeCloseTo(100, 3)
+    expect(shade[0].style.backgroundColor).toBe('rgb(139, 92, 246)')
+    expect(day.querySelector('[data-day-icon]')).toBeNull()
+    expect(day.textContent).toMatch(/Unbooked evening/)
+  })
+
+  it('Free weekend days on → every free hour amber, and the day says so', () => {
+    const { container } = renderJan({ busy: [{ start: at('12:00'), end: at('14:00') }], shades: [weekendShade] })
+    const day = cell(container, JAN6)
+    expect(day.querySelectorAll('[data-shade="weekend"]')).toHaveLength(2)
+    expect(day.textContent).toMatch(/Free weekend day/)
+  })
+
+  it('all three on, both free 7–10pm → pink on top, violet under it, amber under both', () => {
+    const { container } = renderJan({
+      overlapBusy: [{ start: at('08:00'), end: at('19:00') }],
+      shades: [weekendShade, eveningsShade],
+    })
+    const day = cell(container, JAN6)
+    // Later in the DOM paints on top: amber, then violet, then pink.
+    const order = [...day.querySelectorAll<HTMLElement>('[data-shade]')].map((d) => d.dataset.shade)
+    expect(order).toEqual(['weekend', 'evenings', 'overlap'])
+    const pink = day.querySelector<HTMLElement>('[data-shade="overlap"]')!
+    expect(parseFloat(pink.style.top)).toBeCloseTo((11 / 14) * 100, 3)
+    const hours = day.querySelector<HTMLElement>('[data-free-hours]')!
+    expect(hours.dataset.onShade).toBe('overlap')
+    expect(hours.hasAttribute('data-on-overlap')).toBe(true)
+  })
+
+  it.each([
+    ['evenings', eveningsShade, VIOLET],
+    ['weekend', weekendShade, AMBER],
+  ] as const)('the hours number on %s shading reaches 4.5:1', (key, shade, color) => {
+    const { container } = renderJan({ busy: [{ start: at('08:00'), end: at('17:00') }], shades: [shade] })
+    const hours = cell(container, JAN6).querySelector<HTMLElement>('[data-free-hours]')!
+    expect(hours.dataset.onShade).toBe(key)
+    const hex = hours.style.color === 'rgb(0, 0, 0)' ? '#000000' : '#ffffff'
+    expect(contrastRatio(hex, color)).toBeGreaterThanOrEqual(4.5)
   })
 })

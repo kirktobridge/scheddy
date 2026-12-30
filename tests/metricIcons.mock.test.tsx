@@ -6,6 +6,7 @@ import { renderMock } from './helpers/mockApp'
 import { optionTexts } from './helpers/select'
 import FreePage from '../src/pages/FreePage'
 import MetricsPanel from '../src/pages/settings/MetricsPanel'
+import RelationshipPanel from '../src/pages/settings/RelationshipPanel'
 import { useSettings } from '../src/store/settings'
 
 // B-97: metrics carry a line icon from a small set instead of an emoji.
@@ -16,14 +17,20 @@ function Panel() {
   return <MetricsPanel settings={settings} update={update} blockingCalendars={null} />
 }
 
-const EMOJI = /\p{Extended_Pictographic}/u
+function RelPanel() {
+  const [settings, update] = useSettings()
+  return <RelationshipPanel settings={settings} update={update} calendars={null} />
+}
+
+const EMOJI =/\p{Extended_Pictographic}/u
 
 describe('metric icon picker (B-97)', () => {
   it('replaces the emoji text box with a button showing the rule’s icon', () => {
     renderMock(<Panel />)
     expect(screen.queryByRole('textbox', { name: 'Icon' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Icon: Travel' }).querySelector('[data-metric-icon="plane"]')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Icon: Heart' })).toBeTruthy()
+    // B-118: the date rule always draws the filled heart, so it has no picker.
+    expect(screen.queryByRole('button', { name: 'Icon: Heart' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Icon: Fitness' })).toBeTruthy()
   })
 
@@ -50,10 +57,11 @@ describe('metric icon picker (B-97)', () => {
 
   it('the "Date" events select shows the rule name without an emoji', async () => {
     const user = userEvent.setup()
-    renderMock(<Panel />, { relationshipMode: true })
+    // B-104: the picker lives on You and [partner].
+    renderMock(<RelPanel />, { relationshipMode: true })
     const select = screen.getByRole('combobox', { name: '"Date" events come from' })
-    expect(select.textContent).toBe('Date nights')
-    expect(await optionTexts(user, select)).toEqual(['None', 'Trips', 'Date nights', 'Gym'])
+    expect(select.textContent).toBe('Planned dates')
+    expect(await optionTexts(user, select)).toEqual(['None', 'Trips', 'Planned dates', 'Gym'])
   })
 })
 
@@ -64,13 +72,16 @@ describe('metric icons on the calendar page (B-97)', () => {
     const layers = screen.getByRole('heading', { name: 'Layers' }).parentElement!
     for (const [name, icon] of [
       ['Trips', 'plane'],
-      ['Date nights', 'heart'],
       ['Gym', 'dumbbell'],
     ]) {
       const row = await within(layers).findByRole('button', { name: new RegExp(`^${name}`) })
       expect(row.querySelector(`[data-metric-icon="${icon}"]`), name).toBeTruthy()
       expect(row.textContent).not.toMatch(EMOJI)
     }
+    // B-118: the date rule draws the filled heart instead of its saved icon.
+    const dates = await within(layers).findByRole('button', { name: /^Planned dates/ })
+    expect(dates.querySelector('[data-layer-icon="rule:date-nights"]')).toBeTruthy()
+    expect(dates.textContent).not.toMatch(EMOJI)
     const defense = document.querySelector('section[aria-label="Defense"]')!
     expect(defense.querySelector('[data-metric-icon="dumbbell"]')).toBeTruthy()
   })

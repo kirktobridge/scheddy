@@ -59,11 +59,14 @@ describe('Daylight finish (B-100)', () => {
     expect(getSettings().daylightStops.dark).toEqual(DAYLIGHT_PRESETS[1].stops.dark)
     expect(panel.getByRole('button', { name: 'Sunset' }).getAttribute('aria-pressed')).toBe('true')
     // Morning set to green in dark → light keeps its own morning.
-    fireEvent.change(panel.getByLabelText('Morning color'), { target: { value: '#00aa00' } })
+    await user.click(panel.getByRole('button', { name: 'Morning color' }))
+    fireEvent.change(await screen.findByLabelText('Morning color: hex'), { target: { value: '#00aa00' } })
     expect(getSettings().daylightStops.dark[0]).toBe('#00aa00')
     expect(getSettings().daylightStops.light).toEqual(DEFAULT_DAYLIGHT.light)
     expect(grid().style.getPropertyValue('--milky-bg-dark')).toContain('#00aa00')
-    expect(panel.getAllByLabelText(/^(Morning|Midday|Afternoon|Evening) color$/)).toHaveLength(4)
+    expect(panel.getAllByRole('button', { name: /^(Morning|Midday|Afternoon|Evening) color$/ })).toHaveLength(4)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(document.querySelector('[data-color-wheel]')).toBeNull())
     await user.click(panel.getByRole('button', { name: 'Reset' }))
     expect(getSettings().daylightStops.dark).toEqual(DEFAULT_DAYLIGHT.dark)
     // Saved: what a reload reads back.

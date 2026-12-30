@@ -1,5 +1,5 @@
 import { Toggle } from '@/components/ui/toggle'
-import { Input } from '@/components/ui/input'
+import { ColorWheel } from '@/components/ui/color-wheel'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -122,22 +122,17 @@ export default function FreeTimeStyle({
           </div>
           <div className="mt-3.5 space-y-2">
             {STOP_LABELS.map((label, i) => (
-              <label key={label} className="flex items-center justify-between text-sm font-medium">
+              <div key={label} className="flex items-center justify-between text-sm font-medium">
                 <span>
                   {label}
                   <span className="ml-2 font-normal text-muted-foreground">{sky[i]}</span>
                 </span>
-                <Input
-                  type="color"
-                  aria-label={`${label} color`}
+                <ColorWheel
+                  label={`${label} color`}
                   value={sky[i]}
-                  onChange={(e) =>
-                    HEX.test(e.target.value) &&
-                    setSky(sky.map((c, j) => (j === i ? e.target.value.toLowerCase() : c)) as SkyStops)
-                  }
-                  className="h-8 w-11 cursor-pointer p-0.5"
+                  onChange={(hex) => setSky(sky.map((c, j) => (j === i ? hex : c)) as SkyStops)}
                 />
-              </label>
+              </div>
             ))}
           </div>
           <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setSky(DEFAULT_DAYLIGHT[theme])}>
@@ -172,19 +167,17 @@ export default function FreeTimeStyle({
             )
           })}
         </div>
-        <label className="mt-3.5 flex items-center justify-between text-sm font-medium">
+        <div className="mt-3.5 flex items-center justify-between text-sm font-medium">
           <span>
             Custom color
             {tint && !preset && <span className="ml-2 font-normal text-muted-foreground">{tint}</span>}
           </span>
-          <Input
-            type="color"
-            aria-label="Custom color"
-            value={HEX.test(tint) ? tint : '#888888'}
-            onChange={(e) => HEX.test(e.target.value) && update({ freeTint: e.target.value.toLowerCase() })}
-            className="h-8 w-11 cursor-pointer p-0.5"
+          <ColorWheel
+            label="Custom color"
+            value={HEX.test(tint) ? tint.toLowerCase() : '#888888'}
+            onChange={(hex) => update({ freeTint: hex })}
           />
-        </label>
+        </div>
       </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 {
   "name": "Scheddy",
+  "backlog": "files",
   "auto_update": true,
   "node": 24,
   "setup": [
