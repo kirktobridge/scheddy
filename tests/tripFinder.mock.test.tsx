@@ -275,7 +275,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('home days cut the leave count and a picked card tags its days (B-41, B-90)', async () => {
     const leaveOf = (list: HTMLElement) =>
       cardsIn(list).map((c) => {
-        const m = c.textContent!.match(/▼ (\d+) days? of PTO|No PTO/)!
+        const m = c.textContent!.match(/ (\d+) days? of PTO|No PTO/)!
         return m[1] ? Number(m[1]) : 0
       })
     await openGetaway({ homeDaysPerWeek: 0 })
@@ -293,7 +293,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('Onsite and Remote cost PTO for every weekday away, whatever the stored home days (B-60)', async () => {
     const leaveOf = (list: HTMLElement) =>
       cardsIn(list).map((c) => {
-        const m = c.textContent!.match(/▼ (\d+) days? of PTO|No PTO/)!
+        const m = c.textContent!.match(/ (\d+) days? of PTO|No PTO/)!
         return m[1] ? Number(m[1]) : 0
       })
     const costs: Record<string, number[]> = {}
@@ -318,7 +318,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (const [, k] of tags) expect(k).not.toBe('home')
     const pto = tags.filter(([, k]) => k === 'leave').length
     const card = cardsIn(list)[0].textContent!
-    expect(card).toMatch(pto ? new RegExp(`▼ ${pto} days? of PTO`) : /No PTO/)
+    expect(card).toMatch(pto ? new RegExp(` ${pto} days? of PTO`) : /No PTO/)
   })
 
   it('the demo follows office rules: home days, never back to back (B-54)', async () => {
@@ -412,7 +412,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(tags).toHaveLength(3)
       // The card's leave count matches its PTO tags.
       const pto = tags.filter(([, k]) => k === 'leave').length
-      expect(cards[i].textContent).toMatch(pto ? new RegExp(`▼ ${pto} days? of PTO`) : /No PTO/)
+      expect(cards[i].textContent).toMatch(pto ? new RegExp(` ${pto} days? of PTO`) : /No PTO/)
       for (const t of document.querySelectorAll<HTMLElement>('[data-strong] [data-tag]')) {
         const k = t.dataset.tag as keyof typeof label
         expect(t.textContent).toBe(label[k])
@@ -499,8 +499,8 @@ describe('Getaway query (B-17, mock mode)', () => {
       const list = await screen.findByRole('list', { name: 'Getaway options' })
       let d = NaN
       await waitFor(() => {
-        const card = cardsIn(list).find((c) => /▼ \d+ days?/.test(c.textContent!))
-        const m = card?.textContent!.match(/▼ (\d+) days?.*Balance (-?[\d.]+) h → (-?[\d.]+) h/)
+        const card = cardsIn(list).find((c) => / \d+ days? of PTO/.test(c.textContent!))
+        const m = card?.textContent!.match(/ (\d+) days? of PTO.*Balance (-?[\d.]+) h → (-?[\d.]+) h/)
         expect(m).toBeTruthy()
         // Hours per leave day on this card.
         d = (Number(m![2]) - Number(m![3])) / Number(m![1])

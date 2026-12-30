@@ -796,8 +796,8 @@ export default function FreeCalendar({
               aria-hidden
               data-window-piece={p.dates.join(' ')}
               data-strong={p.strong ? 'true' : undefined}
-              className={`pointer-events-none relative z-30 rounded-lg bg-white dark:bg-slate-800 ${
-                p.strong ? 'border-slate-800 dark:border-white' : ''
+              className={`pointer-events-none relative z-30 rounded-lg bg-card ${
+                p.strong ? 'border-foreground' : ''
               }`}
               style={{
                 gridRow: p.row + 2,

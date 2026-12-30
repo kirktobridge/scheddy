@@ -211,9 +211,11 @@ describe('TripResults stat block (B-44)', () => {
   it('puts cost and before → after in one block on the right', () => {
     const { container } = renderOne(3, B({ before: 68, after: 44, cost: 3, shortBy: 0, lowest: 44 }))
     const stat = container.querySelector('[data-stat]')!
-    expect(stat.textContent).toBe('▼ 3 days of PTOBalance 68 h → 44 h')
+    expect(stat.textContent).toBe(' 3 days of PTOBalance 68 h → 44 h')
+    // B-108: the down arrow is a lucide icon, not a ▼ character.
+    expect(stat.querySelector('svg[data-icon="pto-down"]')).not.toBeNull()
     // The date range keeps its own column; no separate balance line.
-    expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6▼/)
+    expect(cardsOf()[0].textContent).toMatch(/^Mon, Jan 4 – Wed, Jan 6 3 days of PTO/)
   })
 
   // B-91: the visible cost says "PTO", not "days"; the screen-reader text keeps "N days of PTO".
@@ -224,14 +226,14 @@ describe('TripResults stat block (B-44)', () => {
     return copy.textContent!.replace(/\s+/g, ' ')
   }
   it.each([
-    [2, '▼ 2 PTO', '▼ 2 days of PTO'],
-    [1, '▼ 1 PTO', '▼ 1 day of PTO'],
+    [2, '2 PTO', '2 days of PTO'],
+    [1, '1 PTO', '1 day of PTO'],
   ])('shows a %i-day cost as "%s"', (n, shown, spoken) => {
     const { container } = renderOne(n)
     const stat = container.querySelector('[data-stat]')!
-    expect(visible(stat)).toBe(shown)
+    expect(visible(stat).trim()).toBe(shown)
     expect(visible(stat)).not.toMatch(/days?/)
-    expect(stat.textContent).toBe(spoken)
+    expect(stat.textContent!.trim()).toBe(spoken)
   })
 
   it('says "No PTO" with no arrow, and shows the cost only without a balance', () => {

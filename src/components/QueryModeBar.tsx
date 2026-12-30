@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { endOfMonth, format, isSameMonth, isSameYear, startOfDay } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
-import { ChevronDown, Heart, Luggage, Minus, Plus, X } from 'lucide-react'
+import { CalendarRange, ChevronDown, Heart, Luggage, Minus, Plus, Timer, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { Calendar } from '@/components/ui/calendar'
@@ -135,7 +135,7 @@ interface Props {
 const FILTER = { variant: 'outline', size: 'sm' } as const
 
 const SELECT =
-  'h-7 rounded-md border border-input bg-secondary px-2 text-xs text-slate-600 shadow-xs dark:text-slate-300'
+  'h-7 rounded-md border border-input bg-secondary px-2 text-xs text-secondary-foreground shadow-xs'
 
 /**
  * Query lens for the Free canvas (B-24) — the controls that used to be CheckPage,
@@ -191,7 +191,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
       {mode.kind === 'getaway' && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500 dark:text-slate-400">Away for</span>
+          <span className="text-muted-foreground">Away for</span>
           <Button
             type="button"
             variant="outline"
@@ -202,7 +202,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           >
             <Minus aria-hidden="true" />
           </Button>
-          <span className="min-w-14 text-center font-medium text-slate-800 dark:text-slate-200" aria-live="polite">
+          <span className="min-w-14 text-center font-medium tabular-nums text-foreground" aria-live="polite">
             {query.tripDays} days
           </span>
           <Button
@@ -221,13 +221,15 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             onPressedChange={(on) => query.setLenient(on)}
             title="Events under an hour (a dentist visit) don't rule a day out"
           >
+            <Timer aria-hidden="true" />
             Ignore short events
           </Toggle>
           <label
             className="flex items-center gap-1.5"
             title="Calendar searches as far as the calendar shows. Past the last event on your Horizon calendars (a shift rota not out yet), days look clear but may not be."
           >
-            <span className="text-slate-500 dark:text-slate-400">Search ahead:</span>
+            <CalendarRange aria-hidden="true" className="size-3.5 text-muted-foreground" />
+            <span className="text-muted-foreground">Search ahead:</span>
             <SelectField
               value={query.searchAhead ?? ''}
               onValueChange={(v) => query.setSearchAhead(v ? Number(v) : null)}

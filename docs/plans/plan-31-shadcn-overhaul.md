@@ -810,6 +810,28 @@ No picture: extend the same style. Feedback: **ask**.
   finishes and in both themes.
 - Kept: hover and keyboard open the math pop-up, a click closes it (B-65, B-84).
 
+**Status (2026-12-30, unattended run): shipped.**
+
+- Built: `TripResults` cards are shadcn `Card`s (the whole card is still one button; hover and
+  focus show the ring colour), the math pop-up uses popover colours, near misses sit on small
+  cards, and all text uses the theme tokens (`text-muted-foreground`, `text-foreground`). Lucide
+  icons: luggage on the heading, X for clear, `ArrowDown` instead of the ▼ before the PTO cost,
+  `CalendarX2` on the empty result, `Clock` on "Past your known schedule". The search row gets
+  `Timer` on "Ignore short events" and `CalendarRange` on "Search ahead", and token colours.
+  Calendar window blocks use `bg-card` and a `border-foreground` outline for the picked one
+  (same colours as before in practice).
+- Unchanged: every text, number, order and the math. The PTO line still reads "2 days of PTO"
+  to a screen reader; visually "↓ 2 PTO".
+- Deviations: the shared `Toggle` outline variant still carries `slate-*` remaps (Sort and
+  "Ignore short events" use it); that's shared by every filter, so it is left for B-110. Windows
+  and day tags were already opaque blocks over the free time, so their shape and the
+  `KIND_TAG` colours didn't change.
+- Checked: `tests/getawayLook.mock.test.tsx` (cards are Cards, icons present, no ▼/✕, no
+  slate/emerald in Getaway's own markup, math pop-up on popover colours opens on hover and
+  closes on click, search row icons); trip tests now match the words, not the ▼; new shots
+  `getaway-glass-1600-dark` and `getaway-daylight-1600-light` for the other two finishes.
+- Remains: nothing for B-108.
+
 ### B-109: Every other view in the new style
 
 No picture: extend the same style.
