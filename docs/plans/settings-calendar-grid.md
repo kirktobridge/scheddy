@@ -29,6 +29,14 @@ Today's page, before the grid replaces it.
 - 14 calendars, "Not used" open, 1600×900, scroll down and click the last calendar → its
   whole switches panel is in view, or as much of it as fits, starting below the top bar.
 
+**Shipped (B-121, 2026-12-30).** `main` in `src/App.tsx` went from `overflow-y-auto` to
+`overflow-x-clip`, so it is no longer a scroll box and the window's scroll drives sticky. The
+panel sticks at `top-[4.5rem]` (the 56px bar plus a gap) and scrolls inside itself when taller
+than the window. Checked by `settings-calendars-sticky-*` in `scripts/screenshots.cjs` (a
+1600×560 window, since the demo has six calendars, not 14); it fails without the fix.
+Alongside: the picked row used `bg-muted`, the card's own grey in the dark theme, so it now uses
+`bg-accent`.
+
 ## Rules: menu left, up to three columns (second item)
 
 This replaces the earlier choice to center the menu and panels as one group, at most two

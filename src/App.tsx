@@ -53,7 +53,7 @@ export default function App() {
         theme={settings.theme}
         onToggleTheme={() => updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
       />
-      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-8 lg:pt-5">
+      <main className="flex-1 overflow-x-clip px-4 pt-4 pb-8 lg:px-8 lg:pt-5">
         <div className="w-full">
           <AppearanceSheet
             open={appearanceOpen && route === 'free'}

@@ -1421,7 +1421,7 @@ export default function FreePage({
   if (needsSetup) return <WelcomeCard signedIn={hasEverSignedIn()} onOpenSettings={onOpenSettings} />
 
   return (
-    <div className="space-y-4 xl:flex xl:h-[calc(100dvh-4.5rem)] xl:min-h-0 xl:flex-col xl:gap-4 xl:space-y-0">
+    <div className="space-y-4 xl:flex xl:h-[calc(100dvh-6.75rem)] xl:min-h-0 xl:flex-col xl:gap-4 xl:space-y-0">
       {!isDesktop && <MetricsStats {...metrics} colorFor={colorFor} topPicks={topPicks} />}
       {!isDesktop && rel && relCardsMobile}
       {error && <ErrorBanner message={error} onSignIn={authRequired ? handleSignIn : undefined} />}
@@ -1486,7 +1486,7 @@ export default function FreePage({
           <>
             <div className="flex items-start gap-4 xl:min-h-0 xl:flex-1 xl:items-stretch">
               <aside className="w-96 shrink-0">
-                <div className="sticky top-0 max-h-full overflow-y-auto px-1">
+                <div className="sticky top-[4.5rem] max-h-full overflow-y-auto px-1">
                   {basket.items.length > 0 && (
                     <ShareBasket
                       items={basket.items}
@@ -1587,7 +1587,7 @@ export default function FreePage({
               </div>
               <aside className="w-72 shrink-0">
                 {/* B-101: Defense and Layers as two tabs; opens on Defense. */}
-                <Tabs value={railTab} onValueChange={setRailTab} className="sticky top-0 max-h-full overflow-y-auto px-1">
+                <Tabs value={railTab} onValueChange={setRailTab} className="sticky top-[4.5rem] max-h-full overflow-y-auto px-1">
                   <TabsList className="w-full">
                     <TabsTrigger value="defense">Defense</TabsTrigger>
                     <TabsTrigger value="layers">Layers</TabsTrigger>
