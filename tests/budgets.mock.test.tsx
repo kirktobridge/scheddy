@@ -113,7 +113,7 @@ describe('B-15 Settings → Budgets', () => {
     const user = userEvent.setup()
     renderMock(<SettingsPage />, { budgets: [] })
     await user.click(screen.getAllByRole('button', { name: /Budgets/ }).at(-1)!)
-    await user.click(screen.getAllByRole('button', { name: '+ Add budget' }).at(-1)!)
+    await user.click(screen.getAllByRole('button', { name: 'Add budget' }).at(-1)!)
     expect(getSettings().budgets).toEqual([expect.objectContaining({ window: 'evening', min: 2, per: 'week' })])
 
     const card = screen.getAllByTestId('budget').at(-1)!
@@ -121,8 +121,14 @@ describe('B-15 Settings → Budgets', () => {
     await pickOption(user, within(card).getByRole('combobox', { name: 'Budget counts' }), 'clear-weekend')
     // A week holds one weekend, so the floor clamps to 1.
     expect(getSettings().budgets[0]).toMatchObject({ name: 'Quiet', window: 'clear-weekend', min: 1, per: 'week' })
-    await pickOption(user, within(card).getByRole('combobox', { name: 'Budget period' }), 'month')
+    // B-106: week / month is a segmented choice; At least a stepper.
+    await user.click(within(card).getByRole('button', { name: 'month' }))
     expect(getSettings().budgets[0].per).toBe('month')
+    expect(within(card).getByText('At least 1 clear weekend a month')).toBeTruthy()
+    await user.click(within(card).getByRole('button', { name: 'More' }))
+    expect(getSettings().budgets[0].min).toBe(2)
+    expect(within(card).getByTestId('budget-min').textContent).toBe('2')
+    expect(within(card).getByRole('heading', { name: 'Quiet' })).toBeTruthy()
 
     await user.click(within(card).getByRole('button', { name: /Delete budget/ }))
     expect(getSettings().budgets).toEqual([])

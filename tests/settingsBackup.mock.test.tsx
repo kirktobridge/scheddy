@@ -32,9 +32,18 @@ describe('AccountPanel — back up & restore (B-04)', () => {
   it('shows export and import controls', () => {
     renderMock(<Panel />)
     expect(screen.getByRole('button', { name: 'Download settings' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Copy to clipboard' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Import from file…' })).toBeTruthy()
-    expect(screen.getByLabelText('Or paste exported settings')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy settings' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeTruthy()
+    expect(screen.getByLabelText('From copied text')).toBeTruthy()
+  })
+
+  it('lays out Google account, Restore and Back up as the picture does (B-106)', () => {
+    renderMock(<Panel />)
+    const titles = [...document.querySelectorAll('[data-settings-card] h2')].map((h) => h.textContent)
+    expect(titles).toEqual(['Google account', 'Restore', 'Back up'])
+    expect(screen.getByText('Save a file')).toBeTruthy()
+    expect(screen.getByText('Use the copied text')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
 
   it('pasting an export and confirming replaces settings', async () => {
@@ -42,9 +51,9 @@ describe('AccountPanel — back up & restore (B-04)', () => {
     renderMock(<Panel />, { partnerName: 'Before', theme: 'dark' })
     const exported = serializeSettings({ ...getSettings(), partnerName: 'Alex', theme: 'light' })
 
-    await user.click(screen.getByLabelText('Or paste exported settings'))
+    await user.click(screen.getByLabelText('From copied text'))
     await user.paste(exported)
-    await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await user.click(screen.getByRole('button', { name: 'Restore' }))
     // Nothing changes until the dialog is answered.
     expect(getSettings().partnerName).toBe('Before')
     await answerDialog(user, 'Replace settings')
@@ -59,9 +68,9 @@ describe('AccountPanel — back up & restore (B-04)', () => {
     renderMock(<Panel />, { partnerName: 'Before' })
     const exported = serializeSettings({ ...getSettings(), partnerName: 'Alex' })
 
-    await user.click(screen.getByLabelText('Or paste exported settings'))
+    await user.click(screen.getByLabelText('From copied text'))
     await user.paste(exported)
-    await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await user.click(screen.getByRole('button', { name: 'Restore' }))
     await answerDialog(user, 'Cancel')
 
     expect(getSettings().partnerName).toBe('Before')
@@ -72,9 +81,9 @@ describe('AccountPanel — back up & restore (B-04)', () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { partnerName: 'Before' })
 
-    await user.click(screen.getByLabelText('Or paste exported settings'))
+    await user.click(screen.getByLabelText('From copied text'))
     await user.paste('{ nope')
-    await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await user.click(screen.getByRole('button', { name: 'Restore' }))
     await answerDialog(user, 'Replace settings')
 
     expect((await screen.findByRole('alert')).textContent).toMatch(/valid JSON/)
@@ -110,17 +119,17 @@ describe('AccountPanel — metric history in the backup (B-28)', () => {
   async function importHistory(history: MonthlyRecord[]) {
     const user = userEvent.setup()
     renderMock(<Panel />)
-    await user.click(screen.getByLabelText('Or paste exported settings'))
+    await user.click(screen.getByLabelText('From copied text'))
     await user.paste(serializeSettings(getSettings(), history))
-    await user.click(screen.getByRole('button', { name: 'Import pasted settings' }))
+    await user.click(screen.getByRole('button', { name: 'Restore' }))
     return answerDialog(user, 'Replace settings')
   }
 
   it('copies the recorded months into the export', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />)
-    await user.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
-    await screen.findByText(/copied/i)
+    await user.click(screen.getByRole('button', { name: 'Copy settings' }))
+    expect((await screen.findByRole('status')).textContent).toMatch(/copied to the clipboard/)
     expect(JSON.parse(await navigator.clipboard.readText()).history.monthly).toEqual([rec('2026-01', 9)])
   })
 

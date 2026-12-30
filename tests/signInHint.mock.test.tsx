@@ -33,7 +33,7 @@ describe('AccountPanel — sign-in needs a client ID (B-39)', () => {
   it('drops the hint and enables the button once a client ID is entered', async () => {
     const user = userEvent.setup()
     renderMock(<Panel />, { clientId: '' })
-    await user.type(screen.getByLabelText('OAuth Client ID'), 'abc.apps.googleusercontent.com')
+    await user.type(screen.getByLabelText('OAuth client ID'), 'abc.apps.googleusercontent.com')
     expect(signIn().disabled).toBe(false)
     expect(signIn().hasAttribute('aria-describedby')).toBe(false)
     expect(screen.queryByText(/Client ID above/)).toBeNull()

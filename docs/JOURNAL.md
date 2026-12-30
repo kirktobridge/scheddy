@@ -20,6 +20,21 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-30 — Metrics and Account and backup in the new look
+Refs: B-106, plan-31
+
+Settings → Metrics gets a card per keyword metric (its rhythm in words under the name) and a Top
+picks card with steppers; Account and backup splits into Google account, Restore and Back up cards.
+Nothing you could set before went away. B-106 is done.
+
+## 2026-12-30 — Availability, Work and PTO, Budgets in the new look
+Refs: B-106, plan-31
+
+Settings → Availability, Work and PTO and Budgets follow their mockups in plain-titled cards with
+ruled rows: Parts of the day gets a strip and "Add part", work location, accrual and budget periods
+become segmented choices, home days and budget floors steppers. Three of the five pages in B-106;
+Metrics and Account follow.
+
 ## 2026-12-30 — Calendars as a list with details
 Refs: B-105, plan-31
 

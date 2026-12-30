@@ -1,14 +1,15 @@
+import { Minus, Plus, Shield, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/SelectField'
-import Section from '../../components/Section'
-import SliderField from '../../components/SliderField'
 import { windowKeys } from '../../lib/availability'
 import { budgetNoun, isBudgetTargetValid, type Budget, type BudgetPer, type BudgetTarget } from '../../lib/budgets'
 import type { Settings } from '../../store/settings'
-import { INPUT_NESTED, PANEL_GRID, type Update } from './shared'
+import { Segment, SettingRow } from './SettingsCard'
+import { Card } from '@/components/ui/card'
+import { INPUT, PANEL_GRID, type Update } from './shared'
 
-/** Most units a period can hold, so the floor slider can't ask for the impossible. */
+/** Most units a period can hold, so the floor can't ask for the impossible. */
 function maxFor(target: BudgetTarget, per: BudgetPer): number {
   if (target === 'clear-weekend') return per === 'week' ? 1 : 5
   if (target === 'weekend-day') return per === 'week' ? 2 : 10
@@ -19,6 +20,10 @@ function maxFor(target: BudgetTarget, per: BudgetPer): number {
  * Settings → Budgets (B-15): free-time floors the Free view defends. Each one
  * becomes a defense-rail row; Protect places a hold with the Calendars → Holds
  * title and calendar, and only after a confirm click.
+ *
+ * B-106: one card per budget, as in the picture: shield, name and "At least 3
+ * free evenings a week" on top, then Name, Count, an At least stepper and a
+ * week / month choice.
  */
 export default function BudgetsPanel({ settings, update }: { settings: Settings; update: Update }) {
   const budgets = settings.budgets
@@ -40,95 +45,121 @@ export default function BudgetsPanel({ settings, update }: { settings: Settings;
     })
 
   return (
-    <div className={PANEL_GRID}>
-      <Section title="Time budgets" className="xl:col-span-2">
-        <p className="text-xs text-slate-500">
-          Floors for your free time, like "at least 2 free evenings a week". Each budget gets a row in the Defense rail:
-          green with room to spare, amber when every remaining free day is needed, red when it falls short. Days that
-          have already passed this week or month count toward the floor.
-        </p>
-        {budgets.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">No budgets yet.</p>}
-        {budgets.map((b) => {
-          const valid = isBudgetTargetValid(b.window, settings.windows)
-          return (
-            <div key={b.id} className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900" data-testid="budget">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                <Input
-                  type="text"
-                  value={b.name}
-                  onChange={(e) => set(b.id, { name: e.target.value })}
-                  placeholder="Name (optional)"
-                  aria-label="Budget name"
-                  className={`min-w-0 flex-1 px-2 py-1 ${INPUT_NESTED}`}
-                />
-                <SelectField
-                  value={b.window}
-                  onValueChange={(v) => set(b.id, { window: v })}
-                  aria-label="Budget counts"
-                  className={`px-2 py-1 ${INPUT_NESTED}`}
-                >
-                  {keys.map((k) => (
-                    <option key={k} value={k}>
-                      {budgetNoun(k, 2)}
-                    </option>
-                  ))}
-                  <option value="weekend-day">{budgetNoun('weekend-day', 2)}</option>
-                  <option value="clear-weekend">{budgetNoun('clear-weekend', 2)}</option>
-                  {!valid && <option value={b.window}>{b.window} (window removed)</option>}
-                </SelectField>
-                <SelectField
-                  value={b.per}
-                  onValueChange={(v) => set(b.id, { per: v as BudgetPer })}
-                  aria-label="Budget period"
-                  className={`px-2 py-1 ${INPUT_NESTED}`}
-                >
-                  <option value="week">per week</option>
-                  <option value="month">per month</option>
-                </SelectField>
+    <div data-testid="budgets-panels" className={PANEL_GRID}>
+      {/* The page heading above already says "Budgets". */}
+      <div className="flex items-center justify-between gap-3 xl:col-span-2">
+        <p className="text-sm text-muted-foreground">Floors for your free time. Each one gets a row in Defense</p>
+        <Button variant="outline" size="sm" onClick={add}>
+          <Plus aria-hidden="true" />
+          Add budget
+        </Button>
+      </div>
+      {budgets.length === 0 && <p className="text-sm text-muted-foreground xl:col-span-2">No budgets yet.</p>}
+      {budgets.map((b) => {
+        const valid = isBudgetTargetValid(b.window, settings.windows)
+        const max = maxFor(b.window, b.per)
+        const title = b.name || `${budgetNoun(b.window, 2)[0].toUpperCase()}${budgetNoun(b.window, 2).slice(1)}`
+        return (
+          <Card asChild key={b.id} className="block p-5">
+            <section data-testid="budget" data-settings-card="">
+              <div className="flex items-start gap-2.5">
+                <Shield aria-hidden="true" className="mt-0.5 h-4.5 w-4.5 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-semibold text-card-foreground">{title}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    At least {b.min} {budgetNoun(b.window, b.min)} a {b.per}
+                  </p>
+                </div>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="icon-sm"
                   onClick={() => update({ budgets: budgets.filter((x) => x.id !== b.id) })}
-                  className="text-rose-600 hover:text-rose-700 dark:text-rose-300 dark:hover:text-rose-200"
+                  className="text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
                   aria-label={`Delete budget ${b.name || budgetNoun(b.window, 2)}`}
+                  title="Delete budget"
                 >
-                  ✕
+                  <Trash2 aria-hidden="true" />
                 </Button>
               </div>
-              {maxFor(b.window, b.per) > 1 ? (
-                <SliderField
-                  label="At least"
-                  value={b.min}
-                  min={1}
-                  max={maxFor(b.window, b.per)}
-                  format={(v) => `${v} ${budgetNoun(b.window, v)} a ${b.per}`}
-                  onChange={(v) => set(b.id, { min: v })}
-                />
-              ) : (
-                <p className="text-sm text-slate-700 dark:text-slate-300">
-                  At least 1 {budgetNoun(b.window, 1)} a {b.per}
-                </p>
-              )}
+              <div className="mt-3 divide-y divide-border">
+                <SettingRow label="Name">
+                  <Input
+                    type="text"
+                    value={b.name}
+                    onChange={(e) => set(b.id, { name: e.target.value })}
+                    placeholder="Optional"
+                    aria-label="Budget name"
+                    className={`w-44 px-2 py-1 ${INPUT}`}
+                  />
+                </SettingRow>
+                <SettingRow label="Count">
+                  <SelectField
+                    value={b.window}
+                    onValueChange={(v) => set(b.id, { window: v })}
+                    aria-label="Budget counts"
+                    className={`w-44 px-2 py-1 ${INPUT}`}
+                  >
+                    {keys.map((k) => (
+                      <option key={k} value={k}>
+                        {budgetNoun(k, 2)}
+                      </option>
+                    ))}
+                    <option value="weekend-day">{budgetNoun('weekend-day', 2)}</option>
+                    <option value="clear-weekend">{budgetNoun('clear-weekend', 2)}</option>
+                    {!valid && <option value={b.window}>{b.window} (window removed)</option>}
+                  </SelectField>
+                </SettingRow>
+                <SettingRow label="At least">
+                  <div role="group" aria-label="At least" className={`flex items-center ${INPUT}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Fewer"
+                      disabled={b.min <= 1}
+                      onClick={() => set(b.id, { min: b.min - 1 })}
+                    >
+                      <Minus aria-hidden="true" />
+                    </Button>
+                    <span data-testid="budget-min" className="min-w-8 text-center tabular-nums">
+                      {b.min}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="More"
+                      disabled={b.min >= max}
+                      onClick={() => set(b.id, { min: b.min + 1 })}
+                    >
+                      <Plus aria-hidden="true" />
+                    </Button>
+                  </div>
+                </SettingRow>
+                <SettingRow label="Per">
+                  <div role="group" aria-label="Budget period" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+                    <Segment pressed={b.per === 'week'} onPress={() => set(b.id, { per: 'week' })}>
+                      week
+                    </Segment>
+                    <Segment pressed={b.per === 'month'} onPress={() => set(b.id, { per: 'month' })}>
+                      month
+                    </Segment>
+                  </div>
+                </SettingRow>
+              </div>
               {!valid && (
-                <p className="text-xs text-rose-600 dark:text-rose-300">
+                <p className="pt-2 text-xs text-rose-600 dark:text-rose-300">
                   The “{b.window}” window no longer exists, so this budget is paused. Pick what it counts again.
                 </p>
               )}
-            </div>
-          )
-        })}
-        <Button
-          variant="outline"
-          onClick={add}
-          className="w-full border-dashed font-normal text-slate-500 dark:text-slate-400"
-        >
-          + Add budget
-        </Button>
-        <p className="text-xs text-slate-500">
-          Protect on an amber or red row holds the best remaining day, using the title and calendar from Calendars →
-          Holds. It asks you to confirm first and never writes on its own.
-        </p>
-      </Section>
+            </section>
+          </Card>
+        )
+      })}
+      <p className="text-xs text-muted-foreground xl:col-span-2">
+        Defense shows each budget green with room to spare, amber when every remaining free day is needed, red when it
+        falls short; days already passed this week or month count. Protect on an amber or red row holds the best
+        remaining day, using the title and calendar from Calendars → Holds. It asks you to confirm first and never
+        writes on its own.
+      </p>
     </div>
   )
 }
