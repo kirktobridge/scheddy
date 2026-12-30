@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-110 | Overhaul cleanup: last emoji, old color remaps and unused styles removed | M | [Plan 31](plans/plan-31-shadcn-overhaul.md) | | |
 
 ## Done
 
@@ -141,3 +140,4 @@ under "Needs you" is skipped until it's answered.
 | B-107 | Appearance page: free-time style, marker colors and three choices per size | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-108 | Getaway search, cards and calendar windows in the new look | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
 | B-109 | What if, share list, year view, welcome, errors and loading in the new look | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
+| B-110 | Overhaul cleanup: last emoji, old color remaps and unused styles removed | [Plan 31](plans/plan-31-shadcn-overhaul.md) | ✅ 2026-12-30 |
