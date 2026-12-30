@@ -62,6 +62,16 @@ describe('Appearance page (B-107)', () => {
     expect('accent.primary' in getSettings().tokens).toBe(false)
   })
 
+  it('the built-in accent swatch shows the colour in use: white in dark, dark grey in light', () => {
+    const swatch = () =>
+      (screen.getByRole('button', { name: 'Buttons and highlights color' }).querySelector('span') as HTMLElement).style.background
+    const { unmount } = renderMock(<Panel />, { theme: 'dark' })
+    expect(swatch()).toBe('rgb(255, 255, 255)')
+    unmount()
+    renderMock(<Panel />, { theme: 'light' })
+    expect(swatch()).toBe('rgb(64, 64, 64)')
+  })
+
   it('three choices each for text size, spacing and corners', async () => {
     const user = userEvent.setup()
     renderPanel()

@@ -82,7 +82,8 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
     update({ metricColors: colors, tokens: nextTokens })
   }
 
-  const accent = getToken(settings, 'accent.primary')
+  // Built in, the accent is dark grey in light and white in dark (B-57); show the one in use.
+  const accent = tokens['accent.primary'] ?? (settings.theme === 'dark' ? '#ffffff' : tokenDefault('accent.primary'))
   const font = getToken(settings, 'font.sans')
   const knownFont = SANS_FONTS.some((f) => f.value === font)
   const text = currentText(tokens)
