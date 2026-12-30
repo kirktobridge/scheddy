@@ -176,8 +176,11 @@ export default function AvailabilityPanel({
       <SettingsCard title="Parts of the day" description="Each part counts as free or busy on its own">
         <PartsStrip windows={settings.windows} />
         {windowKeys(settings.windows).map((key) => (
-          <div key={key} data-day-part={key} className="flex min-h-13 items-center gap-2 py-2 text-sm">
-            <span className="w-20 shrink-0 truncate font-medium capitalize text-card-foreground">{key}</span>
+          // Sized so both times with AM/PM fit a ~24rem panel.
+          <div key={key} data-day-part={key} className="flex min-h-13 items-center gap-1.5 py-2 text-sm">
+            <span className="w-[4.5rem] shrink-0 truncate font-medium capitalize text-card-foreground" title={key}>
+              {key}
+            </span>
             <Input
               type="time"
               aria-label={`${key} starts`}
@@ -185,7 +188,7 @@ export default function AvailabilityPanel({
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], start: e.target.value } } })
               }
-              className={`px-2 py-1 ${INPUT}`}
+              className={`w-[6.25rem] shrink-0 px-1.5 py-1 ${INPUT}`}
             />
             <span className="text-muted-foreground">to</span>
             <Input
@@ -195,7 +198,7 @@ export default function AvailabilityPanel({
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], end: e.target.value } } })
               }
-              className={`px-2 py-1 ${INPUT}`}
+              className={`w-[6.25rem] shrink-0 px-1.5 py-1 ${INPUT}`}
             />
             <Button
               variant="ghost"
@@ -606,7 +609,8 @@ function Segment({ pressed, onPress, children }: { pressed: boolean; onPress: ()
       size="sm"
       pressed={pressed}
       onPressedChange={onPress}
-      className="h-7 rounded-md px-2.5 font-normal text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+      // Off text is slate-600 / dark slate-300: muted-foreground is under 4.5:1 on the muted fill (B-95).
+      className="h-7 rounded-md px-2.5 font-normal text-slate-600 hover:text-foreground dark:text-slate-300 data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-sm"
     >
       {children}
     </Toggle>
