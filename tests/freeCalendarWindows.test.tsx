@@ -88,7 +88,8 @@ describe('FreeCalendar window blocks (B-45)', () => {
   it('draws each piece as one solid block: an opaque base under a translucent shade', () => {
     const { container } = renderJan([{ start: '2027-01-07', end: '2027-01-09' }])
     const piece = singleCard(container).querySelector<HTMLElement>('[data-window-piece]')!
-    for (const c of ['bg-white', 'dark:bg-slate-800']) expect(piece.classList).toContain(c)
+    // B-108: the card token (white / slate-800, opaque in every finish).
+    expect(piece.classList).toContain('bg-card')
   })
 
   it('makes the pick much deeper, with a 3 px outline in the strong theme colour', () => {
@@ -106,8 +107,10 @@ describe('FreeCalendar window blocks (B-45)', () => {
     expect(alpha(other)).toBeCloseTo(0.2, 1)
     expect(alpha(pick)).toBeGreaterThanOrEqual(0.55)
     expect(alpha(pick)).toBeLessThanOrEqual(0.6)
-    for (const c of ['border-slate-800', 'dark:border-white']) expect(pick.classList).toContain(c)
-    expect(other.className).not.toMatch(/border-slate-800/)
+    // B-108: the strong outline is the theme's foreground token, the base the card token.
+    expect(pick.classList).toContain('border-foreground')
+    expect(pick.classList).toContain('bg-card')
+    expect(other.className).not.toMatch(/border-foreground/)
     // The others' outline is faint: the window colour at half strength.
     expect(other.style.borderColor).not.toBe('')
     expect(pick.style.borderColor).toBe('')

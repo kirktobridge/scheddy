@@ -48,6 +48,15 @@ const SHOTS = [
     name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
     tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
   },
+  // B-108: windows next to free time on the other two finishes, both themes.
+  {
+    name: 'getaway-glass-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
+    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1, expect: ['When can I get away for 3 days?'],
+  },
+  {
+    name: 'getaway-daylight-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', patch: { freeFinish: 'daylight' },
+    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1, expect: ['When can I get away for 3 days?'],
+  },
   // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
   { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', clickCard: true, expect: ['In hours'] },
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
