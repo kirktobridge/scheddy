@@ -216,3 +216,54 @@ describe('CalendarGrid (B-122)', () => {
     expect(row('mock-personal')).toBeTruthy()
   })
 })
+
+describe('CalendarGrid new user (B-122)', () => {
+  const empty: Partial<Settings> = {
+    relationshipMode: true,
+    partnerName: 'Robin',
+    blockingCalendarIds: [],
+    workCalendarIds: [],
+    jointCalendarIds: [],
+    partnerBlockingCalendarIds: [],
+    partnerWorkCalendarIds: [],
+  }
+  const line = () => screen.queryByText('Drag in the calendars that make you busy')
+  const seeFree = () => screen.queryByRole('button', { name: 'See your free time' })
+
+  it('nothing blocks your time → the line, "Your calendars", the rest faded', () => {
+    render(empty)
+    expect(line()).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Your calendars' })).toBeTruthy()
+    expect(box('Days off').className).toContain('opacity-40')
+    expect(box('Both').className).toContain('opacity-40')
+    expect(box('You, at work').className).not.toContain('opacity-40')
+    expect(seeFree()).toBeNull()
+  })
+
+  it('a calendar only in a partner box → the line stays', async () => {
+    const user = userEvent.setup()
+    render(empty)
+    await user.click(row('mock-personal')!)
+    await user.click(box('Robin, other plans'))
+    expect(line()).toBeTruthy()
+    expect(seeFree()).toBeNull()
+  })
+
+  it('first calendar in a You box → line gone, "Not used", "See your free time" opens the calendar', async () => {
+    const user = userEvent.setup()
+    render(empty)
+    await user.click(row('mock-work')!)
+    await user.click(box('You, at work'))
+    expect(line()).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Not used' })).toBeTruthy()
+    expect(box('Days off').className).not.toContain('opacity-40')
+    await user.click(seeFree()!)
+    expect(window.location.hash).toBe('#/')
+  })
+
+  it('a calendar already blocking when the page opened → no button', () => {
+    render()
+    expect(line()).toBeNull()
+    expect(seeFree()).toBeNull()
+  })
+})

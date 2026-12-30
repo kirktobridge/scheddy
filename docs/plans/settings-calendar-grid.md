@@ -170,8 +170,12 @@ cards (a card dragged to the list leaves that box), Escape to cancel, the pop-up
 click with "Stop using", the sliders icon (hover names the differences), and the sliders button
 on "Not used" rows, the plus (copy, click or drag), and a toast after each change naming the
 calendar's boxes, with Undo (`notifyUndo` in `src/lib/notify.ts`); tested in
-`tests/calendarGrid.mock.test.tsx`. It isn't on the page yet: `CalendarsPanel.tsx` still
-renders the old list. Still to do, in order: the new-user state ("See your free time"), the keyboard path, the
+`tests/calendarGrid.mock.test.tsx`. The new-user state too: with `blockingCalendarIds` empty the
+list is "Your calendars", a "Drag in the calendars that make you busy" line sits under the You
+row and every other box is faded (no extra outline on the You row: the fade is what makes it
+stand out); "See your free time" (top right of "Who's busy?") shows only if the page opened that
+way and something now blocks your time, and goes to `#/`. It isn't on the page yet: `CalendarsPanel.tsx` still
+renders the old list. Still to do, in order: the keyboard path, the
 "Holds" strip, swapping the grid into `CalendarsPanel.tsx` (its tests and the
 `settings-calendars-*` entries in `scripts/screenshots.cjs` lean on the old group headings),
 screenshots, and the UAT.

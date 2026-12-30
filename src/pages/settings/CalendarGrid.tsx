@@ -28,6 +28,7 @@ import { BUILTIN_CALENDARS, isBuiltinCalendar } from '../../lib/builtinCalendars
 import { getColor } from '../../lib/designTokens'
 import type { Settings } from '../../store/settings'
 import { notifyUndo } from '../../lib/notify'
+import { buildHash } from '../../lib/hashRoute'
 import type { Update } from './shared'
 import { PARTNER_HEADING } from './CalendarsPanel'
 
@@ -69,6 +70,10 @@ export default function CalendarGrid({
     return () => window.removeEventListener('keydown', onKey)
   }, [held])
 
+  // A new user: nothing blocks your own time yet. Only someone who opened the
+  // page that way gets "See your free time" once something does.
+  const newUser = settings.blockingCalendarIds.length === 0
+  const [startedNew] = useState(newUser)
   const rel = settings.relationshipMode
   const partner = partnerLabel(settings)
   const all = [...calendars, ...BUILTIN_CALENDARS]
@@ -283,7 +288,8 @@ export default function CalendarGrid({
 
   const cell = (box: CalendarBox, label: string, extra = '') => {
     const lit = held !== null && targets.includes(box)
-    const faded = held !== null && !lit && held.from !== box
+    const faded =
+      (held !== null && !lit && held.from !== box) || (newUser && held === null && !box.startsWith('you-'))
     return (
       <div
         role="group"
@@ -327,7 +333,7 @@ export default function CalendarGrid({
     <div className="grid grid-cols-[13.5rem_minmax(0,46rem)] items-start gap-6" data-testid="calendar-grid">
       <section aria-labelledby="cal-unused" className="space-y-3">
         <h2 id="cal-unused" className="text-sm font-semibold text-foreground">
-          Not used
+          {newUser ? 'Your calendars' : 'Not used'}
         </h2>
         <div
           data-box="list"
@@ -400,9 +406,16 @@ export default function CalendarGrid({
 
       <div className="space-y-6">
         <section aria-labelledby="cal-busy" className="space-y-3">
-          <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
-            Who's busy?
-          </h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
+              Who's busy?
+            </h2>
+            {startedNew && !newUser && (
+              <Button size="sm" onClick={() => (window.location.hash = buildHash('free'))}>
+                See your free time
+              </Button>
+            )}
+          </div>
           <div className="grid grid-cols-[5.5rem_1fr_1fr] overflow-hidden rounded-lg border border-border bg-card [&>*]:border-border">
             <div className="border-b" />
             <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">At work</div>
@@ -410,6 +423,11 @@ export default function CalendarGrid({
             {rowHead('You')}
             {cell('you-work', 'You, at work', 'border-l')}
             {cell('you-other', 'You, other plans', 'border-l')}
+            {newUser && (
+              <p data-testid="new-user-line" className="col-span-2 col-start-2 border-l px-3 pb-3 text-sm text-foreground">
+                Drag in the calendars that make you busy
+              </p>
+            )}
             {rel && (
               <>
                 {rowHead(partner, true)}
