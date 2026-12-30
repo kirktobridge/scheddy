@@ -176,8 +176,8 @@ export default function AvailabilityPanel({
         <PartsStrip windows={settings.windows} />
         {windowKeys(settings.windows).map((key) => (
           // Sized so both times with AM/PM fit a ~24rem panel.
-          <div key={key} data-day-part={key} className="flex min-h-13 items-center gap-1.5 py-2 text-sm">
-            <span className="w-[4.5rem] shrink-0 truncate font-medium capitalize text-card-foreground" title={key}>
+          <div key={key} data-day-part={key} className="flex min-h-13 items-center gap-1 py-2 text-sm">
+            <span className="w-[4.25rem] shrink-0 truncate font-medium capitalize text-card-foreground" title={key}>
               {key}
             </span>
             <Input
@@ -187,7 +187,7 @@ export default function AvailabilityPanel({
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], start: e.target.value } } })
               }
-              className={`w-[6.25rem] shrink-0 px-1.5 py-1 ${INPUT}`}
+              className={`w-[6.75rem] shrink-0 px-1.5 py-1 text-[13px] md:text-[13px] [&::-webkit-calendar-picker-indicator]:ms-0.5 ${INPUT}`}
             />
             <span className="text-muted-foreground">to</span>
             <Input
@@ -197,14 +197,14 @@ export default function AvailabilityPanel({
               onChange={(e) =>
                 update({ windows: { ...settings.windows, [key]: { ...settings.windows[key], end: e.target.value } } })
               }
-              className={`w-[6.25rem] shrink-0 px-1.5 py-1 ${INPUT}`}
+              className={`w-[6.75rem] shrink-0 px-1.5 py-1 text-[13px] md:text-[13px] [&::-webkit-calendar-picker-indicator]:ms-0.5 ${INPUT}`}
             />
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => removeWindow(key)}
               disabled={Object.keys(settings.windows).length <= 1}
-              className="ml-auto text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
+              className="ml-auto size-7 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
               aria-label={`Remove ${key}`}
               title={`Remove ${key}`}
             >
