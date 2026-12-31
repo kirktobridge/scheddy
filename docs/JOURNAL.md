@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Narrower left column, filters on one line
+Refs: B-129
+
+The left day-card column went from 24rem to 20rem and the calendar's filter row got tighter
+(smaller gaps, Pick dates at the toggles' size, no Clear of its own: the results panel has
+one), so the filters, "Both of us" included, sit on one line from about 1430px wide. At the
+1280px minimum they still wrap to two lines: one line there would mean dropping labels.
+
 ## 2026-12-31 — Demo mode starts fresh
 Refs: B-128
 
