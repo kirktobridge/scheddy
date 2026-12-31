@@ -41,54 +41,34 @@ describe('parseHash / buildHash', () => {
 })
 
 describe('parseQueryParams / serializeQueryParams', () => {
-  it('parses each mode', () => {
-    expect(parseQueryParams('preset=weekend')).toEqual({ preset: 'weekend' })
-    expect(parseQueryParams('month=2027-01')).toEqual({ month: '2027-01' })
-    expect(parseQueryParams('from=2026-12-20&to=2026-12-27')).toEqual({ from: '2026-12-20', to: '2026-12-27' })
-  })
-
-  it('keeps one mode, preset first', () => {
-    expect(parseQueryParams('month=2027-01&preset=today&from=2026-12-20')).toEqual({ preset: 'today' })
-    expect(parseQueryParams('from=2026-12-20&month=2027-01')).toEqual({ month: '2027-01' })
+  it('ignores the removed free-time search links (B-130)', () => {
+    for (const qs of ['preset=weekend', 'month=2027-01', 'from=2026-12-20&to=2026-12-27', 'windows=morning', 'both=1']) {
+      expect(parseQueryParams(qs)).toEqual({})
+    }
   })
 
   it('drops invalid values instead of failing', () => {
-    expect(parseQueryParams('preset=someday')).toEqual({})
-    expect(parseQueryParams('month=2027-13')).toEqual({})
-    expect(parseQueryParams('from=tomorrow')).toEqual({})
-    expect(parseQueryParams('both=yes')).toEqual({})
-    expect(parseQueryParams('windows=,,')).toEqual({})
+    expect(parseQueryParams('trip=3&both=yes')).toEqual({ trip: 3 })
+    expect(parseQueryParams('trip=')).toEqual({})
   })
 
-  it('defaults a missing or bad "to" to "from"', () => {
-    expect(parseQueryParams('from=2026-12-20')).toEqual({ from: '2026-12-20', to: '2026-12-20' })
-    expect(parseQueryParams('from=2026-12-20&to=x')).toEqual({ from: '2026-12-20', to: '2026-12-20' })
-  })
-
-  it('parses windows and both', () => {
-    expect(parseQueryParams('preset=today&windows=morning,evening&both=1')).toEqual({
-      preset: 'today',
-      windows: ['morning', 'evening'],
-      both: true,
-    })
-  })
-
-  it('serializes in a fixed order with readable commas, and round-trips', () => {
-    const qs = serializeQueryParams({ both: true, windows: ['morning', 'evening'], month: '2027-01' })
-    expect(qs).toBe('month=2027-01&windows=morning,evening&both=1')
-    expect(parseQueryParams(qs)).toEqual({ month: '2027-01', windows: ['morning', 'evening'], both: true })
+  it('serializes in a fixed order, and round-trips', () => {
+    const qs = serializeQueryParams({ both: true, lenient: true, trip: 4 })
+    expect(qs).toBe('trip=4&lenient=1&both=1')
+    expect(parseQueryParams(qs)).toEqual({ trip: 4, lenient: true, both: true })
     expect(serializeQueryParams({})).toBe('')
   })
 
-  it('round-trips getaway trips (B-17), clamped to 2–14 days', () => {
+  it('round-trips Travel Planner trips (B-17), clamped to 2–14 days', () => {
     expect(parseQueryParams('trip=5&lenient=1&both=1')).toEqual({ trip: 5, lenient: true, both: true })
     expect(serializeQueryParams({ trip: 5, lenient: true })).toBe('trip=5&lenient=1')
     expect(parseQueryParams('trip=1')).toEqual({})
     expect(parseQueryParams('trip=15')).toEqual({})
     expect(parseQueryParams('trip=2.5')).toEqual({})
-    // Lenient means nothing without a trip; other modes win over trip.
+    // Lenient means nothing without a trip; B-130: trip wins over old params.
     expect(parseQueryParams('lenient=1')).toEqual({})
-    expect(parseQueryParams('trip=3&month=2027-01')).toEqual({ month: '2027-01' })
+    expect(parseQueryParams('trip=3&month=2027-01')).toEqual({ trip: 3 })
+    expect(parseQueryParams('trip=3&from=2027-01-11&to=2027-01-30')).toEqual({ trip: 3 })
   })
 
   it('round-trips the Getaway search length (B-52), only listed choices', () => {

@@ -130,3 +130,26 @@ clicking in the picker should update selection in the main cal too?"
   `docs/VISION.md`: say that the free-time search was removed on the user's word because it didn't
   meet a need, so that nobody builds it back. "When can we…?" stays a goal; this answer to it didn't
   work.
+
+## Status
+
+**Part 1 shipped (B-130, 2026-12-31).** The bar and the free-time search are gone;
+`src/components/TravelPlanner.tsx` holds the closed button and the open card; `TripResults` lost
+its own heading and ✕ and got the count line and a quiet sort dropdown ("Best first", …);
+`useQueryMode` and `hashRoute` keep only `trip`, `lenient`, `ahead` and `both`.
+
+Deviations and notes:
+
+- `PickDates` went with `QueryModeBar`. Part 2 can take its two-click logic from git history
+  (`src/components/QueryModeBar.tsx` before B-130) instead of rewriting it.
+- `QueryModeBar.tsx` and `QueryResults.tsx` are left as empty stubs: the unattended run could not
+  delete files. They can be deleted.
+- `both=1` now only counts alongside `trip`; on its own it meant "Both of us" for the free-time
+  search, which is gone.
+- The "Getaway options" screen-reader list label is now "Trip options".
+- While the panel is open, the day card and Your next moves (where What if… lives) are hidden, so
+  there is no way to open What if… from it; nothing to handle there.
+- Internal names (`getaway` mode, `getaway.window` token, `data-*` hooks) stay, so saved settings
+  and colours keep working.
+
+Remains: part 2 (B-131).

@@ -26,7 +26,6 @@ function RailCard({ lines, slot }: { lines: number; slot: string }) {
  */
 export default function CalendarSkeleton({ month }: { month: Date }) {
   const weeks = eachWeekOfInterval({ start: startOfMonth(month), end: endOfMonth(month) }).length
-  const bar = 'rounded-md bg-muted'
   return (
     <div
       role="status"
@@ -39,13 +38,7 @@ export default function CalendarSkeleton({ month }: { month: Date }) {
       </aside>
       <div className="min-w-0 flex-1 xl:h-full">
         <div className="flex h-full min-h-0 flex-col rounded-2xl border border-border bg-card p-3 shadow-sm dark:shadow-none">
-          <div className="mb-3 border-b border-border pb-3">
-            {/* Two chip rows, the height of QueryModeBar at desktop widths. */}
-            <div className="space-y-1.5">
-              <div className={`h-6 w-11/12 animate-pulse ${bar}`} />
-              <div className={`h-6 w-28 animate-pulse ${bar}`} />
-            </div>
-          </div>
+          {/* B-130: no filter bar above the calendar any more, so no chip rows here. */}
           <div className="mb-2 flex items-center justify-center">
             <span className="text-2xl font-bold uppercase tracking-tight text-muted-foreground">
               {format(month, 'MMMM yyyy')}

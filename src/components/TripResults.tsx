@@ -10,10 +10,9 @@ import {
   type TripRun,
   type TripSort,
 } from '../lib/trips'
-import { Button } from '@/components/ui/button'
-import { Toggle } from '@/components/ui/toggle'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card } from '@/components/ui/card'
-import { ArrowDown, CalendarX2, Clock, Luggage, X } from 'lucide-react'
+import { ArrowDown, CalendarX2, Clock } from 'lucide-react'
 import type { CarryLoss, TripBalance } from '../lib/leaveBalance'
 import { settingsHash } from '../lib/hashRoute'
 import { GOOD_TEXT } from './tones'
@@ -42,7 +41,8 @@ interface Props {
   holidayNote?: (date: string) => string | undefined
   /** Show this run on the calendar. */
   onPick: (run: TripRun) => void
-  onClear: () => void
+  /** Unused since B-130: the Travel Planner card holds the close button. */
+  onClear?: () => void
   /** Card order (B-92); Least PTO when omitted. */
   sort?: TripSort
   /** yyyy-MM-dd the Best order counts waiting from. */
@@ -74,21 +74,25 @@ export function listedRuns(
 /** B-92: the Best / Least PTO / Soonest switch above the cards. */
 function SortControl({ sort, onSort }: { sort: TripSort; onSort: (s: TripSort) => void }) {
   return (
-    <div role="group" aria-label="Sort trips" className="flex items-center gap-1 text-xs">
-      <span className="text-muted-foreground">Sort</span>
-      {TRIP_SORTS.map((s) => (
-        <Toggle
-          key={s}
-          variant="outline"
-          size="sm"
-          pressed={sort === s}
-          onPressedChange={() => onSort(s)}
-          title={SORT_TITLE[s]}
-        >
-          {TRIP_SORT_LABEL[s]}
-        </Toggle>
-      ))}
-    </div>
+    <Select value={sort} onValueChange={(v) => onSort(v as TripSort)}>
+      <SelectTrigger
+        size="sm"
+        aria-label="Sort trips"
+        data-value={sort}
+        title={SORT_TITLE[sort]}
+        // B-130: a quiet dropdown, text only until hovered.
+        className="h-7 gap-1 border-transparent bg-transparent px-1.5 text-xs text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {TRIP_SORTS.map((s) => (
+          <SelectItem key={s} value={s} data-value={s} title={SORT_TITLE[s]}>
+            {TRIP_SORT_LABEL[s]} first
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 const SORT_TITLE: Record<TripSort, string> = {
@@ -304,7 +308,7 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, onClear, sort = 'leastPto', today, onSort }: Props) {
+export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, sort ='leastPto', today, onSort }: Props) {
   const shown = listedRuns(runs, balances, sort, today)
   // B-67: name and count only repeats inside trips that get a card.
   const ignored = skipped ? ignoredInRuns(shown, skipped) : []
@@ -314,29 +318,17 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
   const pointerFocus = useRef(false)
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <Luggage aria-hidden data-icon="getaway" className="size-4 shrink-0 text-muted-foreground" />
-            {bothOfUs ? `When can we both get away for ${days} days?` : `When can I get away for ${days} days?`}
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            One-off all-day events count as busy; repeating ones don’t
-            {lenient ? '; nor do events under an hour.' : '.'}
+      {/* B-130: the heading and ✕ live on the Travel Planner card above; here the
+          count on the left and the sort on the right. */}
+      {shown.length > 0 && (
+        <div className="flex min-h-7 items-center justify-between gap-2 px-1">
+          <p className="text-sm font-medium text-foreground" aria-live="polite">
+            {runs.length} {runs.length === 1 ? 'trip' : 'trips'}
+            <span className="sr-only">{bothOfUs ? ' together' : ''} of {days} days</span>
           </p>
+          {onSort && runs.length > 1 && <SortControl sort={sort} onSort={onSort} />}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClear}
-          title="Clear query (Esc)"
-          aria-label="Clear query"
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-        >
-          <X aria-hidden />
-        </Button>
-      </div>
+      )}
       {shown.length === 0 ? (
         <div className="space-y-2">
           <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
@@ -350,8 +342,7 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
         </div>
       ) : (
         <>
-        {onSort && runs.length > 1 && <SortControl sort={sort} onSort={onSort} />}
-        <ul className="space-y-2" aria-label="Getaway options">
+        <ul className="space-y-2" aria-label="Trip options">
           {shown.map((run) => {
             const note = holidayNote?.(run.best.start) ?? holidayNote?.(run.best.end)
             const bal = balances?.get(run.start)

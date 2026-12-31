@@ -35,9 +35,9 @@ const flat = { leaveBalance: 160, leaveAccrualAmount: 0, leaveCarriedOver: 0, le
 async function firstBefore(overrides: Parameters<typeof renderMock>[1]) {
   const user = userEvent.setup()
   renderMock(<FreePage />, { ...flat, ...overrides })
-  await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
-  await user.click(screen.getByRole('button', { name: /Getaway/ }))
-  const list = await screen.findByRole('list', { name: 'Getaway options' })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+  const list = await screen.findByRole('list', { name: 'Trip options' })
   let v = NaN
   await waitFor(() => {
     const card = within(list).getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'))[0]

@@ -80,15 +80,15 @@ describe('Today button on the calendar (B-113)', () => {
     expect(hatchedDay()).toBe(later)
   })
 
-  it('keeps an active date search on', async () => {
+  it('keeps the Travel Planner open', async () => {
     const { user, today } = await setup()
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy(), { timeout: 3000 })
-    await user.click(screen.getByRole('button', { name: 'Next week' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
+    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close Travel Planner' })).toBeTruthy())
 
     await user.click(screen.getByRole('button', { name: 'Back to today' }))
     await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
-    expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close Travel Planner' })).toBeTruthy()
     expect(screen.queryByText(/Your next moves/)).toBeNull()
   })
 })

@@ -5,14 +5,10 @@
  *   #/settings         Settings
  *   #/settings/<tab>   Settings open on one tab (B-43), e.g. #/settings/metrics
  *
- * The canvas encodes its query layer (B-24) as params on `#/`, so a range can be
- * linked or bookmarked:
+ * The canvas encodes its query layer, the Travel Planner (B-130), as params on
+ * `#/`, so it can be linked or bookmarked:
  *
- *   #/?preset=weekend
- *   #/?month=2027-01
- *   #/?from=2026-12-20&to=2026-12-27
- *   #/?trip=3&lenient=1&ahead=180
- *   ...&windows=morning,evening&both=1
+ *   #/?trip=3&lenient=1&ahead=180&both=1
  *
  * Everything here is pure so it tests without a DOM; useHashRoute wires it to
  * `location.hash`.
@@ -40,16 +36,6 @@ const TAB_IDS = new Set<string>(SETTINGS_TABS)
 
 /** The hash that opens Settings on one tab. */
 export const settingsHash = (tab: SettingsTab) => `#/settings/${tab}`
-
-export type Preset = 'today' | 'tomorrow' | 'weekend' | 'nextweek' | 'month'
-
-export const QUERY_PRESETS: { id: Preset; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'weekend', label: 'This weekend' },
-  { id: 'nextweek', label: 'Next week' },
-  { id: 'month', label: 'This month' },
-]
 
 export interface HashState {
   route: Route
@@ -80,85 +66,53 @@ export function buildHash(route: Route, params = '', tab?: SettingsTab): string 
   return params ? `#/?${params}` : '#/'
 }
 
-/** The canvas query layer as it appears in the URL. Absent fields = defaults. */
+/**
+ * The Travel Planner as it appears in the URL (B-130). Absent fields = defaults;
+ * no `trip` = the planner is closed.
+ */
 export interface QueryParams {
-  preset?: Preset
-  /** yyyy-MM */
-  month?: string
-  /** Custom range, yyyy-MM-dd. Present together (to defaults to from on parse). */
-  from?: string
-  to?: string
-  /** Window filter; absent = every configured window. */
-  windows?: string[]
-  /** "Both of us" (relationship mode). */
-  both?: boolean
-  /** Getaway mode (B-17): trip length in days, TRIP_MIN..TRIP_MAX. */
+  /** Planner open: trip length in days, TRIP_MIN..TRIP_MAX. */
   trip?: number
-  /** Getaway lenient mode: short events don't block a day. */
+  /** Ignore short events: events under an hour don't block a day. */
   lenient?: boolean
-  /** Getaway search length in days (B-52), one of SEARCH_AHEAD; absent = the canvas horizon. */
+  /** Search length in days (B-52), one of SEARCH_AHEAD; absent = the canvas horizon. */
   ahead?: number
+  /** Together (relationship mode): search mutual-free days. */
+  both?: boolean
 }
 
 export const TRIP_MIN = 2
 export const TRIP_MAX = 14
-/** Getaway "Search ahead" choices in days (B-52), besides the canvas horizon. */
+/** "When" choices in days (B-52), besides the canvas horizon. */
 export const SEARCH_AHEAD = [30, 60, 90, 180, 365] as const
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
-const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-const PRESET_IDS = new Set<string>(QUERY_PRESETS.map((p) => p.id))
 
 /**
  * Parse the canvas params. Invalid values are dropped rather than rejected, so a
- * hand-edited or stale link degrades to the nearest valid state. At most one mode
- * survives, in the order preset > month > from/to > trip.
+ * hand-edited or stale link degrades to the nearest valid state. B-130: the
+ * free-time search is gone, so its old params (`preset`, `month`, `windows`,
+ * `from`/`to` without `trip`) are ignored and land on the plain calendar.
  */
 export function parseQueryParams(qs: string): QueryParams {
   const sp = new URLSearchParams(qs)
   const out: QueryParams = {}
-  const preset = sp.get('preset')
-  const month = sp.get('month')
-  const from = sp.get('from')
-  const to = sp.get('to')
-  if (preset && PRESET_IDS.has(preset)) out.preset = preset as Preset
-  else if (month && MONTH.test(month)) out.month = month
-  else if (from && DAY.test(from)) {
-    out.from = from
-    out.to = to && DAY.test(to) ? to : from
-  } else {
-    const trip = Number(sp.get('trip'))
-    if (Number.isInteger(trip) && trip >= TRIP_MIN && trip <= TRIP_MAX) {
-      out.trip = trip
-      if (sp.get('lenient') === '1') out.lenient = true
-      const ahead = Number(sp.get('ahead'))
-      if ((SEARCH_AHEAD as readonly number[]).includes(ahead)) out.ahead = ahead
-    }
-  }
-  const windows = sp.get('windows')
-  if (windows) {
-    const keys = windows.split(',').map((k) => k.trim()).filter(Boolean)
-    if (keys.length) out.windows = keys
-  }
+  const raw = sp.get('trip')
+  const trip = Number(raw)
+  if (!raw || !Number.isInteger(trip) || trip < TRIP_MIN || trip > TRIP_MAX) return out
+  out.trip = trip
+  if (sp.get('lenient') === '1') out.lenient = true
+  const ahead = Number(sp.get('ahead'))
+  if ((SEARCH_AHEAD as readonly number[]).includes(ahead)) out.ahead = ahead
   if (sp.get('both') === '1') out.both = true
   return out
 }
 
 /** Serialize in a fixed key order, so equal states give equal strings. */
 export function serializeQueryParams(p: QueryParams): string {
+  if (!p.trip) return ''
   const sp = new URLSearchParams()
-  if (p.preset) sp.set('preset', p.preset)
-  else if (p.month) sp.set('month', p.month)
-  else if (p.from) {
-    sp.set('from', p.from)
-    sp.set('to', p.to ?? p.from)
-  } else if (p.trip) {
-    sp.set('trip', String(p.trip))
-    if (p.lenient) sp.set('lenient', '1')
-    if (p.ahead) sp.set('ahead', String(p.ahead))
-  }
-  if (p.windows?.length) sp.set('windows', p.windows.join(','))
+  sp.set('trip', String(p.trip))
+  if (p.lenient) sp.set('lenient', '1')
+  if (p.ahead) sp.set('ahead', String(p.ahead))
   if (p.both) sp.set('both', '1')
-  // Commas in window lists read better unescaped and are safe in a hash.
-  return sp.toString().replace(/%2C/g, ',')
+  return sp.toString()
 }

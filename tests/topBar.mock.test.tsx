@@ -14,10 +14,8 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const pressed = (name: string | RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
-
 async function waitForCanvas() {
-  await waitFor(() => expect(screen.getAllByText('When are we free?').length).toBeGreaterThan(0), { timeout: 3000 })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
 }
 
 describe('B-103 top bar', () => {
@@ -61,84 +59,5 @@ describe('B-103 top bar', () => {
   })
 })
 
-describe('B-103 date filters', () => {
-  it('reads Today, Tomorrow, This weekend, Next week, Pick dates, Getaway, Both of us', async () => {
-    renderMock(<App />)
-    await waitForCanvas()
-    for (const name of ['Today', 'Tomorrow', 'This weekend', 'Next week', 'Pick dates', 'Getaway', /Both of us/]) {
-      expect(screen.getByRole('button', { name })).toBeTruthy()
-    }
-    expect(screen.queryByRole('combobox', { name: 'Month' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Custom…' })).toBeNull()
-  })
-
-  it('clicking the filter that is on turns it off', async () => {
-    const user = userEvent.setup()
-    renderMock(<App />)
-    await waitForCanvas()
-    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?preset=tomorrow'))
-    // Time-of-day filters still appear while a date filter is on.
-    expect(screen.getByRole('button', { name: 'evening' })).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull())
-    expect(pressed('Tomorrow')).toBe('false')
-    expect(screen.queryByRole('button', { name: 'evening' })).toBeNull()
-  })
-
-  // Its own test (own render): the Getaway search is the slow part, and
-  // sharing a 5s budget with the preset clicks timed out on CI.
-  it('clicking Getaway while it is on turns it off', async () => {
-    const user = userEvent.setup()
-    renderMock(<App />)
-    await waitForCanvas()
-    await user.click(screen.getByRole('button', { name: 'Getaway' }))
-    expect(pressed('Getaway')).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Getaway' }))
-    expect(pressed('Getaway')).toBe('false')
-    expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull()
-  })
-
-  it('Pick dates: Jan 5 to Jan 9 searches that range', async () => {
-    const user = userEvent.setup()
-    renderMock(<App />)
-    await waitForCanvas()
-    await user.click(screen.getByRole('button', { name: 'Pick dates' }))
-    const pop = await screen.findByRole('dialog')
-    await user.click(within(pop).getByRole('button', { name: /next month/i }))
-    await user.click(within(pop).getByRole('button', { name: /January 5th, 2027/ }))
-    expect(within(pop).getByText(/now pick the last day/)).toBeTruthy()
-    await user.click(within(pop).getByRole('button', { name: /January 9th, 2027/ }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?from=2027-01-05&to=2027-01-09'))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(pressed('Pick dates')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('Jan 5–9')
-    expect(screen.getByRole('button', { name: 'evening' })).toBeTruthy()
-  })
-
-  it('Pick dates: picking the last day first still searches the range', async () => {
-    const user = userEvent.setup()
-    renderMock(<App />)
-    await waitForCanvas()
-    await user.click(screen.getByRole('button', { name: 'Pick dates' }))
-    const pop = await screen.findByRole('dialog')
-    await user.click(within(pop).getByRole('button', { name: /December 23rd, 2026/ }))
-    await user.click(within(pop).getByRole('button', { name: /December 19th, 2026/ }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?from=2026-12-19&to=2026-12-23'))
-  })
-
-  it('Pick dates: "January" searches the whole month', async () => {
-    const user = userEvent.setup()
-    renderMock(<App />)
-    await waitForCanvas()
-    await user.click(screen.getByRole('button', { name: 'Pick dates' }))
-    const pop = await screen.findByRole('dialog')
-    await user.click(within(pop).getByRole('button', { name: 'January' }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?month=2027-01'))
-    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('January')
-    // Clear (or Escape) turns it off, like every other filter.
-    await user.click(screen.getByRole('button', { name: 'Clear query' }))
-    await waitFor(() => expect(pressed('Pick dates')).toBe('false'))
-    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('Pick dates')
-  })
-})
+// B-130: the date filters (B-103) were removed with the free-time search; see
+// tests/queryMode.mock.test.tsx for the Travel Planner that replaced them.

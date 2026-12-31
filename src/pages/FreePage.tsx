@@ -7,10 +7,10 @@ import { markerColor } from '../lib/markerColors'
 import { addDays, differenceInCalendarDays, eachDayOfInterval, endOfDay, endOfMonth, endOfWeek, format, getDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { blockedDates, findFreeSlots, freeHours, lastEventDate, mergeIntervals, rankFreeDays, windowKeys, type Slot } from '../lib/availability'
 import { applyRuleOverrides, buildBusy, matchRule } from '../lib/metrics'
-import { computeRelationshipOverlays, datesInRange, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
+import { computeRelationshipOverlays, lastDateEvent, nextDateEvent, resolveDateRule } from '../lib/relationship'
 import { describeWhatIf, isValidHypothetical, simulateWhatIf, type Hypothetical, type WhatIfContext } from '../lib/whatIf'
 import type { DayShade, OverlayLayer, WindowBlock } from '../components/FreeCalendar'
-import { adjustForWork, freeSlotsByDate, holidayNote, mutualSlotNotes, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
+import { adjustForWork, freeSlotsByDate, holidayNote, nextDayWarning, relativeDayLabel, slotBookings } from '../lib/annotate'
 import { leaveRules, useSettings } from '../store/settings'
 import { getColor } from '../lib/designTokens'
 import { createEvent } from '../api/calendar'
@@ -28,8 +28,7 @@ import { useCalendars } from '../hooks/useCalendars'
 import { eventsForDay } from '../lib/format'
 import { type DayInfo, type SlotInfo } from '../components/SlotList'
 import FreeCalendar from '../components/FreeCalendar'
-import QueryModeBar from '../components/QueryModeBar'
-import QueryResults from '../components/QueryResults'
+import TravelPlanner, { TravelPlannerButton } from '../components/TravelPlanner'
 import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
 import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
@@ -155,7 +154,6 @@ export default function FreePage({
   const query = useQueryMode(
     nowMs,
     addDays(new Date(startMs), baseLookahead).getTime(),
-    settings.windows,
     onQueryParamsChange ? { params: queryParams ?? '', onChange: onQueryParamsChange } : undefined,
   )
   // B-52: a Getaway search past the horizon widens the canvas (months, fetch) to
@@ -453,29 +451,6 @@ export default function FreePage({
     return out
   }, [metrics, weekendColor, eveningColor])
 
-  // Query layer (B-24): free slots matching the active query range, filtered to
-  // its windows. "Both of us" runs the search against the mutual busy (partner +
-  // joint folded in) already computed by the relationship overlays; the solo path
-  // mirrors the canvas's own work-adjusted slots.
-  const querySlots = useMemo<Slot[]>(() => {
-    if (!query.range || !events || query.mode.kind === 'getaway') return []
-    const [qs, qe] = query.range
-    const mutual = query.bothOfUs && rel
-    const found = findFreeSlots(mutual ? relationship.overlapBusy : nonWorkBusy, settings.windows, qs, qe, {
-      threshold: settings.freeThreshold,
-      now: new Date(nowMs),
-      windowFilter: query.windowFilter,
-    })
-    if (mutual) return found
-    const out: Slot[] = []
-    for (const s of found) {
-      const a = adjustForWork(s, workBusy)
-      if (a) out.push(a)
-    }
-    return out
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.range, query.mode.kind, query.bothOfUs, query.windowFilter, rel, events, nonWorkBusy, relationship.overlapBusy, workBusy, settings.windows, settings.freeThreshold, nowMs])
-
   // Getaway (B-17): runs of clear days across the horizon. Timed work events
   // don't block — taking leave is what clears them, and each card counts those
   // leave days — except on weekends and holidays, which cost no leave (B-31). "Both of us" folds in the partner's timed non-work busy (their
@@ -575,29 +550,9 @@ export default function FreePage({
     leaveScan.events, partnerName, settings.jointCalendarIds,
   ])
 
-  // One-line range busyness read off the query results (VISION: defensive framing).
-  const querySummary = useMemo(() => {
-    if (!query.range) return ''
-    const [qs, qe] = query.range
-    const total = datesInRange(startOfDay(qs), qe).length
-    const freeDays = new Set(querySlots.map((s) => s.date)).size
-    const taken = total - freeDays
-    const together = query.bothOfUs && rel ? 'together ' : ''
-    const days = `${total} day${total === 1 ? '' : 's'}`
-    if (freeDays === 0) return `All ${days} booked in this range.`
-    if (taken === 0) return `Free time ${together}on all ${days}.`
-    return `${taken} of ${days} already booked.`
-  }, [query.range, query.bothOfUs, rel, querySlots])
-
-  // The metric/relationship layers plus, in query mode, a ring on days that have a
-  // matching free slot — so the answer is visible on the canvas, not just the rail.
-  const canvasLayers = useMemo<OverlayLayer[]>(() => {
-    // Getaway windows draw as shaded blocks instead (`windowBlocks`, B-45).
-    if (query.mode.kind === 'getaway') return layers
-    if (!query.active || querySlots.length === 0) return layers
-    const dates = new Set(querySlots.map((s) => s.date))
-    return [...layers, { key: 'query', dates, color: picksColor, style: 'ring', spillover: true }]
-  }, [layers, query.active, query.mode.kind, querySlots, settings])
+  // B-130: the free-time search (and its ring layer) is gone; Travel Planner
+  // windows draw as shaded blocks instead (`windowBlocks`, B-45).
+  const canvasLayers = layers
 
   // Getaway (B-45): the best window of each listed run (the rail shows the top
   // 8), each shaded and outlined as one block. The window holding the selected
@@ -862,42 +817,12 @@ export default function FreePage({
     [events, nonWorkEvents, settings.windows],
   )
 
-  // "Both of us" slot notes (B-06): the same bookings / next-day warning as solo
-  // slots, for both people. Joint calendars come back in the partner stream too
-  // (joint ⟹ partnerBlocking), so they count as "mine" and are dropped from the
-  // partner's side; events already in my stream (shared invites) are too.
-  const mutualStreams = useMemo(() => {
-    const mineList = [...(events ?? [])]
-    const seen = new Set(mineList.map((ev) => ev.id))
-    for (const ev of applyRuleOverrides(joint.events ?? [], settings.metricRules)) {
-      if (!seen.has(ev.id)) {
-        seen.add(ev.id)
-        mineList.push(ev)
-      }
-    }
-    const jointIds = new Set(settings.jointCalendarIds)
-    const theirs = applyRuleOverrides(partner.events ?? [], settings.metricRules).filter(
-      (ev) => !seen.has(ev.id) && !(ev.calendarId && jointIds.has(ev.calendarId)),
-    )
-    return { mine: mineList, theirs }
-  }, [events, joint.events, partner.events, settings.metricRules, settings.jointCalendarIds])
-  const mutualSlotInfo = useCallback(
-    (slot: Slot): SlotInfo =>
-      mutualSlotNotes(slot, mutualStreams.mine, mutualStreams.theirs, settings.windows, partnerName),
-    [mutualStreams, settings.windows, partnerName],
-  )
-
-  // B-18 share basket: slots picked from the day card, query results, or the idle
-  // picks, composed into a pasteable "times that work" message. Desktop only —
-  // the frozen mobile layout doesn't get new features. Day-card and solo query
-  // slots are personal free time; "Both of us" query slots are mutual.
+  // B-18 share basket: slots picked from the day card or the idle picks, composed
+  // into a pasteable "times that work" message. Desktop only — the frozen mobile
+  // layout doesn't get new features. B-130: the free-time search that shared
+  // mutual slots is gone, so every shared slot is personal free time.
   const basket = useShareBasket()
-  const queryMutual = query.bothOfUs && rel
   const shareSolo = useMemo<ShareControl>(() => ({ has: basket.has, toggle: (s) => basket.toggle(s, false) }), [basket])
-  const shareQuery = useMemo<ShareControl>(
-    () => ({ has: basket.has, toggle: (s) => basket.toggle(s, queryMutual) }),
-    [basket, queryMutual],
-  )
 
   // B-102: on desktop the day card is always there. With no day clicked it shows
   // the next top pick (`days` is date-ordered), else today; that day is outlined
@@ -1463,7 +1388,6 @@ export default function FreePage({
             shades={shades}
             selectedMonth={selectedMonth}
             onSelectMonth={(m) => setSelectedMonth(startOfMonth(m))}
-            headerSlot={isDesktop ? <QueryModeBar query={query} winKeys={winKeys} rel={rel} /> : undefined}
             queryRange={query.range ? { start: query.range[0].getTime(), end: query.range[1].getTime() } : null}
             onOpenYear={isDesktop ? () => setYearOpen(true) : undefined}
             onSelectToday={setSelected}
@@ -1507,6 +1431,7 @@ export default function FreePage({
                       onClear={() => setWhatIf(null)}
                     />
                   ) : query.mode.kind === 'getaway' && query.range ? (
+                    <TravelPlanner query={query} rel={rel} togetherColor={dateColor}>
                     <TripResults
                       runs={trip.runs}
                       misses={trip.misses}
@@ -1526,21 +1451,10 @@ export default function FreePage({
                       today={todayYmd}
                       onSort={(tripSort) => updateSettings({ tripSort })}
                     />
-                  ) : query.active && query.range ? (
-                    <QueryResults
-                      range={query.range}
-                      slots={querySlots}
-                      summary={querySummary}
-                      windowOrder={winKeys}
-                      bothOfUs={query.bothOfUs && rel}
-                      dayInfo={dayInfo}
-                      slotInfo={query.bothOfUs && rel ? mutualSlotInfo : slotInfo}
-                      onClear={query.clear}
-                      share={shareQuery}
-                      onShareAll={() => basket.addAll(querySlots, queryMutual)}
-                    />
+                    </TravelPlanner>
                   ) : (
                     <div className="space-y-4">
+                    <TravelPlannerButton onOpen={query.setGetaway} />
                     {dayCardEl}
                     <NextActions
                       picks={nextPicks}
