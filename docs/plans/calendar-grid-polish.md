@@ -35,6 +35,11 @@ stays as it says there.
   Hours and Holiday Calendars".
 - Both, "Not used", "Your calendars", Holds and the pop-up's switches keep their names.
 
+**Shipped (B-126, 2026-12-31):** the four names, as in the table, in the headings, the boxes'
+screen reader names (`boxLabel` in `CalendarGrid.tsx`, now the one source for both) and the
+toasts. No deviations. `tests/calendarGrid.mock.test.tsx` covers the names and the School toast;
+`scripts/screenshots.cjs` expects the new words. The tiles and the drag remain (B-127, B-125).
+
 ## Rules: matching tiles (second item)
 
 - Each box is a rounded tray of its own with a small gap between trays, instead of cells in a
