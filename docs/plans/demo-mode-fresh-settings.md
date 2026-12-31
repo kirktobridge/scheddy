@@ -27,11 +27,19 @@ evenings, amber Free weekend days, gold Top picks, red Days to protect) as `?moc
    instead and note it in the journal.
 2. Fix: whenever the URL says `?mock=1` explicitly, rebuild the demo settings from
    `DEFAULT_SETTINGS` + `mockSettings()`, even when already in demo mode. Keep the real
-   settings backup untouched (don't overwrite it with the demo settings). Loading without
-   the param while in demo mode can keep the saved demo settings, so a reload doesn't wipe
-   what the user just changed.
-3. Test: a mock test that starts from stale demo settings and shows the coloured icons
-   after `?mock=1`; the existing mock-mode on/off backup tests still pass.
+   settings backup untouched (don't overwrite it with the demo settings).
+3. Then take `mock` out of the address bar: right after `initMockMode` applies the param
+   (`?mock=1` or `?mock=0`), call `history.replaceState` with the same path and hash but
+   without `mock`, keeping any other query params. Today nothing removes it (`src/main.tsx`
+   doesn't, and `src/hooks/useHashRoute.ts` keeps `location.search` when it changes the
+   hash), so without this every reload or bookmark of a `?mock=1` page would wipe what the
+   user just changed in demo mode. The saved flag (`scheddy.mock`) already keeps demo mode
+   on once the param is gone, and a load without the param keeps the saved demo settings.
+4. Tests: a mock test that starts from stale demo settings and shows the coloured icons
+   after `?mock=1`; a test that after `?mock=1` the URL no longer has `mock` (the hash and
+   other params stay), and that a second load without the param keeps a changed demo
+   setting; the existing mock-mode on/off backup tests (`tests/settingsLoad.test.ts`) still
+   pass.
 
 ## Out of scope
 
