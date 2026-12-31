@@ -1,5 +1,5 @@
 import { getAccessToken, clearToken } from '../auth/google'
-import { isMockMode, mockCreateEvent, mockEventsMulti, MOCK_CALENDARS } from './mock'
+import { isMockMode, mockCreateEvent, mockEventsMulti, mockCalendars } from './mock'
 import { cacheKey, dedupe, evictCalendar, getCached, isStale, store } from './eventCache'
 import { builtinEvents, isBuiltinCalendar } from '../lib/builtinCalendars'
 
@@ -55,7 +55,7 @@ interface Paged<T> {
 }
 
 export async function listCalendars(): Promise<GCalendar[]> {
-  if (isMockMode()) return MOCK_CALENDARS
+  if (isMockMode()) return mockCalendars()
   const out: GCalendar[] = []
   let pageToken: string | undefined
   do {

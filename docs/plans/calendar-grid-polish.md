@@ -74,9 +74,10 @@ fix listed under the third item). Tests: "CalendarGrid tiles (B-127)" in
 `tests/calendarGrid.mock.test.tsx`. Deviations: a lit tray is one step lighter in dark (`bg-accent`)
 and stays white in light, where accent is the page's own grey and the tray would vanish; the
 others fade as before. The strong highlight is B-125's. "Not used" no longer lights for a copy
-(a plus), which it can't take. The 14-calendar fixture isn't added: the mock has six calendars and
-`screenshots.cjs` can only patch settings, so the no-scroll check runs on the demo's six; by
-arithmetic five lines in one box add about 115px, which still fits 800px. Remaining: the drag (B-125).
+(a plus), which it can't take. The 14-calendar fixture: `MOCK_EXTRA_CALENDARS` in `mock.ts`,
+listed in demo mode when localStorage `scheddy.mock.calendars` is `many`; `screenshots.cjs` sets
+it with a view's `storage`, and `settings-calendars-14-1280-{dark,light}` run the no-scroll check
+with five in You × Social/Other. Remaining: the drag (B-125).
 
 ## Rules: a drag you can see (third item)
 

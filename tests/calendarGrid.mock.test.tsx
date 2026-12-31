@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderMock } from './helpers/mockApp'
-import { MOCK_CALENDARS } from '../src/api/mock'
+import { MOCK_CALENDARS, MOCK_EXTRA_CALENDARS } from '../src/api/mock'
 import CalendarGrid from '../src/pages/settings/CalendarGrid'
 import { getSettings, useSettings, type Settings } from '../src/store/settings'
 import { BANK_HOLIDAYS_ID } from '../src/lib/builtinCalendars'
@@ -317,6 +317,26 @@ describe('CalendarGrid tiles (B-127)', () => {
     render({ blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-us', 'mock-partner'], jointCalendarIds: [], relationshipMode: false })
     expect(cards('You, Social/Other')).toBe(3)
     expect(spots('You, Social/Other')).toBe(0)
+  })
+
+  it('14 calendars, five in You × Social/Other → five lines there, Robin\'s boxes keep two', () => {
+    const all = [...MOCK_CALENDARS, ...MOCK_EXTRA_CALENDARS]
+    function ManyGrid() {
+      const [settings, update] = useSettings()
+      return <CalendarGrid calendars={all} settings={settings} update={update} />
+    }
+    renderMock(<ManyGrid />, {
+      relationshipMode: true, partnerName: 'Robin',
+      blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-gym', 'mock-family', 'mock-friends', 'mock-classes'],
+      workCalendarIds: ['mock-work'],
+      partnerBlockingCalendarIds: ['mock-partner'],
+      partnerWorkCalendarIds: ['mock-partner'],
+    })
+    expect(all.length + 1).toBe(14) // plus US bank holidays
+    expect(cards('You, Social/Other')).toBe(5)
+    expect(spots('You, Social/Other')).toBe(0)
+    expect(cards('Robin, Working Hours') + spots('Robin, Working Hours')).toBe(2)
+    expect(cards('Robin, Social/Other') + spots('Robin, Social/Other')).toBe(2)
   })
 
   it('every calendar fills its tray\'s width, and the trays are rounded boxes of their own', () => {
