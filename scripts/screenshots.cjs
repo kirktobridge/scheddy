@@ -139,18 +139,18 @@ const SHOTS = [
   { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days a week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
   { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
-  // B-122: Calendars as the "Who's busy?" grid. `calendarGrid` checks it fits the window (no page
+  // B-122: Calendars as the "Time-Blocking Calendars" grid. `calendarGrid` checks it fits the window (no page
   // scroll either way) and that every card is the same size. ":visible": a #/settings/<tab> URL
   // also renders the hidden mobile copy first.
-  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', calendarGrid: true, expect: ["Who's busy?", 'Which days are you off?', 'US bank holidays'] },
-  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', calendarGrid: true, expect: ["Who's busy?", 'US bank holidays'] },
-  { name: 'settings-calendars-1280-dark', width: 1280, height: 800, hash: '#/settings/calendars', calendarGrid: true, expect: ["Who's busy?", 'Holds'] },
+  { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', calendarGrid: true, expect: ['Time-Blocking Calendars', 'Holiday Calendars', 'Working Hours', 'US bank holidays'] },
+  { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', calendarGrid: true, expect: ['Time-Blocking Calendars', 'US bank holidays'] },
+  { name: 'settings-calendars-1280-dark', width: 1280, height: 800, hash: '#/settings/calendars', calendarGrid: true, expect: ['Time-Blocking Calendars', 'Holds'] },
   // Partner rows, and Work's pop-up open beside its card.
   { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
   { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
   // Carrying a copy (Work's plus): the boxes that can take it light up, the rest fade.
-  { name: 'settings-calendars-copy-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ["Who's busy?"] },
-  { name: 'settings-calendars-copy-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ["Who's busy?"] },
+  { name: 'settings-calendars-copy-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ['Social/Other'] },
+  { name: 'settings-calendars-copy-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ['Social/Other'] },
   // A new user: nothing blocks your time yet, so the You row stands out and the rest fades.
   { name: 'settings-calendars-new-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },

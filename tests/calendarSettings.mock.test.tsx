@@ -17,13 +17,13 @@ function Panel() {
 const renderPanel = (overrides: Partial<Settings> = {}) => renderMock(<Panel />, overrides)
 const box = (label: string) => screen.getByRole('group', { name: label })
 
-// B-122: the page is the "Who's busy?" grid; its behaviour is in calendarGrid.mock.test.tsx.
+// B-122: the page is the "Time-Blocking Calendars" grid; its behaviour is in calendarGrid.mock.test.tsx.
 describe('CalendarsPanel — the grid (B-122)', () => {
   it('shows the grid with Holds under it, not the old list', () => {
     renderPanel({ relationshipMode: true, partnerName: 'Robin' })
     expect(screen.getByTestId('calendar-grid')).toBeTruthy()
-    expect(screen.getByText("Who's busy?")).toBeTruthy()
-    expect(screen.getByText('Which days are you off?')).toBeTruthy()
+    expect(screen.getByText('Time-Blocking Calendars')).toBeTruthy()
+    expect(screen.getByText('Holiday Calendars')).toBeTruthy()
     expect(screen.getByTestId('holds-strip')).toBeTruthy()
     expect(screen.queryByTestId('calendar-list')).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
@@ -34,14 +34,14 @@ describe('CalendarsPanel — the grid (B-122)', () => {
     renderPanel({ blockingCalendarIds: ['mock-personal'], workCalendarIds: [] })
     const work = document.querySelector<HTMLElement>('[data-calendar-row="mock-work"]')!
     await user.click(work)
-    await user.click(box('You, at work'))
+    await user.click(box('You, Working Hours'))
     expect(getSettings().workCalendarIds).toEqual(['mock-work'])
     expect(getSettings().blockingCalendarIds).toContain('mock-work')
   })
 
   it('shows the built-in calendar even with no Google calendars', () => {
     renderMock(<CalendarsPanel signedIn calendars={[]} settings={getSettings()} update={() => {}} />)
-    expect(box('Days off').querySelector(`[data-card="${BANK_HOLIDAYS_ID}"]`)).toBeTruthy()
+    expect(box('Holiday Calendars').querySelector(`[data-card="${BANK_HOLIDAYS_ID}"]`)).toBeTruthy()
   })
 
   it('asks to sign in first, and says when calendars are loading', () => {
