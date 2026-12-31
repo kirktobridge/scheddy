@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
-import { parseQueryParams, SEARCH_AHEAD, serializeQueryParams, TRIP_MAX, TRIP_MIN, type QueryParams } from '../lib/hashRoute'
+import { parseQueryParams, serializeQueryParams, TRIP_MAX, TRIP_MIN, type QueryParams } from '../lib/hashRoute'
 
 export { SEARCH_AHEAD, TRIP_MAX, TRIP_MIN } from '../lib/hashRoute'
 
@@ -21,21 +21,57 @@ export interface QueryUrl {
 
 const modeFromParams = (p: QueryParams): QueryMode => (p.trip ? { kind: 'getaway' } : { kind: 'idle' })
 
-export interface AheadOption {
-  /** Days from today; null = the canvas horizon. */
-  value: number | null
-  /** The end date alone, as the closed dropdown reads it ("Feb 24"). */
-  short: string
-  /** In the list: "Mar 31 (90 days)". */
-  label: string
+/** B-131: the When range can't reach further than this many days from today. */
+export const RANGE_MAX_DAYS = 365
+
+/** A picked When range, yyyy-MM-dd, inclusive. */
+export interface PickedRange {
+  from: string
+  to: string
+}
+
+const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
+const day = (iso: string) => new Date(iso + 'T00:00:00')
+
+/** The picked range from a link: from/to, or an old `ahead` read as tomorrow..today+ahead. */
+function pickedFromParams(p: QueryParams, now: Date): PickedRange | null {
+  if (p.from && p.to) return { from: p.from, to: p.to }
+  if (p.ahead) return { from: ymd(addDays(startOfDay(now), 1)), to: ymd(addDays(startOfDay(now), p.ahead)) }
+  return null
+}
+
+/**
+ * B-131: the trip search range for a picked When range. Trips start tomorrow at
+ * the earliest, so a first day that has passed becomes tomorrow; a range wholly
+ * past (or nothing picked) falls back to tomorrow..`maxMs`, the canvas horizon.
+ * Nothing reaches past RANGE_MAX_DAYS from today. `picked` says whether the
+ * picked range is in effect.
+ */
+export function resolveRange(
+  picked: PickedRange | null,
+  now: Date,
+  maxMs: number,
+): { range: [Date, Date]; picked: boolean } {
+  const today = startOfDay(now)
+  const start = addDays(today, 1)
+  const limit = addDays(today, RANGE_MAX_DAYS)
+  if (picked) {
+    const from = day(picked.from) < start ? start : day(picked.from)
+    const to = day(picked.to) > limit ? limit : day(picked.to)
+    if (to >= start && from <= to) return { range: [from, to], picked: true }
+  }
+  const end = new Date(maxMs)
+  return { range: [start, end.getTime() < start.getTime() ? start : end], picked: false }
 }
 
 export interface QueryState {
   mode: QueryMode
   /** True while the Travel Planner is open. */
   active: boolean
-  /** The trip search range, [tomorrow, end]; null when closed. */
+  /** The trip search range, [first, last] day; null when closed. */
   range: [Date, Date] | null
+  /** True when the range is one the user picked, not the default (B-131). */
+  rangePicked: boolean
   /** Together (relationship mode): search mutual-free days. */
   bothOfUs: boolean
   /** Trip length in days (TRIP_MIN..TRIP_MAX). */
@@ -43,16 +79,17 @@ export interface QueryState {
   /** Short (< 1 h) events don't block a day. */
   lenient: boolean
   /**
-   * "When" (B-52): days from today the trip search runs to, one of
-   * SEARCH_AHEAD; null = the canvas horizon.
+   * Days from today to the picked range's last day, so the page can widen the
+   * canvas to it (B-52, B-131); null = no range picked.
    */
   searchAhead: number | null
-  /** When choices, the canvas horizon (value null) first, each naming its end date. */
-  aheadOptions: AheadOption[]
   setGetaway: () => void
   setTripDays: (n: number) => void
   setLenient: (v: boolean) => void
-  setSearchAhead: (days: number | null) => void
+  /** Pick the When range (B-131); the two days may come in either order. */
+  setRange: (a: Date, b: Date) => void
+  /** Back to the default range, tomorrow to the canvas horizon. */
+  resetRange: () => void
   setBothOfUs: (v: boolean) => void
   clear: () => void
 }
@@ -61,8 +98,8 @@ export interface QueryState {
  * State for the Travel Planner, a lens over the Free canvas. Closed = today's
  * calendar behaviour; open resolves the trip search range the page uses.
  *
- * `maxMs` is the canvas's last valid day (startMs + lookahead). A When choice may
- * pass it; the page widens the canvas and its fetch to match.
+ * `maxMs` is the canvas's last valid day (startMs + lookahead). A picked range
+ * may pass it; the page widens the canvas and its fetch to match.
  */
 export function useQueryMode(nowMs: number, maxMs: number, url?: QueryUrl): QueryState {
   const now = useMemo(() => new Date(nowMs), [nowMs])
@@ -72,33 +109,27 @@ export function useQueryMode(nowMs: number, maxMs: number, url?: QueryUrl): Quer
   const [bothOfUs, setBothOfUs] = useState(() => !!initial.both)
   const [tripDays, setTripDaysRaw] = useState(() => initial.trip ?? 3)
   const [lenient, setLenient] = useState(() => !!initial.lenient)
-  const [searchAhead, setSearchAhead] = useState<number | null>(() => initial.ahead ?? null)
-  const aheadOptions = useMemo((): AheadOption[] => {
-    const to = (n: number) => format(addDays(startOfDay(now), n), 'MMM d')
-    const horizonDays = differenceInCalendarDays(new Date(maxMs), startOfDay(now))
-    return [
-      { value: null, short: to(horizonDays), label: `${to(horizonDays)} (${horizonDays} days)` },
-      ...SEARCH_AHEAD.map((n) => ({ value: n, short: to(n), label: `${to(n)} (${n} days)` })),
-    ]
-  }, [now, maxMs])
+  const [picked, setPicked] = useState<PickedRange | null>(() => pickedFromParams(initial, now))
 
-  const range = useMemo((): [Date, Date] | null => {
-    if (mode.kind === 'idle') return null
-    // Today is already under way, so trips start tomorrow at the earliest.
-    const start = startOfDay(addDays(now, 1))
-    if (searchAhead) return [start, addDays(startOfDay(now), searchAhead)]
-    const end = new Date(maxMs)
-    return end.getTime() < start.getTime() ? [start, start] : [start, end]
-  }, [mode, now, maxMs, searchAhead])
+  const resolved = useMemo(() => resolveRange(picked, now, maxMs), [picked, now, maxMs])
+  const range = mode.kind === 'idle' ? null : resolved.range
+  const rangePicked = mode.kind !== 'idle' && resolved.picked
+  const searchAhead = rangePicked ? differenceInCalendarDays(resolved.range[1], startOfDay(now)) : null
 
   // URL sync (B-03). `synced` is the last params string the state and URL agreed
   // on, so each side only reacts to a change that came from the other.
   const serialized = useMemo(
     () =>
       mode.kind === 'getaway'
-        ? serializeQueryParams({ trip: tripDays, lenient: lenient || undefined, ahead: searchAhead ?? undefined, both: bothOfUs || undefined })
+        ? serializeQueryParams({
+            trip: tripDays,
+            lenient: lenient || undefined,
+            from: resolved.picked ? ymd(resolved.range[0]) : undefined,
+            to: resolved.picked ? ymd(resolved.range[1]) : undefined,
+            both: bothOfUs || undefined,
+          })
         : '',
-    [mode, bothOfUs, tripDays, lenient, searchAhead],
+    [mode, bothOfUs, tripDays, lenient, resolved],
   )
   const urlParams = url?.params
   const onUrlChange = url?.onChange
@@ -113,10 +144,10 @@ export function useQueryMode(nowMs: number, maxMs: number, url?: QueryUrl): Quer
     if (p.trip) {
       setTripDaysRaw(p.trip)
       setLenient(!!p.lenient)
-      setSearchAhead(p.ahead ?? null)
+      setPicked(pickedFromParams(p, now))
       setBothOfUs(!!p.both)
     }
-  }, [urlParams])
+  }, [urlParams, now])
 
   // The state changed here: write it back (replace, not push).
   useEffect(() => {
@@ -130,21 +161,27 @@ export function useQueryMode(nowMs: number, maxMs: number, url?: QueryUrl): Quer
     (n: number) => setTripDaysRaw(Math.min(TRIP_MAX, Math.max(TRIP_MIN, Math.round(n)))),
     [],
   )
+  const setRange = useCallback((a: Date, b: Date) => {
+    const [x, y] = a <= b ? [a, b] : [b, a]
+    setPicked({ from: ymd(x), to: ymd(y) })
+  }, [])
+  const resetRange = useCallback(() => setPicked(null), [])
   const clear = useCallback(() => setMode({ kind: 'idle' }), [])
 
   return {
     mode,
     active: mode.kind !== 'idle',
     range,
+    rangePicked,
     bothOfUs,
     tripDays,
     lenient,
     searchAhead,
-    aheadOptions,
     setGetaway,
     setTripDays,
     setLenient,
-    setSearchAhead,
+    setRange,
+    resetRange,
     setBothOfUs,
     clear,
   }

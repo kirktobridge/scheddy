@@ -152,4 +152,24 @@ Deviations and notes:
 - Internal names (`getaway` mode, `getaway.window` token, `data-*` hooks) stay, so saved settings
   and colours keep working.
 
-Remains: part 2 (B-131).
+**Part 2 shipped (B-131, 2026-12-31).** The When row is a button that reads the range
+("Jan 11 – Jan 30", or tomorrow to the horizon when nothing is picked) and opens a small range
+calendar (`WhenPicker` in `TravelPlanner.tsx`, the two-click logic from B-103's Pick dates). The
+range lives in `useQueryMode` (`setRange`, `resetRange`, and the pure `resolveRange`), and in the
+link as `from`/`to`; `ahead` is read from old links and never written.
+
+Deviations and notes:
+
+- All boxed controls went from `w-36` to `w-40`, so a range like "Dec 30 – Feb 22" reads whole
+  without truncating; they still share one width.
+- The picker uses 28px cells and no horizontal padding on the day buttons, so it is about 220px
+  wide. It opens under the button and ends on the button's right edge, so it stays inside the left
+  column (the screenshots check this).
+- The link is written with the range as it applies: a passed first day is written as tomorrow, and
+  a wholly passed range drops out of the link.
+- A link that opens with a range doesn't turn the main calendar to it; only the picker's first
+  click does, as the plan says.
+- "Shorter than the trip" reads "Those dates are 2 days, shorter than the trip." and hides "What
+  got in the way", since the range alone explains it.
+
+Remains: nothing. `QueryModeBar.tsx` and `QueryResults.tsx` are still empty stubs to delete.
