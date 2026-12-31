@@ -64,7 +64,8 @@ describe('CalendarGrid (B-122)', () => {
 
   it('has no partner or Both rows with relationship mode off', () => {
     render({ relationshipMode: false })
-    expect(screen.queryByRole('group', { name: 'Both' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Both, Working Hours' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Both, Social/Other' })).toBeNull()
     expect(screen.getByRole('group', { name: 'You, Working Hours' })).toBeTruthy()
   })
 
@@ -263,7 +264,7 @@ describe('CalendarGrid (B-122)', () => {
     for (const t of ["Who's busy?", 'Which days are you off?', 'At work', 'Other plans']) {
       expect(screen.queryByText(t)).toBeNull()
     }
-    for (const name of ['Robin, Working Hours', 'Robin, Social/Other', 'Both', 'Holiday Calendars']) {
+    for (const name of ['Robin, Working Hours', 'Robin, Social/Other', 'Both, Working Hours', 'Both, Social/Other', 'Holiday Calendars']) {
       expect(box(name)).toBeTruthy()
     }
   })
@@ -321,16 +322,44 @@ describe('CalendarGrid tiles (B-127)', () => {
     expect(spots('Robin, Social/Other')).toBe(2)
   })
 
-  it('Both and the holiday box hold two per line, one line at least', () => {
+  it('B-136: Both boxes are person-sized, two lines at least; the holiday box holds two per line', () => {
     render({ relationshipMode: true, partnerName: 'Robin' })
-    // Us alone in Both → Us and one outline beside it.
-    expect(cards('Both')).toBe(1)
-    expect(spots('Both')).toBe(1)
+    // Us (no work switch) alone in Both × Social/Other → Us and one outline under it.
+    expect(cards('Both, Social/Other')).toBe(1)
+    expect(spots('Both, Social/Other')).toBe(1)
+    expect(cards('Both, Working Hours')).toBe(0)
+    expect(spots('Both, Working Hours')).toBe(2)
+    for (const b of ['Both, Working Hours', 'Both, Social/Other']) {
+      expect(box(b).className).not.toContain('col-span-2')
+      expect(box(b).className).toBe(box('Robin, Working Hours').className)
+    }
     // Holidays and US bank holidays fill the one line.
     expect(cards('Holiday Calendars')).toBe(2)
     expect(spots('Holiday Calendars')).toBe(0)
-    expect(box('Both').className).toContain('grid-cols-2')
     expect(box('Holiday Calendars').className).toContain('grid-cols-2')
+  })
+
+  it('B-136: a drop in each Both box sets its switches, and a toast names the box', async () => {
+    const user = userEvent.setup()
+    render({ relationshipMode: true, partnerName: 'Robin' })
+    // Us starts in Both × Social/Other with "Blocks your time" off; drag it to Both × Working Hours.
+    await drag(user, cardIn('Both, Social/Other', 'mock-us')!, box('Both, Working Hours'))
+    let s = getSettings()
+    // Work ⊆ blocking: Blocks your time stays off, so only Robin's work turns on.
+    expect(s.blockingCalendarIds).not.toContain('mock-us')
+    expect(s.workCalendarIds).not.toContain('mock-us')
+    expect(s.partnerWorkCalendarIds).toContain('mock-us')
+    expect(s.jointCalendarIds).toContain('mock-us')
+    expect(cardIn('Both, Working Hours', 'mock-us')).toBeTruthy()
+    expect(cardIn('Both, Social/Other', 'mock-us')).toBeNull()
+    expect(await screen.findByText('Us (mock): Both, Working Hours')).toBeTruthy()
+    // And back: the work switches go, Joint stays.
+    await drag(user, cardIn('Both, Working Hours', 'mock-us')!, box('Both, Social/Other'))
+    s = getSettings()
+    expect(s.workCalendarIds).not.toContain('mock-us')
+    expect(s.partnerWorkCalendarIds).not.toContain('mock-us')
+    expect(s.jointCalendarIds).toContain('mock-us')
+    expect(s.blockingCalendarIds).not.toContain('mock-us')
   })
 
   it('a full box gets no outlines: three calendars in You × Social/Other → three, no spare line', () => {
@@ -423,10 +452,10 @@ describe('CalendarGrid drag you can see (B-125)', () => {
     expect(hot()).toEqual(['partner-other'])
     expect(box('Robin, Social/Other').className).toContain('ring-2')
     // The other boxes that can take it stay faintly lit.
-    expect(box('Both').getAttribute('data-lit')).toBe('true')
-    expect(box('Both').className).not.toContain('ring-2')
-    await user.pointer({ target: box('Both'), coords: { x: 70, y: 70 } })
-    expect(hot()).toEqual(['both'])
+    expect(box('Both, Social/Other').getAttribute('data-lit')).toBe('true')
+    expect(box('Both, Social/Other').className).not.toContain('ring-2')
+    await user.pointer({ target: box('Both, Social/Other'), coords: { x: 70, y: 70 } })
+    expect(hot()).toEqual(['both-other'])
   })
 
   it('over its own box or between boxes → no highlight', async () => {
@@ -447,10 +476,10 @@ describe('CalendarGrid drag you can see (B-125)', () => {
     const before = getSettings()
     await user.pointer([
       { keys: '[MouseLeft>]', target: cardIn('Holiday Calendars', BANK_HOLIDAYS_ID)!, coords: { x: 10, y: 10 } },
-      { target: box('Both'), coords: { x: 60, y: 60 } },
+      { target: box('Both, Working Hours'), coords: { x: 60, y: 60 } },
     ])
     expect(hot()).toEqual([])
-    await user.pointer({ keys: '[/MouseLeft]', target: box('Both'), coords: { x: 60, y: 60 } })
+    await user.pointer({ keys: '[/MouseLeft]', target: box('Both, Working Hours'), coords: { x: 60, y: 60 } })
     expect(getSettings()).toEqual(before)
     expect(ghost()).toBeNull()
     expect(cardIn('Holiday Calendars', BANK_HOLIDAYS_ID)).toBeTruthy()
@@ -611,7 +640,8 @@ describe('CalendarGrid new user (B-122)', () => {
     expect(line()).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Your calendars' })).toBeTruthy()
     expect(box('Holiday Calendars').className).toContain('opacity-60')
-    expect(box('Both').className).toContain('opacity-60')
+    expect(box('Both, Working Hours').className).toContain('opacity-60')
+    expect(box('Both, Social/Other').className).toContain('opacity-60')
     expect(box('You, Working Hours').className).not.toContain('opacity-60')
     expect(seeFree()).toBeNull()
   })
