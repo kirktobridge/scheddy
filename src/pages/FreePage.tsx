@@ -1461,7 +1461,7 @@ export default function FreePage({
                     </TravelPlanner>
                   ) : (
                     <div className="space-y-4">
-                    <TravelPlannerButton onOpen={query.setGetaway} />
+                    <TravelPlannerButton onOpen={query.setGetaway} color={getColor(settings, 'getaway.window')} />
                     {dayCardEl}
                     <NextActions
                       picks={nextPicks}

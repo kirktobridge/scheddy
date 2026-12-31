@@ -102,8 +102,8 @@ export const TOKEN_GROUPS: TokenGroup[] = [
   {
     id: 'getaway',
     category: 'color',
-    title: 'Travel Planner',
-    description: 'Shading of the trip windows Travel Planner draws on the calendar.',
+    title: 'Plan Vacation',
+    description: 'Shading of the trip windows Plan Vacation draws on the calendar, and the Plan Vacation button.',
     entries: [
       {
         key: 'getaway.window',

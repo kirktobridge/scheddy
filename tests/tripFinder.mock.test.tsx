@@ -59,7 +59,7 @@ async function monthsAhead(user: ReturnType<typeof userEvent.setup>) {
 async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
   const user = userEvent.setup()
   renderMock(<FreePage />, overrides)
-  await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+  await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }, { timeout: 3000 }))
   return user
 }
 
@@ -157,7 +157,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('"Ignore…" opens Settings on the Metrics tab (B-43)', async () => {
     const user = userEvent.setup()
     renderMock(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+    await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }, { timeout: 3000 }))
     const more = screen.getByRole('button', { name: 'More days' })
     for (let i = 0; i < 11; i++) await user.click(more)
     const link = await screen.findByRole('link', { name: /^Ignore… \(\d+\)$/ })
@@ -195,18 +195,18 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
     expect(whenButton().textContent).toBe(label)
-    expect(screen.getByRole('region', { name: 'Travel Planner' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Plan Vacation' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Trip options' })).toBeTruthy()
     // A second Escape, with no picker open, closes the planner as before.
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Travel Planner' })).toBeNull())
-    expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan Vacation' })).toBeNull())
+    expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy()
   })
 
   it('two clicks pick the When range; the main calendar follows (B-131)', async () => {
     const user = userEvent.setup()
     renderMock(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+    await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }, { timeout: 3000 }))
     await tripLength(3)
     expect(shownMonth()).toBe('December 2026')
     await user.click(whenButton())
@@ -269,13 +269,13 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('a link whose first day has passed starts tomorrow; wholly past acts as unpicked (B-131)', async () => {
     window.history.replaceState(null, '', '/#/?trip=3&from=2026-12-01&to=2027-01-30')
     renderMock(<App />)
-    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    await screen.findByRole('region', { name: 'Plan Vacation' }, { timeout: 3000 })
     expect(whenButton().textContent).toBe('Dec 18 – Jan 30')
     await waitFor(() => expect(window.location.hash).toContain('from=2026-12-18&to=2027-01-30'))
     cleanupDom()
     window.history.replaceState(null, '', '/#/?trip=3&from=2026-12-01&to=2026-12-10')
     renderMock(<App />)
-    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    await screen.findByRole('region', { name: 'Plan Vacation' }, { timeout: 3000 })
     expect(whenButton().textContent).toBe('Dec 18 – Feb 10')
     await waitFor(() => expect(window.location.hash).toBe('#/?trip=3'))
   })
@@ -283,12 +283,12 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('an old 180-day link finds trips past the horizon; leaving restores it (B-52, B-131)', async () => {
     const user = userEvent.setup()
     renderMock(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+    await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }, { timeout: 3000 }))
     const before = await monthsAhead(user)
     cleanupDom()
     window.history.replaceState(null, '', '/#/?trip=3&ahead=180')
     renderMock(<App />)
-    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    await screen.findByRole('region', { name: 'Plan Vacation' }, { timeout: 3000 })
     // Read as tomorrow to 180 days from today, and written back as a range.
     expect(whenButton().textContent).toBe('Dec 18 – Jun 15')
     await waitFor(() => expect(window.location.hash).toContain('from=2026-12-18&to=2027-06-15'))
@@ -303,7 +303,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const windows = bestWindows()
     cards.forEach((card, i) => expect(/Past your known schedule/.test(card.textContent!), card.textContent!).toBe(windows[i][1] > 55))
     expect(await monthsAhead(user)).toBeGreaterThan(before)
-    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(window.location.hash).not.toContain('from'))
     expect(await monthsAhead(user)).toBe(before)
   }, 20000)
@@ -323,7 +323,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('clearing returns the rail to idle', async () => {
     const user = await openGetaway()
-    await user.click(await screen.findByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(await screen.findByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy())
     expect(screen.queryByRole('button', { name: 'Fewer days' })).toBeNull()
   })
@@ -333,7 +333,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // Only the partner's work calendar carries the conference, so a FreePage
     // that drops partner work events from trip search would let it through.
     renderMock(<FreePage />, { partnerBlockingCalendarIds: [] })
-    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+    await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }, { timeout: 3000 }))
     await user.click(screen.getByRole('tab', { name: 'Together' }))
     const more = screen.getByRole('button', { name: 'More days' })
     for (let i = 0; i < 4; i++) await user.click(more)
@@ -550,7 +550,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const user = await openGetaway()
     const list = await screen.findByRole('list', { name: 'Trip options' })
     await pickCard(user, list)
-    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     expect(document.querySelector('[data-tag]')).toBeNull()
   })
 
