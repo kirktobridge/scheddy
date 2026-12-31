@@ -145,10 +145,10 @@ function TodayIcon({ day }: { day: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-5"
+      className="size-6"
     >
       <path d="M8 2v4M16 2v4" />
       <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -160,7 +160,7 @@ function TodayIcon({ day }: { day: string }) {
         dominantBaseline="central"
         fill="currentColor"
         stroke="none"
-        fontSize="9.5"
+        fontSize="10"
         fontWeight="700"
         fontFamily="inherit"
       >
@@ -921,6 +921,7 @@ export default function FreeCalendar({
               <button
                 type="button"
                 onClick={onOpenYear}
+                aria-label={`${format(viewMonth, 'yyyy')}, year in review`}
                 title="Year in review"
                 className="rounded-sm uppercase text-ash-500 outline-none transition-colors hover:text-brand-500 focus-visible:text-brand-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-ash-400 dark:hover:text-brand-500"
               >
