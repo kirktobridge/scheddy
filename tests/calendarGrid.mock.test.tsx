@@ -475,6 +475,21 @@ describe('CalendarGrid drag you can see (B-125)', () => {
     expect(cardIn('You, Working Hours', 'mock-work')!.className).not.toContain('opacity-40')
   })
 
+  it('the copy covers the plus, so the plus hides instead of peeking out; Escape shows it again', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    const plus = () => screen.getByRole('button', { name: 'Also put Work (mock) in another box' })
+    await user.click(plus())
+    expect(plus().className).not.toMatch(/(^|\s)(group-hover\/card:)?opacity-100/)
+    expect(plus().className).toContain('opacity-0')
+    await user.keyboard('{Escape}')
+    expect(ghost()).toBeNull()
+    plus().focus()
+    await user.keyboard('{Enter}')
+    // From the keyboard nothing covers it, so it stays shown as before.
+    expect(plus().className).toContain('opacity-100')
+  })
+
   it('without a mouse, nothing follows a cursor and the focused box gets the strong highlight', async () => {
     const user = userEvent.setup()
     render({ ...rel, blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })

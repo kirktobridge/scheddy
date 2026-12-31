@@ -304,6 +304,7 @@ export default function CalendarGrid({
     const ringed = (isHeld && !left) || openKey === key
     const diffs = boxDifferences(settings, cal.id)
     const copyable = canCopy(settings, cal.id)
+    const copyHeld = !!held?.copy && held.id === cal.id && held.from === box
     return (
       <div key={cal.id} className="group/card relative min-w-0">
       <Popover open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
@@ -342,15 +343,22 @@ export default function CalendarGrid({
             type="button"
             data-plus={cal.id}
             // While something is in your hand, Tab only goes through the boxes that can take it.
-            tabIndex={held && !(held.copy && held.id === cal.id && held.from === box) ? -1 : undefined}
+            tabIndex={held && !copyHeld ? -1 : undefined}
             aria-label={`Also put ${cal.summary} in another box`}
             onPointerDown={startPress({ id: cal.id, from: box, copy: true })}
             onClick={(e) => {
               e.stopPropagation()
               if (clicked()) pickUp({ id: cal.id, from: box, copy: true }, e)
             }}
-            className={`absolute -top-2 -right-2 flex size-5 touch-none items-center justify-center rounded-full border border-border bg-popover text-popover-foreground shadow-xs focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none group-hover/card:opacity-100 ${
-              held?.copy && held.id === cal.id && held.from === box ? 'opacity-100' : 'opacity-0'
+            data-covered={(copyHeld && ghost !== null) || undefined}
+            className={`absolute -top-2 -right-2 flex size-5 touch-none items-center justify-center rounded-full border border-border bg-popover text-popover-foreground shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+              // B-125: the copy following the cursor starts on top of the plus, so the plus hides
+              // (still there to click and put it back) instead of peeking out from under it.
+              copyHeld && ghost
+                ? 'opacity-0'
+                : copyHeld
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100'
             }`}
           >
             <Plus aria-hidden className="size-3" />
