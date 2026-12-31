@@ -514,7 +514,7 @@ export default function CalendarGrid({
         </div>
       </section>
 
-      <div className="w-fit min-w-0 space-y-6">
+      <div className="w-fit min-w-0 space-y-4">
         <section aria-labelledby="cal-busy" className="space-y-3">
           {/* B-137: the heading sits in the boxes' column, so it starts where the table does. */}
           <div className={GRID}>
