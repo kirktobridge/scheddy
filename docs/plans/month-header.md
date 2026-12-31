@@ -46,3 +46,32 @@ year counts: its layout is an older draft.
   screen readers say what it does; the tooltip is "Year in review".
 - The Today icon is a 24px calendar drawn inline, with the date as SVG text.
 - Nothing remains.
+
+## Follow-up: the year needs a cue
+
+From the B-132 UAT ("Would you have known to click the year without being told?" -> Not right). The
+user: "Year looks good but not enough visual cue for the user to know it goes somewhere. Let's add an
+arrow that only shows while hovering over the year, and a tooltip on hover that says "Year In Review""
+
+### Rules
+
+- Mouse on the year, or keyboard focus on it -> a small arrow (lucide `ArrowRight`, about as tall as
+  the year's digits are wide, so it reads as a hint and not a button) appears right after the year,
+  in the same accent colour the year turns. Otherwise the arrow is invisible.
+- The arrow's space is kept while it's hidden, so nothing in the title shifts when it appears.
+- Mouse on the year, or keyboard focus on it -> a tooltip reading exactly "Year In Review" shows at
+  once (no browser delay), just under the year. It is the app's own styled tooltip (shadcn roles such
+  as `bg-popover`/`text-popover-foreground` with a border, small normal-case text, rounded), not the
+  browser's `title` popup. Drop the `title` attribute so the two never both show.
+- The accessible name stays "2026, year in review". Click or Enter still opens the year in review.
+- The arrow is inside the year button, so the year and arrow are one click target.
+
+### Decided without asking
+
+- No new package: build the tooltip with plain elements and Tailwind (`group-hover`,
+  `group-focus-visible`). The project has no tooltip component.
+- The arrow points right ("goes somewhere").
+
+### Not included
+
+- The Today icon's hint stays as it is.
