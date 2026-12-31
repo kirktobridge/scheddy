@@ -193,7 +193,7 @@ describe('TripResults leave balance (B-42)', () => {
 })
 
 const cardsOf = () =>
-  within(screen.getByRole('list', { name: 'Getaway options' }))
+  within(screen.getByRole('list', { name: 'Trip options' }))
     .getAllByRole('button')
     .filter((el) => !el.hasAttribute('aria-expanded'))
 

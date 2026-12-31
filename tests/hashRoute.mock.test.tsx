@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../src/App'
 import { renderMock } from './helpers/mockApp'
@@ -10,10 +10,10 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-const pressed = (name: string | RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+const panel = () => screen.queryByRole('region', { name: 'Travel Planner' })
 
 async function waitForCanvas() {
-  await waitFor(() => expect(screen.getAllByText('When are we free?').length).toBeGreaterThan(0), { timeout: 3000 })
+  await waitFor(() => expect(document.querySelector('[data-day-column]')).toBeTruthy(), { timeout: 3000 })
 }
 
 /** Change the hash as a pasted link or the back button would, and let hashchange land. */
@@ -25,25 +25,25 @@ async function setHash(hash: string) {
 }
 
 describe('B-03 URL state (mock mode)', () => {
-  it('opens a linked preset query', async () => {
-    window.location.hash = '#/?preset=weekend'
+  it('an old Getaway link opens the Travel Planner with 3 days and Together (B-130)', async () => {
+    window.location.hash = '#/?trip=3&both=1'
     renderMock(<App />)
     await waitForCanvas()
-    expect(pressed('This weekend')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy()
+    await waitFor(() => expect(panel()).toBeTruthy())
+    expect(within(panel()!).getByText('3 days')).toBeTruthy()
+    expect(within(panel()!).getByRole('tab', { name: 'Together' }).getAttribute('aria-selected')).toBe('true')
   })
 
-  it('opens a linked custom range, window filter and "Both of us"', async () => {
-    window.location.hash = '#/?from=2026-12-20&to=2026-12-27&windows=evening&both=1'
-    renderMock(<App />)
-    await waitForCanvas()
-    // B-103: "Pick dates" replaced "Custom…"; it reads the linked range.
-    expect(pressed('Pick dates')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('Dec 20–27')
-    expect(pressed('evening')).toBe('true')
-    expect(pressed('morning')).toBe('false')
-    expect(pressed(/Both of us/)).toBe('true')
-  })
+  it.each(['#/?preset=weekend', '#/?month=2027-01', '#/?from=2026-12-20&to=2026-12-27&windows=evening&both=1'])(
+    'an old free-time link (%s) shows the plain calendar (B-130)',
+    async (hash) => {
+      window.location.hash = hash
+      renderMock(<App />)
+      await waitForCanvas()
+      expect(panel()).toBeNull()
+      expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
+    },
+  )
 
   it('opens Settings from #/settings', async () => {
     window.location.hash = '#/settings'
@@ -52,31 +52,31 @@ describe('B-03 URL state (mock mode)', () => {
   })
 
   it('falls back to the bare canvas for an unknown or invalid hash', async () => {
-    window.location.hash = '#/nowhere?preset=someday'
+    window.location.hash = '#/nowhere?trip=99'
     renderMock(<App />)
     await waitForCanvas()
-    expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull()
+    expect(panel()).toBeNull()
   })
 
-  it('writes query changes to the hash without adding history entries', async () => {
+  it('writes planner changes to the hash without adding history entries', async () => {
     const user = userEvent.setup()
     renderMock(<App />)
     await waitForCanvas()
     const before = window.history.length
 
-    await user.click(screen.getByRole('button', { name: 'Next week' }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?preset=nextweek'))
-    await user.click(screen.getByRole('button', { name: /Both of us/ }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?preset=nextweek&both=1'))
-    await user.click(screen.getByRole('button', { name: 'Clear query' }))
-    await waitFor(() => expect(window.location.hash).toBe('#/?both=1'))
+    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/?trip=3'))
+    await user.click(within(panel()!).getByRole('tab', { name: 'Together' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/?trip=3&both=1'))
+    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
 
     expect(window.history.length).toBe(before)
   })
 
-  it('returns from Settings to the same canvas query', async () => {
+  it('returns from Settings to the same planner', async () => {
     const user = userEvent.setup()
-    window.location.hash = '#/?preset=today'
+    window.location.hash = '#/?trip=4'
     renderMock(<App />)
     await waitForCanvas()
 
@@ -86,21 +86,21 @@ describe('B-03 URL state (mock mode)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back to the calendar' }))
     await waitForCanvas()
-    expect(window.location.hash).toBe('#/?preset=today')
-    expect(pressed('Today')).toBe('true')
+    expect(window.location.hash).toBe('#/?trip=4')
+    await waitFor(() => expect(panel()).toBeTruthy())
+    expect(within(panel()!).getByText('4 days')).toBeTruthy()
   })
 
   it('follows a hash change while the canvas is open', async () => {
     renderMock(<App />)
     await waitForCanvas()
-    expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull()
+    expect(panel()).toBeNull()
 
-    await setHash('#/?month=2027-01')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy())
-    expect(pressed('Pick dates')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Pick dates' }).textContent).toBe('January')
+    await setHash('#/?trip=5')
+    await waitFor(() => expect(panel()).toBeTruthy())
+    expect(within(panel()!).getByText('5 days')).toBeTruthy()
 
     await setHash('#/')
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear query' })).toBeNull())
+    await waitFor(() => expect(panel()).toBeNull())
   })
 })

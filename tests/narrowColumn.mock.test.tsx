@@ -5,11 +5,9 @@ import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
 
-// B-129: the left day-card column is 20rem (was 24rem), and the calendar's filter row
-// is kept tight (presets px-1.5, smaller gaps) while keeping its Clear. The one-line layout
-// itself (from ~1430px up) is checked in a real browser (scripts/screenshots.cjs).
+// B-129: the left day-card column is 20rem (was 24rem).
 
-describe('B-129 narrow left column, tight filter row', () => {
+describe('B-129 narrow left column', () => {
   it('the day column is w-80, not w-96', async () => {
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
@@ -18,15 +16,13 @@ describe('B-129 narrow left column, tight filter row', () => {
     expect(col.className).not.toContain('w-96')
   })
 
-  it('the filter row keeps its own Clear, which clears an active query', async () => {
+  // B-130: the filter row is gone; the Travel Planner opens in this column instead.
+  it('the Travel Planner opens inside the day column', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
-    const row = document.querySelector<HTMLElement>('[data-filter-row]')!
-    expect(within(row).queryByRole('button', { name: 'Clear' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'This weekend' }))
-    await user.click(await within(row).findByRole('button', { name: 'Clear' }))
-    await waitFor(() => expect(within(row).queryByRole('button', { name: 'Clear' })).toBeNull())
-    expect(screen.getByRole('button', { name: 'This weekend' }).getAttribute('aria-pressed')).toBe('false')
+    const col = document.querySelector<HTMLElement>('[data-day-column]')!
+    await user.click(within(col).getByRole('button', { name: 'Travel Planner' }))
+    await waitFor(() => expect(within(col).getByRole('region', { name: 'Travel Planner' })).toBeTruthy())
   })
 })

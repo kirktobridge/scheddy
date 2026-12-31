@@ -26,7 +26,6 @@ function RailCard({ lines, slot }: { lines: number; slot: string }) {
  */
 export default function CalendarSkeleton({ month }: { month: Date }) {
   const weeks = eachWeekOfInterval({ start: startOfMonth(month), end: endOfMonth(month) }).length
-  const bar = 'rounded-md bg-muted'
   return (
     <div
       role="status"

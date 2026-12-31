@@ -60,15 +60,15 @@ describe('B-102 day card and next moves together (desktop)', () => {
     await waitFor(() => expect(cardTitle().textContent).toBe(pick))
   })
 
-  it('a date search takes over the column; clearing it brings both cards back', async () => {
+  it('the Travel Planner takes over the column; closing it brings both cards back', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
 
-    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
     await waitFor(() => expect(screen.queryByText(/Your next moves/)).toBeNull())
-    // The results take the column (their own day rows replace the day card).
-    expect(screen.getByRole('button', { name: 'Clear query' })).toBeTruthy()
+    // B-130: the planner replaces the day card and Your next moves.
+    expect(screen.getByRole('button', { name: 'Close Travel Planner' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'What if…' })).toBeNull()
 
     await user.keyboard('{Escape}')

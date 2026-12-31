@@ -9,9 +9,9 @@ import { renderMock } from './helpers/mockApp'
 async function openGetaway() {
   const user = userEvent.setup()
   renderMock(<FreePage />)
-  await waitFor(() => expect(screen.getByText('When are we free?')).toBeTruthy(), { timeout: 3000 })
-  await user.click(screen.getByRole('button', { name: /Getaway/ }))
-  const list = await screen.findByRole('list', { name: 'Getaway options' })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+  const list = await screen.findByRole('list', { name: 'Trip options' })
   return { user, list }
 }
 
@@ -33,8 +33,8 @@ describe('Getaway in the new look (B-108)', () => {
     const items = within(list).getAllByRole('listitem')
     expect(items.length).toBeGreaterThan(0)
     for (const li of items) expect(li.querySelector('[data-slot="card"]')).not.toBeNull()
-    const panel = list.parentElement!.closest('.space-y-3')!
-    expect(panel.querySelector('svg[data-icon="getaway"]')).not.toBeNull()
+    const panel = list.closest('[data-travel-planner]')!
+    expect(panel.querySelector('svg[data-icon="travel-planner"]')).not.toBeNull()
     expect(panel.textContent).not.toMatch(/[▼✕]/)
     expect(ownHtml(panel)).not.toMatch(/\b(slate|emerald)-\d/)
     // A card that costs PTO shows the arrow icon, and still says the same words.
@@ -57,12 +57,12 @@ describe('Getaway in the new look (B-108)', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
-  it('gives the search row icons and token colours', async () => {
+  it('gives the planner card its rows and token colours (B-130)', async () => {
     await openGetaway()
-    const ignore = screen.getByRole('button', { name: /Ignore short events/ })
-    expect(ignore.querySelector('svg')).not.toBeNull()
-    const row = ignore.parentElement!
-    expect(ownHtml(row)).not.toMatch(/\bslate-\d/)
-    expect(screen.getByLabelText('Search ahead')).toBeTruthy()
+    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    expect(within(panel).getByRole('group', { name: 'Duration' })).toBeTruthy()
+    expect(within(panel).getByRole('combobox', { name: 'When' })).toBeTruthy()
+    expect(within(panel).getByRole('switch', { name: 'Ignore short events' })).toBeTruthy()
+    expect(ownHtml(panel)).not.toMatch(/\bslate-\d/)
   })
 })

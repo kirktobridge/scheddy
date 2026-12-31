@@ -52,19 +52,7 @@ describe('B-18 "times that work" composer (mock mode, desktop)', () => {
     expect(basket()).toBeNull()
   })
 
-  it('"Both of us" query results compose a "We\'re free" message', async () => {
-    const user = userEvent.setup()
-    renderMock(<FreePage />)
-    await waitForCanvas()
-
-    await user.click(screen.getByRole('button', { name: /Both of us/ }))
-    // "Next week" always sits inside the mock horizon (fixtures are relative to today).
-    await user.click(screen.getByRole('button', { name: 'Next week' }))
-    await screen.findByText('When are we both free?')
-
-    await user.click(screen.getByRole('button', { name: 'Share all' }))
-    expect(shareText()).toMatch(/^We're free /)
-  })
+  // B-130: "Both of us" query results and Share all were removed with the free-time search.
 
   it('Copy puts the composed message on the clipboard', async () => {
     const user = userEvent.setup()
