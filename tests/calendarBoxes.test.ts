@@ -27,8 +27,10 @@ describe('visibleBoxes', () => {
   it('relationship mode off → no partner row or Both', () => {
     expect(visibleBoxes(make({}))).toEqual(['you-work', 'you-other', 'days-off'])
   })
-  it('relationship mode on → all six', () => {
-    expect(visibleBoxes(rel())).toHaveLength(6)
+  it('relationship mode on → all seven, Both in two', () => {
+    expect(visibleBoxes(rel())).toHaveLength(7)
+    expect(visibleBoxes(rel())).toContain('both-work')
+    expect(visibleBoxes(rel())).toContain('both-other')
   })
 })
 
@@ -37,17 +39,27 @@ describe('calendarBoxes (reading today’s switches)', () => {
     const s = make({ blockingCalendarIds: ['x'], workCalendarIds: ['x'], dayOffCalendarIds: ['x'] })
     expect(calendarBoxes(s, 'x')).toEqual(['you-work', 'days-off'])
   })
-  it('Joint → in Both only, whatever else is on', () => {
+  it('Joint with Work → in Both × Working Hours only, whatever else is on', () => {
     const s = rel({
       jointCalendarIds: ['x'],
       blockingCalendarIds: ['x'],
       workCalendarIds: ['x'],
       partnerBlockingCalendarIds: ['x'],
     })
-    expect(calendarBoxes(s, 'x')).toEqual(['both'])
+    expect(calendarBoxes(s, 'x')).toEqual(['both-work'])
   })
-  it('saved Joint without Blocks time → in Both', () => {
-    expect(calendarBoxes(rel({ jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] }), 'us')).toEqual(['both'])
+  it('Joint with only the partner’s work → Both × Working Hours', () => {
+    const s = rel({ jointCalendarIds: ['x'], partnerBlockingCalendarIds: ['x'], partnerWorkCalendarIds: ['x'] })
+    expect(calendarBoxes(s, 'x')).toEqual(['both-work'])
+  })
+  it('saved Joint with no work switch → Both × Social/Other (opening the page changes nothing)', () => {
+    const s = rel({ blockingCalendarIds: ['us'], jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] })
+    expect(calendarBoxes(s, 'us')).toEqual(['both-other'])
+  })
+  it('saved Joint without Blocks time → in Both × Social/Other', () => {
+    expect(calendarBoxes(rel({ jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] }), 'us')).toEqual([
+      'both-other',
+    ])
   })
   it('relationship mode off → Blocks time + Joint sits in You, other plans', () => {
     const s = make({ blockingCalendarIds: ['x'], jointCalendarIds: ['x'], partnerBlockingCalendarIds: ['x'] })
@@ -86,11 +98,23 @@ describe('addToBox (the plan’s table)', () => {
     expect(o.partnerWorkCalendarIds).toEqual([])
   })
   it('Both really means both: Blocks time, Joint and partner is busy', () => {
-    const s = apply(rel(), addToBox(rel(), 'us', 'both'))
+    const s = apply(rel(), addToBox(rel(), 'us', 'both-other'))
     expect(s.blockingCalendarIds).toEqual(['us'])
     expect(s.jointCalendarIds).toEqual(['us'])
     expect(s.partnerBlockingCalendarIds).toEqual(['us'])
-    expect(calendarBoxes(s, 'us')).toEqual(['both'])
+    expect(s.workCalendarIds).toEqual([])
+    expect(s.partnerWorkCalendarIds).toEqual([])
+    expect(calendarBoxes(s, 'us')).toEqual(['both-other'])
+  })
+  it('Both × Working Hours → those three plus Work and the partner’s work', () => {
+    const s = apply(rel(), addToBox(rel(), 'us', 'both-work'))
+    expect(s.blockingCalendarIds).toEqual(['us'])
+    expect(s.jointCalendarIds).toEqual(['us'])
+    expect(s.partnerBlockingCalendarIds).toEqual(['us'])
+    expect(s.workCalendarIds).toEqual(['us'])
+    expect(s.partnerWorkCalendarIds).toEqual(['us'])
+    expect(s.dayEventCalendarIds).toEqual(['us'])
+    expect(calendarBoxes(s, 'us')).toEqual(['both-work'])
   })
   it('Days off → Holiday and Day off, no List events', () => {
     const s = apply(make({}), addToBox(make({}), 'h', 'days-off'))
@@ -104,9 +128,15 @@ describe('addToBox (the plan’s table)', () => {
   })
   it('moving to Both takes it out of the You and partner rows', () => {
     const before = rel({ blockingCalendarIds: ['x'], workCalendarIds: ['x'], partnerBlockingCalendarIds: ['x'] })
-    const s = apply(before, addToBox(before, 'x', 'both'))
-    expect(calendarBoxes(s, 'x')).toEqual(['both'])
+    const s = apply(before, addToBox(before, 'x', 'both-other'))
+    expect(calendarBoxes(s, 'x')).toEqual(['both-other'])
     expect(s.workCalendarIds).toEqual([])
+  })
+  it('the two Both boxes conflict with each other and with every person box', () => {
+    const inBoth = rel({ blockingCalendarIds: ['us'], jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] })
+    expect(dropTargets(inBoth, 'us', 'copy')).toEqual(['days-off'])
+    const inYou = rel({ blockingCalendarIds: ['x'] })
+    expect(dropTargets(inYou, 'x', 'copy')).toEqual(['partner-work', 'partner-other', 'days-off'])
   })
 })
 
@@ -118,7 +148,7 @@ describe('moving and removing', () => {
   })
   it('from Both to You, other plans → Blocks time stays, Joint and partner busy go', () => {
     const before = rel({ blockingCalendarIds: ['us'], jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] })
-    const s = apply(before, moveBetweenBoxes(before, 'us', 'both', 'you-other'))
+    const s = apply(before, moveBetweenBoxes(before, 'us', 'both-other', 'you-other'))
     expect(s.blockingCalendarIds).toEqual(['us'])
     expect(s.jointCalendarIds).toEqual([])
     expect(s.partnerBlockingCalendarIds).toEqual([])
@@ -126,11 +156,43 @@ describe('moving and removing', () => {
   })
   it('taking a calendar out of Both turns off Blocks time, Joint and partner is busy', () => {
     const before = rel({ blockingCalendarIds: ['us'], jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] })
-    expect(removeFromBox(before, 'us', 'both')).toEqual({
+    expect(removeFromBox(before, 'us', 'both-other')).toEqual({
       blockingCalendarIds: [],
       jointCalendarIds: [],
       partnerBlockingCalendarIds: [],
     })
+  })
+  it('taking a calendar out of Both × Working Hours also turns off both work switches', () => {
+    const before = rel({
+      blockingCalendarIds: ['us'],
+      workCalendarIds: ['us'],
+      jointCalendarIds: ['us'],
+      partnerBlockingCalendarIds: ['us'],
+      partnerWorkCalendarIds: ['us'],
+    })
+    expect(removeFromBox(before, 'us', 'both-work')).toEqual({
+      blockingCalendarIds: [],
+      workCalendarIds: [],
+      jointCalendarIds: [],
+      partnerBlockingCalendarIds: [],
+      partnerWorkCalendarIds: [],
+    })
+  })
+  it('the plan’s example: "Us" dragged from Both × Social/Other to Working Hours → only the two work switches turn on', () => {
+    const before = rel({ blockingCalendarIds: ['us'], jointCalendarIds: ['us'], partnerBlockingCalendarIds: ['us'] })
+    const patch = moveBetweenBoxes(before, 'us', 'both-other', 'both-work')
+    expect(patch).toEqual({ workCalendarIds: ['us'], partnerWorkCalendarIds: ['us'] })
+    expect(calendarBoxes(apply(before, patch), 'us')).toEqual(['both-work'])
+  })
+  it('back from Both × Working Hours to Social/Other → only the work switches turn off, Blocks your time stays as set', () => {
+    const before = rel({
+      jointCalendarIds: ['us'],
+      partnerBlockingCalendarIds: ['us'],
+      partnerWorkCalendarIds: ['us'],
+    })
+    const patch = moveBetweenBoxes(before, 'us', 'both-work', 'both-other')
+    expect(patch).toEqual({ partnerWorkCalendarIds: [] })
+    expect(calendarBoxes(apply(before, patch), 'us')).toEqual(['both-other'])
   })
   it('School in You, at work and Days off, dragged from Days off → still in You, at work', () => {
     const before = make({

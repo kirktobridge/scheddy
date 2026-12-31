@@ -56,3 +56,19 @@ Builds on [the grid's plan](settings-calendar-grid.md) and
   A Joint calendar with Work on still blocks trips instead of costing leave. Treating it as each
   person's work there is a separate, bigger item.
 - Relationship mode off: no partner or Both rows, as now.
+
+## Shipped (2026-12-31)
+
+Built as planned: `both-work` and `both-other` replace the one `both` box in
+`src/lib/calendarRoles.ts`, and the grid shows them under the two columns.
+
+Deviations:
+
+- Moving between the two Both boxes changes only the work switches, but Work turns on only
+  when "Blocks your time" is on (Work stays inside Blocks time, as it does everywhere else). With
+  it off, only the partner's work turns on, and the calendar still reads as Both × Working Hours.
+- The gap between the Time-Blocking and Holiday sections went from 24px to 16px, so the taller
+  Both row doesn't make the 14-calendar page scroll at 1280px.
+
+Remaining: nothing for this item. Turning "Blocks your time" back on in Both × Working Hours
+doesn't turn Work back on; a later item could fix that if it matters.

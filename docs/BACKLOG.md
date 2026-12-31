@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-136 | Calendar settings: Both row gets its own Working Hours and Social/Other boxes | S | [Plan](plans/both-two-columns.md) | | |
 
 ## Done
 
@@ -158,4 +157,5 @@ under "Needs you" is skipped until it's answered.
 | B-133 | Month header year shows an arrow and a "Year In Review" tooltip on hover | [Plan](plans/month-header.md) | ✅ 2026-12-31 |
 | B-134 | Travel Planner becomes Plan Vacation, opened by a solid green, centered PLAN VACATION button | [Plan](plans/plan-travel-button.md) | ✅ 2026-12-31 |
 | B-135 | Today's day card bars keep the hours already gone readable, not blacked out | | ✅ 2026-12-31 |
+| B-136 | Calendar settings: Both row gets its own Working Hours and Social/Other boxes | [Plan](plans/both-two-columns.md) | ✅ 2026-12-31 |
 | B-137 | Calendar settings: section headings start where their tables start | | ✅ 2026-12-31 |

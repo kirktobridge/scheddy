@@ -160,7 +160,14 @@ export function calendarRoleNames(settings: Settings, id: string): string[] {
 // no new setting is stored. These pure functions read a calendar's boxes from
 // its switches and turn a drop, a move or a removal back into a settings patch.
 
-export type CalendarBox = 'you-work' | 'you-other' | 'partner-work' | 'partner-other' | 'both' | 'days-off'
+export type CalendarBox =
+  | 'you-work'
+  | 'you-other'
+  | 'partner-work'
+  | 'partner-other'
+  | 'both-work'
+  | 'both-other'
+  | 'days-off'
 
 /** Grid order: You row, partner row, Both, then Days off. */
 export const CALENDAR_BOXES: CalendarBox[] = [
@@ -168,11 +175,17 @@ export const CALENDAR_BOXES: CalendarBox[] = [
   'you-other',
   'partner-work',
   'partner-other',
-  'both',
+  'both-work',
+  'both-other',
   'days-off',
 ]
 
-const PARTNER_BOXES: CalendarBox[] = ['partner-work', 'partner-other', 'both']
+const PARTNER_BOXES: CalendarBox[] = ['partner-work', 'partner-other', 'both-work', 'both-other']
+
+/** B-136: Both has a Working Hours box and a Social/Other box, like You and the partner. */
+export function isBothBox(box: CalendarBox | undefined): boolean {
+  return box === 'both-work' || box === 'both-other'
+}
 
 /** The boxes on screen: no partner row or Both with relationship mode off. */
 export function visibleBoxes(settings: Settings): CalendarBox[] {
@@ -181,17 +194,19 @@ export function visibleBoxes(settings: Settings): CalendarBox[] {
 
 /** One box per person, and Both can't go with You or the partner. */
 const CONFLICTS: Record<CalendarBox, CalendarBox[]> = {
-  'you-work': ['you-other', 'both'],
-  'you-other': ['you-work', 'both'],
-  'partner-work': ['partner-other', 'both'],
-  'partner-other': ['partner-work', 'both'],
-  both: ['you-work', 'you-other', 'partner-work', 'partner-other'],
+  'you-work': ['you-other', 'both-work', 'both-other'],
+  'you-other': ['you-work', 'both-work', 'both-other'],
+  'partner-work': ['partner-other', 'both-work', 'both-other'],
+  'partner-other': ['partner-work', 'both-work', 'both-other'],
+  'both-work': ['both-other', 'you-work', 'you-other', 'partner-work', 'partner-other'],
+  'both-other': ['both-work', 'you-work', 'you-other', 'partner-work', 'partner-other'],
   'days-off': [],
 }
 
 /**
  * The boxes a calendar sits in, read from its switches (opening the page
- * changes nothing). With relationship mode on, Joint → Both only. Otherwise
+ * changes nothing). With relationship mode on, Joint → a Both box only: with
+ * Work or partner's work on → Both × Working Hours, else Both × Social/Other. Otherwise
  * Blocks time (+ Work) → a You box; partner is busy (+ partner's work) → a
  * partner box; Holiday or Day off → Days off.
  */
@@ -200,7 +215,7 @@ export function calendarBoxes(settings: Settings, id: string): CalendarBox[] {
   const rel = settings.relationshipMode
   const out: CalendarBox[] = []
   if (rel && has(settings.jointCalendarIds)) {
-    out.push('both')
+    out.push(has(settings.workCalendarIds) || has(settings.partnerWorkCalendarIds) ? 'both-work' : 'both-other')
   } else {
     if (has(settings.blockingCalendarIds)) out.push(has(settings.workCalendarIds) ? 'you-work' : 'you-other')
     if (rel && has(settings.partnerBlockingCalendarIds))
@@ -222,13 +237,18 @@ type IdListKey =
   | 'horizonCalendarIds'
   | 'allDayBlockingCalendarIds'
 
+const BOTH_SWITCHES: IdListKey[] = ['blockingCalendarIds', 'jointCalendarIds', 'partnerBlockingCalendarIds']
+/** Both × Working Hours: Both's switches plus Work and the partner's work. */
+const BOTH_WORK_SWITCHES: IdListKey[] = [...BOTH_SWITCHES, 'workCalendarIds', 'partnerWorkCalendarIds']
+
 /** The switches a calendar loses when it leaves a box. */
 const BOX_CLEARS: Record<CalendarBox, IdListKey[]> = {
   'you-work': ['blockingCalendarIds', 'workCalendarIds'],
   'you-other': ['blockingCalendarIds', 'workCalendarIds'],
   'partner-work': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
   'partner-other': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
-  both: ['blockingCalendarIds', 'jointCalendarIds', 'partnerBlockingCalendarIds'],
+  'both-work': BOTH_WORK_SWITCHES,
+  'both-other': BOTH_WORK_SWITCHES,
   'days-off': ['holidayCalendarIds', 'dayOffCalendarIds'],
 }
 
@@ -238,7 +258,8 @@ const BOX_SETS: Record<CalendarBox, IdListKey[]> = {
   'you-other': ['blockingCalendarIds'],
   'partner-work': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
   'partner-other': ['partnerBlockingCalendarIds'],
-  both: ['blockingCalendarIds', 'jointCalendarIds', 'partnerBlockingCalendarIds'],
+  'both-work': BOTH_WORK_SWITCHES,
+  'both-other': BOTH_SWITCHES,
   'days-off': ['holidayCalendarIds', 'dayOffCalendarIds'],
 }
 
@@ -263,10 +284,18 @@ export function removeFromBox(settings: Settings, id: string, box: CalendarBox):
  */
 export function addToBox(settings: Settings, id: string, box: CalendarBox): Partial<Settings> {
   const current = calendarBoxes(settings, id)
+  // B-136: from one Both box to the other, only the two work switches change.
+  if (isBothBox(box) && current.some((b) => isBothBox(b) && b !== box)) {
+    const work: IdListKey[] = ['workCalendarIds', 'partnerWorkCalendarIds']
+    if (box === 'both-other') return editLists(settings, id, work, [])
+    // Work ⊆ blocking: with "Blocks your time" off, only the partner's work turns on.
+    const blocks = settings.blockingCalendarIds.includes(id)
+    return editLists(settings, id, [], blocks ? work : ['partnerWorkCalendarIds'])
+  }
   const clear = CONFLICTS[box].filter((b) => current.includes(b)).flatMap((b) => BOX_CLEARS[b])
-  // "Social/Other" and Both don't carry a Work flag.
-  if (box === 'you-other' || box === 'both') clear.push('workCalendarIds')
-  if (box === 'partner-other' || box === 'both') clear.push('partnerWorkCalendarIds')
+  // "Social/Other" boxes don't carry a Work flag.
+  if (box === 'you-other' || box === 'both-other') clear.push('workCalendarIds')
+  if (box === 'partner-other' || box === 'both-other') clear.push('partnerWorkCalendarIds')
   const set = [...BOX_SETS[box]]
   if (box !== 'days-off' && !current.some((b) => b !== 'days-off')) set.push('dayEventCalendarIds')
   return editLists(settings, id, clear, set)
@@ -279,6 +308,7 @@ export function moveBetweenBoxes(
   from: CalendarBox,
   to: CalendarBox,
 ): Partial<Settings> {
+  if (isBothBox(from) && isBothBox(to)) return addToBox(settings, id, to)
   const removed = removeFromBox(settings, id, from)
   return { ...removed, ...addToBox({ ...settings, ...removed }, id, to) }
 }
@@ -343,7 +373,7 @@ export function boxDifferences(settings: Settings, id: string): string[] {
     out.push(`List events in day card: ${has(settings.dayEventCalendarIds) ? 'on' : 'off'}`)
   if (has(settings.horizonCalendarIds)) out.push('Sets the horizon: on')
   if (has(settings.allDayBlockingCalendarIds)) out.push('All-day events block time: on')
-  if (boxes.includes('both') && !has(settings.blockingCalendarIds)) out.push('Blocks your time: off')
+  if (boxes.some(isBothBox) && !has(settings.blockingCalendarIds)) out.push('Blocks your time: off')
   if (boxes.includes('days-off')) {
     if (!has(settings.holidayCalendarIds)) out.push('Holiday notes: off')
     if (!has(settings.dayOffCalendarIds)) out.push('Day off: off')

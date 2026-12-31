@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Both row splits into Working Hours and Social/Other
+Refs: B-136
+
+On Settings → Calendars, Both now has two person-sized boxes under the Working Hours and
+Social/Other columns, like You and the partner, as the user asked for consistency. Saved
+calendars land where their switches say, so opening the page changes nothing.
+
 ## 2026-12-31 — Plan Vacation button stands out
 Refs: B-134
 

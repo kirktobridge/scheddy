@@ -19,6 +19,7 @@ import {
   stopUsingCalendar,
   toggleAllDay,
   toggleBlocking,
+  isBothBox,
   toggleDayEvents,
   toggleDayOff,
   toggleHoliday,
@@ -138,7 +139,8 @@ export default function CalendarGrid({
     'you-other': 'You, Social/Other',
     'partner-work': `${partner}, Working Hours`,
     'partner-other': `${partner}, Social/Other`,
-    both: 'Both',
+    'both-work': 'Both, Working Hours',
+    'both-other': 'Both, Social/Other',
     'days-off': 'Holiday Calendars',
   }
 
@@ -270,7 +272,7 @@ export default function CalendarGrid({
             () => update(toggleAllDay(settings, id)),
             settings.blockAllDayEvents,
           )}
-        {boxes.includes('both') &&
+        {boxes.some(isBothBox) &&
           switchRow('Blocks your time', has(settings.blockingCalendarIds), () => update(toggleBlocking(settings, id)))}
         {boxes.includes('days-off') && (
           <>
@@ -371,14 +373,14 @@ export default function CalendarGrid({
   /**
    * B-127: a box is a rounded tray of its own, filled by same-size calendars with
    * the same gap all round. Empty spots are faint dashed outlines: two lines at
-   * least in a person's box, one line (two spots) in the wide Both and holiday boxes.
+   * least in a person's box, one line (two spots) in the wide holiday box.
    */
   const tray = (box: CalendarBox, label: string) => {
     const lit = held !== null && targets.includes(box)
     const isHot = lit && hot === box
     const faded =
       (held !== null && !lit && held.from !== box) || (newUser && held === null && !box.startsWith('you-'))
-    const wide = box === 'both' || box === 'days-off'
+    const wide = box === 'days-off'
     const cals = inBox(box)
     const spots = wide ? Math.max(2, cals.length + (cals.length % 2)) : Math.max(2, cals.length)
     return (
@@ -512,7 +514,7 @@ export default function CalendarGrid({
         </div>
       </section>
 
-      <div className="w-fit min-w-0 space-y-6">
+      <div className="w-fit min-w-0 space-y-4">
         <section aria-labelledby="cal-busy" className="space-y-3">
           {/* B-137: the heading sits in the boxes' column, so it starts where the table does. */}
           <div className={GRID}>
@@ -545,7 +547,8 @@ export default function CalendarGrid({
                 {tray('partner-work', boxLabel['partner-work'])}
                 {tray('partner-other', boxLabel['partner-other'])}
                 {rowHead('Both', true)}
-                {tray('both', 'Both')}
+                {tray('both-work', boxLabel['both-work'])}
+                {tray('both-other', boxLabel['both-other'])}
               </>
             )}
           </div>
