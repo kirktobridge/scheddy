@@ -288,6 +288,60 @@ describe('CalendarGrid (B-122)', () => {
   })
 })
 
+// B-127: each box is a tray of same-size calendars, empty spots as dashed outlines.
+describe('CalendarGrid tiles (B-127)', () => {
+  const spots = (label: string) => box(label).querySelectorAll('[data-spot]').length
+  const cards = (label: string) => box(label).querySelectorAll('[data-card]').length
+
+  it('a person\'s box has two lines at least: Robin × Working Hours with one calendar → the calendar and one outline', () => {
+    render({ relationshipMode: true, partnerName: 'Robin' })
+    expect(cards('Robin, Working Hours')).toBe(1)
+    expect(spots('Robin, Working Hours')).toBe(1)
+    expect(cards('Robin, Social/Other')).toBe(0)
+    expect(spots('Robin, Social/Other')).toBe(2)
+  })
+
+  it('Both and the holiday box hold two per line, one line at least', () => {
+    render({ relationshipMode: true, partnerName: 'Robin' })
+    // Us alone in Both → Us and one outline beside it.
+    expect(cards('Both')).toBe(1)
+    expect(spots('Both')).toBe(1)
+    // Holidays and US bank holidays fill the one line.
+    expect(cards('Holiday Calendars')).toBe(2)
+    expect(spots('Holiday Calendars')).toBe(0)
+    expect(box('Both').className).toContain('grid-cols-2')
+    expect(box('Holiday Calendars').className).toContain('grid-cols-2')
+  })
+
+  it('a full box gets no outlines: three calendars in You × Social/Other → three, no spare line', () => {
+    render({ blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-us', 'mock-partner'], jointCalendarIds: [], relationshipMode: false })
+    expect(cards('You, Social/Other')).toBe(3)
+    expect(spots('You, Social/Other')).toBe(0)
+  })
+
+  it('every calendar fills its tray\'s width, and the trays are rounded boxes of their own', () => {
+    render({ relationshipMode: true, partnerName: 'Robin' })
+    for (const c of document.querySelectorAll<HTMLElement>('[data-card]')) expect(c.className).toContain('w-full')
+    for (const b of document.querySelectorAll<HTMLElement>('[data-box]')) {
+      expect(b.className).toContain('rounded-[calc(var(--radius-md)+0.375rem)]')
+      expect(b.className).not.toMatch(/\bborder-[tl]\b/)
+    }
+  })
+
+  it('"Not used" lights up while a card is in your hand (bg-card no longer wins)', async () => {
+    const user = userEvent.setup()
+    render()
+    const listTray = document.querySelector<HTMLElement>('[data-box="list"]')!
+    expect(listTray.className).toContain('bg-card')
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cardIn('You, Working Hours', 'mock-work')!, coords: { x: 10, y: 10 } },
+      { target: list(), coords: { x: 60, y: 60 } },
+    ])
+    expect(listTray.className).toContain('bg-accent/60')
+    expect(listTray.className).not.toContain('bg-card')
+  })
+})
+
 describe('CalendarGrid Holds strip (B-122)', () => {
   it('sets the hold calendar and title in one strip under the grid', async () => {
     const user = userEvent.setup()

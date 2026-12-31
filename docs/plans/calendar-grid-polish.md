@@ -63,6 +63,19 @@ toasts. No deviations. `tests/calendarGrid.mock.test.tsx` covers the names and t
   sideways.
 - Relationship mode off → only the You row and the holiday box, same shapes.
 
+**Shipped (B-127, 2026-12-31):** in `CalendarGrid.tsx`, `tray()` replaces the table cells. The
+grid is `5.5rem 13rem 13rem` with an 8px gap (`GRID`); a tray has 6px padding and gap, and its
+corners are `radius-md + 6px` (`TRAY`) so they run parallel to the calendars'. Both and the holiday
+box span the two columns with a 20px column gap (2 × 6 + 8), so their calendars sit right under
+the columns'. Trays are `bg-card` on the page background; dashed outlines (`data-spot`) fill to two
+lines (one in the wide boxes). "Not used" is a tray of the same shape; its rows are `h-8 rounded-md
+bg-secondary`, and it no longer keeps `bg-card` while a card is in your hand, so it lights up (the
+fix listed under the third item). Tests: "CalendarGrid tiles (B-127)" in
+`tests/calendarGrid.mock.test.tsx`. Deviations: lit trays keep today's `bg-accent/60`; the strong
+highlight is B-125's. The 14-calendar fixture isn't added: the mock has six calendars and
+`screenshots.cjs` can only patch settings, so the no-scroll check runs on the demo's six; by
+arithmetic five lines in one box add about 115px, which still fits 800px. Remaining: the drag (B-125).
+
 ## Rules: a drag you can see (third item)
 
 - Drag a calendar from a box or the list → it follows the cursor, held where it was grabbed, from
