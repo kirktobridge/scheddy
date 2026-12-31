@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { endOfMonth, format, isSameMonth, isSameYear, startOfDay } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
-import { CalendarRange, ChevronDown, Heart, Luggage, Minus, Plus, Timer, X } from 'lucide-react'
+import { CalendarRange, ChevronDown, Heart, Luggage, Minus, Plus, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { Calendar } from '@/components/ui/calendar'
@@ -65,6 +65,8 @@ function PickDates({ query }: { query: QueryState }) {
           aria-label="Pick dates"
           aria-pressed={on}
           title={label ? `Pick dates: ${label}` : 'Pick dates'}
+          // B-129: the same height and text size as the filter toggles beside it.
+          className="h-7 text-xs"
         >
           {label ?? 'Pick dates'}
           <ChevronDown aria-hidden="true" />
@@ -148,7 +150,10 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* B-129: kept tight (gaps, preset padding, no Clear here: the results panel has
+          its own, and Esc clears) so it is one line from about 1430px wide. Below that
+          it may still wrap, rather than squeeze buttons into each other. */}
+      <div data-filter-row="" className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
         {/* B-103: the mockup draws no label; screen readers still get one. */}
         <span className="sr-only">When are we free?</span>
         {/* B-103: the four presets sit together in one segmented box, as in the mockup. */}
@@ -157,7 +162,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             <Toggle
               key={p.id}
               size="sm"
-              className="data-[state=off]:text-muted-foreground"
+              className="px-1.5 data-[state=off]:text-muted-foreground"
               pressed={mode.kind === 'preset' && mode.preset === p.id}
               // Clicking the filter that is on turns it off, like Clear and Escape.
               onPressedChange={(on) => (on ? query.setPreset(p.id) : query.clear())}
@@ -180,12 +185,6 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             <Heart aria-hidden="true" />
             Both of us
           </Toggle>
-        )}
-        {active && (
-          <Button type="button" variant="ghost" size="xs" onClick={query.clear} title="Clear query (Esc)" className="ml-auto">
-            <X aria-hidden="true" />
-            Clear
-          </Button>
         )}
       </div>
 

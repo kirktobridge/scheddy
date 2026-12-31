@@ -97,7 +97,8 @@ export default function WhatIfCard({ draft, onChange, minDate, maxDate, lines, p
           max={maxDate}
           value={draft.date}
           onChange={(e) => set({ date: e.target.value })}
-          className={`${field} flex-1`}
+          // B-129: its own line; in the 20rem column it no longer fits beside the times.
+          className={`${field} w-full`}
         />
         <span className="flex items-center gap-1.5">
           <Input

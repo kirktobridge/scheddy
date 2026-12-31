@@ -180,6 +180,14 @@ const SHOTS = [
   { name: 'settings-calendars-new-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   // B-80: time-of-day filters with "morning" off still read as pills on the card.
+  // B-129: a narrower left column with nothing cut off; the filters, "Both of us" and Clear
+  // included, on one line from the playtester's ~1430px up (filterLine: most lines allowed).
+  { name: 'getaway-both-1440-light', width: 1440, height: 900, hash: '#/?trip=3&both=1', theme: 'light', filterLine: 1, expect: ['Both of us'] },
+  { name: 'getaway-both-1440-dark', width: 1440, height: 900, hash: '#/?trip=3&both=1', filterLine: 1, expect: ['Both of us'] },
+  { name: 'home-column-1440-dark', width: 1440, height: 900, filterLine: 1, expect: ['Plan date'] },
+  { name: 'getaway-both-1280-dark', width: 1280, height: 800, hash: '#/?trip=3&both=1', filterLine: 2, expect: ['Both of us'] },
+  { name: 'home-column-1280-light', width: 1280, height: 800, theme: 'light', filterLine: 2, expect: ['Plan date'] },
+  { name: 'home-column-whatif-1280-dark', width: 1280, height: 800, button: 'What if…', filterLine: 2, expect: ['What if I say yes?'] },
   { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
   { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },
   // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
@@ -556,6 +564,40 @@ async function act(page, view, { fail }) {
     else if (rails.boxes.some(([top, bottom]) => top < rails.bar || bottom > rails.vh)) {
       fail(`a side rail is not wholly in view below the top bar ${JSON.stringify(rails)}`)
     }
+  }
+  // B-129: the calendar's filter row sits on one line, and nothing in the left column
+  // runs past its edge or scrolls sideways.
+  if (view.filterLine) {
+    const m = await page.evaluate(() => {
+      const row = document.querySelector('[data-presets]').parentElement
+      const kids = [...row.children].filter((e) => e.offsetParent && !e.classList.contains('sr-only'))
+      // Middles, not tops: the preset box is a little taller than the buttons beside it.
+      const mids = kids.map((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }).sort((x, y) => x - y)
+      const tops = new Set(mids.map((y) => Math.round((y - mids[0]) / 20)))
+      const aside = document.querySelector('[data-day-column]')
+      const a = aside.getBoundingClientRect()
+      // Past the column's edge, scrolling sideways, or text cut short with an ellipsis.
+      const out = [...aside.querySelectorAll('*')]
+        .filter((e) => e.offsetParent && !e.closest('.sr-only'))
+        .filter((e) => {
+          const s = getComputedStyle(e)
+          return e.getBoundingClientRect().right > a.right + 1 ||
+            (e.scrollWidth > e.clientWidth + 1 && (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.textOverflow === 'ellipsis'))
+        })
+        .map((e) => `${e.tagName}:${(e.textContent || '').trim().slice(0, 24)}`)
+      return {
+        lines: tops.size,
+        row: Math.round(row.getBoundingClientRect().width),
+        need: Math.round(kids.reduce((n, e) => n + e.getBoundingClientRect().width, 0)),
+        column: Math.round(a.width),
+        out: out.slice(0, 5),
+        // A button whose text no longer fits inside it.
+        squeezed: [...row.querySelectorAll('button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()),
+      }
+    })
+    if (m.lines > view.filterLine) fail(`the filters take ${m.lines} lines, wanted ${view.filterLine} (${m.need}px of buttons in ${m.row}px)`)
+    if (m.squeezed.length) fail(`filter buttons squeezed: ${m.squeezed.join(', ')}`)
+    if (m.out.length) fail(`left column (${m.column}px) overflows: ${m.out.join(', ')}`)
   }
   // B-89: outside demo mode there is no DEMO badge.
   if (mock === '0' && (await page.locator('[data-demo-badge]').count())) {
