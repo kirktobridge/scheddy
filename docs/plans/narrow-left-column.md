@@ -63,5 +63,5 @@ Getaway, Both of us) breaks before "Both of us".
 
 ## What remains
 
-- One line at 1280 needs a decision on shortening labels: asked under `needs_you` on B-129,
-  which stays open until it's answered.
+- Nothing. The question about shorter labels at 1280 was dropped on 2026-12-31: the whole filter
+  row goes away in [Travel Planner](travel-planner.md).
