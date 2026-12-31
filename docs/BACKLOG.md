@@ -18,6 +18,7 @@ under "Needs you" is skipped until it's answered.
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
 | B-133 | Month header year shows an arrow and a "Year In Review" tooltip on hover | S | [Plan](plans/month-header.md) | | |
+| B-134 | Travel Planner becomes Plan Vacation, opened by a solid green, centered PLAN VACATION button | S | [Plan](plans/plan-travel-button.md) | | |
 
 ## Done
 
