@@ -160,6 +160,40 @@ free time is worked out as before.
 - Enter on a list row or a plus picks it up; Tab goes through the boxes that can take it; Enter
   drops it, Escape cancels.
 
+**In progress (B-122).** Done so far: the box ↔ settings mapping, as pure functions in
+`src/lib/calendarRoles.ts` (`calendarBoxes`, `addToBox`, `removeFromBox`, `moveBetweenBoxes`,
+`stopUsingCalendar`, `dropTargets`, `canCopy`, `visibleBoxes`, and `boxDifferences` for the
+sliders icon's hover text), tested in `tests/calendarBoxes.test.ts` against this section's
+examples. The grid itself is `src/pages/settings/CalendarGrid.tsx`: the "Not used" list with
+search, the boxes, click a row to pick it up and a box to drop it, pointer drag for rows and
+cards (a card dragged to the list leaves that box), Escape to cancel, the pop-up on a card
+click with "Stop using", the sliders icon (hover names the differences), and the sliders button
+on "Not used" rows, the plus (copy, click or drag), and a toast after each change naming the
+calendar's boxes, with Undo (`notifyUndo` in `src/lib/notify.ts`); tested in
+`tests/calendarGrid.mock.test.tsx`. The new-user state too: with `blockingCalendarIds` empty the
+list is "Your calendars", a "Drag in the calendars that make you busy" line sits under the You
+row and every other box is faded (no extra outline on the You row: the fade is what makes it
+stand out); "See your free time" (top right of "Who's busy?") shows only if the page opened that
+way and something now blocks your time, and goes to `#/`. The keyboard path: Enter on a row or
+plus picks it up; while something is in your hand every card, plus, other row and sliders button
+drops out of the tab order, so Tab only stops at the lit boxes' "Drop here" buttons; Enter drops,
+Escape cancels. Holds is `HoldsStrip` in the same file, one row under the grid ("Holds", "Add
+to" calendar, "Title"); the old explainer paragraph is dropped, per "no commentary".
+`CalendarsPanel.tsx` now just renders the grid (sign-in and loading text aside), and
+`calendarSettings.mock.test.tsx` checks the page. `PARTNER_HEADING` moved to `shared.ts`.
+After review: a click outside the boxes, rows and cards (or on a box that can't take it) puts
+the calendar back like Escape; the click that follows a drag no longer eats the next real
+click; the grid's columns and the days-off box are only as wide as their cards (one fixed
+card width, wide enough for "US bank holidays"); a ringed card hides its plus.
+
+**Shipped (B-122, 2026-12-30).** Deviations: no drag ghost, the card in your hand gets a ring
+instead; Holds' explainer paragraph is gone ("no commentary"). B-121's sticky switches panel and
+its `settings-calendars-sticky-*` check are gone with the list: the pop-up opens beside its card.
+The search screenshots went too, since the demo has no unused calendar; the new-user shots show
+the list instead. `calendarGrid` in `scripts/screenshots.cjs` checks no page scroll at 1280×800
+and 1600×1000 and one card size; the demo has 6 calendars, not the plan's 14 or 30, so the
+"list scrolls inside its own box" case is only covered by its `max-h` class.
+
 ## Not included
 
 - Boxes the user makes or names.

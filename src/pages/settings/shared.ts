@@ -23,3 +23,6 @@ export const PANEL_GRID =
 
 /** Panels stacked in one column until three columns fit; then each takes a column of its own. */
 export const PANEL_STACK = 'space-y-5 @min-[74.5rem]:contents'
+
+/** The partner's tint (B-105): rare, deliberate color, readable text on it in both themes. */
+export const PARTNER_HEADING = 'text-rose-700 dark:text-rose-300'

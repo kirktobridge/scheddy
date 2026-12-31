@@ -154,3 +154,204 @@ export function calendarRoleNames(settings: Settings, id: string): string[] {
   ]
   return roles.filter(([on]) => on).map(([, name]) => name)
 }
+
+// ---------------------------------------------------------------------------
+// B-122: the "Who's busy?" grid. Each box stands for a set of today's switches;
+// no new setting is stored. These pure functions read a calendar's boxes from
+// its switches and turn a drop, a move or a removal back into a settings patch.
+
+export type CalendarBox = 'you-work' | 'you-other' | 'partner-work' | 'partner-other' | 'both' | 'days-off'
+
+/** Grid order: You row, partner row, Both, then Days off. */
+export const CALENDAR_BOXES: CalendarBox[] = [
+  'you-work',
+  'you-other',
+  'partner-work',
+  'partner-other',
+  'both',
+  'days-off',
+]
+
+const PARTNER_BOXES: CalendarBox[] = ['partner-work', 'partner-other', 'both']
+
+/** The boxes on screen: no partner row or Both with relationship mode off. */
+export function visibleBoxes(settings: Settings): CalendarBox[] {
+  return settings.relationshipMode ? CALENDAR_BOXES : CALENDAR_BOXES.filter((b) => !PARTNER_BOXES.includes(b))
+}
+
+/** One box per person, and Both can't go with You or the partner. */
+const CONFLICTS: Record<CalendarBox, CalendarBox[]> = {
+  'you-work': ['you-other', 'both'],
+  'you-other': ['you-work', 'both'],
+  'partner-work': ['partner-other', 'both'],
+  'partner-other': ['partner-work', 'both'],
+  both: ['you-work', 'you-other', 'partner-work', 'partner-other'],
+  'days-off': [],
+}
+
+/**
+ * The boxes a calendar sits in, read from its switches (opening the page
+ * changes nothing). With relationship mode on, Joint → Both only. Otherwise
+ * Blocks time (+ Work) → a You box; partner is busy (+ partner's work) → a
+ * partner box; Holiday or Day off → Days off.
+ */
+export function calendarBoxes(settings: Settings, id: string): CalendarBox[] {
+  const has = (ids: string[]) => ids.includes(id)
+  const rel = settings.relationshipMode
+  const out: CalendarBox[] = []
+  if (rel && has(settings.jointCalendarIds)) {
+    out.push('both')
+  } else {
+    if (has(settings.blockingCalendarIds)) out.push(has(settings.workCalendarIds) ? 'you-work' : 'you-other')
+    if (rel && has(settings.partnerBlockingCalendarIds))
+      out.push(has(settings.partnerWorkCalendarIds) ? 'partner-work' : 'partner-other')
+  }
+  if (has(settings.holidayCalendarIds) || has(settings.dayOffCalendarIds)) out.push('days-off')
+  return out
+}
+
+type IdListKey =
+  | 'blockingCalendarIds'
+  | 'workCalendarIds'
+  | 'partnerBlockingCalendarIds'
+  | 'partnerWorkCalendarIds'
+  | 'jointCalendarIds'
+  | 'holidayCalendarIds'
+  | 'dayOffCalendarIds'
+  | 'dayEventCalendarIds'
+  | 'horizonCalendarIds'
+  | 'allDayBlockingCalendarIds'
+
+/** The switches a calendar loses when it leaves a box. */
+const BOX_CLEARS: Record<CalendarBox, IdListKey[]> = {
+  'you-work': ['blockingCalendarIds', 'workCalendarIds'],
+  'you-other': ['blockingCalendarIds', 'workCalendarIds'],
+  'partner-work': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
+  'partner-other': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
+  both: ['blockingCalendarIds', 'jointCalendarIds', 'partnerBlockingCalendarIds'],
+  'days-off': ['holidayCalendarIds', 'dayOffCalendarIds'],
+}
+
+/** The switches a box turns on (the plan's table). */
+const BOX_SETS: Record<CalendarBox, IdListKey[]> = {
+  'you-work': ['blockingCalendarIds', 'workCalendarIds'],
+  'you-other': ['blockingCalendarIds'],
+  'partner-work': ['partnerBlockingCalendarIds', 'partnerWorkCalendarIds'],
+  'partner-other': ['partnerBlockingCalendarIds'],
+  both: ['blockingCalendarIds', 'jointCalendarIds', 'partnerBlockingCalendarIds'],
+  'days-off': ['holidayCalendarIds', 'dayOffCalendarIds'],
+}
+
+/** Removes then adds `id` in the named lists, as one patch with only the lists that changed. */
+function editLists(settings: Settings, id: string, clear: IdListKey[], set: IdListKey[]): Partial<Settings> {
+  const patch: Partial<Record<IdListKey, string[]>> = {}
+  const cur = (k: IdListKey) => patch[k] ?? settings[k]
+  for (const k of clear) if (cur(k).includes(id)) patch[k] = cur(k).filter((x) => x !== id)
+  for (const k of set) if (!cur(k).includes(id)) patch[k] = [...cur(k), id]
+  return patch
+}
+
+/** Takes a calendar out of one box; it stays in any others. */
+export function removeFromBox(settings: Settings, id: string, box: CalendarBox): Partial<Settings> {
+  return editLists(settings, id, BOX_CLEARS[box], [])
+}
+
+/**
+ * Puts a calendar in a box. It first leaves any box that conflicts (a drop in
+ * Both takes it out of the You and partner rows), and a calendar that was in
+ * no "Who's busy?" box also gets "List events in day card".
+ */
+export function addToBox(settings: Settings, id: string, box: CalendarBox): Partial<Settings> {
+  const current = calendarBoxes(settings, id)
+  const clear = CONFLICTS[box].filter((b) => current.includes(b)).flatMap((b) => BOX_CLEARS[b])
+  // "Other plans" and Both don't carry a Work flag.
+  if (box === 'you-other' || box === 'both') clear.push('workCalendarIds')
+  if (box === 'partner-other' || box === 'both') clear.push('partnerWorkCalendarIds')
+  const set = [...BOX_SETS[box]]
+  if (box !== 'days-off' && !current.some((b) => b !== 'days-off')) set.push('dayEventCalendarIds')
+  return editLists(settings, id, clear, set)
+}
+
+/** Drags a card from one box to another: it leaves `from`, then lands in `to`. */
+export function moveBetweenBoxes(
+  settings: Settings,
+  id: string,
+  from: CalendarBox,
+  to: CalendarBox,
+): Partial<Settings> {
+  const removed = removeFromBox(settings, id, from)
+  return { ...removed, ...addToBox({ ...settings, ...removed }, id, to) }
+}
+
+/** "Stop using": out of every box, every switch off. */
+export function stopUsingCalendar(settings: Settings, id: string): Partial<Settings> {
+  return editLists(
+    settings,
+    id,
+    [
+      'blockingCalendarIds',
+      'workCalendarIds',
+      'partnerBlockingCalendarIds',
+      'partnerWorkCalendarIds',
+      'jointCalendarIds',
+      'holidayCalendarIds',
+      'dayOffCalendarIds',
+      'dayEventCalendarIds',
+      'horizonCalendarIds',
+      'allDayBlockingCalendarIds',
+    ],
+    [],
+  )
+}
+
+/**
+ * Where a calendar can go. Moving (`from` given, or from the list): every
+ * visible box but its own. A copy (the plus): only boxes that push nothing
+ * out. US bank holidays can only be in Days off, and never copied.
+ */
+export function dropTargets(
+  settings: Settings,
+  id: string,
+  mode: 'move' | 'copy',
+  from?: CalendarBox,
+): CalendarBox[] {
+  const current = calendarBoxes(settings, id)
+  const boxes = isBuiltinId(id) ? (['days-off'] as CalendarBox[]) : visibleBoxes(settings)
+  if (mode === 'copy') {
+    if (isBuiltinId(id)) return []
+    return boxes.filter((b) => !current.includes(b) && !CONFLICTS[b].some((c) => current.includes(c)))
+  }
+  return boxes.filter((b) => b !== from && !(from === undefined && current.includes(b)))
+}
+
+/** Whether a card shows the plus: there's somewhere a copy can go. */
+export function canCopy(settings: Settings, id: string): boolean {
+  return dropTargets(settings, id, 'copy').length > 0
+}
+
+/**
+ * The sliders icon: each switch that differs from what the calendar's boxes
+ * normally set, named for the hover text. Empty → no icon. Gym in You, other
+ * plans with "List events in day card" off → ["List events in day card: off"].
+ */
+export function boxDifferences(settings: Settings, id: string): string[] {
+  const has = (ids: string[]) => ids.includes(id)
+  const boxes = calendarBoxes(settings, id)
+  const busy = boxes.some((b) => b !== 'days-off')
+  const out: string[] = []
+  if (busy !== has(settings.dayEventCalendarIds))
+    out.push(`List events in day card: ${has(settings.dayEventCalendarIds) ? 'on' : 'off'}`)
+  if (has(settings.horizonCalendarIds)) out.push('Sets the horizon: on')
+  if (has(settings.allDayBlockingCalendarIds)) out.push('All-day events block time: on')
+  if (boxes.includes('both') && !has(settings.blockingCalendarIds)) out.push('Blocks your time: off')
+  if (boxes.includes('days-off')) {
+    if (!has(settings.holidayCalendarIds)) out.push('Holiday notes: off')
+    if (!has(settings.dayOffCalendarIds)) out.push('Day off: off')
+  }
+  return out
+}
+
+/** Mirrors isBuiltinCalendar without importing the built-in event code. */
+function isBuiltinId(id: string): boolean {
+  return id.startsWith('builtin:')
+}
