@@ -27,7 +27,8 @@ The bar above the calendar and the free-time search behind it are gone, on the u
 only Getaway met a need. Getaway is now the Travel Planner: a button above the day card opens a
 card of rows (Duration, Who, When, Ignore short events) with the trip count, a quiet sort and the
 trip cards below; ✕ or Esc closes it. After review the Who switcher got the same outlined box as
-the other controls, and tests now cover Plan/Protect closing the panel and Together's colour.
+the other controls, and tests now cover Plan/Protect closing the panel and Together's colour. The
+picked Who option now has a solid fill and the other fades, so it's clear which one is on.
 
 ## 2026-12-31 — Narrower left column, filters on one line
 Refs: B-129

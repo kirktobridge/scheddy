@@ -92,4 +92,16 @@ describe('Getaway in the new look (B-108)', () => {
     expect(together.style.color).toBe('rgb(18, 52, 86)')
     expect(within(panel).getByRole('tab', { name: 'Solo' }).style.color).toBe('')
   })
+
+  it('fills the picked Who option solid and fades the other (B-130)', async () => {
+    await openGetaway()
+    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    for (const name of ['Solo', 'Together']) {
+      const tab = within(panel).getByRole('tab', { name })
+      // Active-only fill, so the unpicked tab stays quiet; the fade is lifted when picked.
+      for (const c of ['data-[state=active]:bg-foreground', 'data-[state=active]:text-background', 'opacity-60', 'data-[state=active]:opacity-100']) {
+        expect(tab.classList).toContain(c)
+      }
+    }
+  })
 })

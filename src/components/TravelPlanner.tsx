@@ -53,6 +53,14 @@ interface Props {
  * label left and the control right, and the answers below it. Replaces the day
  * card and Your next moves while open; the ✕ or Esc closes it.
  */
+/**
+ * Who tabs: the picked one gets a solid, inverted fill so it reads as on at a glance; the other
+ * fades back. Together keeps the relationship colour either way (plan), so the fill, not the
+ * text colour, carries "picked".
+ */
+const WHO_TAB =
+  'text-xs opacity-60 hover:opacity-100 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background dark:data-[state=active]:border-transparent'
+
 export default function TravelPlanner({ query, rel, togetherColor, children }: Props) {
   const ahead = query.aheadOptions.find((o) => o.value === query.searchAhead) ?? query.aheadOptions[0]
   return (
@@ -115,10 +123,10 @@ export default function TravelPlanner({ query, rel, togetherColor, children }: P
                 data-who-box=""
                 className={`${BOX} rounded-md border border-input bg-transparent p-0.5 shadow-xs`}
               >
-                <TabsTrigger value="solo" className="text-xs">
+                <TabsTrigger value="solo" className={WHO_TAB}>
                   Solo
                 </TabsTrigger>
-                <TabsTrigger value="together" className="text-xs" style={{ color: togetherColor }}>
+                <TabsTrigger value="together" className={WHO_TAB} style={{ color: togetherColor }}>
                   Together
                 </TabsTrigger>
               </TabsList>
