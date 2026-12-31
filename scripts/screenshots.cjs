@@ -380,6 +380,16 @@ const SHOTS = [
     name: 'settings-metric-colors-1600-light', width: 1600, height: 1000, theme: 'light', full: true, hash: '#/settings', click: 'Appearance',
     patch: { metricColors: { 'rule:gym': '#22c55e' } }, expect: ['Marker colors', 'Gym'],
   },
+  // B-135: today's card mid-afternoon; the morning stays readable under a light wash, a now
+  // line crosses You and Robin.
+  {
+    name: 'home-today-elapsed-1600-dark', width: 1600, height: 1000, now: '2026-12-31T16:00:00-05:00',
+    patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-date="2026-12-31"]', expect: ['Thu, Dec 31'],
+  },
+  {
+    name: 'home-today-elapsed-1600-light', width: 1600, height: 1000, theme: 'light', now: '2026-12-31T16:00:00-05:00',
+    patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-date="2026-12-31"]', expect: ['Thu, Dec 31'],
+  },
 ]
 
 // Gets to a view: demo mode on, then the settings the view asks for.
