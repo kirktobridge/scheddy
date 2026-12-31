@@ -33,7 +33,7 @@ const HELP = {
   workLocation:
     "Onsite (office), Hybrid (home and office) or Remote (home). Onsite and Remote count every weekday away as a PTO day, unless it's a day off. Hybrid doesn't count your home days, set below.",
   homeDays:
-    "Getaway counts each weekday of a trip as a PTO day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least PTO, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
+    "Travel Planner counts each weekday of a trip as a PTO day unless it's a day off (a \"Day off\" calendar on the Calendars page, e.g. the built-in US bank holidays) or a home day. Home days are picked to cost the least PTO, at most this many in each Mon–Sun week. The other weekdays you're in the office; holidays and PTO days count as office days.",
   backToBack:
     'Off: never two home days in a row, Friday to Monday included. A holiday or PTO day between them breaks the run, so Wednesday home, Thursday PTO, Friday home is fine.',
   balanceToday:
@@ -47,7 +47,7 @@ const HELP = {
   carryExpiry:
     'When hours carried over from last year run out. Only the month and day count: it repeats every year. They still cover PTO on that day.',
   leaveWords:
-    "Future events on your own and joint calendars whose title has one of these words count as planned PTO, costed with the home-day rules. Getaway shows each trip's balance before and after, and lists trips that would leave you short last.",
+    "Future events on your own and joint calendars whose title has one of these words count as planned PTO, costed with the home-day rules. Travel Planner shows each trip's balance before and after, and lists trips that would leave you short last.",
 } as const
 
 /** "8:00 am", as in the B-106 picture. */

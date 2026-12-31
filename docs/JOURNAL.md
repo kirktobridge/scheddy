@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Travel Planner replaces the filter bar
+Refs: B-130, travel-planner
+
+The bar above the calendar and the free-time search behind it are gone, on the user's word that
+only Getaway met a need. Getaway is now the Travel Planner: a button above the day card opens a
+card of rows (Duration, Who, When, Ignore short events) with the trip count, a quiet sort and the
+trip cards below; ✕ or Esc closes it.
+
 ## 2026-12-31 — Narrower left column, filters on one line
 Refs: B-129
 

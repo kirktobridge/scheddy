@@ -138,7 +138,7 @@ describe('Appearance page (B-107)', () => {
       `You and ${getSettings().partnerName || 'Partner'}`,
       'Unbooked evenings',
       'Free weekend days',
-      'Getaway windows',
+      'Travel windows',
     ])
     // In relationship mode the date rule uses the You and [partner] colour (B-118), so it has no row.
     const s = getSettings()
@@ -154,7 +154,7 @@ describe('Appearance page (B-107)', () => {
     renderPanel()
     await pickColor(user, 'Top picks color', '#00ff00')
     await pickColor(user, 'Unbooked evenings color', '#0000ff')
-    await pickColor(user, 'Getaway windows color', '#ff0000')
+    await pickColor(user, 'Travel windows color', '#ff0000')
     expect(getSettings().metricColors).toMatchObject({ picks: '#00ff00', evenings: '#0000ff' })
     expect(getSettings().tokens['getaway.window']).toBe('#ff0000')
 

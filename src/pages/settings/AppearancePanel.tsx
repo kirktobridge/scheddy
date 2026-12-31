@@ -54,7 +54,7 @@ export default function AppearancePanel({ settings, update }: { settings: Settin
     { id: 'partner', label: `You and ${partner}`, token: 'relationship.dateMarker' },
     { id: 'evenings', label: 'Unbooked evenings', metric: 'evenings' },
     { id: 'weekend', label: 'Free weekend days', metric: 'weekend' },
-    { id: 'getaway', label: 'Getaway windows', token: 'getaway.window' },
+    { id: 'getaway', label: 'Travel windows', token: 'getaway.window' },
     { id: 'overlap', label: 'Our overlap', token: 'relationship.overlap' },
     ...settings.metricRules
       .filter((r) => r.id !== dateRule?.id)

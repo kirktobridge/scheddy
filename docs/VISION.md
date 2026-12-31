@@ -96,3 +96,11 @@ date and line icons above them, shadcn cards for Getaway, the day card and
 Settings pages, and lucide line icons in place of every emoji and the ★ overlay.
 Colours are the app's own neutral `ash` greys and a monochrome `brand` accent
 that a custom accent can retint.
+
+**Removed on the user's word (2026-12-31, B-130):** the free-time search — the
+bar above the calendar (Today, Tomorrow, This weekend, Next week, This month,
+Pick dates, Morning / Afternoon / Evening) and its results list. The user used
+only Getaway and went to Google Calendar to find time for anything else: it
+didn't meet a need. Don't build it back. "When can we…?" stays a goal; this
+answer to it didn't work. Getaway became the **Travel Planner**, a tool opened
+in the left column, like What if….

@@ -18,7 +18,7 @@ const SHOTS = [
   // B-117: the lighter default grey at the minimum width (tint None).
   { name: 'home-grey-1280-light', width: 1280, height: 800, theme: 'light', patch: { freeTint: '' } },
   { name: 'settings-1600-dark', width: 1600, height: 1000, hash: '#/settings' },
-  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['When can I get away for 3 days?'] },
+  { name: 'getaway-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Travel Planner'] },
   // B-67: the "Ignore…" link counts the repeats inside the listed trips (weekly "Trash day").
   { name: 'getaway-ignore-1600-light', width: 1600, height: 1000, hash: '#/?trip=14', theme: 'light', expect: ['Ignore… ('] },
   // Robin's weekend shifts leave no 14-day mutual gap in the demo data.
@@ -45,20 +45,20 @@ const SHOTS = [
   // B-45: windows shaded as blocks, the second card picked so its window is drawn stronger.
   {
     name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
-    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
+    tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1,
   },
   {
     name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
-    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1,
+    tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1,
   },
   // B-108: windows next to free time on the other two finishes, both themes.
   {
     name: 'getaway-glass-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
-    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1, expect: ['When can I get away for 3 days?'],
+    tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1, expect: ['Travel Planner'],
   },
   {
     name: 'getaway-daylight-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', patch: { freeFinish: 'daylight' },
-    tap: '[aria-label="Getaway options"] li button:not([aria-expanded])', nth: 1, expect: ['When can I get away for 3 days?'],
+    tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1, expect: ['Travel Planner'],
   },
   // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
   { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', clickCard: true, expect: ['In hours'] },
@@ -74,11 +74,11 @@ const SHOTS = [
   { name: 'getaway-tags-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
   { name: 'getaway-tags-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
   // B-92: the Best / Least PTO / Soonest control above the cards; Soonest saved, so cards run in date order.
-  { name: 'getaway-sort-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Best', 'Least PTO', 'Soonest'] },
-  { name: 'getaway-sort-soonest-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', patch: { tripSort: 'soonest' }, expect: ['Soonest'] },
+  { name: 'getaway-sort-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Best first', 'trips'] },
+  { name: 'getaway-sort-soonest-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', patch: { tripSort: 'soonest' }, expect: ['Soonest first'] },
   // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
-  { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['Search ahead:', 'Past your known schedule'] },
-  { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['Search ahead:'] },
+  { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['When', 'Past your known schedule'] },
+  { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['When'] },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
   {
@@ -179,18 +179,21 @@ const SHOTS = [
   // A new user: nothing blocks your time yet, so the You row stands out and the rest fades.
   { name: 'settings-calendars-new-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
-  // B-80: time-of-day filters with "morning" off still read as pills on the card.
-  // B-129: a narrower left column with nothing cut off; the filters, "Both of us" and Clear
-  // included, on one line from the playtester's ~1430px up, two clean lines at 1280 until
-  // the user decides about shorter labels (filterLine: most lines allowed).
-  { name: 'getaway-both-1440-light', width: 1440, height: 900, hash: '#/?trip=3&both=1', theme: 'light', filterLine: 1, expect: ['Both of us'] },
-  { name: 'getaway-both-1440-dark', width: 1440, height: 900, hash: '#/?trip=3&both=1', filterLine: 1, expect: ['Both of us'] },
-  { name: 'home-column-1440-dark', width: 1440, height: 900, filterLine: 1, expect: ['Plan date'] },
-  { name: 'getaway-both-1280-dark', width: 1280, height: 800, hash: '#/?trip=3&both=1', filterLine: 2, expect: ['Both of us'] },
-  { name: 'home-column-1280-light', width: 1280, height: 800, theme: 'light', filterLine: 2, expect: ['Plan date'] },
-  { name: 'home-column-whatif-1280-dark', width: 1280, height: 800, button: 'What if…', filterLine: 2, expect: ['What if I say yes?'] },
-  { name: 'home-filters-1600-dark', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', expect: ['morning', 'evening'] },
-  { name: 'home-filters-1600-light', width: 1600, height: 1000, hash: '#/?preset=weekend&windows=afternoon,evening', theme: 'light', expect: ['morning', 'evening'] },
+  // B-129: a narrower left column with nothing cut off. B-130: the bar above the
+  // calendar is gone; the Travel Planner (Together picked) and its closed button
+  // sit in that column.
+  { name: 'getaway-both-1440-light', width: 1440, height: 900, hash: '#/?trip=3&both=1', theme: 'light', expect: ['Together', 'Duration'] },
+  { name: 'getaway-both-1440-dark', width: 1440, height: 900, hash: '#/?trip=3&both=1', expect: ['Together', 'Duration'] },
+  { name: 'home-column-1440-dark', width: 1440, height: 900, expect: ['Plan date', 'Travel Planner'] },
+  { name: 'getaway-both-1280-dark', width: 1280, height: 800, hash: '#/?trip=3&both=1', expect: ['Together'] },
+  { name: 'home-column-1280-light', width: 1280, height: 800, theme: 'light', expect: ['Plan date', 'Travel Planner'] },
+  { name: 'home-column-whatif-1280-dark', width: 1280, height: 800, button: 'What if…', expect: ['What if I say yes?'] },
+  // B-130: the planner in light with no partner (no Who row), and the When list open.
+  { name: 'travel-solo-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', patch: { relationshipMode: false }, expect: ['Duration', 'Ignore short events'] },
+  {
+    name: 'travel-when-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
+    tap: '[role="combobox"][aria-label="When"]:visible', expect: ['(90 days)'],
+  },
   // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
   // B-74: the row's text fits on two lines beside its value, in both themes.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true, railLines: 2, expect: ['1/3'] },
@@ -263,7 +266,7 @@ const SHOTS = [
   { name: 'settings-account-1600-dark', width: 1600, height: 1000, hash: '#/settings/account', expect: ['Google account', 'Use the copied text'] },
   // B-107: the Appearance page in the mockup's look, both themes.
   { name: 'settings-appearance-1600-dark', width: 1600, height: 1000, full: true, hash: '#/settings/appearance', expect: ['Free time', 'Theme', 'Marker colors', 'Text and spacing', 'Roomy'] },
-  { name: 'settings-appearance-1600-light', width: 1600, height: 1000, hash: '#/settings/appearance', theme: 'light', expect: ['Buttons and highlights', 'Top picks', 'Getaway windows', 'Square'] },
+  { name: 'settings-appearance-1600-light', width: 1600, height: 1000, hash: '#/settings/appearance', theme: 'light', expect: ['Buttons and highlights', 'Top picks', 'Travel windows', 'Square'] },
   // B-96: dropdowns are shadcn Selects; one open on Settings and one in the Getaway bar.
   {
     name: 'settings-select-open-1600-dark', width: 1600, height: 1000, hash: '#/settings', click: 'Availability',
@@ -271,7 +274,7 @@ const SHOTS = [
   },
   {
     name: 'getaway-select-open-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
-    tap: '[role="combobox"][aria-label="Search ahead"]:visible', expect: ['180 days'],
+    tap: '[role="combobox"][aria-label="Sort trips"]:visible', expect: ['Least PTO first'],
   },
   // B-97: metrics use line icons. The Gym rule's icon picker open, and the icons
   // in Layers and Defense on the calendar page.
@@ -351,14 +354,13 @@ const SHOTS = [
   { name: 'daycard-nextmoves-1600-dark', width: 1600, height: 1000, patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
   { name: 'daycard-nextmoves-1600-light', width: 1600, height: 1000, theme: 'light', patch: { relationshipMode: true }, expect: ['Your next moves', 'What if…'] },
   { name: 'daycard-nextmoves-1280-dark', width: 1280, height: 800, expect: ['Your next moves'] },
-  // B-103: the top bar on the calendar and in Settings, and the Pick dates popover.
-  { name: 'topbar-1600-dark', width: 1600, height: 1000, expect: ['Scheddy', 'DEMO', 'Pick dates'] },
-  { name: 'topbar-1600-light', width: 1600, height: 1000, theme: 'light', expect: ['Scheddy', 'DEMO', 'Pick dates'] },
+  // B-103: the top bar on the calendar and in Settings (B-130: no filter bar under it).
+  { name: 'topbar-1600-dark', width: 1600, height: 1000, expect: ['Scheddy', 'DEMO', 'Travel Planner'] },
+  { name: 'topbar-1600-light', width: 1600, height: 1000, theme: 'light', expect: ['Scheddy', 'DEMO', 'Travel Planner'] },
   { name: 'topbar-settings-1600-dark', width: 1600, height: 1000, hash: '#/settings', expect: ['Changes save as you make them'] },
   { name: 'topbar-settings-1280-light', width: 1280, height: 800, hash: '#/settings', theme: 'light', expect: ['Changes save as you make them'] },
-  { name: 'pickdates-1600-dark', width: 1600, height: 1000, tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day', 'January'] },
-  { name: 'pickdates-1280-light', width: 1280, height: 800, theme: 'light', tap: 'button[aria-label="Pick dates"]', expect: ['Or pick the first and last day'] },
-  { name: 'pickdates-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Jan 5–9'] },
+  // B-130: an old free-time link lands on the plain calendar.
+  { name: 'oldlink-range-1600-dark', width: 1600, height: 1000, hash: '#/?from=2027-01-05&to=2027-01-09', expect: ['Travel Planner', 'Your next moves'] },
   // B-119: tracked-metric icons take the colour set in Appearance (Gym green, Trips unset gray),
   // and the Appearance list where it is set.
   {
