@@ -65,4 +65,31 @@ describe('Getaway in the new look (B-108)', () => {
     expect(within(panel).getByRole('switch', { name: 'Ignore short events' })).toBeTruthy()
     expect(ownHtml(panel)).not.toMatch(/\bslate-\d/)
   })
+
+  it('draws the Who switcher as one outlined box, the size of the Duration box (B-130)', async () => {
+    await openGetaway()
+    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    const who = within(panel).getByRole('tablist', { name: 'Who' })
+    const duration = within(panel).getByRole('group', { name: 'Duration' })
+    for (const c of ['h-8', 'w-36', 'border', 'border-input', 'shadow-xs', 'rounded-md']) {
+      expect(who.classList).toContain(c)
+      expect(duration.classList).toContain(c)
+    }
+    // The muted fill alone vanished on the dark card; the outline carries it now.
+    expect(who.classList).not.toContain('bg-muted')
+  })
+
+  it('writes Together in the relationship colour, picked or not (B-130)', async () => {
+    const user = userEvent.setup()
+    renderMock(<FreePage />, { tokens: { 'relationship.dateMarker': '#123456' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    const panel = await screen.findByRole('region', { name: 'Travel Planner' })
+    const together = within(panel).getByRole('tab', { name: 'Together' })
+    expect(together.style.color).toBe('rgb(18, 52, 86)')
+    await user.click(together)
+    await waitFor(() => expect(together.getAttribute('aria-selected')).toBe('true'))
+    expect(together.style.color).toBe('rgb(18, 52, 86)')
+    expect(within(panel).getByRole('tab', { name: 'Solo' }).style.color).toBe('')
+  })
 })

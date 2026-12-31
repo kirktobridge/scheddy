@@ -109,7 +109,12 @@ export default function TravelPlanner({ query, rel, togetherColor, children }: P
         {rel && (
           <Row label="Who">
             <Tabs value={query.bothOfUs ? 'together' : 'solo'} onValueChange={(v) => query.setBothOfUs(v === 'together')}>
-              <TabsList aria-label="Who" className={`${BOX} p-0.5`}>
+              {/* Outlined like the Duration and When boxes: the muted fill alone vanishes on the dark card. */}
+              <TabsList
+                aria-label="Who"
+                data-who-box=""
+                className={`${BOX} rounded-md border border-input bg-transparent p-0.5 shadow-xs`}
+              >
                 <TabsTrigger value="solo" className="text-xs">
                   Solo
                 </TabsTrigger>
