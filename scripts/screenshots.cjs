@@ -203,6 +203,10 @@ const SHOTS = [
   // B-76: the what-if hatch on the canvas is neutral grey in both themes.
   { name: 'home-whatif-1600-dark', width: 1600, height: 1000, button: 'What if…', expect: ['What if I say yes?'] },
   { name: 'home-whatif-1600-light', width: 1600, height: 1000, theme: 'light', button: 'What if…', expect: ['What if I say yes?'] },
+  // B-132: the month header paged to September 2027, the longest month name, at the narrowest width.
+  // A longer horizon lets the calendar page that far.
+  { name: 'home-month-september-1280-dark', width: 1280, height: 800, patch: { minHorizonDays: 300, maxHorizonDays: 300 }, monthHeader: true, expect: ['September'] },
+  { name: 'home-month-september-1280-light', width: 1280, height: 800, theme: 'light', patch: { minHorizonDays: 300, maxHorizonDays: 300 }, monthHeader: true, expect: ['September'] },
   // B-109: share list, year view in the new look.
   { name: 'home-share-1600-dark', width: 1600, height: 1000, button: 'Share these', expect: ['Times that work'] },
   { name: 'home-share-1600-light', width: 1600, height: 1000, theme: 'light', button: 'Share these', expect: ['Times that work'] },
@@ -433,6 +437,43 @@ async function act(page, view, { fail }) {
     if (!box || !col) fail('when picker: not open')
     else if (box.x < col.x - 1 || box.x + box.width > col.x + col.width + 1)
       fail(`when picker runs out of the left column: picker ${Math.round(box.x)}–${Math.round(box.x + box.width)}, column ${Math.round(col.x)}–${Math.round(col.x + col.width)}`)
+  }
+  // B-132: page the calendar from December to September 2027 with ›. The › button stays
+  // put from May (short name) to September (longest), and "SEPTEMBER 2027" fits whole on one
+  // line with the three controls. The picture is taken on September.
+  if (view.monthHeader) {
+    const next = page.getByRole('button', { name: 'Next month' }).first()
+    const header = () => page.evaluate(() => {
+      const btn = [...document.querySelectorAll('button[aria-label="Next month"]')].find((b) => b.offsetParent)
+      const row = btn.parentElement.parentElement
+      const h2 = row.querySelector('h2')
+      const mid = (e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }
+      return {
+        title: h2.textContent.trim(),
+        nextX: Math.round(btn.getBoundingClientRect().left),
+        cut: h2.scrollWidth > h2.clientWidth + 1,
+        oneLine: [...btn.parentElement.children].every((c) => Math.abs(mid(c) - mid(h2)) < 4),
+      }
+    })
+    const seen = {}
+    for (let i = 0; i < 12; i++) {
+      const h = await header()
+      seen[h.title] = h
+      if (h.title === 'September 2027') break
+      await next.click()
+      await page.waitForTimeout(250)
+    }
+    // Leave nothing under the mouse, so › isn't shown hovered in the picture.
+    await page.mouse.move(0, 0)
+    await page.waitForTimeout(200)
+    const may = seen['May 2027']
+    const sep = seen['September 2027']
+    if (!may || !sep) fail(`month header: could not page to May and September 2027 (saw ${Object.keys(seen).join(', ')})`)
+    else {
+      if (may.nextX !== sep.nextX) fail(`month header: › moved from x=${may.nextX} (May) to x=${sep.nextX} (September)`)
+      if (sep.cut) fail('month header: "SEPTEMBER 2027" is cut short')
+      if (!sep.oneLine) fail('month header: title and controls are not on one line')
+    }
   }
   // B-125: press on `drag.from` and move to the middle of `drag.to` without letting go,
   // so the picture is taken mid-drag. Checks the calendar follows the cursor and only `to` is highlighted.

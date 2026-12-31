@@ -132,10 +132,6 @@ export interface WindowBlock {
   tags?: Record<string, DayKind>
 }
 
-/**
- * The tag on a window day (B-55, B-90): "PTO", "HOME", "HOL" or "WKD" on the
- * kind's hue. PTO tags keep `data-pto` (B-55 tests and screenshots find them by it).
- */
 /** B-132: the Today control, a small calendar page with today's date inside. */
 function TodayIcon({ day }: { day: string }) {
   return (
@@ -170,6 +166,10 @@ function TodayIcon({ day }: { day: string }) {
   )
 }
 
+/**
+ * The tag on a window day (B-55, B-90): "PTO", "HOME", "HOL" or "WKD" on the
+ * kind's hue. PTO tags keep `data-pto` (B-55 tests and screenshots find them by it).
+ */
 function DayTag({ date, kind }: { date: string; kind: DayKind }) {
   return (
     <span
