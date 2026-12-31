@@ -36,6 +36,11 @@ import { INPUT, PARTNER_HEADING, type Update } from './shared'
 const TRAY = 'rounded-[calc(var(--radius-md)+0.375rem)]'
 /** Row names, then two same-width columns; a wide tray's column gap (gap-x-5 = 2 × p-1.5 + gap-2) lines its calendars up with them. */
 const GRID = 'grid grid-cols-[5.5rem_13rem_13rem] gap-2'
+/**
+ * A tray that can take what's in your hand. Light theme: accent is the page's own grey, so the
+ * tray stays white (the others fade); dark theme: one step lighter than a tray.
+ */
+const LIT = 'bg-card dark:bg-accent'
 
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
 export type Held = { id: string; from?: CalendarBox; copy?: boolean }
@@ -331,11 +336,11 @@ export default function CalendarGrid({
         onClick={() => drop(box)}
         className={`grid content-start gap-1.5 p-1.5 transition-opacity ${TRAY} ${
           wide ? 'col-span-2 grid-cols-2 gap-x-5' : ''
-        } ${lit ? 'cursor-pointer bg-accent/60' : 'bg-card'} ${faded ? 'opacity-60' : ''}`}
+        } ${lit ? `cursor-pointer ${LIT}` : 'bg-card'} ${faded ? 'opacity-60' : ''}`}
       >
         {cals.map((c) => card(c, box))}
         {Array.from({ length: spots - cals.length }, (_, i) => (
-          <div key={`spot-${i}`} aria-hidden data-spot className="h-8 rounded-md border border-dashed border-border" />
+          <div key={`spot-${i}`} aria-hidden data-spot className="h-8 rounded-md border border-dashed border-foreground/15" />
         ))}
         {lit && (
           <button
@@ -369,7 +374,7 @@ export default function CalendarGrid({
         <div
           data-box="list"
           onClick={dropInList}
-          className={`p-1.5 ${TRAY} ${held?.from ? 'cursor-pointer bg-accent/60' : 'bg-card'}`}
+          className={`p-1.5 ${TRAY} ${held?.from && !held.copy ? `cursor-pointer ${LIT}` : 'bg-card'}`}
         >
           <div className="pb-1.5">
             <Input

@@ -328,17 +328,20 @@ describe('CalendarGrid tiles (B-127)', () => {
     }
   })
 
-  it('"Not used" lights up while a card is in your hand (bg-card no longer wins)', async () => {
+  it('"Not used" lights up while a card is in your hand, not while a copy is', async () => {
     const user = userEvent.setup()
     render()
     const listTray = document.querySelector<HTMLElement>('[data-box="list"]')!
-    expect(listTray.className).toContain('bg-card')
+    expect(listTray.className).not.toContain('dark:bg-accent')
+    await user.click(screen.getByRole('button', { name: 'Also put Work (mock) in another box' }))
+    expect(listTray.className).not.toContain('dark:bg-accent')
+    await user.keyboard('{Escape}')
     await user.pointer([
       { keys: '[MouseLeft>]', target: cardIn('You, Working Hours', 'mock-work')!, coords: { x: 10, y: 10 } },
       { target: list(), coords: { x: 60, y: 60 } },
     ])
-    expect(listTray.className).toContain('bg-accent/60')
-    expect(listTray.className).not.toContain('bg-card')
+    expect(listTray.className).toContain('dark:bg-accent')
+    expect(listTray.className).toContain('cursor-pointer')
   })
 })
 

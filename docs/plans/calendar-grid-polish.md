@@ -71,8 +71,10 @@ the columns'. Trays are `bg-card` on the page background; dashed outlines (`data
 lines (one in the wide boxes). "Not used" is a tray of the same shape; its rows are `h-8 rounded-md
 bg-secondary`, and it no longer keeps `bg-card` while a card is in your hand, so it lights up (the
 fix listed under the third item). Tests: "CalendarGrid tiles (B-127)" in
-`tests/calendarGrid.mock.test.tsx`. Deviations: lit trays keep today's `bg-accent/60`; the strong
-highlight is B-125's. The 14-calendar fixture isn't added: the mock has six calendars and
+`tests/calendarGrid.mock.test.tsx`. Deviations: a lit tray is one step lighter in dark (`bg-accent`)
+and stays white in light, where accent is the page's own grey and the tray would vanish; the
+others fade as before. The strong highlight is B-125's. "Not used" no longer lights for a copy
+(a plus), which it can't take. The 14-calendar fixture isn't added: the mock has six calendars and
 `screenshots.cjs` can only patch settings, so the no-scroll check runs on the demo's six; by
 arithmetic five lines in one box add about 115px, which still fits 800px. Remaining: the drag (B-125).
 
