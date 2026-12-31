@@ -61,7 +61,7 @@ describe('Getaway in the new look (B-108)', () => {
     await openGetaway()
     const panel = screen.getByRole('region', { name: 'Travel Planner' })
     expect(within(panel).getByRole('group', { name: 'Duration' })).toBeTruthy()
-    expect(within(panel).getByRole('combobox', { name: 'When' })).toBeTruthy()
+    expect(within(panel).getByRole('button', { name: /^When: / })).toBeTruthy()
     expect(within(panel).getByRole('switch', { name: 'Ignore short events' })).toBeTruthy()
     expect(ownHtml(panel)).not.toMatch(/\bslate-\d/)
   })
@@ -71,9 +71,12 @@ describe('Getaway in the new look (B-108)', () => {
     const panel = screen.getByRole('region', { name: 'Travel Planner' })
     const who = within(panel).getByRole('tablist', { name: 'Who' })
     const duration = within(panel).getByRole('group', { name: 'Duration' })
-    for (const c of ['h-8', 'w-36', 'border', 'border-input', 'shadow-xs', 'rounded-md']) {
+    const when = within(panel).getByRole('button', { name: /^When: / })
+    for (const c of ['h-8', 'w-40', 'border', 'shadow-xs', 'rounded-md']) {
       expect(who.classList).toContain(c)
       expect(duration.classList).toContain(c)
+      // B-131: the When range button is the same box.
+      expect(when.classList).toContain(c)
     }
     // The muted fill alone vanished on the dark card; the outline carries it now.
     expect(who.classList).not.toContain('bg-muted')

@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react'
-import { ChevronRight, Luggage, Minus, Plus, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { addDays, format, isSameYear, startOfDay } from 'date-fns'
+import type { DateRange } from 'react-day-picker'
+import { ChevronDown, ChevronRight, Luggage, Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import HelpLabel from './HelpLabel'
-import { TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
+import { RANGE_MAX_DAYS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 
 /** The day card's shape (DayTimelineCard), so the panel sits where it sat. */
 const CARD = 'rounded-2xl bg-white p-4 shadow-sm dark:bg-ash-800 dark:shadow-none'
 /** Every boxed control ends on the same right edge, at the same width and height. */
-const BOX = 'h-8 w-36 shrink-0'
-const AHEAD_NONE = 'calendar'
+// B-131: w-40 (was w-36) so the When range ("Dec 30 – Feb 22") reads whole.
+const BOX = 'h-8 w-40 shrink-0'
 
 /** B-130: the closed planner, a full-width button above the day card. */
 export function TravelPlannerButton({ onOpen }: { onOpen: () => void }) {
@@ -26,6 +29,95 @@ export function TravelPlannerButton({ onOpen }: { onOpen: () => void }) {
       <span className="flex-1">Travel Planner</span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </button>
+  )
+}
+
+/** "Jan 11 – Jan 30"; one day alone reads "Jan 11". */
+export function rangeLabel([a, b]: [Date, Date]): string {
+  const x = format(a, 'MMM d')
+  const y = format(b, 'MMM d')
+  return x === y && isSameYear(a, b) ? x : `${x} – ${y}`
+}
+
+/**
+ * B-131 When: the range on a button; a small calendar picks a new one in two
+ * clicks, in either order (the logic from B-103's Pick dates). The first click
+ * turns the main calendar to its month; the second closes the picker. No
+ * instructions, only Reset below the days. Esc or a click outside closes only
+ * the picker and keeps the old range.
+ */
+function WhenPicker({ query, now, onFirstPick }: { query: QueryState; now: Date; onFirstPick?: (d: Date) => void }) {
+  const [open, setOpen] = useState(false)
+  // The first click of a range, while waiting for the second.
+  const [anchor, setAnchor] = useState<Date | null>(null)
+  const first = addDays(startOfDay(now), 1)
+  const last = addDays(startOfDay(now), RANGE_MAX_DAYS)
+  const range = query.range ?? [first, first]
+  const selected: DateRange = anchor ? { from: anchor, to: undefined } : { from: range[0], to: range[1] }
+  const label = rangeLabel(range)
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (!o) setAnchor(null)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`When: ${label}`}
+          data-when=""
+          data-picked={query.rangePicked ? '' : undefined}
+          className={`${BOX} justify-between gap-1 border-input px-2.5 text-sm font-normal tabular-nums`}
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown aria-hidden className="text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      {/* Ends on the button's right edge, so it stays inside the left column. */}
+      <PopoverContent align="end" className="w-auto p-2" data-when-picker="">
+        <Calendar
+          mode="range"
+          selected={selected}
+          onSelect={() => {}}
+          onDayClick={(d) => {
+            if (!anchor) {
+              setAnchor(d)
+              onFirstPick?.(d)
+              return
+            }
+            query.setRange(anchor, d)
+            setAnchor(null)
+            setOpen(false)
+          }}
+          defaultMonth={range[0]}
+          startMonth={first}
+          endMonth={last}
+          disabled={[{ before: first }, { after: last }]}
+          // About 375px wide as shipped; smaller cells keep it inside the column.
+          className="p-0 [--cell-size:1.75rem]"
+          // Today can't be picked, so it gets no box of its own.
+          classNames={{ day_button: 'px-0 text-xs', today: '' }}
+        />
+        <div className="mt-1 flex justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              query.resetRange()
+              setOpen(false)
+            }}
+          >
+            Reset
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -44,6 +136,10 @@ interface Props {
   rel: boolean
   /** The relationship colour (`relationship.dateMarker`), for the word Together. */
   togetherColor: string
+  /** Today, for which days the When picker allows. */
+  now: Date
+  /** The first click of a When range: the page turns the main calendar to that month. */
+  onFirstPick?: (d: Date) => void
   /** The answers: count, sort and trip cards. */
   children: ReactNode
 }
@@ -61,8 +157,7 @@ interface Props {
 const WHO_TAB =
   'text-xs opacity-60 hover:opacity-100 data-[state=active]:opacity-100 data-[state=active]:font-semibold data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background dark:data-[state=active]:border-transparent'
 
-export default function TravelPlanner({ query, rel, togetherColor, children }: Props) {
-  const ahead = query.aheadOptions.find((o) => o.value === query.searchAhead) ?? query.aheadOptions[0]
+export default function TravelPlanner({ query, rel, togetherColor, now, onFirstPick, children }: Props) {
   return (
     <section aria-label="Travel Planner" data-travel-planner="" className="space-y-3">
       <div className={`${CARD} space-y-3`}>
@@ -135,21 +230,7 @@ export default function TravelPlanner({ query, rel, togetherColor, children }: P
         )}
 
         <Row label="When">
-          <Select
-            value={query.searchAhead === null ? AHEAD_NONE : String(query.searchAhead)}
-            onValueChange={(v) => query.setSearchAhead(v === AHEAD_NONE ? null : Number(v))}
-          >
-            <SelectTrigger size="sm" aria-label="When" data-value={query.searchAhead ?? ''} className={`${BOX} text-sm`}>
-              <SelectValue>{ahead?.short}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {query.aheadOptions.map((o) => (
-                <SelectItem key={o.value ?? AHEAD_NONE} value={o.value === null ? AHEAD_NONE : String(o.value)} data-value={o.value ?? ''}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <WhenPicker query={query} now={now} onFirstPick={onFirstPick} />
         </Row>
 
         <Row

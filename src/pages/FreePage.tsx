@@ -150,14 +150,14 @@ export default function FreePage({
   /** Today as yyyy-MM-dd; the Getaway Best order counts waiting from it (B-92). */
   const todayYmd = format(startMs, 'yyyy-MM-dd')
   // Query layer (B-24): a lens over this canvas — replaced the standalone Check page.
-  // Its ranges clamp to the normal horizon, except Getaway's Search ahead (B-52).
+  // Its ranges clamp to the normal horizon, except a picked When range (B-52, B-131).
   const query = useQueryMode(
     nowMs,
     addDays(new Date(startMs), baseLookahead).getTime(),
     onQueryParamsChange ? { params: queryParams ?? '', onChange: onQueryParamsChange } : undefined,
   )
-  // B-52: a Getaway search past the horizon widens the canvas (months, fetch) to
-  // match while Getaway is open; a shorter one leaves the canvas as it is.
+  // B-52/B-131: a When range past the horizon widens the canvas (months, fetch) to
+  // match while the planner is open; a shorter one leaves the canvas as it is.
   const getawayAhead = query.mode.kind === 'getaway' ? (query.searchAhead ?? 0) : 0
   const lookahead = Math.max(baseLookahead, getawayAhead)
   // Fetch one day past the lookahead so next-day warnings work on the last slot,
@@ -1431,13 +1431,20 @@ export default function FreePage({
                       onClear={() => setWhatIf(null)}
                     />
                   ) : query.mode.kind === 'getaway' && query.range ? (
-                    <TravelPlanner query={query} rel={rel} togetherColor={dateColor}>
+                    <TravelPlanner
+                      query={query}
+                      rel={rel}
+                      togetherColor={dateColor}
+                      now={new Date(nowMs)}
+                      onFirstPick={(d) => setSelectedMonth(startOfMonth(d))}
+                    >
                     <TripResults
                       runs={trip.runs}
                       misses={trip.misses}
                       skipped={trip.skipped}
                       balances={trip.balances}
                       days={query.tripDays}
+                      rangeDays={differenceInCalendarDays(query.range[1], query.range[0]) + 1}
                       knownUntil={knownUntil}
                       bothOfUs={query.bothOfUs && rel}
                       lenient={query.lenient}

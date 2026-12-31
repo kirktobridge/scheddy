@@ -79,6 +79,11 @@ const SHOTS = [
   // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
   { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['When', 'Past your known schedule'] },
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['When'] },
+  // B-131: a picked When range: the row reads it, days outside it dim on the calendar.
+  { name: 'travel-range-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', expect: ['Jan 11 – Jan 30', 'trips'] },
+  // B-131: the When picker open, inside the left column; only days and Reset.
+  { name: 'travel-picker-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
+  { name: 'travel-picker-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
   // B-42: the whole Availability page, so the Leave balance section below the fold shows.
   // B-49: in hours, with "Hours in a workday" and a date picker for the carryover expiry.
   {
@@ -188,12 +193,9 @@ const SHOTS = [
   { name: 'getaway-both-1280-dark', width: 1280, height: 800, hash: '#/?trip=3&both=1', expect: ['Together'] },
   { name: 'home-column-1280-light', width: 1280, height: 800, theme: 'light', expect: ['Plan date', 'Travel Planner'] },
   { name: 'home-column-whatif-1280-dark', width: 1280, height: 800, button: 'What if…', expect: ['What if I say yes?'] },
-  // B-130: the planner in light with no partner (no Who row), and the When list open.
+  // B-130: the planner in light with no partner (no Who row); B-131: the When picker open.
   { name: 'travel-solo-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', patch: { relationshipMode: false }, expect: ['Duration', 'Ignore short events'] },
-  {
-    name: 'travel-when-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
-    tap: '[role="combobox"][aria-label="When"]:visible', expect: ['(90 days)'],
-  },
+  { name: 'travel-when-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
   // B-20: the Gym rule's "1/3 gym this week" rail row, and the per-rule Rhythm control.
   // B-74: the row's text fits on two lines beside its value, in both themes.
   { name: 'home-rituals-1600-dark', width: 1600, height: 1000, full: true, railLines: 2, expect: ['1/3'] },
@@ -423,6 +425,14 @@ async function act(page, view, { fail }) {
   if (tap) {
     await page.locator(tap).nth(nth).click()
     await page.waitForTimeout(300)
+  }
+  // B-131: the When picker is open and sits wholly inside the left column, off the main calendar.
+  if (view.whenPicker) {
+    const box = await page.locator('[data-when-picker]').first().boundingBox({ timeout: 5000 }).catch(() => null)
+    const col = await page.locator('[data-day-column]').first().boundingBox()
+    if (!box || !col) fail('when picker: not open')
+    else if (box.x < col.x - 1 || box.x + box.width > col.x + col.width + 1)
+      fail(`when picker runs out of the left column: picker ${Math.round(box.x)}–${Math.round(box.x + box.width)}, column ${Math.round(col.x)}–${Math.round(col.x + col.width)}`)
   }
   // B-125: press on `drag.from` and move to the middle of `drag.to` without letting go,
   // so the picture is taken mid-drag. Checks the calendar follows the cursor and only `to` is highlighted.

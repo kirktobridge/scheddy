@@ -6,7 +6,6 @@ import { addDays, format, startOfDay } from 'date-fns'
 import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
-import { optionTexts, pickOption, selectText, selectValue } from './helpers/select'
 
 /** The trip cards in the results list. */
 const cardsIn = (list: HTMLElement) =>
@@ -67,6 +66,20 @@ async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
 /** The Duration control's "N days" (B-130: replaced the "When can I get away" heading). */
 const tripLength = async (n: number) =>
   waitFor(() => expect(within(screen.getByRole('group', { name: 'Duration' })).getByText(`${n} days`)).toBeTruthy())
+
+/** The When row's button (B-131), labelled "When: Jan 11 – Jan 30". */
+const whenButton = () => screen.getByRole('button', { name: /^When: / })
+
+/** A day in the open When picker, by date. */
+const pickerDay = (iso: string) => {
+  const picker = document.querySelector<HTMLElement>('[data-when-picker]')!
+  const btn = picker.querySelector<HTMLButtonElement>(`button[data-day="${new Date(iso + 'T12:00:00').toLocaleDateString()}"]`)
+  if (!btn) throw new Error(`no picker day ${iso}`)
+  return btn
+}
+
+/** The month the desktop calendar shows ("January 2027"). */
+const shownMonth = () => screen.getByTitle('Previous month').parentElement!.querySelector('span.text-2xl')!.textContent
 
 describe('Getaway query (B-17, mock mode)', () => {
   it('lists clear runs in the rail, skipping the all-day Tokyo trip', async () => {
@@ -160,15 +173,11 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(window.location.hash).toBe('#/settings/budgets')
   })
 
-  it('shows how far ahead it searches, not a "Through" sentence (B-52)', async () => {
+  it('shows the range it searches, not a "Through" sentence (B-52, B-131)', async () => {
     await openGetaway()
-    const ahead = screen.getByRole('combobox', { name: 'When' })
     const end = (n: number) => format(addDays(startOfDay(new Date()), n), 'MMM d')
-    // Closed, it reads the end date alone (B-130); the list adds the day count.
-    expect(selectText(ahead)).toBe(end(55))
-    const labels = await optionTexts(userEvent.setup(), ahead)
-    expect(labels).toContain(`${end(55)} (55 days)`)
-    expect(labels).toContain(`${end(180)} (180 days)`)
+    // Nothing picked: tomorrow to the last day the calendar shows.
+    expect(whenButton().textContent).toBe(`${end(1)} – ${end(55)}`)
     expect(screen.queryByText(/^Through /)).toBeNull()
     // The all-day rule moved into the hover help of Ignore short events.
     expect(screen.getByText(/One-off all-day events count as busy/)).toBeTruthy()
@@ -176,28 +185,113 @@ describe('Getaway query (B-17, mock mode)', () => {
     expect(screen.queryByText(/past your known schedule/i)).toBeNull()
   })
 
-  it('Escape closes the Search ahead list without clearing the Getaway query (B-96)', async () => {
+  it('Escape after one click closes only the picker and keeps the range (B-96, B-131)', async () => {
     const user = await openGetaway()
     await tripLength(3)
-    await user.click(screen.getByRole('combobox', { name: 'When' }))
-    expect(await screen.findByRole('listbox')).toBeTruthy()
+    const label = whenButton().textContent
+    await user.click(whenButton())
+    await user.click(pickerDay('2026-12-28'))
+    expect(document.querySelector('[data-when-picker]')).toBeTruthy()
     await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
+    expect(whenButton().textContent).toBe(label)
     expect(screen.getByRole('region', { name: 'Travel Planner' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Trip options' })).toBeTruthy()
-    // A second Escape, with no list open, closes the planner as before.
+    // A second Escape, with no picker open, closes the planner as before.
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Travel Planner' })).toBeNull())
     expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
   })
 
-  it('180 days finds trips past the horizon, in the URL; leaving restores it (B-52)', async () => {
+  it('two clicks pick the When range; the main calendar follows (B-131)', async () => {
+    const user = userEvent.setup()
+    renderMock(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
+    await tripLength(3)
+    expect(shownMonth()).toBe('December 2026')
+    await user.click(whenButton())
+    // No instructions in the picker: only the days and Reset.
+    const picker = document.querySelector<HTMLElement>('[data-when-picker]')!
+    expect(picker.querySelectorAll('p')).toHaveLength(0)
+    expect(within(picker).getAllByRole('button').filter((b) => !b.hasAttribute('data-day')).map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/previous/i),
+      expect.stringMatching(/next/i),
+      'Reset',
+    ])
+    // Days up to today can't be picked; tomorrow can.
+    expect(pickerDay('2026-12-17').disabled).toBe(true)
+    expect(pickerDay('2026-12-18').disabled).toBe(false)
+    // First click: the main calendar goes to that month.
+    await user.click(within(picker).getByRole('button', { name: /next/i }))
+    await user.click(pickerDay('2027-01-11'))
+    await waitFor(() => expect(shownMonth()).toBe('January 2027'))
+    // Second click: closes, and the range is set everywhere.
+    await user.click(pickerDay('2027-01-30'))
+    await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
+    expect(whenButton().textContent).toBe('Jan 11 – Jan 30')
+    await waitFor(() => expect(window.location.hash).toContain('trip=3&from=2027-01-11&to=2027-01-30'))
+    const cell = (iso: string) => document.querySelector<HTMLElement>(`button[data-date="${iso}"]`)!
+    expect(cell('2027-01-10').className).toContain('opacity-30')
+    expect(cell('2027-01-11').className).not.toContain('opacity-30')
+    expect(cell('2027-01-30').className).not.toContain('opacity-30')
+    expect(cell('2027-01-31').className).toContain('opacity-30')
+    // Every trip fits inside the range (Dec 17 + 25 = Jan 11, + 44 = Jan 30).
+    await waitFor(() => expect(bestWindows().length).toBeGreaterThan(0))
+    for (const [lo, hi] of bestWindows()) {
+      expect(lo).toBeGreaterThanOrEqual(25)
+      expect(hi).toBeLessThanOrEqual(44)
+    }
+    // Clicking a day on the main calendar never changes the range.
+    await user.click(cell('2027-01-05'))
+    expect(whenButton().textContent).toBe('Jan 11 – Jan 30')
+    // Backwards gives the same range.
+    await user.click(whenButton())
+    await user.click(pickerDay('2027-01-30'))
+    await user.click(pickerDay('2027-01-11'))
+    await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
+    expect(whenButton().textContent).toBe('Jan 11 – Jan 30')
+    // Reset: tomorrow to the last day the calendar shows, and out of the link.
+    await user.click(whenButton())
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    const end = (n: number) => format(addDays(startOfDay(new Date()), n), 'MMM d')
+    await waitFor(() => expect(whenButton().textContent).toBe(`${end(1)} – ${end(55)}`))
+    await waitFor(() => expect(window.location.hash).not.toContain('from='))
+  }, 20000)
+
+  it('a range shorter than the trip says so (B-131)', async () => {
+    window.history.replaceState(null, '', '/#/?trip=3&from=2027-01-11&to=2027-01-12')
+    renderMock(<App />)
+    const msg = await screen.findByText('Those dates are 2 days, shorter than the trip.', undefined, { timeout: 3000 })
+    expect(msg).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Trip options' })).toBeNull()
+  })
+
+  it('a link whose first day has passed starts tomorrow; wholly past acts as unpicked (B-131)', async () => {
+    window.history.replaceState(null, '', '/#/?trip=3&from=2026-12-01&to=2027-01-30')
+    renderMock(<App />)
+    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    expect(whenButton().textContent).toBe('Dec 18 – Jan 30')
+    await waitFor(() => expect(window.location.hash).toContain('from=2026-12-18&to=2027-01-30'))
+    cleanupDom()
+    window.history.replaceState(null, '', '/#/?trip=3&from=2026-12-01&to=2026-12-10')
+    renderMock(<App />)
+    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    expect(whenButton().textContent).toBe('Dec 18 – Feb 10')
+    await waitFor(() => expect(window.location.hash).toBe('#/?trip=3'))
+  })
+
+  it('an old 180-day link finds trips past the horizon; leaving restores it (B-52, B-131)', async () => {
     const user = userEvent.setup()
     renderMock(<App />)
     await user.click(await screen.findByRole('button', { name: 'Travel Planner' }, { timeout: 3000 }))
     const before = await monthsAhead(user)
-    await pickOption(user, screen.getByRole('combobox', { name: 'When' }), '180')
-    await waitFor(() => expect(window.location.hash).toContain('ahead=180'))
+    cleanupDom()
+    window.history.replaceState(null, '', '/#/?trip=3&ahead=180')
+    renderMock(<App />)
+    await screen.findByRole('region', { name: 'Travel Planner' }, { timeout: 3000 })
+    // Read as tomorrow to 180 days from today, and written back as a range.
+    expect(whenButton().textContent).toBe('Dec 18 – Jun 15')
+    await waitFor(() => expect(window.location.hash).toContain('from=2026-12-18&to=2027-06-15'))
     // The demo's work events (the known schedule) run 55 days out.
     await waitFor(() => {
       const windows = bestWindows()
@@ -210,11 +304,11 @@ describe('Getaway query (B-17, mock mode)', () => {
     cards.forEach((card, i) => expect(/Past your known schedule/.test(card.textContent!), card.textContent!).toBe(windows[i][1] > 55))
     expect(await monthsAhead(user)).toBeGreaterThan(before)
     await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
-    await waitFor(() => expect(window.location.hash).not.toContain('ahead'))
+    await waitFor(() => expect(window.location.hash).not.toContain('from'))
     expect(await monthsAhead(user)).toBe(before)
   }, 20000)
 
-  it('a shorter search only shortens the trip search (B-52)', async () => {
+  it('a shorter range only shortens the trip search (B-52)', async () => {
     window.history.replaceState(null, '', '/#/?trip=3&ahead=30')
     renderMock(<App />)
     await screen.findByRole('list', { name: 'Trip options' }, { timeout: 3000 })
@@ -222,7 +316,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const windows = bestWindows()
     expect(windows.length).toBeGreaterThan(0)
     for (const [, hi] of windows) expect(hi).toBeLessThanOrEqual(30)
-    expect(selectValue(screen.getByRole('combobox', { name: 'When' }))).toBe('30')
+    expect(whenButton().textContent).toBe('Dec 18 – Jan 16')
     // The calendar keeps its normal months (to Feb) rather than shrinking to Jan.
     expect(await monthsAhead(userEvent.setup())).toBe(2)
   })

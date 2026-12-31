@@ -68,10 +68,22 @@ describe('parseQueryParams / serializeQueryParams', () => {
     // Lenient means nothing without a trip; B-130: trip wins over old params.
     expect(parseQueryParams('lenient=1')).toEqual({})
     expect(parseQueryParams('trip=3&month=2027-01')).toEqual({ trip: 3 })
-    expect(parseQueryParams('trip=3&from=2027-01-11&to=2027-01-30')).toEqual({ trip: 3 })
   })
 
-  it('round-trips the Getaway search length (B-52), only listed choices', () => {
+  it('round-trips the When range (B-131); trip wins over a bare from/to', () => {
+    expect(parseQueryParams('trip=3&from=2027-01-11&to=2027-01-30')).toEqual({ trip: 3, from: '2027-01-11', to: '2027-01-30' })
+    expect(serializeQueryParams({ trip: 3, from: '2027-01-11', to: '2027-01-30' })).toBe('trip=3&from=2027-01-11&to=2027-01-30')
+    // Backwards comes back in order; a half or broken range is dropped.
+    expect(parseQueryParams('trip=3&from=2027-01-30&to=2027-01-11')).toEqual({ trip: 3, from: '2027-01-11', to: '2027-01-30' })
+    expect(parseQueryParams('trip=3&from=2027-01-11')).toEqual({ trip: 3 })
+    expect(parseQueryParams('trip=3&from=2027-02-30&to=2027-03-01')).toEqual({ trip: 3 })
+    // A range wins over an old `ahead`.
+    expect(parseQueryParams('trip=3&ahead=90&from=2027-01-11&to=2027-01-30')).toEqual({ trip: 3, from: '2027-01-11', to: '2027-01-30' })
+    // Without trip, from/to is the old free-time search: the plain calendar.
+    expect(parseQueryParams('from=2027-01-11&to=2027-01-30')).toEqual({})
+  })
+
+  it('still reads an old Getaway search length (B-52), only listed choices', () => {
     expect(parseQueryParams('trip=3&ahead=180')).toEqual({ trip: 3, ahead: 180 })
     expect(serializeQueryParams({ trip: 3, lenient: true, ahead: 180 })).toBe('trip=3&lenient=1&ahead=180')
     expect(parseQueryParams('trip=3&ahead=45')).toEqual({ trip: 3 })

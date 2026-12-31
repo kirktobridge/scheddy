@@ -8,7 +8,7 @@
  * The canvas encodes its query layer, the Travel Planner (B-130), as params on
  * `#/`, so it can be linked or bookmarked:
  *
- *   #/?trip=3&lenient=1&ahead=180&both=1
+ *   #/?trip=3&lenient=1&from=2027-01-11&to=2027-01-30&both=1
  *
  * Everything here is pure so it tests without a DOM; useHashRoute wires it to
  * `location.hash`.
@@ -75,8 +75,14 @@ export interface QueryParams {
   trip?: number
   /** Ignore short events: events under an hour don't block a day. */
   lenient?: boolean
-  /** Search length in days (B-52), one of SEARCH_AHEAD; absent = the canvas horizon. */
+  /**
+   * Old links only (B-52): search length in days, one of SEARCH_AHEAD. B-131 reads it
+   * as the range tomorrow..today+ahead and never writes it.
+   */
   ahead?: number
+  /** "When" range (B-131), yyyy-MM-dd, inclusive. Both or neither. */
+  from?: string
+  to?: string
   /** Together (relationship mode): search mutual-free days. */
   both?: boolean
 }
@@ -101,9 +107,20 @@ export function parseQueryParams(qs: string): QueryParams {
   out.trip = trip
   if (sp.get('lenient') === '1') out.lenient = true
   const ahead = Number(sp.get('ahead'))
-  if ((SEARCH_AHEAD as readonly number[]).includes(ahead)) out.ahead = ahead
+  // B-131: `trip` wins over `from`/`to`, which alone once meant the free-time search.
+  const from = sp.get('from') ?? ''
+  const to = sp.get('to') ?? ''
+  if (isYmd(from) && isYmd(to)) [out.from, out.to] = from <= to ? [from, to] : [to, from]
+  else if ((SEARCH_AHEAD as readonly number[]).includes(ahead)) out.ahead = ahead
   if (sp.get('both') === '1') out.both = true
   return out
+}
+
+/** A real calendar date as yyyy-MM-dd. */
+function isYmd(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const d = new Date(s + 'T00:00:00Z')
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
 }
 
 /** Serialize in a fixed key order, so equal states give equal strings. */
@@ -112,7 +129,10 @@ export function serializeQueryParams(p: QueryParams): string {
   const sp = new URLSearchParams()
   sp.set('trip', String(p.trip))
   if (p.lenient) sp.set('lenient', '1')
-  if (p.ahead) sp.set('ahead', String(p.ahead))
+  if (p.from && p.to) {
+    sp.set('from', p.from)
+    sp.set('to', p.to)
+  } else if (p.ahead) sp.set('ahead', String(p.ahead))
   if (p.both) sp.set('both', '1')
   return sp.toString()
 }

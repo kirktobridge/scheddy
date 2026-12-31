@@ -30,6 +30,8 @@ interface Props {
   balances?: Map<string, TripBalance>
   /** Trip length searched for. */
   days: number
+  /** Days in the search range (B-131); fewer than `days` gets its own message. */
+  rangeDays?: number
   /**
    * Last day of known schedule (yyyy-MM-dd: latest event on the Horizon
    * calendars). Cards whose window ends after it get a note (B-52).
@@ -308,7 +310,7 @@ export function WindowStats({ run, days, bal, note }: { run: TripRun; days: numb
  * Each card shows the best `days`-long window in the run; picking it jumps the
  * calendar there.
  */
-export default function TripResults({ runs, misses = [], skipped, balances, days, knownUntil, bothOfUs, lenient, holidayNote, onPick, sort ='leastPto', today, onSort }: Props) {
+export default function TripResults({ runs, misses = [], skipped, balances, days, rangeDays, knownUntil, bothOfUs, lenient, holidayNote, onPick, sort ='leastPto', today, onSort }: Props) {
   const shown = listedRuns(runs, balances, sort, today)
   // B-67: name and count only repeats inside trips that get a card.
   const ignored = skipped ? ignoredInRuns(shown, skipped) : []
@@ -333,12 +335,19 @@ export default function TripResults({ runs, misses = [], skipped, balances, days
         <div className="space-y-2">
           <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
             <CalendarX2 aria-hidden data-icon="no-trips" className="mt-0.5 size-4 shrink-0" />
-            <span>
-              No {days} clear days in a row in that time.
-              {!lenient && ' Try ignoring short events, or a shorter trip.'}
-            </span>
+            {rangeDays !== undefined && rangeDays < days ? (
+              // B-131: the When range itself can't hold the trip.
+              <span data-range-short="">
+                Those dates are {rangeDays} {rangeDays === 1 ? 'day' : 'days'}, shorter than the trip.
+              </span>
+            ) : (
+              <span>
+                No {days} clear days in a row in that time.
+                {!lenient && ' Try ignoring short events, or a shorter trip.'}
+              </span>
+            )}
           </p>
-          {misses.length > 0 && <NearMisses misses={misses} />}
+          {misses.length > 0 && !(rangeDays !== undefined && rangeDays < days) && <NearMisses misses={misses} />}
         </div>
       ) : (
         <>
