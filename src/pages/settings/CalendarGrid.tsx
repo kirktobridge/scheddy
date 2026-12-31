@@ -514,15 +514,18 @@ export default function CalendarGrid({
 
       <div className="w-fit min-w-0 space-y-6">
         <section aria-labelledby="cal-busy" className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
-              Time-Blocking Calendars
-            </h2>
-            {startedNew && !newUser && (
-              <Button size="sm" onClick={() => (window.location.hash = buildHash('free'))}>
-                See your free time
-              </Button>
-            )}
+          {/* B-137: the heading sits in the boxes' column, so it starts where the table does. */}
+          <div className={GRID}>
+            <div data-heading-row className="col-span-2 col-start-2 flex items-center justify-between gap-3">
+              <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
+                Time-Blocking Calendars
+              </h2>
+              {startedNew && !newUser && (
+                <Button size="sm" onClick={() => (window.location.hash = buildHash('free'))}>
+                  See your free time
+                </Button>
+              )}
+            </div>
           </div>
           <div className={GRID}>
             <div />
@@ -549,9 +552,11 @@ export default function CalendarGrid({
         </section>
 
         <section aria-labelledby="cal-off" className="space-y-3">
-          <h2 id="cal-off" className="text-sm font-semibold text-foreground">
-            Holiday Calendars
-          </h2>
+          <div className={GRID}>
+            <h2 id="cal-off" data-heading-row className="col-span-2 col-start-2 text-sm font-semibold text-foreground">
+              Holiday Calendars
+            </h2>
+          </div>
           <div className={GRID}>
             <div />
             {tray('days-off', boxLabel['days-off'])}

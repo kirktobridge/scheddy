@@ -42,6 +42,26 @@ describe('CalendarGrid (B-122)', () => {
     }
   })
 
+  it('B-137: each heading starts in the boxes column, like the table under it', () => {
+    render({ relationshipMode: true, partnerName: 'Robin' })
+    const pairs: [string, string][] = [
+      ['Time-Blocking Calendars', 'You, Working Hours'],
+      ['Holiday Calendars', 'Holiday Calendars'],
+    ]
+    for (const [heading, first] of pairs) {
+      const h = screen.getByRole('heading', { name: heading })
+      const cell = h.closest<HTMLElement>('[data-heading-row]')!
+      expect(cell.className).toMatch(/\bcol-start-2\b/)
+      expect(cell.className).toMatch(/\bcol-span-2\b/)
+      // Same column template as the table, so column 2 is the first box's left edge.
+      const headGrid = cell.parentElement!
+      const boxGrid = box(first).parentElement!
+      expect(headGrid).not.toBe(boxGrid)
+      expect(headGrid.className).toBe(boxGrid.className)
+      expect(headGrid.className).toContain('grid-cols-[5.5rem_13rem_13rem]')
+    }
+  })
+
   it('has no partner or Both rows with relationship mode off', () => {
     render({ relationshipMode: false })
     expect(screen.queryByRole('group', { name: 'Both' })).toBeNull()
