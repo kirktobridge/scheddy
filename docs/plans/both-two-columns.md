@@ -37,8 +37,9 @@ Builds on [the grid's plan](settings-calendar-grid.md) and
 - The calendar pop-up's "Blocks your time" switch shows in either Both box.
 - Example: "Us" in Both today → after this it sits in Both × Social/Other; dinner Friday 7 to 9pm
   stays busy for you, Robin and "Both of us", and counts as no one's work. Drag it to Both ×
-  Working Hours → the same, plus it counts as work for both of you (Getaway and time off treat it
-  like each person's work calendar).
+  Working Hours → the same, plus its Work and Robin's work switches turn on. Getaway doesn't
+  change: it still adds every Joint calendar's events to busy time, so in either Both box that
+  dinner blocks a trip over Friday, as it does today.
 
 ## Tests
 
@@ -51,4 +52,7 @@ Builds on [the grid's plan](settings-calendar-grid.md) and
 ## Out of scope
 
 - The holiday box keeps spanning both columns.
+- The Getaway search (`src/pages/FreePage.tsx`, `jointBusy` in the trip search) doesn't change.
+  A Joint calendar with Work on still blocks trips instead of costing leave. Treating it as each
+  person's work there is a separate, bigger item.
 - Relationship mode off: no partner or Both rows, as now.
