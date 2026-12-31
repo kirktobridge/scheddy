@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addDays, addMonths, format } from 'date-fns'
@@ -8,7 +8,7 @@ import { renderMock } from './helpers/mockApp'
 
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
 const cell = (d: string) => document.querySelector<HTMLButtonElement>(`[data-date="${d}"]`)
-const viewedMonth = () => document.querySelector('span.text-2xl.font-bold')?.textContent
+const viewedMonth = () => document.querySelector('h2.text-2xl.font-bold')?.textContent
 const focusedDate = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-date')
 
 async function setup() {
@@ -21,10 +21,31 @@ async function setup() {
 }
 
 describe('Today button on the calendar (B-113)', () => {
-  it('is shown with visible text "Today" and the name "Back to today"', async () => {
+  it('is a calendar icon with today\'s date in it, named "Back to today" (B-132)', async () => {
     await setup()
     const btn = screen.getByRole('button', { name: 'Back to today' })
-    expect(btn.textContent).toBe('Today')
+    expect(btn.title).toBe('Back to today')
+    expect(btn.querySelector('svg[data-icon="today"]')).toBeTruthy()
+    // Pinned clock is Dec 17: the icon shows 17, no word "Today".
+    expect(btn.textContent).toBe('17')
+  })
+
+  it('shows 31 on Dec 31 (B-132)', async () => {
+    vi.setSystemTime(new Date('2026-12-31T10:00:00'))
+    try {
+      await setup()
+      expect(screen.getByRole('button', { name: 'Back to today' }).textContent).toBe('31')
+    } finally {
+      // Re-arming fake timers in beforeEach doesn't reset the clock; put it back.
+      vi.setSystemTime(new Date('2026-12-17T10:00:00'))
+    }
+  })
+
+  it('stays in the corner after today is selected (B-132)', async () => {
+    const { user, today } = await setup()
+    await user.click(cell(today)!)
+    await waitFor(() => expect(cell(today)!.className).toContain('ring-brand-500'))
+    expect(screen.getByRole('button', { name: 'Back to today' })).toBeTruthy()
   })
 
   it('brings back this month, selects today and focuses it', async () => {

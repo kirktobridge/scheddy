@@ -41,8 +41,7 @@ describe('B-16 velocity warning (mock history)', () => {
     expect(row.textContent).toMatch(/^\d+/)
     await user.click(within(row).getByRole('button', { name: 'View' }))
     // The single-month (xl) header now shows next month.
-    const header = () =>
-      screen.getAllByText(/^\w+ \d{4}$/).find((el) => el.className.includes('text-2xl'))?.textContent
+    const header = () => document.querySelector('h2.text-2xl')?.textContent
     await waitFor(() => expect(header()).toMatch(new RegExp(`^${nextMonthName}`)))
   })
 })

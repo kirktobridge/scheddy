@@ -79,7 +79,7 @@ const pickerDay = (iso: string) => {
 }
 
 /** The month the desktop calendar shows ("January 2027"). */
-const shownMonth = () => screen.getByTitle('Previous month').parentElement!.querySelector('span.text-2xl')!.textContent
+const shownMonth = () => document.querySelector('h2.text-2xl')!.textContent
 
 describe('Getaway query (B-17, mock mode)', () => {
   it('lists clear runs in the rail, skipping the all-day Tokyo trip', async () => {

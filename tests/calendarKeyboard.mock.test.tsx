@@ -10,7 +10,7 @@ const ymd = (d: Date) => format(d, 'yyyy-MM-dd')
 /** Cells of the desktop single-month grid (the only one with roving tabindex). */
 const cell = (d: string) => document.querySelector<HTMLButtonElement>(`[data-date="${d}"]`)
 /** The desktop single-month card's heading (month names also label the mobile grid). */
-const viewedMonth = () => document.querySelector('span.text-2xl.font-bold')?.textContent
+const viewedMonth = () => document.querySelector('h2.text-2xl.font-bold')?.textContent
 const focusedDate = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-date')
 
 async function setup() {

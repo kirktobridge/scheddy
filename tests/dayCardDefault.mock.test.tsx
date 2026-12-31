@@ -11,7 +11,7 @@ import { renderMock } from './helpers/mockApp'
 
 /** The day card's title, e.g. "Sat, Jan 2". */
 const cardTitle = () => screen.getByText(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \w{3} \d+$/)
-const viewedMonth = () => document.querySelector('span.text-2xl.font-bold')?.textContent
+const viewedMonth = () => document.querySelector('h2.text-2xl.font-bold')?.textContent
 const cell = (d: string) => document.querySelector<HTMLElement>(`[data-date="${d}"]`)
 const ringed = () =>
   [...document.querySelectorAll<HTMLElement>('[data-date]')].filter((c) => c.className.includes('ring-brand-500')).map((c) => c.dataset.date)
