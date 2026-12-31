@@ -1,10 +1,11 @@
-# Plan Travel: a button that stands out, and one name everywhere
+# Plan Vacation: a button that stands out, and one name everywhere
 
 ## Goal
 
 The user, after trying the [Travel Planner](travel-planner.md): "I think the travel planner button
 should be colored or have some kind of visual weight that draws a little more attention to it as a
-feature. I also think the text should change from "Travel Planner" to "PLAN TRAVEL"."
+feature. I also think the text should change from "Travel Planner" to "PLAN TRAVEL"." After seeing the
+mock-ups: "can we change it to PLAN VACATION". That is the name to use.
 
 They picked the **centered** version, the bottom row of
 [this mock-up](plan-travel-button-mockup/arrow-and-centered.png). The top row, on the left with an
@@ -14,7 +15,7 @@ arrow, was turned down, and so were a softer green and the app's accent colour.
 
 **The button** (closed planner, above the day card)
 
-- It reads **PLAN TRAVEL**, bold, in capitals, with the suitcase icon just left of it. Icon and text
+- It reads **PLAN VACATION**, bold, in capitals, with the suitcase icon just left of it. Icon and text
   are centered together. No arrow.
 - Solid fill in the "Travel windows" colour (`getaway.window`), the same in both themes. Nothing
   changed in Settings -> green `#6ee7b7` with dark text and icon.
@@ -25,13 +26,13 @@ arrow, was turned down, and so were a softer green and the app's accent colour.
 
 **The name**
 
-- "Plan Travel" replaces "Travel Planner" wherever the user can read it: the panel's heading,
+- "Plan Vacation" replaces "Travel Planner" wherever the user can read it: the panel's heading,
   Settings (the Appearance section and the help texts) and the screen-reader labels.
-- Only the button shows capitals. Panel open -> its heading reads "Plan Travel", and the ✕ is
-  labelled "Close Plan Travel".
-- A screen reader hears "Plan Travel" for the button, not capitals.
+- Only the button shows capitals. Panel open -> its heading reads "Plan Vacation", and the ✕ is
+  labelled "Close Plan Vacation".
+- A screen reader hears "Plan Vacation" for the button, not capitals.
 - In sentences, reword where the new name reads oddly as a subject. "Travel Planner counts each
-  weekday of a trip as a PTO day" -> "Plan Travel counts each weekday of a trip as a PTO day" is fine.
+  weekday of a trip as a PTO day" -> "Plan Vacation counts each weekday of a trip as a PTO day" is fine.
 
 ## Not included
 
@@ -45,7 +46,7 @@ arrow, was turned down, and so were a softer green and the app's accent colour.
 
 ## Approach
 
-- `TravelPlannerButton` in `src/components/TravelPlanner.tsx`. Write "Plan Travel" in the markup and
+- `TravelPlannerButton` in `src/components/TravelPlanner.tsx`. Write "Plan Vacation" in the markup and
   capitalise with CSS (`uppercase`), so tests and screen readers get the normal name.
 - `src/lib/designTokens.ts` already picks readable text for a fill: `onAccentColor`. Reuse it.
 - Internal names (`TravelPlanner`, `data-travel-planner*`, `getaway.*`) stay, so saved settings and

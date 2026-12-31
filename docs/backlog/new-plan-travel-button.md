@@ -1,6 +1,6 @@
 ---
 id: new-plan-travel-button
-title: Travel Planner becomes Plan Travel, opened by a solid green, centered PLAN TRAVEL button
+title: Travel Planner becomes Plan Vacation, opened by a solid green, centered PLAN VACATION button
 status: open
 size: S
 plan: [Plan](plans/plan-travel-button.md)
