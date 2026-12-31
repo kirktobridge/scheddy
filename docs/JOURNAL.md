@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Calendar grid names say what each part is
+Refs: B-126
+
+The Calendars page's sections are now "Time-Blocking Calendars" and "Holiday Calendars", and its
+columns "Working Hours" and "Social/Other", replacing question-style titles the user found
+bizarre. Toasts and screen reader names use the same words.
+
 ## 2026-12-30 — Calendars as a "Who's busy?" grid
 Refs: B-122
 

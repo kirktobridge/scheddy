@@ -36,9 +36,9 @@ import { INPUT, PARTNER_HEADING, type Update } from './shared'
 export type Held = { id: string; from?: CalendarBox; copy?: boolean }
 
 /**
- * B-122: Settings → Calendars as a "Who's busy?" grid. On the
+ * B-122: Settings → Calendars as a "Time-Blocking Calendars" grid. On the
  * left, the calendars in no box ("Not used"); on the right, You / partner /
- * Both × At work / Other plans, then "Which days are you off?". Click a list
+ * Both × Working Hours / Social/Other, then "Holiday Calendars". Click a list
  * row to pick it up and a box to drop it, or drag a row or card; a card
  * dropped on the list leaves that box. Click a card for its switches. Every
  * drop is a settings patch from calendarRoles.ts, so no new setting is stored.
@@ -95,12 +95,12 @@ export default function CalendarGrid({
     : []
 
   const boxLabel: Record<CalendarBox, string> = {
-    'you-work': 'You, at work',
-    'you-other': 'You, other plans',
-    'partner-work': `${partner}, at work`,
-    'partner-other': `${partner}, other plans`,
+    'you-work': 'You, Working Hours',
+    'you-other': 'You, Social/Other',
+    'partner-work': `${partner}, Working Hours`,
+    'partner-other': `${partner}, Social/Other`,
     both: 'Both',
-    'days-off': 'Days off',
+    'days-off': 'Holiday Calendars',
   }
 
   /** Applies a grid change and toasts where the calendar is now, with Undo back to every switch as it was. */
@@ -434,7 +434,7 @@ export default function CalendarGrid({
         <section aria-labelledby="cal-busy" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
-              Who's busy?
+              Time-Blocking Calendars
             </h2>
             {startedNew && !newUser && (
               <Button size="sm" onClick={() => (window.location.hash = buildHash('free'))}>
@@ -444,11 +444,11 @@ export default function CalendarGrid({
           </div>
           <div className="grid grid-cols-[5.5rem_auto_auto] overflow-hidden rounded-lg border border-border bg-card [&>*]:border-border">
             <div className="border-b" />
-            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">At work</div>
-            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Other plans</div>
+            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Working Hours</div>
+            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Social/Other</div>
             {rowHead('You')}
-            {cell('you-work', 'You, at work', 'border-l')}
-            {cell('you-other', 'You, other plans', 'border-l')}
+            {cell('you-work', boxLabel['you-work'], 'border-l')}
+            {cell('you-other', boxLabel['you-other'], 'border-l')}
             {newUser && (
               <p data-testid="new-user-line" className="col-span-2 col-start-2 border-l px-3 pb-3 text-sm text-foreground">
                 Drag in the calendars that make you busy
@@ -457,8 +457,8 @@ export default function CalendarGrid({
             {rel && (
               <>
                 {rowHead(partner, true)}
-                {cell('partner-work', `${partner}, at work`, 'border-t border-l')}
-                {cell('partner-other', `${partner}, other plans`, 'border-t border-l')}
+                {cell('partner-work', boxLabel['partner-work'], 'border-t border-l')}
+                {cell('partner-other', boxLabel['partner-other'], 'border-t border-l')}
                 {rowHead('Both', true)}
                 {cell('both', 'Both', 'col-span-2 border-t border-l')}
               </>
@@ -468,9 +468,9 @@ export default function CalendarGrid({
 
         <section aria-labelledby="cal-off" className="space-y-3">
           <h2 id="cal-off" className="text-sm font-semibold text-foreground">
-            Which days are you off?
+            Holiday Calendars
           </h2>
-          <div className="rounded-lg border border-border bg-card">{cell('days-off', 'Days off')}</div>
+          <div className="rounded-lg border border-border bg-card">{cell('days-off', boxLabel['days-off'])}</div>
         </section>
       </div>
 

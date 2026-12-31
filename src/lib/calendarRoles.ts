@@ -156,7 +156,7 @@ export function calendarRoleNames(settings: Settings, id: string): string[] {
 }
 
 // ---------------------------------------------------------------------------
-// B-122: the "Who's busy?" grid. Each box stands for a set of today's switches;
+// B-122: the "Time-Blocking Calendars" grid. Each box stands for a set of today's switches;
 // no new setting is stored. These pure functions read a calendar's boxes from
 // its switches and turn a drop, a move or a removal back into a settings patch.
 
@@ -259,12 +259,12 @@ export function removeFromBox(settings: Settings, id: string, box: CalendarBox):
 /**
  * Puts a calendar in a box. It first leaves any box that conflicts (a drop in
  * Both takes it out of the You and partner rows), and a calendar that was in
- * no "Who's busy?" box also gets "List events in day card".
+ * no "Time-Blocking Calendars" box also gets "List events in day card".
  */
 export function addToBox(settings: Settings, id: string, box: CalendarBox): Partial<Settings> {
   const current = calendarBoxes(settings, id)
   const clear = CONFLICTS[box].filter((b) => current.includes(b)).flatMap((b) => BOX_CLEARS[b])
-  // "Other plans" and Both don't carry a Work flag.
+  // "Social/Other" and Both don't carry a Work flag.
   if (box === 'you-other' || box === 'both') clear.push('workCalendarIds')
   if (box === 'partner-other' || box === 'both') clear.push('partnerWorkCalendarIds')
   const set = [...BOX_SETS[box]]

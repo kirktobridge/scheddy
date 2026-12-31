@@ -4,7 +4,7 @@ import CalendarGrid from './CalendarGrid'
 import type { Update } from './shared'
 
 /**
- * Settings → Calendars. B-122: the "Who's busy?" grid (CalendarGrid) with
+ * Settings → Calendars. B-122: the "Time-Blocking Calendars" grid (CalendarGrid) with
  * Holds under it. Replaces B-105's list with details.
  */
 export default function CalendarsPanel({
