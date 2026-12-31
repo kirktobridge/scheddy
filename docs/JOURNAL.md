@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Travel Planner picks a date range
+Refs: B-131, travel-planner
+
+The Travel Planner's When row now shows a range, such as "Jan 11 – Jan 30", and opens a small
+calendar where two clicks pick it, so a trip can be searched before and after given days, not
+only up to an end date. The first click turns the main calendar to that month, and the range is
+in the link; old Search ahead links still open.
+
 ## 2026-12-31 — Travel Planner replaces the filter bar
 Refs: B-130, travel-planner
 
