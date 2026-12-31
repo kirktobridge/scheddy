@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Today's bars keep the morning readable
+Refs: B-135
+
+On today's day card, the hours already gone are muted under a light wash instead of being
+covered with almost the card's own colour, so the You and partner lanes still read as a
+comparison. A thin now line crosses both lanes, and the partner lane gets the hour marks too.
+
 ## 2026-12-31 — The year shows it goes somewhere
 Refs: B-133, month-header
 

@@ -108,6 +108,29 @@ function skyLane(sky: string, startFrac: number, endFrac: number) {
   } as CSSProperties
 }
 
+/**
+ * B-135: the part of today already gone. A light wash mutes it, so the free and
+ * busy stretches and ticks stay readable underneath, and a thin line marks now.
+ */
+function Elapsed({ nowFrac }: { nowFrac: number }) {
+  return (
+    <>
+      <div
+        data-elapsed
+        className="pointer-events-none absolute inset-y-0 left-0 bg-white/45 dark:bg-black/35"
+        style={{ width: `${nowFrac * 100}%` }}
+      />
+      {nowFrac < 1 && (
+        <div
+          data-now-marker
+          className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ash-900 dark:bg-white"
+          style={{ left: `${nowFrac * 100}%` }}
+        />
+      )}
+    </>
+  )
+}
+
 export default function DayTimelineCard({ date, slots, windows, busy, now, dayStart, windowOrder, dayInfo, slotInfo, overlapBusy, overlapShadeColor, partnerBusy, partnerName, freeTint = '', freeSky, reasons, events, calendarColors, onPlanDate, dateMinHours, share, onHold, holdTargets, holdDefaults, onWhatIf }: Props) {
   const info = dayInfo(date)
   const { segments, nowFrac, ticks } = dayTimeline(busy, windows, date, now, dayStart)
@@ -305,12 +328,7 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
               style={{ left: `${t.frac * 100}%` }}
             />
           ))}
-          {nowFrac > 0 && (
-            <div
-              className="absolute inset-y-0 left-0 bg-ash-100/70 dark:bg-ash-900/60"
-              style={{ width: `${nowFrac * 100}%` }}
-            />
-          )}
+          {nowFrac > 0 && <Elapsed nowFrac={nowFrac} />}
         </div>
         {partnerBusy && (
           <div className="mt-2">
@@ -327,12 +345,14 @@ export default function DayTimelineCard({ date, slots, windows, busy, now, daySt
                     style={{ left: `${s.startFrac * 100}%`, width: `${(s.endFrac - s.startFrac) * 100}%` }}
                   />
                 ))}
-              {nowFrac > 0 && (
+              {ticks.slice(1, -1).map((t, i) => (
                 <div
-                  className="absolute inset-y-0 left-0 bg-ash-100/70 dark:bg-ash-900/60"
-                  style={{ width: `${nowFrac * 100}%` }}
+                  key={`t${i}`}
+                  className="absolute inset-y-0 w-px bg-white/70 dark:bg-ash-900/60"
+                  style={{ left: `${t.frac * 100}%` }}
                 />
-              )}
+              ))}
+              {nowFrac > 0 && <Elapsed nowFrac={nowFrac} />}
             </div>
           </div>
         )}
