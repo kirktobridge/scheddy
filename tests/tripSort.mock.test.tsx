@@ -35,8 +35,8 @@ const sortBox = () => screen.getByRole('combobox', { name: 'Sort trips' })
 async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
   const user = userEvent.setup()
   renderMock(<FreePage />, overrides)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
-  await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
   await screen.findByRole('list', { name: 'Trip options' })
   return user
 }

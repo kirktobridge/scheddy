@@ -65,10 +65,10 @@ describe('B-102 day card and next moves together (desktop)', () => {
     renderMock(<FreePage />)
     await ready()
 
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     await waitFor(() => expect(screen.queryByText(/Your next moves/)).toBeNull())
     // B-130: the planner replaces the day card and Your next moves.
-    expect(screen.getByRole('button', { name: 'Close Travel Planner' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close Plan Vacation' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'What if…' })).toBeNull()
 
     await user.keyboard('{Escape}')
@@ -81,15 +81,15 @@ describe('B-102 day card and next moves together (desktop)', () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
-    await screen.findByRole('region', { name: 'Travel Planner' })
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
+    await screen.findByRole('region', { name: 'Plan Vacation' })
     // A day clicked while the panel is open, so Plan has to move the card off it.
     await user.click(cell('2026-12-22')!)
 
     // The mock Gym rule suggests Sat 12/19 (see rituals.mock.test.tsx).
     const gym = (await screen.findByText('gym this week')).closest('.rounded-xl') as HTMLElement
     await user.click(within(gym).getByRole('button', { name: 'Plan' }))
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Travel Planner' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan Vacation' })).toBeNull())
     expect(cardTitle().textContent).toBe('Sat, Dec 19')
     expect(screen.getByText(/Your next moves/)).toBeTruthy()
   })
@@ -99,8 +99,8 @@ describe('B-102 day card and next moves together (desktop)', () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
-    await screen.findByRole('region', { name: 'Travel Planner' })
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
+    await screen.findByRole('region', { name: 'Plan Vacation' })
     // A day clicked while the panel is open, so Protect has to move the card off it.
     await user.click(cell('2026-12-22')!)
 
@@ -108,7 +108,7 @@ describe('B-102 day card and next moves together (desktop)', () => {
     // The button names the day it protects, as M/d or a weekday (read before it turns into Confirm).
     const day = protect.textContent!.replace(/^Protect /, '')
     await user.click(protect)
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Travel Planner' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan Vacation' })).toBeNull())
     expect(cardTitle().textContent).not.toBe('Tue, Dec 22')
     expect(cardTitle().textContent).toMatch(/\//.test(day) ? new RegExp(`${format(new Date(`2026/${day}`), 'MMM d')}$`) : new RegExp(`^${day}, `))
   })

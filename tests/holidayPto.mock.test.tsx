@@ -35,8 +35,8 @@ const flat = { leaveBalance: 160, leaveAccrualAmount: 0, leaveCarriedOver: 0, le
 async function firstBefore(overrides: Parameters<typeof renderMock>[1]) {
   const user = userEvent.setup()
   renderMock(<FreePage />, { ...flat, ...overrides })
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
-  await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
   const list = await screen.findByRole('list', { name: 'Trip options' })
   let v = NaN
   await waitFor(() => {

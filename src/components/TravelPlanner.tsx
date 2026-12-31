@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { addDays, format, isSameYear, startOfDay } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
-import { ChevronDown, ChevronRight, Luggage, Minus, Plus, X } from 'lucide-react'
+import { ChevronDown, Luggage, Minus, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import HelpLabel from './HelpLabel'
+import { onAccentColor } from '../lib/colorMix'
 import { RANGE_MAX_DAYS, TRIP_MAX, TRIP_MIN, type QueryState } from '../hooks/useQueryMode'
 
 /** The day card's shape (DayTimelineCard), so the panel sits where it sat. */
@@ -16,18 +17,23 @@ const CARD = 'rounded-2xl bg-white p-4 shadow-sm dark:bg-ash-800 dark:shadow-non
 // B-131: w-40 (was w-36) so the When range ("Dec 30 – Feb 22") reads whole.
 const BOX = 'h-8 w-40 shrink-0'
 
-/** B-130: the closed planner, a full-width button above the day card. */
-export function TravelPlannerButton({ onOpen }: { onOpen: () => void }) {
+/**
+ * B-130: the closed planner, a full-width button above the day card. B-134: a
+ * solid fill in the Travel windows colour (`getaway.window`), centered capitals
+ * "PLAN VACATION" with the suitcase; text and icon take the readable of dark or
+ * white for that fill. Capitals come from CSS so screen readers hear the name.
+ */
+export function TravelPlannerButton({ onOpen, color }: { onOpen: () => void; color: string }) {
   return (
     <button
       type="button"
       onClick={onOpen}
       data-travel-planner-button=""
-      className={`${CARD} flex w-full items-center gap-2 py-3 text-left text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:bg-ash-700`}
+      style={{ backgroundColor: color, color: onAccentColor(color) }}
+      className="flex w-full items-center justify-center gap-2 rounded-2xl p-4 py-3 text-sm font-bold uppercase tracking-wide shadow-sm transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:shadow-none"
     >
-      <Luggage aria-hidden data-icon="travel-planner" className="size-4 shrink-0 text-muted-foreground" />
-      <span className="flex-1">Travel Planner</span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <Luggage aria-hidden data-icon="travel-planner" className="size-4 shrink-0" />
+      <span>Plan Vacation</span>
     </button>
   )
 }
@@ -159,12 +165,12 @@ const WHO_TAB =
 
 export default function TravelPlanner({ query, rel, togetherColor, now, onFirstPick, children }: Props) {
   return (
-    <section aria-label="Travel Planner" data-travel-planner="" className="space-y-3">
+    <section aria-label="Plan Vacation" data-travel-planner="" className="space-y-3">
       <div className={`${CARD} space-y-3`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <Luggage aria-hidden data-icon="travel-planner" className="size-4 shrink-0 text-muted-foreground" />
-            Travel Planner
+            Plan Vacation
           </h2>
           <Button
             type="button"
@@ -172,7 +178,7 @@ export default function TravelPlanner({ query, rel, togetherColor, now, onFirstP
             size="icon-sm"
             onClick={query.clear}
             title="Close (Esc)"
-            aria-label="Close Travel Planner"
+            aria-label="Close Plan Vacation"
             className="-my-1 -mr-2 shrink-0 text-muted-foreground hover:text-foreground"
           >
             <X aria-hidden />

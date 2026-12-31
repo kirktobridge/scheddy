@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 async function waitForCanvas() {
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
 }
 
 describe('B-103 top bar', () => {

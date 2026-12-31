@@ -10,7 +10,7 @@ import { renderMock } from './helpers/mockApp'
 // Travel Planner opens from a button above the day card, in the left column.
 
 const cardTitle = () => screen.getByText(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \w{3} \d+$/)
-const panel = () => screen.queryByRole('region', { name: 'Travel Planner' })
+const panel = () => screen.queryByRole('region', { name: 'Plan Vacation' })
 const cell = (d: string) => document.querySelector<HTMLElement>(`[data-date="${d}"]`)
 
 async function ready() {
@@ -32,36 +32,56 @@ describe('Travel Planner replaces the filter bar (B-130)', () => {
   it('the closed button sits above the day card', async () => {
     renderMock(<FreePage />)
     await ready()
-    const button = screen.getByRole('button', { name: 'Travel Planner' })
+    const button = screen.getByRole('button', { name: 'Plan Vacation' })
     expect(button.compareDocumentPosition(cardTitle()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(panel()).toBeNull()
+  })
+
+  // B-134: a solid button in the Travel windows colour, centered capitals.
+  it.each([
+    [undefined, 'rgb(110, 231, 183)', 'dark'],
+    ['#1e3a8a', 'rgb(30, 58, 138)', 'white'],
+    ['#fdba74', 'rgb(253, 186, 116)', 'dark'],
+  ])('the button fills with the Travel windows colour %s, with readable text', async (custom, fill, ink) => {
+    renderMock(<FreePage />, custom ? { tokens: { 'getaway.window': custom } } : {})
+    await ready()
+    const button = screen.getByRole('button', { name: 'Plan Vacation' })
+    expect(button.style.backgroundColor).toBe(fill)
+    const text = button.style.color
+    if (ink === 'white') expect(text).toMatch(/rgb\(255, 255, 255\)|#fff/i)
+    else expect(text).not.toMatch(/rgb\(255, 255, 255\)|#fff/i)
+    expect(button.className).toContain('uppercase')
+    expect(button.className).toContain('justify-center')
+    expect(button.textContent).toBe('Plan Vacation')
+    // No arrow: only the suitcase.
+    expect(button.querySelectorAll('svg')).toHaveLength(1)
   })
 
   it('opening replaces the day card and Your next moves; the close button brings them back', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     expect(panel()).toBeTruthy()
     expect(screen.queryByText(/Your next moves/)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Travel Planner' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Plan Vacation' })).toBeNull()
     // The rows of questions.
     const p = panel()!
     expect(within(p).getByText('Duration')).toBeTruthy()
     expect(within(p).getByText('When')).toBeTruthy()
     expect(within(p).getByText('Ignore short events')).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(screen.getByText(/Your next moves/)).toBeTruthy())
     expect(panel()).toBeNull()
-    expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy()
   })
 
   it('Escape closes the panel', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     expect(panel()).toBeTruthy()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(panel()).toBeNull())
@@ -72,11 +92,11 @@ describe('Travel Planner replaces the filter bar (B-130)', () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     const today = format(new Date(), 'yyyy-MM-dd')
     await user.click(cell(today)!)
     expect(panel()).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(cardTitle().textContent).toBe(format(new Date(), 'EEE, MMM d')))
   })
 
@@ -84,7 +104,7 @@ describe('Travel Planner replaces the filter bar (B-130)', () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await ready()
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     const together = within(panel()!).getByRole('tab', { name: 'Together' })
     expect(within(panel()!).getByRole('tab', { name: 'Solo' }).getAttribute('aria-selected')).toBe('true')
     await user.click(together)
@@ -95,7 +115,7 @@ describe('Travel Planner replaces the filter bar (B-130)', () => {
     const user = userEvent.setup()
     renderMock(<FreePage />, { relationshipMode: false })
     await screen.findByText(/Top picks/)
-    await user.click(await screen.findByRole('button', { name: 'Travel Planner' }))
+    await user.click(await screen.findByRole('button', { name: 'Plan Vacation' }))
     expect(panel()).toBeTruthy()
     expect(within(panel()!).queryByText('Who')).toBeNull()
     expect(within(panel()!).queryByRole('tab', { name: 'Together' })).toBeNull()
@@ -108,7 +128,7 @@ describe('Travel Planner replaces the filter bar (B-130)', () => {
       renderMock(<FreePage queryParams={hash.slice(3)} onQueryParamsChange={() => {}} />)
       await ready()
       expect(panel()).toBeNull()
-      expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy()
     },
   )
 })

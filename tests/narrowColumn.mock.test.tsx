@@ -22,7 +22,7 @@ describe('B-129 narrow left column', () => {
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
     const col = document.querySelector<HTMLElement>('[data-day-column]')!
-    await user.click(within(col).getByRole('button', { name: 'Travel Planner' }))
-    await waitFor(() => expect(within(col).getByRole('region', { name: 'Travel Planner' })).toBeTruthy())
+    await user.click(within(col).getByRole('button', { name: 'Plan Vacation' }))
+    await waitFor(() => expect(within(col).getByRole('region', { name: 'Plan Vacation' })).toBeTruthy())
   })
 })

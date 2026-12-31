@@ -10,7 +10,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-const panel = () => screen.queryByRole('region', { name: 'Travel Planner' })
+const panel = () => screen.queryByRole('region', { name: 'Plan Vacation' })
 
 async function waitForCanvas() {
   await waitFor(() => expect(document.querySelector('[data-day-column]')).toBeTruthy(), { timeout: 3000 })
@@ -41,7 +41,7 @@ describe('B-03 URL state (mock mode)', () => {
       renderMock(<App />)
       await waitForCanvas()
       expect(panel()).toBeNull()
-      expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy()
     },
   )
 
@@ -64,11 +64,11 @@ describe('B-03 URL state (mock mode)', () => {
     await waitForCanvas()
     const before = window.history.length
 
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
     await waitFor(() => expect(window.location.hash).toBe('#/?trip=3'))
     await user.click(within(panel()!).getByRole('tab', { name: 'Together' }))
     await waitFor(() => expect(window.location.hash).toBe('#/?trip=3&both=1'))
-    await user.click(screen.getByRole('button', { name: 'Close Travel Planner' }))
+    await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(window.location.hash).toBe('#/'))
 
     expect(window.history.length).toBe(before)

@@ -9,8 +9,8 @@ import { renderMock } from './helpers/mockApp'
 async function openGetaway() {
   const user = userEvent.setup()
   renderMock(<FreePage />)
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
-  await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
+  await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
   const list = await screen.findByRole('list', { name: 'Trip options' })
   return { user, list }
 }
@@ -59,7 +59,7 @@ describe('Getaway in the new look (B-108)', () => {
 
   it('gives the planner card its rows and token colours (B-130)', async () => {
     await openGetaway()
-    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    const panel = screen.getByRole('region', { name: 'Plan Vacation' })
     expect(within(panel).getByRole('group', { name: 'Duration' })).toBeTruthy()
     expect(within(panel).getByRole('button', { name: /^When: / })).toBeTruthy()
     expect(within(panel).getByRole('switch', { name: 'Ignore short events' })).toBeTruthy()
@@ -68,7 +68,7 @@ describe('Getaway in the new look (B-108)', () => {
 
   it('draws the Who switcher as one outlined box, the size of the Duration box (B-130)', async () => {
     await openGetaway()
-    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    const panel = screen.getByRole('region', { name: 'Plan Vacation' })
     const who = within(panel).getByRole('tablist', { name: 'Who' })
     const duration = within(panel).getByRole('group', { name: 'Duration' })
     const when = within(panel).getByRole('button', { name: /^When: / })
@@ -85,9 +85,9 @@ describe('Getaway in the new look (B-108)', () => {
   it('writes Together in the relationship colour, picked or not (B-130)', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />, { tokens: { 'relationship.dateMarker': '#123456' } })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Travel Planner' })).toBeTruthy(), { timeout: 3000 })
-    await user.click(screen.getByRole('button', { name: 'Travel Planner' }))
-    const panel = await screen.findByRole('region', { name: 'Travel Planner' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
+    await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
+    const panel = await screen.findByRole('region', { name: 'Plan Vacation' })
     const together = within(panel).getByRole('tab', { name: 'Together' })
     expect(together.style.color).toBe('rgb(18, 52, 86)')
     await user.click(together)
@@ -98,7 +98,7 @@ describe('Getaway in the new look (B-108)', () => {
 
   it('fills the picked Who option solid and fades the other (B-130)', async () => {
     await openGetaway()
-    const panel = screen.getByRole('region', { name: 'Travel Planner' })
+    const panel = screen.getByRole('region', { name: 'Plan Vacation' })
     for (const name of ['Solo', 'Together']) {
       const tab = within(panel).getByRole('tab', { name })
       // Active-only fill, so the unpicked tab stays quiet; the fade is lifted when picked.
