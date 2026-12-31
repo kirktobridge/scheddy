@@ -19,7 +19,9 @@ under "Needs you" is skipped until it's answered.
 |----|-------|------|------|----------|-----------|
 | B-133 | Month header year shows an arrow and a "Year In Review" tooltip on hover | S | [Plan](plans/month-header.md) | | |
 | B-135 | Today's day card bars keep the hours already gone readable, not blacked out | S | | | |
+| B-137 | Calendar settings: section headings start where their tables start | S | | | |
 | B-134 | Travel Planner becomes Plan Vacation, opened by a solid green, centered PLAN VACATION button | S | [Plan](plans/plan-travel-button.md) | | |
+| B-136 | Calendar settings: Both row gets its own Working Hours and Social/Other boxes | S | [Plan](plans/both-two-columns.md) | | |
 
 ## Done
 
