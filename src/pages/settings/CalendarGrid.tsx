@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,6 +42,22 @@ const GRID = 'grid grid-cols-[5.5rem_13rem_13rem] gap-2'
  * tray stays white (the others fade); dark theme: one step lighter than a tray.
  */
 const LIT = 'bg-card dark:bg-accent'
+/** B-125: the box under the cursor (or with the focus) that can take what's in your hand. */
+const HOT = 'ring-2 ring-foreground/70'
+
+/** B-125: the calendar following the cursor: where the pointer is, and where on the calendar it was grabbed. */
+type Ghost = { x: number; y: number; dx: number; dy: number; w: number; h: number }
+/** The calendar under a row or plus: the whole list row, or the card the plus sits on. */
+const ghostSource = (el: HTMLElement): Element =>
+  el.hasAttribute('data-calendar-row')
+    ? (el.parentElement ?? el)
+    : el.hasAttribute('data-plus')
+      ? (el.parentElement?.querySelector('[data-card]') ?? el)
+      : el
+const ghostAt = (el: HTMLElement, x: number, y: number): Ghost => {
+  const r = ghostSource(el).getBoundingClientRect()
+  return { x, y, dx: x - r.left, dy: y - r.top, w: r.width, h: r.height }
+}
 
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
 export type Held = { id: string; from?: CalendarBox; copy?: boolean }
@@ -66,11 +83,23 @@ export default function CalendarGrid({
   const [held, setHeld] = useState<Held | null>(null)
   // Which pop-up is open: `${box}:${id}`, or `list:${id}` for a "Not used" row.
   const [openKey, setOpenKey] = useState<string | null>(null)
+  // B-125: the calendar under the cursor (none from the keyboard), the box under it, and the box with the focus.
+  const [ghost, setGhost] = useState<Ghost | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
+  const [focusBox, setFocusBox] = useState<CalendarBox | null>(null)
+  const heldRef = useRef(held)
+  heldRef.current = held
 
   // Escape, or a click anywhere that isn't a box, a row, a card or a plus, puts it back.
   const holding = held !== null
   useEffect(() => {
-    if (!holding) return
+    if (!holding) {
+      // Dropped or put back: nothing stays at the cursor.
+      setGhost(null)
+      setHover(null)
+      setFocusBox(null)
+      return
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setHeld(null)
     }
@@ -139,23 +168,35 @@ export default function CalendarGrid({
     place(held.id, removeFromBox(settings, held.id, held.from))
     setHeld(null)
   }
-  const pickUp = (next: Held) =>
-    setHeld((cur) => (cur && cur.id === next.id && cur.from === next.from && !!cur.copy === !!next.copy ? null : next))
+  /** Click to pick up (or put back). A mouse click (`detail` > 0) puts it under the cursor; Enter doesn't. */
+  const pickUp = (next: Held, e?: React.MouseEvent<HTMLElement>) => {
+    const same = held && held.id === next.id && held.from === next.from && !!held.copy === !!next.copy
+    setHeld(same ? null : next)
+    setGhost(!same && e && e.detail > 0 ? ghostAt(e.currentTarget, e.clientX, e.clientY) : null)
+    setHover(null)
+  }
 
   // Pointer drag: press on a card or row, move a few pixels → it's in your hand;
   // let go over a box (or the list) → dropped there. No drag package (plan).
-  const press = useRef<{ held: Held; x: number; y: number; moved: boolean } | null>(null)
+  const press = useRef<{ held: Held; ghost: Ghost; moved: boolean } | null>(null)
   const swallowClick = useRef(false)
   const latest = useRef({ drop, dropInList })
   latest.current = { drop, dropInList }
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const p = press.current
-      if (!p || p.moved) return
-      if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 5) return
-      p.moved = true
-      setHeld(p.held)
-      setOpenKey(null)
+      if (p && !p.moved) {
+        if (Math.abs(e.clientX - p.ghost.x) + Math.abs(e.clientY - p.ghost.y) < 5) return
+        p.moved = true
+        heldRef.current = p.held
+        setHeld(p.held)
+        setGhost(p.ghost)
+        setOpenKey(null)
+      }
+      if (!heldRef.current) return
+      // The calendar follows the cursor; it doesn't catch the pointer, so the target is what's under it.
+      setGhost((g) => (g ? { ...g, x: e.clientX, y: e.clientY } : g))
+      setHover((e.target as Element | null)?.closest?.('[data-box]')?.getAttribute('data-box') ?? null)
     }
     const onUp = (e: PointerEvent) => {
       const p = press.current
@@ -180,11 +221,13 @@ export default function CalendarGrid({
       window.removeEventListener('pointerup', onUp)
     }
   }, [])
-  const startPress = (next: Held) => (e: React.PointerEvent) => {
+  const startPress = (next: Held) => (e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return
     swallowClick.current = false
-    press.current = { held: next, x: e.clientX, y: e.clientY, moved: false }
+    press.current = { held: next, ghost: ghostAt(e.currentTarget, e.clientX, e.clientY), moved: false }
   }
+  /** The box to highlight strongly: under the cursor, or (without a mouse) the one with the focus. */
+  const hot = ghost ? hover : focusBox
   /** A click that ended a drag isn't also a click. */
   const clicked = () => {
     if (!swallowClick.current) return true
@@ -255,10 +298,13 @@ export default function CalendarGrid({
   const card = (cal: GCalendar, box: CalendarBox) => {
     const isHeld = held?.id === cal.id && held.from === box && !held.copy
     const key = `${box}:${cal.id}`
+    // B-125: while it follows the cursor, its spot stays, faded; from the keyboard, it's ringed.
+    const left = isHeld && ghost !== null
     // A ringed card shows only its ring: the plus would sit on top of it.
-    const ringed = isHeld || openKey === key
+    const ringed = (isHeld && !left) || openKey === key
     const diffs = boxDifferences(settings, cal.id)
     const copyable = canCopy(settings, cal.id)
+    const copyHeld = !!held?.copy && held.id === cal.id && held.from === box
     return (
       <div key={cal.id} className="group/card relative min-w-0">
       <Popover open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
@@ -276,7 +322,7 @@ export default function CalendarGrid({
             }}
             className={`flex h-8 w-full touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
               ringed ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
-            }`}
+            } ${left ? 'opacity-40' : ''}`}
           >
             <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(cal) }} />
             <span className="min-w-0 flex-1 truncate">{cal.summary}</span>
@@ -291,21 +337,28 @@ export default function CalendarGrid({
           {popUp(cal)}
         </PopoverContent>
       </Popover>
-        {copyable && !ringed && (
+        {copyable && !ringed && !left && (
           // The plus: a copy in your hand, the original stays. Badge on the top right corner.
           <button
             type="button"
             data-plus={cal.id}
             // While something is in your hand, Tab only goes through the boxes that can take it.
-            tabIndex={held && !(held.copy && held.id === cal.id && held.from === box) ? -1 : undefined}
+            tabIndex={held && !copyHeld ? -1 : undefined}
             aria-label={`Also put ${cal.summary} in another box`}
             onPointerDown={startPress({ id: cal.id, from: box, copy: true })}
             onClick={(e) => {
               e.stopPropagation()
-              if (clicked()) pickUp({ id: cal.id, from: box, copy: true })
+              if (clicked()) pickUp({ id: cal.id, from: box, copy: true }, e)
             }}
-            className={`absolute -top-2 -right-2 flex size-5 touch-none items-center justify-center rounded-full border border-border bg-popover text-popover-foreground shadow-xs focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none group-hover/card:opacity-100 ${
-              held?.copy && held.id === cal.id && held.from === box ? 'opacity-100' : 'opacity-0'
+            data-covered={(copyHeld && ghost !== null) || undefined}
+            className={`absolute -top-2 -right-2 flex size-5 touch-none items-center justify-center rounded-full border border-border bg-popover text-popover-foreground shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+              // B-125: the copy following the cursor starts on top of the plus, so the plus hides
+              // (still there to click and put it back) instead of peeking out from under it.
+              copyHeld && ghost
+                ? 'opacity-0'
+                : copyHeld
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100'
             }`}
           >
             <Plus aria-hidden className="size-3" />
@@ -322,6 +375,7 @@ export default function CalendarGrid({
    */
   const tray = (box: CalendarBox, label: string) => {
     const lit = held !== null && targets.includes(box)
+    const isHot = lit && hot === box
     const faded =
       (held !== null && !lit && held.from !== box) || (newUser && held === null && !box.startsWith('you-'))
     const wide = box === 'both' || box === 'days-off'
@@ -333,10 +387,11 @@ export default function CalendarGrid({
         aria-label={label}
         data-box={box}
         data-lit={lit || undefined}
+        data-hot={isHot || undefined}
         onClick={() => drop(box)}
         className={`grid content-start gap-1.5 p-1.5 transition-opacity ${TRAY} ${
           wide ? 'col-span-2 grid-cols-2 gap-x-5' : ''
-        } ${lit ? `cursor-pointer ${LIT}` : 'bg-card'} ${faded ? 'opacity-60' : ''}`}
+        } ${lit ? `cursor-pointer ${LIT}` : 'bg-card'} ${isHot ? HOT : ''} ${faded ? 'opacity-60' : ''}`}
       >
         {cals.map((c) => card(c, box))}
         {Array.from({ length: spots - cals.length }, (_, i) => (
@@ -346,6 +401,8 @@ export default function CalendarGrid({
           <button
             type="button"
             aria-label={`Drop in ${label}`}
+            onFocus={() => setFocusBox(box)}
+            onBlur={() => setFocusBox((f) => (f === box ? null : f))}
             onClick={(e) => {
               e.stopPropagation()
               drop(box)
@@ -365,6 +422,9 @@ export default function CalendarGrid({
     </div>
   )
 
+  const listLit = !!held?.from && !held.copy
+  const ghostCal = held && ghost ? all.find((c) => c.id === held.id) : undefined
+
   return (
     <div className="grid grid-cols-[13rem_auto] items-start justify-start gap-6" data-testid="calendar-grid">
       <section aria-labelledby="cal-unused" className="space-y-3">
@@ -373,8 +433,9 @@ export default function CalendarGrid({
         </h2>
         <div
           data-box="list"
+          data-hot={(listLit && hot === 'list') || undefined}
           onClick={dropInList}
-          className={`p-1.5 ${TRAY} ${held?.from && !held.copy ? `cursor-pointer ${LIT}` : 'bg-card'}`}
+          className={`p-1.5 ${TRAY} ${listLit ? `cursor-pointer ${LIT}` : 'bg-card'} ${listLit && hot === 'list' ? HOT : ''}`}
         >
           <div className="pb-1.5">
             <Input
@@ -395,14 +456,15 @@ export default function CalendarGrid({
             )}
             {unused.map((c) => {
               const isHeld = held?.id === c.id && held.from === undefined
+              const left = isHeld && ghost !== null
               const key = `list:${c.id}`
               const anyOn = settings.dayEventCalendarIds.includes(c.id) || settings.horizonCalendarIds.includes(c.id)
               return (
                 <li
                   key={c.id}
                   className={`group/row flex h-8 shrink-0 items-center rounded-md ${
-                    isHeld ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'
-                  }`}
+                    isHeld && !left ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'
+                  } ${left ? 'opacity-40' : ''}`}
                 >
                   <button
                     type="button"
@@ -413,7 +475,7 @@ export default function CalendarGrid({
                     onPointerDown={startPress({ id: c.id })}
                     onClick={(e) => {
                       e.stopPropagation()
-                      if (clicked()) pickUp({ id: c.id })
+                      if (clicked()) pickUp({ id: c.id }, e)
                     }}
                     className="flex h-full min-w-0 flex-1 touch-none items-center gap-2 rounded-md px-2.5 text-left text-sm select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
@@ -429,7 +491,7 @@ export default function CalendarGrid({
                           aria-label={`${c.summary} switches`}
                           tabIndex={held ? -1 : undefined}
                           onClick={(e) => e.stopPropagation()}
-                          className={`size-7 shrink-0 ${isHeld ? 'text-primary-foreground' : 'text-muted-foreground'} ${
+                          className={`size-7 shrink-0 ${isHeld && !left ? 'text-primary-foreground' : 'text-muted-foreground'} ${
                             anyOn || openKey === key
                               ? ''
                               : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
@@ -498,6 +560,22 @@ export default function CalendarGrid({
       </div>
 
       <HoldsStrip calendars={calendars} settings={settings} update={update} />
+      {ghostCal &&
+        ghost &&
+        createPortal(
+          // B-125: the calendar in your hand, held where it was grabbed. Outside the grid so nothing clips it;
+          // it never catches the pointer, so the box under it is still found.
+          <div
+            aria-hidden
+            data-testid="drag-ghost"
+            className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-md bg-primary px-2.5 text-sm text-primary-foreground shadow-lg select-none"
+            style={{ left: ghost.x - ghost.dx, top: ghost.y - ghost.dy, width: ghost.w, height: ghost.h }}
+          >
+            <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(ghostCal) }} />
+            <span className="min-w-0 flex-1 truncate">{ghostCal.summary}</span>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

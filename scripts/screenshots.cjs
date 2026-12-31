@@ -168,6 +168,14 @@ const SHOTS = [
   // Carrying a copy (Work's plus): the boxes that can take it light up, the rest fade.
   { name: 'settings-calendars-copy-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ['Social/Other'] },
   { name: 'settings-calendars-copy-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-plus="mock-work"]:visible', expect: ['Social/Other'] },
+  // B-125: mid-drag, Work from You × Working Hours over Robin × Social/Other: it follows the
+  // cursor, its spot stays faded, and only the box under it is strongly highlighted.
+  ...['dark', 'light'].map((theme) => ({
+    name: `settings-calendars-drag-1600-${theme}`, width: 1600, height: 1000, hash: '#/settings/calendars', theme,
+    patch: { relationshipMode: true, partnerName: 'Robin' },
+    drag: { from: '[data-box="you-work"] [data-card="mock-work"]:visible', to: '[data-box="partner-other"]:visible', hot: 'partner-other' },
+    expect: ['Social/Other'],
+  })),
   // A new user: nothing blocks your time yet, so the You row stands out and the rest fades.
   { name: 'settings-calendars-new-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
@@ -404,6 +412,25 @@ async function act(page, view, { fail }) {
   if (tap) {
     await page.locator(tap).nth(nth).click()
     await page.waitForTimeout(300)
+  }
+  // B-125: press on `drag.from` and move to the middle of `drag.to` without letting go,
+  // so the picture is taken mid-drag. Checks the calendar follows the cursor and only `to` is highlighted.
+  if (view.drag) {
+    const from = await page.locator(view.drag.from).first().boundingBox()
+    const to = await page.locator(view.drag.to).first().boundingBox()
+    if (!from || !to) fail('drag: from or to not found')
+    else {
+      await page.mouse.move(from.x + 20, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + 40, from.y + from.height / 2, { steps: 4 })
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+      await page.waitForTimeout(300)
+      const ghost = await page.locator('[data-testid="drag-ghost"]').boundingBox()
+      if (!ghost) fail('drag: no calendar under the cursor')
+      else if (Math.abs(ghost.x + 20 - (to.x + to.width / 2)) > 2) fail(`drag: the calendar is not where it was grabbed (x ${ghost.x})`)
+      const hot = await page.locator('[data-hot]').evaluateAll((els) => els.map((e) => e.getAttribute('data-box')))
+      if (JSON.stringify(hot) !== JSON.stringify([view.drag.hot])) fail(`drag: highlighted ${JSON.stringify(hot)}, wanted ${view.drag.hot}`)
+    }
   }
   // Hover something (first match of a CSS selector), e.g. to show a popover.
   if (hover) {

@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — A calendar drag you can see
+Refs: B-125
+
+On the Calendars page, a calendar you drag (or click to pick up) now follows the cursor, held
+where you grabbed it, with its old spot faded, and the box under it gets a strong ring if it can
+take it; a clicked plus hides under the copy instead of peeking out. Before, nothing moved until
+you let go. Without a mouse, the focused box gets the ring.
+
 ## 2026-12-31 — Calendar grid as matching tiles
 Refs: B-127
 

@@ -365,6 +365,145 @@ describe('CalendarGrid tiles (B-127)', () => {
   })
 })
 
+describe('CalendarGrid drag you can see (B-125)', () => {
+  const ghost = () => document.querySelector<HTMLElement>('[data-testid="drag-ghost"]')
+  const hot = () => [...document.querySelectorAll('[data-hot]')].map((el) => el.getAttribute('data-box'))
+  const rel = { relationshipMode: true, partnerName: 'Robin' }
+
+  it('a dragged card follows the cursor, held where it was grabbed, and its spot stays faded', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    const work = cardIn('You, Working Hours', 'mock-work')!
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: work, coords: { x: 10, y: 10 } },
+      { target: box('Robin, Social/Other'), coords: { x: 200, y: 150 } },
+    ])
+    const g = ghost()!
+    expect(g).toBeTruthy()
+    expect(g.textContent).toContain('Work (mock)')
+    expect(g.className).toContain('pointer-events-none')
+    expect(g.className).toContain('fixed')
+    // jsdom rects are at 0,0, so grabbed at (10,10) → the card's corner is 10px up and left of the cursor.
+    expect(g.style.left).toBe('190px')
+    expect(g.style.top).toBe('140px')
+    // Outside the grid, so nothing clips it.
+    expect(screen.getByTestId('calendar-grid').contains(g)).toBe(false)
+    expect(work.className).toContain('opacity-40')
+    await user.pointer({ target: box('Robin, Social/Other'), coords: { x: 250, y: 160 } })
+    expect(ghost()!.style.left).toBe('240px')
+  })
+
+  it('only the box under the cursor is highlighted: Work over Robin × Social/Other, then Both', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cardIn('You, Working Hours', 'mock-work')!, coords: { x: 10, y: 10 } },
+      { target: box('Robin, Social/Other'), coords: { x: 60, y: 60 } },
+    ])
+    expect(hot()).toEqual(['partner-other'])
+    expect(box('Robin, Social/Other').className).toContain('ring-2')
+    // The other boxes that can take it stay faintly lit.
+    expect(box('Both').getAttribute('data-lit')).toBe('true')
+    expect(box('Both').className).not.toContain('ring-2')
+    await user.pointer({ target: box('Both'), coords: { x: 70, y: 70 } })
+    expect(hot()).toEqual(['both'])
+  })
+
+  it('over its own box or between boxes → no highlight', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cardIn('You, Working Hours', 'mock-work')!, coords: { x: 10, y: 10 } },
+      { target: box('You, Working Hours'), coords: { x: 60, y: 60 } },
+    ])
+    expect(hot()).toEqual([])
+    await user.pointer({ target: screen.getByTestId('calendar-grid'), coords: { x: 70, y: 70 } })
+    expect(hot()).toEqual([])
+  })
+
+  it('US bank holidays over Both → no highlight; let go → back, no setting changes, nothing left at the cursor', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    const before = getSettings()
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cardIn('Holiday Calendars', BANK_HOLIDAYS_ID)!, coords: { x: 10, y: 10 } },
+      { target: box('Both'), coords: { x: 60, y: 60 } },
+    ])
+    expect(hot()).toEqual([])
+    await user.pointer({ keys: '[/MouseLeft]', target: box('Both'), coords: { x: 60, y: 60 } })
+    expect(getSettings()).toEqual(before)
+    expect(ghost()).toBeNull()
+    expect(cardIn('Holiday Calendars', BANK_HOLIDAYS_ID)).toBeTruthy()
+  })
+
+  it('a card over "Not used" highlights the list; dropped → nothing left at the cursor', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: cardIn('You, Working Hours', 'mock-work')!, coords: { x: 10, y: 10 } },
+      { target: list(), coords: { x: 60, y: 60 } },
+    ])
+    expect(hot()).toEqual(['list'])
+    await user.pointer({ keys: '[/MouseLeft]', target: list(), coords: { x: 60, y: 60 } })
+    expect(ghost()).toBeNull()
+    expect(hot()).toEqual([])
+    expect(row('mock-work')).toBeTruthy()
+  })
+
+  it('a clicked row follows the cursor until a click drops it; Escape puts it back', async () => {
+    const user = userEvent.setup()
+    render({ ...rel, blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    await user.pointer({ keys: '[MouseLeft]', target: row('mock-work')!, coords: { x: 5, y: 5 } })
+    expect(ghost()).toBeTruthy()
+    expect(row('mock-work')!.parentElement!.className).toContain('opacity-40')
+    await user.pointer({ target: box('You, Working Hours'), coords: { x: 80, y: 80 } })
+    expect(hot()).toEqual(['you-work'])
+    await user.keyboard('{Escape}')
+    expect(ghost()).toBeNull()
+    expect(hot()).toEqual([])
+    await user.pointer({ keys: '[MouseLeft]', target: row('mock-work')!, coords: { x: 5, y: 5 } })
+    await user.pointer({ keys: '[MouseLeft]', target: box('You, Working Hours'), coords: { x: 80, y: 80 } })
+    expect(ghost()).toBeNull()
+    expect(getSettings().workCalendarIds).toContain('mock-work')
+  })
+
+  it('with the plus, a copy follows the cursor and the original stays solid', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    await user.click(screen.getByRole('button', { name: 'Also put Work (mock) in another box' }))
+    expect(ghost()!.textContent).toContain('Work (mock)')
+    expect(cardIn('You, Working Hours', 'mock-work')!.className).not.toContain('opacity-40')
+  })
+
+  it('the copy covers the plus, so the plus hides instead of peeking out; Escape shows it again', async () => {
+    const user = userEvent.setup()
+    render(rel)
+    const plus = () => screen.getByRole('button', { name: 'Also put Work (mock) in another box' })
+    await user.click(plus())
+    expect(plus().className).not.toMatch(/(^|\s)(group-hover\/card:)?opacity-100/)
+    expect(plus().className).toContain('opacity-0')
+    await user.keyboard('{Escape}')
+    expect(ghost()).toBeNull()
+    plus().focus()
+    await user.keyboard('{Enter}')
+    // From the keyboard nothing covers it, so it stays shown as before.
+    expect(plus().className).toContain('opacity-100')
+  })
+
+  it('without a mouse, nothing follows a cursor and the focused box gets the strong highlight', async () => {
+    const user = userEvent.setup()
+    render({ ...rel, blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    row('mock-work')!.focus()
+    await user.keyboard('{Enter}')
+    expect(ghost()).toBeNull()
+    expect(hot()).toEqual([])
+    await user.tab()
+    expect(hot()).toEqual(['you-work'])
+    await user.tab()
+    expect(hot()).toEqual(['you-other'])
+  })
+})
+
 describe('CalendarGrid Holds strip (B-122)', () => {
   it('sets the hold calendar and title in one strip under the grid', async () => {
     const user = userEvent.setup()
