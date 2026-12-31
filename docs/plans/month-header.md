@@ -38,3 +38,11 @@ year counts: its layout is an older draft.
 
 - The one-month card in `src/components/FreeCalendar.tsx`: `NavBadge`, `goToday`, `onOpenYear`. Remove
   `NavBadge` if nothing else uses it.
+
+## Shipped (2026-12-31)
+
+- All the rules above. `NavBadge` and the per-month pick counts are removed.
+- Deviation: the year button's accessible name is "2026, year in review" (visible text first), so
+  screen readers say what it does; the tooltip is "Year in review".
+- The Today icon is a 24px calendar drawn inline, with the date as SVG text.
+- Nothing remains.

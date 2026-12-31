@@ -33,7 +33,7 @@ function firstDayCell(root: HTMLElement | typeof screen = screen): HTMLButtonEle
 
 /** The xl single-month card (the element holding the prev/next nav). */
 function xlCard(): HTMLElement {
-  return screen.getByTitle('Next month').closest('div')!.parentElement as HTMLElement
+  return screen.getByTitle('Next month').closest('[data-slot="card"]') as HTMLElement
 }
 
 afterEach(() => {
@@ -61,23 +61,31 @@ describe('Free page regression — desktop', () => {
     expect((screen.getByTitle('Previous month') as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('shows a ★ pick badge on a nav arrow, gated by the ★ Top toggle', async () => {
+  it('header: title left, then Today, ‹, › in the right corner, no star counts (B-132)', async () => {
     mockMatch(true)
-    const user = userEvent.setup()
     renderMock(<FreePage />)
     await waitFor(() => screen.getByTitle('Next month'))
 
-    // At least one arrow should advertise picks in its target month.
-    // B-110: the badge is a star icon and a count, no ★ character.
-    const badge = (t: string) => screen.getByTitle(t).querySelector('svg[data-icon="nav-picks"]')?.parentElement
-    const badged = ['Previous month', 'Next month'].some((t) => /^\d+$/.test(badge(t)?.textContent ?? ''))
-    expect(badged).toBe(true)
-
-    // Turning off "Top picks" (on the Layers tab, B-101) hides all badges.
-    await user.click(screen.getByRole('tab', { name: 'Layers' }))
-    await user.click(screen.getByRole('button', { name: /Top picks/ }))
-    expect(badge('Next month')).toBeUndefined()
-    expect(badge('Previous month')).toBeUndefined()
+    const next = screen.getByTitle('Next month')
+    const controls = next.parentElement!
+    expect([...controls.children].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Back to today',
+      'Previous month',
+      'Next month',
+    ])
+    // The controls group is the last thing in the row, after the title.
+    const row = controls.parentElement!
+    expect(row.firstElementChild!.tagName).toBe('H2')
+    expect(row.lastElementChild).toBe(controls)
+    // Arrows are icons only: no star badge, no count.
+    for (const t of ['Previous month', 'Next month']) {
+      const b = screen.getByTitle(t)
+      expect(b.textContent).toBe('')
+      expect(b.querySelector('svg[data-icon="nav-picks"]')).toBeNull()
+    }
+    // A disabled ‹ on the first month stays in place.
+    expect((screen.getByTitle('Previous month') as HTMLButtonElement).disabled).toBe(true)
+    expect(controls.children[1]).toBe(screen.getByTitle('Previous month'))
   })
 
   it('lists "Top N this week" beside "Top picks" under Picks (B-101)', async () => {

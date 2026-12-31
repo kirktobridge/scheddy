@@ -17,7 +17,6 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-132 | Month header: title on the left, small Today icon and both arrows on the right, year opens the year review | S | [Plan](plans/month-header.md) | ask | |
 
 ## Done
 
@@ -154,3 +153,4 @@ under "Needs you" is skipped until it's answered.
 | B-129 | Left day-card column only as wide as it needs; calendar filters fit one line | [Plan](plans/narrow-left-column.md) | ✅ 2026-12-31 |
 | B-130 | Travel Planner panel on the left replaces Getaway and the filter bar above the calendar | [Plan](plans/travel-planner.md) | ✅ 2026-12-31 |
 | B-131 | Travel Planner "When": pick a date range on a small calendar, and the main calendar follows | [Plan](plans/travel-planner.md) | ✅ 2026-12-31 |
+| B-132 | Month header: title on the left, small Today icon and both arrows on the right, year opens the year review | [Plan](plans/month-header.md) | ✅ 2026-12-31 |

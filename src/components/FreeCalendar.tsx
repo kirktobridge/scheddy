@@ -132,6 +132,40 @@ export interface WindowBlock {
   tags?: Record<string, DayKind>
 }
 
+/** B-132: the Today control, a small calendar page with today's date inside. */
+function TodayIcon({ day }: { day: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      data-icon="today"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-6"
+    >
+      <path d="M8 2v4M16 2v4" />
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M3 9h18" />
+      <text
+        x="12"
+        y="15.8"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="currentColor"
+        stroke="none"
+        fontSize="10"
+        fontWeight="700"
+        fontFamily="inherit"
+      >
+        {day}
+      </text>
+    </svg>
+  )
+}
+
 /**
  * The tag on a window day (B-55, B-90): "PTO", "HOME", "HOL" or "WKD" on the
  * kind's hue. PTO tags keep `data-pto` (B-55 tests and screenshots find them by it).
@@ -401,15 +435,6 @@ export default function FreeCalendar({
     return { free: pick(true), busy: pick(false) }
   }, [daylight, daylightStops])
   const freeSet = useMemo(() => new Set(days.map(([d]) => d)), [days])
-  // Top-pick counts per month ("yyyy-MM") for the nav badges.
-  const picksByMonth = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const [d] of days) {
-      const k = d.slice(0, 7)
-      m.set(k, (m.get(k) ?? 0) + 1)
-    }
-    return m
-  }, [days])
   const todayMs = startOfDay(now).getTime()
   const maxMs = maxDate.getTime()
 
@@ -847,18 +872,6 @@ export default function FreeCalendar({
     )
   }
 
-  /** "★ N" pick-count badge for a nav target month; nothing when zero. */
-  const NavBadge = ({ month }: { month: Date }) => {
-    const n = highlightPicks ? (picksByMonth.get(format(month, 'yyyy-MM')) ?? 0) : 0
-    if (n === 0) return null
-    return (
-      <span className="inline-flex items-center gap-0.5 text-[10px] leading-none text-amber-500/80 dark:text-amber-400/80">
-        <Star aria-hidden data-icon="nav-picks" className="size-2.5 fill-current" />
-        {n}
-      </span>
-    )
-  }
-
   return (
     <div className="space-y-4 xl:flex xl:h-full xl:flex-col xl:space-y-0">
       {/* Below xl: existing multi-month compact grid. */}
@@ -899,55 +912,62 @@ export default function FreeCalendar({
         {headerSlot && (
           <div className="mb-3 border-b border-ash-200 pb-3 dark:border-ash-700">{headerSlot}</div>
         )}
-        <div className="mb-2 grid grid-cols-[1fr_auto_1fr] items-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onSelectMonth(prevMonth)}
-            disabled={prevDisabled}
-            title="Previous month"
-            className="justify-self-start text-ash-600 disabled:opacity-30 dark:text-ash-300"
-          >
-            <ChevronLeft aria-hidden="true" className="size-5" />
-            {!prevDisabled && <NavBadge month={prevMonth} />}
-          </Button>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold uppercase tracking-tight text-ash-800 dark:text-ash-100">{format(viewMonth, 'MMMM yyyy')}</span>
-            {onOpenYear && (
-              <Button
+        {/* B-132: the title alone on the left, lined up with the day numbers; the
+            controls sit in the right corner so they stay put as the month name changes. */}
+        <div className="mb-2 flex items-center gap-2">
+          <h2 className="min-w-0 flex-1 truncate pl-[5px] text-2xl font-bold uppercase tracking-tight text-ash-800 dark:text-ash-100">
+            {format(viewMonth, 'MMMM')}{' '}
+            {onOpenYear ? (
+              <button
                 type="button"
-                variant="secondary"
-                size="xs"
                 onClick={onOpenYear}
-                title="Year in review: the last 12 months of metrics"
+                aria-label={`${format(viewMonth, 'yyyy')}, year in review`}
+                title="Year in review"
+                className="rounded-sm uppercase text-ash-500 outline-none transition-colors hover:text-brand-500 focus-visible:text-brand-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-ash-400 dark:hover:text-brand-500"
               >
-                Year
-              </Button>
+                {format(viewMonth, 'yyyy')}
+              </button>
+            ) : (
+              <span className="text-ash-500 dark:text-ash-400">{format(viewMonth, 'yyyy')}</span>
             )}
+          </h2>
+          <div className="flex shrink-0 items-center gap-0.5">
             <Button
               type="button"
-              variant="secondary"
-              size="xs"
+              variant="ghost"
+              size="icon-sm"
               onClick={goToday}
               aria-label="Back to today"
-              title="Back to this month and today"
+              title="Back to today"
+              className="text-ash-600 dark:text-ash-300"
             >
-              Today
+              <TodayIcon day={todayStr.slice(8).replace(/^0/, '')} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onSelectMonth(prevMonth)}
+              disabled={prevDisabled}
+              aria-label="Previous month"
+              title="Previous month"
+              className="text-ash-600 disabled:opacity-30 dark:text-ash-300"
+            >
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onSelectMonth(nextMonth)}
+              disabled={nextDisabled}
+              aria-label="Next month"
+              title="Next month"
+              className="text-ash-600 disabled:opacity-30 dark:text-ash-300"
+            >
+              <ChevronRight aria-hidden="true" className="size-5" />
             </Button>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onSelectMonth(nextMonth)}
-            disabled={nextDisabled}
-            title="Next month"
-            className="justify-self-end text-ash-600 disabled:opacity-30 dark:text-ash-300"
-          >
-            {!nextDisabled && <NavBadge month={nextMonth} />}
-            <ChevronRight aria-hidden="true" className="size-5" />
-          </Button>
         </div>
         {renderMonth(viewMonth, false, true)}
       </Card>

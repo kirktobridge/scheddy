@@ -31,11 +31,27 @@ describe('B-21 sparklines (seeded mock history)', () => {
 })
 
 describe('B-21 Year view', () => {
+  it('opens from the grey year in the month title, also from the keyboard (B-132)', async () => {
+    const user = userEvent.setup()
+    renderMock(<FreePage />)
+    await screen.findByText(/Top picks/)
+    expect(screen.queryByRole('button', { name: 'Year' })).toBeNull()
+    const year = screen.getByRole('button', { name: '2026, year in review' })
+    expect(year.title).toBe('Year in review')
+    expect(year.closest('h2')!.textContent).toBe('December 2026')
+    expect(year.className).toMatch(/\btext-ash-500\b/)
+    expect(year.className).toMatch(/\bhover:text-brand-500\b/)
+    expect(year.className).toMatch(/\bfocus-visible:text-brand-500\b/)
+    year.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('heading', { name: 'Year in review' })).toBeTruthy()
+  })
+
   it('opens from the month header, shows per-metric totals, toggles a table, and closes', async () => {
     const user = userEvent.setup()
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
-    await user.click(screen.getByRole('button', { name: 'Year' }))
+    await user.click(screen.getByRole('button', { name: '2026, year in review' }))
 
     expect(screen.getByRole('heading', { name: 'Year in review' })).toBeTruthy()
     const evenings = screen.getByRole('article', { name: 'Unbooked evenings' })
@@ -56,7 +72,7 @@ describe('B-21 Year view', () => {
 
     await user.click(screen.getByRole('button', { name: '‹ Calendar' }))
     expect(screen.queryByRole('heading', { name: 'Year in review' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Year' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '2026, year in review' })).toBeTruthy()
   })
 
   it('with little history, offers "Load past year" and fills the year from events', async () => {
@@ -64,7 +80,7 @@ describe('B-21 Year view', () => {
     _setSnapshotStore(createMemorySnapshotStore())
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
-    await user.click(screen.getByRole('button', { name: 'Year' }))
+    await user.click(screen.getByRole('button', { name: '2026, year in review' }))
     // First use closes only last month → 11 missing.
     const load = await screen.findByRole('button', { name: /Load past year \(11 months missing\)/ })
     await user.click(load)

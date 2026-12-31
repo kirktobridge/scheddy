@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Month header: title left, controls right
+Refs: B-132, month-header
+
+The month title stands alone on the left; the Year and Today buttons are gone. The grey year
+opens the year in review, and a small calendar icon with today's date sits beside ‹ › in the
+right corner, so the arrows stay put. The arrows no longer show a star count.
+
 ## 2026-12-31 — Travel Planner picks a date range
 Refs: B-131, travel-planner
 
