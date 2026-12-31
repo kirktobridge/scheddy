@@ -40,3 +40,28 @@ Getaway, Both of us) breaks before "Both of us".
 
 - The right-hand metrics panel width.
 - Any change to what the filters do.
+
+## What shipped (2026-12-31)
+
+- Left column `w-96` → `w-80` (320px, `data-day-column`). Measured: at `w-72` the day card
+  header still fits, but "Your next moves" and its buttons wrap, so `w-80` it is. The What if
+  card's date field now takes its own line (beside the times it was squeezed to nothing).
+- Filter row (`data-filter-row`): `gap-x-1`, presets `px-1.5`, Pick dates at the toggles'
+  `h-7 text-xs` with `gap-1 px-2`, Getaway / Both of us `gap-1 px-2`.
+- The row's own Clear stays (review of #202: with What if open, it's the only Clear on screen).
+  It is words only now, no X icon: that and the tighter gaps/padding found the ~30px it costs,
+  so the row with Clear is one line at 1440 (measured: 716px of buttons in a 710px row before).
+- **Deviation:** one line from ~1430px up (checked at 1440), not at 1280. Measured, the buttons
+  need ~700px and the calendar card has ~550px at 1280 with the column at `w-80`; tightening
+  can't close 150px without dropping labels (icon-only Getaway / Both of us, or shorter preset
+  names). At 1280 the row wraps to two clean lines instead (presets + Pick dates, then Getaway
+  and Both of us), with no button squeezed.
+- Browser check: `filterLine` in `scripts/screenshots.cjs` (most lines allowed, no squeezed
+  button, nothing in the left column past its edge, scrolling sideways or cut off with an
+  ellipsis), on getaway-both and home-column views at 1440 (1 line) and 1280 (2 lines).
+- Test: `tests/narrowColumn.mock.test.tsx`.
+
+## What remains
+
+- One line at 1280 needs a decision on shortening labels: asked under `needs_you` on B-129,
+  which stays open until it's answered.

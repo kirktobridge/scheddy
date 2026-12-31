@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { endOfMonth, format, isSameMonth, isSameYear, startOfDay } from 'date-fns'
 import type { DateRange } from 'react-day-picker'
-import { CalendarRange, ChevronDown, Heart, Luggage, Minus, Plus, Timer, X } from 'lucide-react'
+import { CalendarRange, ChevronDown, Heart, Luggage, Minus, Plus, Timer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
 import { Calendar } from '@/components/ui/calendar'
@@ -65,6 +65,8 @@ function PickDates({ query }: { query: QueryState }) {
           aria-label="Pick dates"
           aria-pressed={on}
           title={label ? `Pick dates: ${label}` : 'Pick dates'}
+          // B-129: the same height and text size as the filter toggles beside it.
+          className="h-7 gap-1 text-xs has-[>svg]:px-2"
         >
           {label ?? 'Pick dates'}
           <ChevronDown aria-hidden="true" />
@@ -133,6 +135,8 @@ interface Props {
  * (B-80), on is the solid primary fill. Each is a button with `aria-pressed`.
  */
 const FILTER = { variant: 'outline', size: 'sm' } as const
+/** B-129: Getaway / Both of us a little tighter, so the row keeps its Clear on one line. */
+const TIGHT = 'gap-1 px-2'
 
 const SELECT =
   'h-7 rounded-md border border-input bg-secondary px-2 text-xs text-secondary-foreground shadow-xs'
@@ -148,7 +152,10 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* B-129: kept tight (gaps, preset padding, Getaway / Both of us padding) so it is
+          one line from about 1430px wide. Below that it may still wrap, rather than
+          squeeze buttons into each other. */}
+      <div data-filter-row="" className="flex flex-wrap items-center gap-x-1 gap-y-2">
         {/* B-103: the mockup draws no label; screen readers still get one. */}
         <span className="sr-only">When are we free?</span>
         {/* B-103: the four presets sit together in one segmented box, as in the mockup. */}
@@ -157,7 +164,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
             <Toggle
               key={p.id}
               size="sm"
-              className="data-[state=off]:text-muted-foreground"
+              className="px-1.5 data-[state=off]:text-muted-foreground"
               pressed={mode.kind === 'preset' && mode.preset === p.id}
               // Clicking the filter that is on turns it off, like Clear and Escape.
               onPressedChange={(on) => (on ? query.setPreset(p.id) : query.clear())}
@@ -169,6 +176,7 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
         <PickDates query={query} />
         <Toggle
           {...FILTER}
+          className={TIGHT}
           pressed={mode.kind === 'getaway'}
           onPressedChange={(on) => (on ? query.setGetaway() : query.clear())}
         >
@@ -176,14 +184,14 @@ export default function QueryModeBar({ query, winKeys, rel }: Props) {
           Getaway
         </Toggle>
         {rel && (
-          <Toggle {...FILTER} pressed={query.bothOfUs} onPressedChange={(on) => query.setBothOfUs(on)}>
+          <Toggle {...FILTER} className={TIGHT} pressed={query.bothOfUs} onPressedChange={(on) => query.setBothOfUs(on)}>
             <Heart aria-hidden="true" />
             Both of us
           </Toggle>
         )}
         {active && (
-          <Button type="button" variant="ghost" size="xs" onClick={query.clear} title="Clear query (Esc)" className="ml-auto">
-            <X aria-hidden="true" />
+          // B-129: words only (no X icon), to fit the row on one line at ~1430px.
+          <Button type="button" variant="ghost" size="xs" onClick={query.clear} title="Clear query (Esc)" className="ml-auto px-1.5">
             Clear
           </Button>
         )}

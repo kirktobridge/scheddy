@@ -1485,7 +1485,7 @@ export default function FreePage({
         return (
           <>
             <div className="flex items-start gap-4 xl:min-h-0 xl:flex-1 xl:items-stretch">
-              <aside className="w-96 shrink-0">
+              <aside data-day-column="" className="w-80 shrink-0">
                 <div className="sticky top-[4.5rem] max-h-full overflow-y-auto px-1">
                   {basket.items.length > 0 && (
                     <ShareBasket

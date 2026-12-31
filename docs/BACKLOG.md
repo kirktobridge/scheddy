@@ -17,7 +17,7 @@ under "Needs you" is skipped until it's answered.
 
 | ID | Title | Size | Plan | Feedback | Needs you |
 |----|-------|------|------|----------|-----------|
-| B-129 | Left day-card column only as wide as it needs; calendar filters fit one line | S | [Plan](plans/narrow-left-column.md) | | |
+| B-129 | Left day-card column only as wide as it needs; calendar filters fit one line | S | [Plan](plans/narrow-left-column.md) | | "At 1280px wide the calendar filters still take two lines (from about 1430px up they fit on one). One line at 1280 would mean shorter labels: Getaway and Both of us as icons only, or shorter preset names such as 'Weekend' and 'Month'. Shorten them, or keep two lines at 1280?" |
 
 ## Done
 
