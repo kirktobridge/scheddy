@@ -99,6 +99,19 @@ with five in You × Social/Other. Remaining: the drag (B-125).
 - Without a mouse → nothing follows a cursor; the box that has the focus gets the strong
   highlight.
 
+**Shipped (B-125, 2026-12-31):** in `CalendarGrid.tsx`, a `Ghost` (pointer position, grab offset,
+size of the calendar picked up) drives a copy of the calendar rendered with `createPortal` into
+`document.body`, `fixed` and `pointer-events-none`, so no tray or the list's scroll clips it and the
+box under it is still the pointer's target. A drag starts it from the press point; a mouse click on
+a row or plus (`detail` > 0) starts it from the click; Enter doesn't. While it shows, the original
+is `opacity-40` instead of ringed (the plus keeps it solid). The box under the pointer, or the one
+whose "Drop here" has the focus, gets `data-hot` and `ring-2 ring-foreground/70` (`HOT`) if it is
+among the drop targets, "Not used" included. Tests: "CalendarGrid drag you can see (B-125)" in
+`tests/calendarGrid.mock.test.tsx`, one per rule above. `screenshots.cjs` has a `drag` view option
+(press, move, picture taken before letting go, checks the copy's position and that only that box
+is highlighted) and `settings-calendars-drag-1600-{dark,light}`. Deviations: the moving calendar
+shows name and colour only, not the sliders icon. Nothing remains.
+
 ## Not included
 
 - What each box means, which switches it sets, and where saved calendars are.
