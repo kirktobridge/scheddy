@@ -145,6 +145,23 @@ const SHOTS = [
   { name: 'settings-calendars-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', calendarGrid: true, expect: ['Time-Blocking Calendars', 'Holiday Calendars', 'Working Hours', 'US bank holidays'] },
   { name: 'settings-calendars-1280-light', width: 1280, height: 800, hash: '#/settings/calendars', theme: 'light', calendarGrid: true, expect: ['Time-Blocking Calendars', 'US bank holidays'] },
   { name: 'settings-calendars-1280-dark', width: 1280, height: 800, hash: '#/settings/calendars', calendarGrid: true, expect: ['Time-Blocking Calendars', 'Holds'] },
+  // B-127: the grid at its busiest. 14 calendars (the demo's fuller list), five in You ×
+  // Social/Other, relationship mode on: the page still doesn't scroll and every card is one size.
+  ...['dark', 'light'].map((theme) => ({
+    name: `settings-calendars-14-1280-${theme}`, width: 1280, height: 800, hash: '#/settings/calendars', theme, calendarGrid: true,
+    storage: { 'scheddy.mock.calendars': 'many' },
+    patch: {
+      relationshipMode: true, partnerName: 'Robin',
+      blockingCalendarIds: ['mock-personal', 'mock-work', 'mock-gym', 'mock-family', 'mock-friends', 'mock-classes', 'mock-oncall'],
+      workCalendarIds: ['mock-work', 'mock-oncall'],
+      partnerBlockingCalendarIds: ['mock-partner', 'mock-robin-social'],
+      partnerWorkCalendarIds: ['mock-partner'],
+      jointCalendarIds: ['mock-us'],
+      holidayCalendarIds: ['mock-holidays', 'mock-school'],
+      dayOffCalendarIds: ['mock-holidays', 'mock-school', 'builtin:us-bank-holidays'],
+    },
+    expect: ['Time-Blocking Calendars', 'Gym (mock)', 'Classes (mock)', 'Robin social (mock)', 'Birthdays (mock)'],
+  })),
   // Partner rows, and Work's pop-up open beside its card.
   { name: 'settings-calendars-partner-1600-dark', width: 1600, height: 1000, hash: '#/settings/calendars', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
   { name: 'settings-calendars-partner-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { relationshipMode: true, partnerName: 'Robin' }, tap: '[data-card="mock-work"]:visible', expect: ['Sets the horizon', 'Stop using'] },
@@ -338,7 +355,7 @@ const SHOTS = [
 ]
 
 // Gets to a view: demo mode on, then the settings the view asks for.
-async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url }) {
+async function open(page, { theme, hash = '', patch, mock = '1', layout, storage }, { url }) {
   // B-61: a stored layout choice is in place before the first load, like a phone
   // that chose it earlier and now opens a link. Storing it on a page already shown
   // at the phone layout and then reloading brings back that page's 100% zoom, a
@@ -352,12 +369,18 @@ async function open(page, { theme, hash = '', patch, mock = '1', layout }, { url
     }, layout)
   }
   await page.goto(`${url}?mock=${mock}${hash}`)
-  if (theme || patch) {
+  // A shared browser would carry the fuller calendar list into later views; only the views
+  // that ask for it get it.
+  const leftover = await page.evaluate(() => localStorage.getItem('scheddy.mock.calendars') !== null)
+  if (leftover && !storage?.['scheddy.mock.calendars']) await page.evaluate(() => localStorage.removeItem('scheddy.mock.calendars'))
+  if (theme || patch || storage || leftover) {
     // Turning demo mode on replaces saved settings, so set these after that.
-    await page.evaluate((p) => {
+    // `storage`: other localStorage keys, e.g. the demo's fuller calendar list (B-127).
+    await page.evaluate(([p, extra]) => {
       const saved = JSON.parse(localStorage.getItem('scheddy.settings') ?? '{}')
       localStorage.setItem('scheddy.settings', JSON.stringify({ ...saved, ...p }))
-    }, { ...patch, ...(theme ? { theme } : {}) })
+      for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v)
+    }, [{ ...patch, ...(theme ? { theme } : {}) }, storage ?? {}])
     await page.reload()
   }
 }

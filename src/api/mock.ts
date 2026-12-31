@@ -20,6 +20,31 @@ export const MOCK_CALENDARS: GCalendar[] = [
   { id: 'mock-partner', summary: 'Robin (mock)', backgroundColor: '#a855f7', accessRole: 'reader' },
 ]
 
+// A fuller calendar list for checking the Calendars grid at its busiest (B-127): with
+// `scheddy.mock.calendars` set to 'many' in localStorage, the demo lists 13 calendars
+// (14 with US bank holidays). Settings stay the demo's; a check patches them.
+const MANY_KEY = 'scheddy.mock.calendars'
+export const MOCK_EXTRA_CALENDARS: GCalendar[] = [
+  { id: 'mock-gym', summary: 'Gym (mock)', backgroundColor: '#22c55e', accessRole: 'owner' },
+  { id: 'mock-family', summary: 'Family (mock)', backgroundColor: '#0ea5e9', accessRole: 'reader' },
+  { id: 'mock-friends', summary: 'Friends (mock)', backgroundColor: '#f97316', accessRole: 'reader' },
+  { id: 'mock-classes', summary: 'Classes (mock)', backgroundColor: '#14b8a6', accessRole: 'owner' },
+  { id: 'mock-oncall', summary: 'On call (mock)', backgroundColor: '#ef4444', accessRole: 'reader' },
+  { id: 'mock-robin-social', summary: 'Robin social (mock)', backgroundColor: '#8b5cf6', accessRole: 'reader' },
+  { id: 'mock-school', summary: 'School (mock)', backgroundColor: '#eab308', accessRole: 'reader' },
+  { id: 'mock-birthdays', summary: 'Birthdays (mock)', backgroundColor: '#64748b', accessRole: 'reader' },
+]
+
+/** The demo's calendar list: MOCK_CALENDARS, plus the extras when `scheddy.mock.calendars` is 'many'. */
+export function mockCalendars(): GCalendar[] {
+  try {
+    if (localStorage.getItem(MANY_KEY) === 'many') return [...MOCK_CALENDARS, ...MOCK_EXTRA_CALENDARS]
+  } catch {
+    // localStorage unavailable: the plain demo list.
+  }
+  return MOCK_CALENDARS
+}
+
 export const MOCK_SETTINGS: Partial<Settings> = {
   blockingCalendarIds: ['mock-personal', 'mock-work'],
   workCalendarIds: ['mock-work'],

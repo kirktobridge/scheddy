@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Calendar grid as matching tiles
+Refs: B-127
+
+Each box on the Calendars page is now a rounded tray of its own, filled by calendars that are all
+one size, with faint outlines for empty spots, replacing a table whose cells clashed with the
+cards. "Not used" got the same shape and now lights up while a card is in your hand. A 14-calendar
+demo list now backs the 1280×800 no-scroll check with five calendars in one box.
+
 ## 2026-12-31 — Calendar grid names say what each part is
 Refs: B-126
 

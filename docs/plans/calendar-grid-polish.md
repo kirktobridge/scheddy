@@ -63,6 +63,22 @@ toasts. No deviations. `tests/calendarGrid.mock.test.tsx` covers the names and t
   sideways.
 - Relationship mode off → only the You row and the holiday box, same shapes.
 
+**Shipped (B-127, 2026-12-31):** in `CalendarGrid.tsx`, `tray()` replaces the table cells. The
+grid is `5.5rem 13rem 13rem` with an 8px gap (`GRID`); a tray has 6px padding and gap, and its
+corners are `radius-md + 6px` (`TRAY`) so they run parallel to the calendars'. Both and the holiday
+box span the two columns with a 20px column gap (2 × 6 + 8), so their calendars sit right under
+the columns'. Trays are `bg-card` on the page background; dashed outlines (`data-spot`) fill to two
+lines (one in the wide boxes). "Not used" is a tray of the same shape; its rows are `h-8 rounded-md
+bg-secondary`, and it no longer keeps `bg-card` while a card is in your hand, so it lights up (the
+fix listed under the third item). Tests: "CalendarGrid tiles (B-127)" in
+`tests/calendarGrid.mock.test.tsx`. Deviations: a lit tray is one step lighter in dark (`bg-accent`)
+and stays white in light, where accent is the page's own grey and the tray would vanish; the
+others fade as before. The strong highlight is B-125's. "Not used" no longer lights for a copy
+(a plus), which it can't take. The 14-calendar fixture: `MOCK_EXTRA_CALENDARS` in `mock.ts`,
+listed in demo mode when localStorage `scheddy.mock.calendars` is `many`; `screenshots.cjs` sets
+it with a view's `storage`, and `settings-calendars-14-1280-{dark,light}` run the no-scroll check
+with five in You × Social/Other. Remaining: the drag (B-125).
+
 ## Rules: a drag you can see (third item)
 
 - Drag a calendar from a box or the list → it follows the cursor, held where it was grabbed, from

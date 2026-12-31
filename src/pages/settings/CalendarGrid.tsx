@@ -32,6 +32,16 @@ import { buildHash } from '../../lib/hashRoute'
 import { SelectField } from '@/components/SelectField'
 import { INPUT, PARTNER_HEADING, type Update } from './shared'
 
+/** B-127: a tray's corners are its padding (p-1.5) rounder than a calendar's (rounded-md), so the curves run parallel. */
+const TRAY = 'rounded-[calc(var(--radius-md)+0.375rem)]'
+/** Row names, then two same-width columns; a wide tray's column gap (gap-x-5 = 2 × p-1.5 + gap-2) lines its calendars up with them. */
+const GRID = 'grid grid-cols-[5.5rem_13rem_13rem] gap-2'
+/**
+ * A tray that can take what's in your hand. Light theme: accent is the page's own grey, so the
+ * tray stays white (the others fade); dark theme: one step lighter than a tray.
+ */
+const LIT = 'bg-card dark:bg-accent'
+
 /** What's in your hand: a calendar, and the box it was picked up from (none = the list). */
 export type Held = { id: string; from?: CalendarBox; copy?: boolean }
 
@@ -250,7 +260,7 @@ export default function CalendarGrid({
     const diffs = boxDifferences(settings, cal.id)
     const copyable = canCopy(settings, cal.id)
     return (
-      <div key={cal.id} className="group/card relative">
+      <div key={cal.id} className="group/card relative min-w-0">
       <Popover open={openKey === key} onOpenChange={(o) => setOpenKey(o ? key : null)}>
         <PopoverTrigger asChild>
           <button
@@ -264,7 +274,7 @@ export default function CalendarGrid({
               e.stopPropagation()
               if (!clicked()) e.preventDefault()
             }}
-            className={`flex h-8 w-44 touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+            className={`flex h-8 w-full touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
               ringed ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
             }`}
           >
@@ -305,10 +315,18 @@ export default function CalendarGrid({
     )
   }
 
-  const cell = (box: CalendarBox, label: string, extra = '') => {
+  /**
+   * B-127: a box is a rounded tray of its own, filled by same-size calendars with
+   * the same gap all round. Empty spots are faint dashed outlines: two lines at
+   * least in a person's box, one line (two spots) in the wide Both and holiday boxes.
+   */
+  const tray = (box: CalendarBox, label: string) => {
     const lit = held !== null && targets.includes(box)
     const faded =
       (held !== null && !lit && held.from !== box) || (newUser && held === null && !box.startsWith('you-'))
+    const wide = box === 'both' || box === 'days-off'
+    const cals = inBox(box)
+    const spots = wide ? Math.max(2, cals.length + (cals.length % 2)) : Math.max(2, cals.length)
     return (
       <div
         role="group"
@@ -316,11 +334,14 @@ export default function CalendarGrid({
         data-box={box}
         data-lit={lit || undefined}
         onClick={() => drop(box)}
-        className={`flex min-h-14 min-w-[12.5rem] flex-wrap content-start items-center gap-2 p-3 transition-opacity ${extra} ${
-          lit ? 'cursor-pointer bg-accent/60' : ''
-        } ${faded ? 'opacity-60' : ''}`}
+        className={`grid content-start gap-1.5 p-1.5 transition-opacity ${TRAY} ${
+          wide ? 'col-span-2 grid-cols-2 gap-x-5' : ''
+        } ${lit ? `cursor-pointer ${LIT}` : 'bg-card'} ${faded ? 'opacity-60' : ''}`}
       >
-        {inBox(box).map((c) => card(c, box))}
+        {cals.map((c) => card(c, box))}
+        {Array.from({ length: spots - cals.length }, (_, i) => (
+          <div key={`spot-${i}`} aria-hidden data-spot className="h-8 rounded-md border border-dashed border-foreground/15" />
+        ))}
         {lit && (
           <button
             type="button"
@@ -339,17 +360,13 @@ export default function CalendarGrid({
   }
 
   const rowHead = (text: string, partnerRow = false) => (
-    <div
-      className={`flex items-center px-4 text-sm font-medium ${
-        partnerRow ? `border-t ${PARTNER_HEADING}` : 'text-foreground'
-      }`}
-    >
+    <div className={`flex items-center text-sm font-medium ${partnerRow ? PARTNER_HEADING : 'text-foreground'}`}>
       {text}
     </div>
   )
 
   return (
-    <div className="grid grid-cols-[13.5rem_auto] items-start justify-start gap-6" data-testid="calendar-grid">
+    <div className="grid grid-cols-[13rem_auto] items-start justify-start gap-6" data-testid="calendar-grid">
       <section aria-labelledby="cal-unused" className="space-y-3">
         <h2 id="cal-unused" className="text-sm font-semibold text-foreground">
           {newUser ? 'Your calendars' : 'Not used'}
@@ -357,9 +374,9 @@ export default function CalendarGrid({
         <div
           data-box="list"
           onClick={dropInList}
-          className={`rounded-lg border border-border bg-card ${held?.from ? 'cursor-pointer bg-accent/60' : ''}`}
+          className={`p-1.5 ${TRAY} ${held?.from && !held.copy ? `cursor-pointer ${LIT}` : 'bg-card'}`}
         >
-          <div className="border-b border-border p-2">
+          <div className="pb-1.5">
             <Input
               type="text"
               aria-label="Search calendars"
@@ -370,9 +387,9 @@ export default function CalendarGrid({
               className="h-8 border-0 bg-transparent px-2 text-sm shadow-none dark:bg-transparent"
             />
           </div>
-          <ul className="max-h-[26rem] overflow-y-auto p-2" data-testid="unused-list">
+          <ul className="flex max-h-[26rem] flex-col gap-1.5 overflow-y-auto" data-testid="unused-list">
             {unused.length === 0 && (
-              <li data-testid="unused-empty" className="px-2 py-1.5 text-sm text-muted-foreground">
+              <li data-testid="unused-empty" className="flex h-8 items-center px-2.5 text-sm text-muted-foreground">
                 {q ? 'No match' : 'None'}
               </li>
             )}
@@ -381,7 +398,12 @@ export default function CalendarGrid({
               const key = `list:${c.id}`
               const anyOn = settings.dayEventCalendarIds.includes(c.id) || settings.horizonCalendarIds.includes(c.id)
               return (
-                <li key={c.id} className="group/row flex items-center gap-1">
+                <li
+                  key={c.id}
+                  className={`group/row flex h-8 shrink-0 items-center rounded-md ${
+                    isHeld ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'
+                  }`}
+                >
                   <button
                     type="button"
                     data-calendar-row={c.id}
@@ -393,9 +415,7 @@ export default function CalendarGrid({
                       e.stopPropagation()
                       if (clicked()) pickUp({ id: c.id })
                     }}
-                    className={`flex min-w-0 flex-1 touch-none items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-                      isHeld ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent/60'
-                    }`}
+                    className="flex h-full min-w-0 flex-1 touch-none items-center gap-2 rounded-md px-2.5 text-left text-sm select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(c) }} />
                     <span className="min-w-0 flex-1 truncate">{c.summary}</span>
@@ -409,7 +429,7 @@ export default function CalendarGrid({
                           aria-label={`${c.summary} switches`}
                           tabIndex={held ? -1 : undefined}
                           onClick={(e) => e.stopPropagation()}
-                          className={`size-7 shrink-0 text-muted-foreground ${
+                          className={`size-7 shrink-0 ${isHeld ? 'text-primary-foreground' : 'text-muted-foreground'} ${
                             anyOn || openKey === key
                               ? ''
                               : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
@@ -430,7 +450,7 @@ export default function CalendarGrid({
         </div>
       </section>
 
-      <div className="w-fit max-w-[46rem] min-w-0 space-y-6">
+      <div className="w-fit min-w-0 space-y-6">
         <section aria-labelledby="cal-busy" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
@@ -442,25 +462,25 @@ export default function CalendarGrid({
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-[5.5rem_auto_auto] overflow-hidden rounded-lg border border-border bg-card [&>*]:border-border">
-            <div className="border-b" />
-            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Working Hours</div>
-            <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Social/Other</div>
+          <div className={GRID}>
+            <div />
+            <div className="px-1.5 text-sm text-muted-foreground">Working Hours</div>
+            <div className="px-1.5 text-sm text-muted-foreground">Social/Other</div>
             {rowHead('You')}
-            {cell('you-work', boxLabel['you-work'], 'border-l')}
-            {cell('you-other', boxLabel['you-other'], 'border-l')}
+            {tray('you-work', boxLabel['you-work'])}
+            {tray('you-other', boxLabel['you-other'])}
             {newUser && (
-              <p data-testid="new-user-line" className="col-span-2 col-start-2 border-l px-3 pb-3 text-sm text-foreground">
+              <p data-testid="new-user-line" className="col-span-2 col-start-2 px-1.5 text-sm text-foreground">
                 Drag in the calendars that make you busy
               </p>
             )}
             {rel && (
               <>
                 {rowHead(partner, true)}
-                {cell('partner-work', boxLabel['partner-work'], 'border-t border-l')}
-                {cell('partner-other', boxLabel['partner-other'], 'border-t border-l')}
+                {tray('partner-work', boxLabel['partner-work'])}
+                {tray('partner-other', boxLabel['partner-other'])}
                 {rowHead('Both', true)}
-                {cell('both', 'Both', 'col-span-2 border-t border-l')}
+                {tray('both', 'Both')}
               </>
             )}
           </div>
@@ -470,7 +490,10 @@ export default function CalendarGrid({
           <h2 id="cal-off" className="text-sm font-semibold text-foreground">
             Holiday Calendars
           </h2>
-          <div className="rounded-lg border border-border bg-card">{cell('days-off', boxLabel['days-off'])}</div>
+          <div className={GRID}>
+            <div />
+            {tray('days-off', boxLabel['days-off'])}
+          </div>
         </section>
       </div>
 
