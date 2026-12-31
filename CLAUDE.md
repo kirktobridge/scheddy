@@ -118,8 +118,13 @@ user that link. If it prints anything else, say plainly that it isn't saved.
 Before you ask the user a question from "Needs you", look in the closed issues labeled
 `playtest`: they may have answered it there. Then save that answer instead of asking again.
 
-The script is not for backlog changes that belong to code you're building with the user.
+**Feedback from an issue.** When the user wants to talk through a UAT or a "Questions before I
+build" issue, get Biryani with the command above and follow the same `SKILL.md`, starting at its
+part "Feedback from an issue". That goes for fixes too. It ends with
+`/tmp/biryani/scripts/finish-talk.sh`, which comments on the issue and closes it. The user allows that.
 
-The interview is not for fixes, for something the user wants built right now, or for runs that
+The script `save-idea.sh` is not for backlog changes that belong to code you're building with the user.
+
+Otherwise, the interview is not for fixes, for something the user wants built right now, or for runs that
 nobody is watching, such as in GitHub Actions.
 <!-- biryani:end -->
