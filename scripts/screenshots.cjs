@@ -181,7 +181,8 @@ const SHOTS = [
   { name: 'settings-calendars-new-1600-light', width: 1600, height: 1000, hash: '#/settings/calendars', theme: 'light', patch: { blockingCalendarIds: [], workCalendarIds: [], relationshipMode: false }, expect: ['Your calendars', 'Drag in the calendars that make you busy'] },
   // B-80: time-of-day filters with "morning" off still read as pills on the card.
   // B-129: a narrower left column with nothing cut off; the filters, "Both of us" and Clear
-  // included, on one line from the playtester's ~1430px up (filterLine: most lines allowed).
+  // included, on one line from the playtester's ~1430px up, two clean lines at 1280 until
+  // the user decides about shorter labels (filterLine: most lines allowed).
   { name: 'getaway-both-1440-light', width: 1440, height: 900, hash: '#/?trip=3&both=1', theme: 'light', filterLine: 1, expect: ['Both of us'] },
   { name: 'getaway-both-1440-dark', width: 1440, height: 900, hash: '#/?trip=3&both=1', filterLine: 1, expect: ['Both of us'] },
   { name: 'home-column-1440-dark', width: 1440, height: 900, filterLine: 1, expect: ['Plan date'] },
