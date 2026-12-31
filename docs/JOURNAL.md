@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Calendar headings line up with their tables
+Refs: B-137
+
+In Settings → Calendars, "Time-Blocking Calendars" and "Holiday Calendars" now start at the
+left edge of the first box under them instead of over the row names, so each heading reads as
+the title of its table.
+
 ## 2026-12-31 — Today's bars keep the morning readable
 Refs: B-135
 
