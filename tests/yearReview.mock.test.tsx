@@ -37,7 +37,26 @@ describe('B-21 Year view', () => {
     await screen.findByText(/Top picks/)
     expect(screen.queryByRole('button', { name: 'Year' })).toBeNull()
     const year = screen.getByRole('button', { name: '2026, year in review' })
-    expect(year.title).toBe('Year in review')
+    // B-133: the app's own tooltip, not the browser's title popup.
+    expect(year.hasAttribute('title')).toBe(false)
+    const tip = year.querySelector('[data-year-tooltip]')!
+    expect(tip.getAttribute('data-label')).toBe('Year In Review')
+    expect(tip.className).toMatch(/after:content-\[attr\(data-label\)\]/)
+    expect(tip.getAttribute('aria-hidden')).toBe('true')
+    expect(tip.className).toMatch(/\binvisible\b/)
+    expect(tip.className).toMatch(/\bgroup-hover:visible\b/)
+    expect(tip.className).toMatch(/\bgroup-focus-visible:visible\b/)
+    expect(tip.className).toMatch(/\bbg-popover\b/)
+    expect(tip.className).not.toMatch(/\bduration-|\bdelay-/)
+    // The arrow is inside the button, hidden but holding its space until hover/focus.
+    const arrow = year.querySelector('[data-year-arrow]')!
+    expect(arrow.getAttribute('aria-hidden')).toBe('true')
+    expect(arrow.getAttribute('class')).toMatch(/\bopacity-0\b/)
+    expect(arrow.getAttribute('class')).toMatch(/\bgroup-hover:opacity-100\b/)
+    expect(arrow.getAttribute('class')).toMatch(/\bgroup-focus-visible:opacity-100\b/)
+    expect(year.className).toMatch(/\bgroup\b/)
+    // The title clips nothing, so the tooltip can hang below it.
+    expect(year.closest('h2')!.className).not.toMatch(/\btruncate\b|\boverflow-hidden\b/)
     expect(year.closest('h2')!.textContent).toBe('December 2026')
     expect(year.className).toMatch(/\btext-ash-500\b/)
     expect(year.className).toMatch(/\bhover:text-brand-500\b/)

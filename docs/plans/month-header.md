@@ -75,3 +75,16 @@ arrow that only shows while hovering over the year, and a tooltip on hover that 
 ### Not included
 
 - The Today icon's hint stays as it is.
+
+### Shipped (2026-12-31, B-133)
+
+- All the rules above: a 16px `ArrowRight` after the year (opacity 0 until hover/focus, so its
+  space is kept), and a `bg-popover` tooltip under the year, shown instantly via `group-hover` /
+  `group-focus-visible`. The `title` attribute is gone.
+- Deviation: the tooltip's text is drawn by CSS (`after:content-[attr(data-label)]`) so the
+  heading's text stays "December 2026" for screen readers and tests.
+- Deviation: the title no longer uses `truncate` (its `overflow: hidden` clipped the tooltip); it
+  is `whitespace-nowrap`. "SEPTEMBER 2027" plus the arrow still fits at 1280px (browser check).
+- Browser views `home-year-hover-1280-dark` / `home-year-hover-1600-light` check the arrow shows
+  without moving the title and the tooltip sits under the year.
+- Nothing remains.

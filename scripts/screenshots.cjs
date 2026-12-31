@@ -207,6 +207,9 @@ const SHOTS = [
   // A longer horizon lets the calendar page that far.
   { name: 'home-month-september-1280-dark', width: 1280, height: 800, patch: { minHorizonDays: 300, maxHorizonDays: 300 }, monthHeader: true, expect: ['September'] },
   { name: 'home-month-september-1280-light', width: 1280, height: 800, theme: 'light', patch: { minHorizonDays: 300, maxHorizonDays: 300 }, monthHeader: true, expect: ['September'] },
+  // B-133: the year hovered: arrow after it, "Year In Review" tooltip under it.
+  { name: 'home-year-hover-1280-dark', width: 1280, height: 800, yearHover: true },
+  { name: 'home-year-hover-1600-light', width: 1600, height: 1000, theme: 'light', yearHover: true },
   // B-109: share list, year view in the new look.
   { name: 'home-share-1600-dark', width: 1600, height: 1000, button: 'Share these', expect: ['Times that work'] },
   { name: 'home-share-1600-light', width: 1600, height: 1000, theme: 'light', button: 'Share these', expect: ['Times that work'] },
@@ -499,6 +502,32 @@ async function act(page, view, { fail }) {
     // Playwright waits forever by default outside its test runner; fail instead.
     await page.locator(hover).first().hover({ timeout: 10000 }).catch((e) => fail(`hover failed: ${e.message.split('\n').slice(0, 12).join(' | ')}`))
     await page.waitForTimeout(300)
+  }
+  // B-133: with the year hovered, its arrow shows without moving the title, and the
+  // "Year In Review" tooltip sits just under the year, inside the window.
+  if (view.yearHover) {
+    const year = page.locator('button[aria-label$=", year in review"]:visible').first()
+    const before = await year.evaluate((b) => Math.round(b.getBoundingClientRect().width))
+    await year.hover({ timeout: 10000 })
+    await page.waitForTimeout(400)
+    const got = await year.evaluate((b) => {
+      const tip = b.querySelector('[data-year-tooltip]')
+      const arrow = b.querySelector('[data-year-arrow]')
+      const r = b.getBoundingClientRect()
+      const t = tip.getBoundingClientRect()
+      return {
+        width: Math.round(r.width),
+        arrow: getComputedStyle(arrow).opacity,
+        tip: getComputedStyle(tip).visibility,
+        text: getComputedStyle(tip, '::after').content,
+        under: t.top >= r.bottom - 1 && t.top - r.bottom < 12,
+        inside: t.right <= window.innerWidth && t.left >= 0,
+      }
+    })
+    if (got.width !== before) fail(`year button width changed on hover: ${before} -> ${got.width}`)
+    if (got.arrow !== '1') fail(`year arrow not shown on hover (opacity ${got.arrow})`)
+    if (got.tip !== 'visible' || got.text !== '"Year In Review"') fail(`year tooltip not shown: ${JSON.stringify(got)}`)
+    if (!got.under || !got.inside) fail(`year tooltip misplaced: ${JSON.stringify(got)}`)
   }
   // Type into a text box found by its accessible name (B-69), e.g. { label, text }.
   if (fill) {

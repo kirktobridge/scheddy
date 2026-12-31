@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Star, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -915,17 +915,33 @@ export default function FreeCalendar({
         {/* B-132: the title alone on the left, lined up with the day numbers; the
             controls sit in the right corner so they stay put as the month name changes. */}
         <div className="mb-2 flex items-center gap-2">
-          <h2 className="min-w-0 flex-1 truncate pl-[5px] text-2xl font-bold uppercase tracking-tight text-ash-800 dark:text-ash-100">
+          <h2 className="min-w-0 flex-1 whitespace-nowrap pl-[5px] text-2xl font-bold uppercase tracking-tight text-ash-800 dark:text-ash-100">
             {format(viewMonth, 'MMMM')}{' '}
             {onOpenYear ? (
               <button
                 type="button"
                 onClick={onOpenYear}
                 aria-label={`${format(viewMonth, 'yyyy')}, year in review`}
-                title="Year in review"
-                className="rounded-sm uppercase text-ash-500 outline-none transition-colors hover:text-brand-500 focus-visible:text-brand-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-ash-400 dark:hover:text-brand-500"
+                className="group relative inline-flex items-center gap-1 rounded-sm uppercase text-ash-500 outline-none transition-colors hover:text-brand-500 focus-visible:text-brand-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-ash-400 dark:hover:text-brand-500"
               >
                 {format(viewMonth, 'yyyy')}
+                {/* B-133: a hover/focus-only cue that the year goes somewhere; its
+                    space is kept while hidden so the title never shifts. */}
+                <ArrowRight
+                  aria-hidden="true"
+                  data-year-arrow=""
+                  className="size-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  strokeWidth={2.5}
+                />
+                {/* The app's own tooltip (no browser `title` delay); aria-hidden
+                    because the button's label already says it. The text is drawn
+                    from data-label so the heading's text stays "December 2026". */}
+                <span
+                  aria-hidden="true"
+                  data-year-tooltip=""
+                  data-label="Year In Review"
+                  className="pointer-events-none invisible absolute top-full left-0 z-20 mt-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs leading-4 font-normal normal-case tracking-normal text-popover-foreground shadow-md after:content-[attr(data-label)] group-hover:visible group-focus-visible:visible"
+                />
               </button>
             ) : (
               <span className="text-ash-500 dark:text-ash-400">{format(viewMonth, 'yyyy')}</span>

@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — The year shows it goes somewhere
+Refs: B-133, month-header
+
+From the B-132 UAT: hovering or focusing the grey year in the month header now shows a small
+arrow after it and a "Year In Review" tooltip under it, so it reads as a link to the year in
+review. The browser's slow title popup is gone.
+
 ## 2026-12-31 — Month header: title left, controls right
 Refs: B-132, month-header
 
