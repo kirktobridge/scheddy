@@ -20,6 +20,14 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Demo mode starts fresh
+Refs: B-128
+
+Opening `?mock=1` in a browser already in demo mode now rebuilds the demo settings, so weeks-old
+saved demo settings (a grey Unbooked evenings colour, old rules) no longer make the demo look
+older than the real app. The `mock` param then leaves the address bar, so a reload keeps what you
+changed in the demo; the real settings backup is untouched.
+
 ## 2026-12-31 — A calendar drag you can see
 Refs: B-125
 

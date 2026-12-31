@@ -66,7 +66,9 @@ Work calendars are split out before step 4: work events don't make a slot
 - **Timezone**: engine code must work in any TZ; tests pin
   `TZ=America/New_York`.
 - **Mock seam**: mock mode is decided once, pre-render, in
-  [src/main.tsx](../src/main.tsx) (`?mock=1` → localStorage flag). Tests flip
+  [src/main.tsx](../src/main.tsx) (`?mock=1` → localStorage flag). An explicit
+  `?mock=1` always rebuilds the demo settings fresh (B-128), and `initMockMode`
+  then strips `mock` from the URL so reloads keep demo edits. Tests flip
   the same flag via `renderMock`. Any new API entry point must implement the
   mock branch or mock tests will hit the network path.
 - **Design tokens**: user-customizable colors resolve through

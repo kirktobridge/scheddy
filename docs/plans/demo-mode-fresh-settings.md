@@ -45,3 +45,19 @@ evenings, amber Free weekend days, gold Top picks, red Days to protect) as `?moc
 
 - New demo data or fixtures.
 - Changing real-mode settings or the backup/restore behaviour of `?mock=0`.
+
+## Shipped (2026-12-31)
+
+- `initMockMode` (`src/api/mock.ts`): an explicit `?mock=1` while already in demo mode now
+  rebuilds the demo settings from `DEFAULT_SETTINGS` + `mockSettings()`; the backup is untouched.
+  Without the param, demo settings are kept (only the B-77 partner-name fix applies).
+- After any `?mock` param is applied, `history.replaceState` drops `mock` from the URL, keeping
+  the path, other params and hash.
+- Tests: `tests/demoFresh.mock.test.tsx` (stale grey `metricColors.evenings` → violet shade after
+  `?mock=1`; backup unchanged; URL cleanup; a later load keeps a demo change). The existing
+  `tests/settingsLoad.test.ts` mock cases still pass.
+- Cause: stale saved demo settings, as the plan guessed. I didn't look at the service worker,
+  because the reproduction already pointed here. No deviations from the plan.
+- Side effect: each `goto ?mock=1` in the screenshot script now resets the demo settings for
+  that view. The script already expected this ("Turning demo mode on replaces saved settings").
+  All 142 views are unchanged.

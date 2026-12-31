@@ -121,9 +121,15 @@ export function initMockMode(): void {
       localStorage.setItem(BACKUP, localStorage.getItem(STORAGE_KEY) ?? JSON.stringify(getSettings()))
       localStorage.setItem(FLAG, '1')
       updateSettings({ ...DEFAULT_SETTINGS, ...mockSettings() })
+    } else if (want && active && param !== null) {
+      // An explicit ?mock=1 while already in demo mode starts the demo afresh (B-128):
+      // saved demo settings can be weeks old (stale marker colours, old rules) while
+      // the app moved on. The real-settings backup stays as it is.
+      updateSettings({ ...DEFAULT_SETTINGS, ...mockSettings() })
     } else if (want && active) {
-      // Already in demo mode: saved mock settings can predate a rename ("Ana"
-      // before B-36), so the demo partner name always wins (B-77).
+      // Already in demo mode, no param: keep what the user changed in the demo, but
+      // saved mock settings can predate a rename ("Ana" before B-36), so the demo
+      // partner name always wins (B-77).
       if (getSettings().partnerName !== MOCK_SETTINGS.partnerName) updateSettings({ partnerName: MOCK_SETTINGS.partnerName })
     } else if (!want && active) {
       localStorage.setItem(FLAG, '0')
@@ -137,6 +143,14 @@ export function initMockMode(): void {
     }
   } catch {
     // localStorage unavailable — nothing to persist.
+  }
+  // Applied, so take `mock` out of the address bar (B-128): a reload or bookmark of a
+  // ?mock=1 page would otherwise reset the demo each time. The saved flag keeps the
+  // mode; the path, hash and any other params stay.
+  if (param !== null) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('mock')
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
   }
 }
 
