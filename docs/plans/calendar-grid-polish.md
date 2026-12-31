@@ -1,0 +1,103 @@
+# Plan: A calendar grid with clear names, matching shapes and a drag you can see
+
+## Goal
+
+For someone arranging their calendars on Settings → Calendars. From the UAT of B-122 (issue
+190), in the user's words:
+
+- "'Who's busy?' and 'Which days are you off?' are bizarre titles for the sections. They should
+  describe what the sections are."
+- "When I drag a calendar, I don't see it drag under my cursor, only appears when I release the
+  mouse button over the desired area." And: "Would like to see the currently targeted droppable
+  area highlight when I am dragging a cal."
+- "I would also like the grid and the droppable cals to have more visual harmony, their
+  geometries seem fundamentally different and I find that visually jarring."
+
+The user picked "matching tiles" from three sketches:
+[mockup](calendar-grid-tiles-mockup/index.html),
+[picture](calendar-grid-tiles-mockup/dragging-dark.png), shown while Work is dragged to Robin's
+Social/Other box. Take the look from it, not its code. Where it and this page differ, this page
+wins. This builds on [the grid's plan](settings-calendar-grid.md); what isn't mentioned here
+stays as it says there.
+
+## Rules: the names (first item)
+
+| Now | New |
+|-----|-----|
+| Who's busy? | Time-Blocking Calendars |
+| Which days are you off? | Holiday Calendars |
+| At work (column) | Working Hours |
+| Other plans (column) | Social/Other |
+
+- Capitals exactly as in the table; the user wrote them that way.
+- Toasts and screen reader names use the new words. Gym dropped in You × Social/Other → "Gym: You,
+  Social/Other". School in You × Working Hours and in the holiday box → "School: You, Working
+  Hours and Holiday Calendars".
+- Both, "Not used", "Your calendars", Holds and the pop-up's switches keep their names.
+
+## Rules: matching tiles (second item)
+
+- Each box is a rounded tray of its own with a small gap between trays, instead of cells in a
+  table with lines. The column names sit above the trays and the row names to the left, outside
+  them.
+- A calendar fills the width of its tray, with the same gap on all four sides and between
+  calendars. The tray's corners are rounder than the calendar's, so the two curves run parallel.
+- Every calendar in the grid is the same size. Both and the holiday box span the two columns and
+  hold two per line, lined up with the columns above. Us in Both → exactly as wide as, and right
+  below, the calendars in Working Hours.
+- Empty spots show as faint dashed outlines the size of a calendar. Boxes in the You and
+  [partner] rows have at least two lines, Both and the holiday box at least one. Robin ×
+  Working Hours with one calendar → the calendar and one outline.
+- A row is as tall as its own fullest box. This replaces "rows are all the same height". Five
+  calendars in You × Social/Other, one in Robin's row → the You row has five lines, Robin's two.
+- Calendars keep the primary color with its readable text, in both themes and with a custom
+  accent.
+- The "Not used" list looks like a tray too: same corners and gaps, and its rows have the height
+  and corners of a calendar in the grid. They stay quiet, not in the primary color.
+- 14 calendars at 1280×800, five of them in one box → the page doesn't scroll, up, down or
+  sideways.
+- Relationship mode off → only the You row and the holiday box, same shapes.
+
+## Rules: a drag you can see (third item)
+
+- Drag a calendar from a box or the list → it follows the cursor, held where it was grabbed, from
+  the moment the drag starts until the button is released. It is never cut off by a box or by the
+  scrolling list.
+- Its original spot stays, faded, until it's dropped.
+- The box under the cursor is strongly highlighted if it can take the calendar. The others that
+  can take it stay faintly lit, and the rest are faded as today. Work dragged from You × Working
+  Hours over Robin × Social/Other → only that box is highlighted; on to Both → only Both is.
+- US bank holidays over Both → no highlight. Let go → back where it was, and no setting changes.
+- Over its own box, or between boxes → no highlight.
+- Drag a card over "Not used" → the list is highlighted like a box. It is meant to be lit while
+  a card is in your hand but isn't today: its `bg-card` wins over `bg-accent/60`.
+- A row or a plus that is clicked instead of dragged → the calendar follows the cursor and boxes
+  highlight in the same way, until a click drops it or Escape puts it back.
+- With the plus → the original stays solid, since it's a copy.
+- Dropped, or cancelled with Escape or outside a box → nothing is left behind at the cursor.
+- Without a mouse → nothing follows a cursor; the box that has the focus gets the strong
+  highlight.
+
+## Not included
+
+- What each box means, which switches it sets, and where saved calendars are.
+- A drag package.
+- The narrow layout, beyond still working.
+
+## Decided without asking
+
+- The new names in toasts, and "Holiday Calendars" for the holiday box there.
+- Click-to-pick-up follows the cursor too.
+- "Not used" gets the matching shape and the same highlight.
+- The minimum number of lines per box, and rows no longer being equally tall.
+- The holiday box lines up with the two columns, so its calendars are the same size.
+- Only the tiles get a UAT: whether the shapes feel right is the user's to judge.
+
+## Approach
+
+- It all lives in `src/pages/settings/CalendarGrid.tsx`. The pointer handling already knows the
+  held calendar and the box on release; the hovered box needs the same lookup while moving.
+- The moving card must not catch the pointer (`pointer-events: none`), or the box under it is no
+  longer found. Render it outside the grid, so nothing clips it.
+- `calendarGrid` in `scripts/screenshots.cjs` checks scroll and card size; the demo has only six
+  calendars, so check the 14 with a fixture. Add a picture taken in the middle of a drag.

@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Calendar grid: matching tiles</title>
+<style>*{box-sizing:border-box;margin:0}body{background:#171717;color:#fafafa;font:14px Geist,Inter,system-ui,sans-serif;padding:32px;width:640px}
+section{position:relative}h1{font-size:18px}p{color:#a3a3a3;margin:4px 0 16px;min-height:38px}h2{font-size:14px;margin:18px 0 10px}b{font-weight:400;color:#a3a3a3}.r{color:#fafafa;font-weight:500}.p{color:#f9a8b4}
+.c{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#ebebeb;color:#171717;border-radius:6px}.c i{width:10px;height:10px;border-radius:3px}.gone{opacity:.35}
+.ghost{position:absolute;left:372px;top:158px;width:200px;transform:rotate(-1.5deg);filter:drop-shadow(0 8px 14px #000c)}
+.A .g{display:grid;grid-template-columns:76px 1fr 1fr;gap:8px}.A b{padding:0 6px 2px}.A .r{display:flex;align-items:center;padding:0}
+.A .x{background:#262626;border-radius:10px;padding:6px;display:grid;gap:6px;align-content:start}.both{grid-column:span 2}.A .both,.A .h{grid-template-columns:1fr 1fr;column-gap:20px}.A .h{margin-left:84px}.A .x{min-height:0}.A .c,.A .slot{border-radius:5px;height:34px}.A .slot{border:1px dashed #404040}
+.A .aim{box-shadow:0 0 0 2px #ebebeb;background:#3a3a3a}.A .aim .slot:first-child{background:#ffffff1c;border-color:#a3a3a3}.A .slot+.slot{}</style>
+<section class="A">
+<h2>Time-Blocking Calendars</h2><div class="g"><b class="corner"></b><b>Working Hours</b><b>Social/Other</b>
+<b class="r">You</b><div class="x"><div class="c gone"><i style="background:#6366f1"></i><span>Work</span></div>
+<div class="c "><i style="background:#38bdf8"></i><span>On-call</span></div>
+</div><div class="x"><div class="c "><i style="background:#10b981"></i><span>Personal</span></div>
+<div class="c "><i style="background:#f97316"></i><span>Gym</span></div>
+</div>
+<b class="r p">Robin</b><div class="x"><div class="c "><i style="background:#a855f7"></i><span>Robin</span></div>
+<div class="slot"></div>
+</div><div class="x aim"><div class="slot"></div>
+<div class="slot"></div>
+</div>
+<b class="r p">Both</b><div class="x both"><div class="c "><i style="background:#ec4899"></i><span>Us</span></div>
+<div class="slot"></div>
+</div></div>
+<h2>Holiday Calendars</h2><div class="h x"><div class="c "><i style="background:#f59e0b"></i><span>Holidays</span></div>
+<div class="c "><i style="background:#94a3b8"></i><span>US bank holidays</span></div>
+</div>
+<div class="ghost"><div class="c "><i style="background:#6366f1"></i><span>Work</span></div>
+</div></section></html>
