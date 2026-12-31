@@ -20,6 +20,7 @@ under "Needs you" is skipped until it's answered.
 | B-126 | Calendar settings: sections named "Time-Blocking Calendars" and "Holiday Calendars", columns "Working Hours" and "Social/Other" | S | [Plan](plans/calendar-grid-polish.md) | | |
 | B-127 | Calendar settings: boxes and calendars share one shape, rounded trays filled by same-size tiles | S | [Plan](plans/calendar-grid-polish.md) | ask | After B-126 |
 | B-125 | Calendar settings: a dragged calendar follows the cursor, and the box under it is highlighted | S | [Plan](plans/calendar-grid-polish.md) | | After B-127 |
+| B-128 | Demo mode (?mock=1) shows the same layer colours and features as real mode | S | [Plan](plans/demo-mode-fresh-settings.md) | | |
 
 ## Done
 
