@@ -53,3 +53,15 @@ arrow, was turned down, and so were a softer green and the app's accent colour.
   colours keep working. Old plans and journal entries keep the old name.
 - Many tests find the button and panel by "Travel Planner": update them. Update
   `scripts/screenshots.cjs` if it does too, and `docs/ARCHITECTURE.md` and `docs/VISION.md`.
+
+## Shipped (2026-12-31)
+
+- `TravelPlannerButton` takes the `getaway.window` colour from FreePage and fills with it inline;
+  text and icon colour come from `onAccentColor` (in `src/lib/colorMix.ts`, not `designTokens.ts`).
+  Hover darkens the fill slightly (`brightness-95`); focus keeps the ring.
+- Renamed on screen: panel heading, region label, "Close Plan Vacation", the Appearance token group
+  title and two help texts in Settings → Availability. The token group description now also says it
+  colours the button.
+- Tests: `tests/queryMode.mock.test.tsx` checks the three colour examples above (default green,
+  `#1e3a8a` with white text, `#fdba74` with dark text), the centering, capitals by CSS, and no arrow.
+- No deviations. Nothing remains.

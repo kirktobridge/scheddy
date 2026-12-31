@@ -103,4 +103,5 @@ Pick dates, Morning / Afternoon / Evening) and its results list. The user used
 only Getaway and went to Google Calendar to find time for anything else: it
 didn't meet a need. Don't build it back. "When can we…?" stays a goal; this
 answer to it didn't work. Getaway became the **Travel Planner**, a tool opened
-in the left column, like What if….
+in the left column, like What if…; B-134 renamed it **Plan Vacation**, opened by a solid
+button in the Travel windows colour.

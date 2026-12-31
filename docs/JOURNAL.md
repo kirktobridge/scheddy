@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2026-12-31 — Plan Vacation button stands out
+Refs: B-134
+
+The Travel Planner is now called Plan Vacation, opened by a solid button in the Travel windows
+colour with centered PLAN VACATION and the suitcase, so the feature draws the eye as the user
+asked. Its text turns dark or white to stay readable on whatever colour Travel windows is set to.
+
 ## 2026-12-31 — Calendar headings line up with their tables
 Refs: B-137
 
