@@ -57,15 +57,23 @@ export default function CalendarGrid({
   // Which pop-up is open: `${box}:${id}`, or `list:${id}` for a "Not used" row.
   const [openKey, setOpenKey] = useState<string | null>(null)
 
-  // Escape puts it back.
+  // Escape, or a click anywhere that isn't a box, a row, a card or a plus, puts it back.
+  const holding = held !== null
   useEffect(() => {
-    if (!held) return
+    if (!holding) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setHeld(null)
     }
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target as Element | null)?.closest?.('[data-box],[data-card],[data-plus],[data-calendar-row]')) setHeld(null)
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [held])
+    window.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('click', onClick)
+    }
+  }, [holding])
 
   // A new user: nothing blocks your own time yet. Only someone who opened the
   // page that way gets "See your free time" once something does.
@@ -107,7 +115,9 @@ export default function CalendarGrid({
   }
 
   const drop = (box: CalendarBox) => {
-    if (!held || !targets.includes(box)) return
+    if (!held) return
+    // A box that can't take it: put it back, nothing changes.
+    if (!targets.includes(box)) return setHeld(null)
     place(
       held.id,
       held.from && !held.copy ? moveBetweenBoxes(settings, held.id, held.from, box) : addToBox(settings, held.id, box),
@@ -141,7 +151,13 @@ export default function CalendarGrid({
       const p = press.current
       press.current = null
       if (!p?.moved) return
+      // The click that follows this pointerup (if any) comes before the next
+      // task; if it lands on no row/card/plus (say the grid itself), the flag
+      // mustn't outlive it and eat the user's next real click.
       swallowClick.current = true
+      setTimeout(() => {
+        swallowClick.current = false
+      }, 0)
       const target = (e.target as Element | null)?.closest?.('[data-box]')?.getAttribute('data-box')
       if (target === 'list') latest.current.dropInList()
       else if (target) latest.current.drop(target as CalendarBox)
@@ -156,6 +172,7 @@ export default function CalendarGrid({
   }, [])
   const startPress = (next: Held) => (e: React.PointerEvent) => {
     if (e.button !== 0) return
+    swallowClick.current = false
     press.current = { held: next, x: e.clientX, y: e.clientY, moved: false }
   }
   /** A click that ended a drag isn't also a click. */
@@ -226,8 +243,10 @@ export default function CalendarGrid({
   }
 
   const card = (cal: GCalendar, box: CalendarBox) => {
-    const isHeld = held?.id === cal.id && held.from === box
+    const isHeld = held?.id === cal.id && held.from === box && !held.copy
     const key = `${box}:${cal.id}`
+    // A ringed card shows only its ring: the plus would sit on top of it.
+    const ringed = isHeld || openKey === key
     const diffs = boxDifferences(settings, cal.id)
     const copyable = canCopy(settings, cal.id)
     return (
@@ -245,8 +264,8 @@ export default function CalendarGrid({
               e.stopPropagation()
               if (!clicked()) e.preventDefault()
             }}
-            className={`flex h-8 w-36 touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
-              isHeld || openKey === key ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
+            className={`flex h-8 w-44 touch-none items-center gap-2 rounded-md bg-primary px-2.5 text-left text-sm text-primary-foreground shadow-xs select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+              ringed ? 'ring-2 ring-ring ring-offset-2 ring-offset-card' : ''
             }`}
           >
             <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: color(cal) }} />
@@ -262,7 +281,7 @@ export default function CalendarGrid({
           {popUp(cal)}
         </PopoverContent>
       </Popover>
-        {copyable && (
+        {copyable && !ringed && (
           // The plus: a copy in your hand, the original stays. Badge on the top right corner.
           <button
             type="button"
@@ -297,7 +316,7 @@ export default function CalendarGrid({
         data-box={box}
         data-lit={lit || undefined}
         onClick={() => drop(box)}
-        className={`flex min-h-14 flex-wrap content-start items-center gap-2 p-3 transition-opacity ${extra} ${
+        className={`flex min-h-14 min-w-[12.5rem] flex-wrap content-start items-center gap-2 p-3 transition-opacity ${extra} ${
           lit ? 'cursor-pointer bg-accent/60' : ''
         } ${faded ? 'opacity-60' : ''}`}
       >
@@ -330,7 +349,7 @@ export default function CalendarGrid({
   )
 
   return (
-    <div className="grid grid-cols-[13.5rem_minmax(0,46rem)] items-start gap-6" data-testid="calendar-grid">
+    <div className="grid grid-cols-[13.5rem_auto] items-start justify-start gap-6" data-testid="calendar-grid">
       <section aria-labelledby="cal-unused" className="space-y-3">
         <h2 id="cal-unused" className="text-sm font-semibold text-foreground">
           {newUser ? 'Your calendars' : 'Not used'}
@@ -411,7 +430,7 @@ export default function CalendarGrid({
         </div>
       </section>
 
-      <div className="space-y-6">
+      <div className="w-fit max-w-[46rem] min-w-0 space-y-6">
         <section aria-labelledby="cal-busy" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="cal-busy" className="text-sm font-semibold text-foreground">
@@ -423,7 +442,7 @@ export default function CalendarGrid({
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-[5.5rem_1fr_1fr] overflow-hidden rounded-lg border border-border bg-card [&>*]:border-border">
+          <div className="grid grid-cols-[5.5rem_auto_auto] overflow-hidden rounded-lg border border-border bg-card [&>*]:border-border">
             <div className="border-b" />
             <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">At work</div>
             <div className="border-b border-l px-3 py-2 text-sm text-muted-foreground">Other plans</div>

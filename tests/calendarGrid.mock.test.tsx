@@ -99,6 +99,62 @@ describe('CalendarGrid (B-122)', () => {
     expect(cardIn('You, other plans', 'mock-personal')).toBeTruthy()
   })
 
+  it('the first click after a drag still works', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    await drag(user, row('mock-personal')!, box('You, other plans'))
+    await user.click(row('mock-work')!)
+    expect(row('mock-work')!.getAttribute('aria-pressed')).toBe('true')
+    expect(box('You, at work').getAttribute('data-lit')).toBe('true')
+  })
+
+  it('the first click on a card after a drag opens its switches', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: ['mock-personal'], workCalendarIds: [], jointCalendarIds: [] })
+    await drag(user, cardIn('You, other plans', 'mock-personal')!, box('You, at work'))
+    await user.click(cardIn('You, at work', 'mock-personal')!)
+    expect(screen.getByRole('group', { name: 'Personal (mock) switches' })).toBeTruthy()
+  })
+
+  it('a click outside the grid puts it back and nothing changes', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: [], workCalendarIds: [], dayEventCalendarIds: [] })
+    const before = getSettings()
+    await user.click(row('mock-personal')!)
+    await user.click(document.body)
+    expect(document.querySelector('[data-lit]')).toBeNull()
+    expect(row('mock-personal')!.getAttribute('aria-pressed')).toBe('false')
+    expect(getSettings()).toEqual(before)
+  })
+
+  it('a click on a box that can\'t take it puts it back and nothing changes', async () => {
+    const user = userEvent.setup()
+    render({
+      relationshipMode: true,
+      blockingCalendarIds: ['mock-holidays'],
+      workCalendarIds: ['mock-holidays'],
+      jointCalendarIds: [],
+      partnerBlockingCalendarIds: [],
+      holidayCalendarIds: [],
+      dayOffCalendarIds: [],
+    })
+    const before = getSettings()
+    await user.click(screen.getByRole('button', { name: 'Also put Holidays (mock) in another box' }))
+    expect(box('You, other plans').getAttribute('data-lit')).toBeNull()
+    await user.click(box('You, other plans'))
+    expect(document.querySelector('[data-lit]')).toBeNull()
+    expect(getSettings()).toEqual(before)
+  })
+
+  it('an open card hides its plus, so only the ring marks it', async () => {
+    const user = userEvent.setup()
+    render({ blockingCalendarIds: ['mock-personal'], workCalendarIds: [], jointCalendarIds: [] })
+    const plus = () => box('You, other plans').querySelector('[data-plus="mock-personal"]')
+    expect(plus()).toBeTruthy()
+    await user.click(cardIn('You, other plans', 'mock-personal')!)
+    expect(plus()).toBeNull()
+  })
+
   it('a card dragged back to the list leaves that box only', async () => {
     const user = userEvent.setup()
     render({
@@ -226,6 +282,16 @@ describe('CalendarGrid Holds strip (B-122)', () => {
     await user.type(title, 'Busy')
     expect(getSettings().holdEventTitle).toBe('Busy')
     expect(within(strip).getByRole('combobox', { name: 'Add to' })).toBeTruthy()
+  })
+
+  it('never offers US bank holidays (or any read-only calendar) as a Holds target', async () => {
+    const user = userEvent.setup()
+    render()
+    await user.click(within(screen.getByTestId('holds-strip')).getByRole('combobox', { name: 'Add to' }))
+    const values = screen.getAllByRole('option').map((o) => o.getAttribute('data-value'))
+    expect(values).not.toContain(BANK_HOLIDAYS_ID)
+    const writable = MOCK_CALENDARS.filter((c) => c.accessRole === 'owner' || c.accessRole === 'writer').map((c) => c.id)
+    expect(values).toEqual(writable)
   })
 })
 

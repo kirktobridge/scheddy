@@ -178,9 +178,13 @@ way and something now blocks your time, and goes to `#/`. The keyboard path: Ent
 plus picks it up; while something is in your hand every card, plus, other row and sliders button
 drops out of the tab order, so Tab only stops at the lit boxes' "Drop here" buttons; Enter drops,
 Escape cancels. Holds is `HoldsStrip` in the same file, one row under the grid ("Holds", "Add
-to" calendar, "Title"); the old explainer paragraph is dropped, per "no commentary". It isn't on
+to" calendar, "Title"); the old explainer paragraph is dropped, per "no commentary".
 `CalendarsPanel.tsx` now just renders the grid (sign-in and loading text aside), and
 `calendarSettings.mock.test.tsx` checks the page. `PARTNER_HEADING` moved to `shared.ts`.
+After review: a click outside the boxes, rows and cards (or on a box that can't take it) puts
+the calendar back like Escape; the click that follows a drag no longer eats the next real
+click; the grid's columns and the days-off box are only as wide as their cards (one fixed
+card width, wide enough for "US bank holidays"); a ringed card hides its plus.
 
 **Shipped (B-122, 2026-12-30).** Deviations: no drag ghost, the card in your hand gets a ring
 instead; Holds' explainer paragraph is gone ("no commentary"). B-121's sticky switches panel and
