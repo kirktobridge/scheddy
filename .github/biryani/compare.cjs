@@ -1,7 +1,8 @@
 // Biryani keeps this file up to date and replaces any change to it.
 // Used by screens.cjs. Compares the pictures of a pull request with those of main, puts
 // lookalikes together, and saves what's left for the reviewer in screenshots/changed/:
-// one picture per change, before and after, and list.md, which says what each one is.
+// one picture per change, before and after, and list.md, which says what each one is. new.json names
+// the views of screens that main doesn't have at all.
 const { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 
@@ -122,30 +123,38 @@ async function look({ name, before, after }) {
   return { count, picture: sheet.toDataURL('image/png').split(',')[1] }
 }
 
-// before and after are folders with pictures, out is where the reviewer's go.
-async function compare(browser, before, after, out) {
+// before and after are folders with pictures of the same views, out is where the reviewer's go. known
+// are the names of main's own views, gone those that are no longer in the list, and code the changed
+// files that say what a screen looks like.
+async function compare(browser, before, after, out, { known = [], gone = [], code = [] } = {}) {
   const pictures = (folder) => readdirSync(folder).filter((f) => f.endsWith('.png')).map((f) => f.slice(0, -4)).sort()
   const [old, now] = [pictures(before), pictures(after)]
   const fresh = now.filter((name) => !old.includes(name))
-  const gone = old.filter((name) => !now.includes(name))
   const changes = new Map()
+  const same = []
   let changed = 0
   const page = await browser.newPage()
-  for (const name of now.filter((n) => old.includes(n))) {
+  // A view that was added or renamed is there to show this change, so it's the one that lookalikes
+  // are measured against, and it comes first in the list.
+  const added = (name) => !known.includes(name)
+  for (const name of now.filter((n) => old.includes(n)).sort((a, b) => added(b) - added(a))) {
     const [a, b] = [before, after].map((folder) => readFileSync(join(folder, `${name}.png`)))
-    if (a.equals(b)) continue
-    const found = await page.evaluate(look, { name, before: a.toString('base64'), after: b.toString('base64') })
-    if (!found) continue
+    const found = a.equals(b) ? null : await page.evaluate(look, { name, before: a.toString('base64'), after: b.toString('base64') })
+    if (!found) {
+      if (added(name)) same.push(name)
+      continue
+    }
     changed++
     if (found.like) for (const first of found.like) changes.get(first).also.push(name)
     else changes.set(name, { name, ...found, also: [] })
   }
   await page.close()
 
+  const made = fresh.filter(added)
   // New views first, then what shows in the most views, then the biggest.
   const all = [
     ...fresh.map((name) => ({ name, also: [] })),
-    ...[...changes.values()].sort((a, b) => b.also.length - a.also.length || b.count - a.count),
+    ...[...changes.values()].sort((a, b) => added(b.name) - added(a.name) || b.also.length - a.also.length || b.count - a.count),
   ]
   const [shown, left] = [all.slice(0, MOST), all.slice(MOST)]
   mkdirSync(out)
@@ -155,16 +164,23 @@ async function compare(browser, before, after, out) {
   }
   const says = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
   const summary = `${says(now.length, 'view')} compared with main: ${changed} changed, ${fresh.length} new, ${gone.length} gone.`
-  writeFileSync(join(out, 'list.md'), [
+  // Either nobody sees the change, or no view shows it.
+  const unseen = !all.length && code.length ? code : []
+  writeFileSync(join(out, 'new.json'), JSON.stringify(made))
+  const list = [
     '# What looks different', '', summary,
     'Every view as a whole, as it is now, is in `screenshots/`.', '',
     ...(shown.length ? ['## Look at these', ''] : ['Nothing looks different.', '']),
-    ...shown.map(({ name, picture, also }) => `- \`screenshots/changed/${name}.png\`: ${picture ? 'before and after' : 'a new view'}${also.length ? `. The same shows in ${also.join(', ')}` : ''}`),
+    ...shown.map(({ name, picture, also }) => `- \`screenshots/changed/${name}.png\`: ${picture ? 'before and after' : made.includes(name) ? 'a new view. The old version has no such screen' : 'a new view'}${also.length ? `. The same shows in ${also.join(', ')}` : ''}`),
     ...(left.length ? ['', '## Left out, because there were too many', '', ...left.map(({ name }) => `- \`screenshots/${name}.png\``)] : []),
+    ...(unseen.length ? [`**Screen code changed, but no picture did:** ${unseen.slice(0, 5).map((f) => `\`${f}\``).join(', ')}${unseen.length > 5 ? ` and ${unseen.length - 5} more` : ''}. If anyone can see the change, no view shows it yet.`, ''] : []),
+    ...(same.length ? ['', '## New views that look the same in main', '', ...same.map((name) => `- ${name}`)] : []),
     ...(gone.length ? ['', '## No longer checked', '', ...gone.map((name) => `- ${name}`)] : []),
     '',
-  ].join('\n'))
-  return `${summary} ${says(shown.length, 'picture')} for the reviewer${left.length ? `, ${left.length} left out` : ''}.`
+  ].join('\n')
+  writeFileSync(join(out, 'list.md'), list)
+  const line = `${summary} ${says(shown.length, 'picture')} for the reviewer${left.length ? `, ${left.length} left out` : ''}.`
+  return { summary: line, list }
 }
 
 module.exports = { compare }
