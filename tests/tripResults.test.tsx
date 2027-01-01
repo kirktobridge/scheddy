@@ -136,27 +136,64 @@ describe('TripResults ignored repeats (B-37)', () => {
   })
   const hidden = runAt('2027-04-20', '2027-04-22', 3)
 
-  it('names and counts only repeats inside the listed trips, not hidden ones or outside them', () => {
+  it('names and counts only repeats inside the listed trips, not between or outside them', () => {
     const skipped = new Map([
       ['2027-02-02', ['Trash day']], // inside the first card
       ['2027-02-05', ['Pay rent']], // between cards
-      ['2027-04-21', ['Book club']], // inside the ninth, hidden run
+      ['2027-04-21', ['Book club']], // inside the ninth run: B-141 lists every trip
       ['2027-06-01', ['Out of office']], // past every trip
     ])
     render(
       <TripResults runs={[...listed, hidden]} skipped={skipped} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
-    expect(screen.getByText('+1 more')).toBeTruthy()
-    const link = screen.getByRole('link', { name: 'Ignore… (1)' })
-    expect(link.getAttribute('title')).toContain('not blocking: Trash day.')
-    expect(link.getAttribute('title')).not.toMatch(/Pay rent|Book club|Out of office/)
+    expect(screen.queryByText(/^\+\d+ more$/)).toBeNull()
+    const link = screen.getByRole('link', { name: 'Ignore… (2)' })
+    expect(link.getAttribute('title')).toMatch(/Trash day/)
+    expect(link.getAttribute('title')).toMatch(/Book club/)
+    expect(link.getAttribute('title')).not.toMatch(/Pay rent|Out of office/)
   })
 
-  it('hides the link when the only repeats sit in a hidden trip', () => {
+  it('hides the link when the only repeats sit in a closed month row (B-141)', () => {
     render(
-      <TripResults runs={[...listed, hidden]} skipped={new Map([['2027-04-21', ['Book club']]])} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+      <TripResults runs={[...listed, hidden]} range={['2027-02-01', '2027-04-30']} skipped={new Map([['2027-04-21', ['Book club']]])} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
     )
+    expect(screen.getByRole('region', { name: 'By month' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /^Ignore…/ })).toBeNull()
+  })
+
+  it('a month row opens its trips, turns the calendar, and closes again (B-141)', () => {
+    const turned: string[] = []
+    render(
+      <TripResults runs={[...listed, hidden]} range={['2027-02-01', '2027-05-31']} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} onMonth={(m) => turned.push(m)} />,
+    )
+    const byMonth = screen.getByRole('region', { name: 'By month' })
+    const rows = within(byMonth).getAllByRole('button')
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^February.*4 trips$/),
+      expect.stringMatching(/^March.*4 trips$/),
+      expect.stringMatching(/^April.*1 trip$/),
+      expect.stringMatching(/^May.*No trips$/),
+    ])
+    // Rows start closed; a month without trips is disabled.
+    expect(screen.queryByRole('list', { name: /^Trips in / })).toBeNull()
+    expect((rows[3] as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(rows[1])
+    expect(rows[1].getAttribute('aria-expanded')).toBe('true')
+    expect(turned).toEqual(['2027-03-01'])
+    const march = screen.getByRole('list', { name: /^Trips in March/ })
+    expect(within(march).getAllByRole('listitem')).toHaveLength(4)
+    // Closing doesn't turn the calendar again.
+    fireEvent.click(rows[1])
+    expect(screen.queryByRole('list', { name: /^Trips in / })).toBeNull()
+    expect(turned).toEqual(['2027-03-01'])
+  })
+
+  it('one month, or three trips or fewer, is a flat list (B-141)', () => {
+    render(
+      <TripResults runs={listed.slice(0, 3)} range={['2027-02-01', '2027-03-31']} days={3} bothOfUs={false} lenient={false} onPick={() => {}} onClear={() => {}} />,
+    )
+    expect(screen.getByRole('list', { name: 'Trip options' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'By month' })).toBeNull()
   })
 })
 

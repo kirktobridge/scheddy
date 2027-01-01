@@ -99,14 +99,19 @@ describe('holidayDates', () => {
 })
 
 describe('findFreeRuns', () => {
-  it('empty calendar is one run, best window lands on a weekend', () => {
+  it('empty calendar is one stretch with an option on each weekend (B-141)', () => {
     const runs = findFreeRuns([], from, to, { days: 2 })
-    expect(runs).toHaveLength(1)
-    expect(runs[0]).toMatchObject({ start: '2026-06-15', end: '2026-06-28', length: 14 })
-    expect(runs[0].best.leaveDays).toBe(0)
-    // Both weekends cost zero; the middle one (20–21) has more slack.
-    expect(runs[0].best).toMatchObject({ start: '2026-06-20', end: '2026-06-21' })
-    expect(runs[0].slack).toBe(5)
+    // Both weekends cost zero and start a week apart, so each is an option;
+    // a weekday pair would sit under a week from one of them.
+    expect(runs).toHaveLength(2)
+    for (const r of runs) {
+      expect(r).toMatchObject({ start: '2026-06-15', end: '2026-06-28', length: 14 })
+      expect(r.best.leaveDays).toBe(0)
+    }
+    expect(runs.map((r) => [r.best.start, r.best.end])).toEqual([
+      ['2026-06-20', '2026-06-21'],
+      ['2026-06-27', '2026-06-28'],
+    ])
   })
 
   it('one midday event splits a run in strict mode but not lenient', () => {

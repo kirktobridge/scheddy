@@ -169,3 +169,33 @@ calendar. So these are shortcuts above it, and it stays as it is.
 - `docs/VISION.md` says "no scores". That is about scoring the user. This rates trips: say so there
   when part 4 ships.
 - Update `docs/ARCHITECTURE.md` and the `travel-*` shots in `scripts/screenshots.cjs`.
+
+## Progress
+
+**Part 1 (B-141), in progress on branch `auto/run-53184458675`:**
+
+- Done: `findFreeRuns` gives one `TripRun` per option (`stretchOptions` in `src/lib/trips.ts`);
+  `tripKey` (= `best.start`) replaces `run.start` as the id for balances, hover and list keys.
+  `listedRuns` no longer cuts at 8, so the calendar shades every option. `groupTrips` and
+  `MonthRow` in `src/components/TripResults.tsx` build top picks and month rows; opening a row
+  calls `onMonth`, which turns the calendar. The plan's examples are in `tests/tripOptions.test.ts`
+  and pass.
+- `tests/getawayLook.mock.test.tsx` is fixed: its `openGetaway` opens the first month row
+  (the "By month" region) and reads the "Trips in …" list. Copy that pattern to the others.
+- Tests done (run 53184458675): `tests/helpers/tripList.ts` (`tripList` opens the first month
+  row with trips, `{ min }` for a busier one; `shownTrips` reads the open list) is used by the
+  trip mock tests; the whole suite passes. Month-row DOM tests are in `tests/tripResults.test.tsx`.
+  Deviation: the demo's trips inside one month all cost the same PTO, so the tripSort mock test no
+  longer asserts that the three orders differ (the pure `tests/tripSort.test.ts` still does).
+- **Part 1 shipped.** Screenshots: new `travel-month-open-*` and `travel-top-picks-1600-light`;
+  views that tap or hover a card now use a January-only window (flat list), and `getaway-ahead`
+  opens May's row. Parts 2–4 remain as planned.
+- Was next (now done): 33 mock tests still fail because they expect the "Trip options" list right away, but the default
+  window (tomorrow to the horizon) spans two or more months, so the rows start closed. Update their
+  open helpers (`tests/getawayLook`, `tripFinder`, `tripSort`, `holidayPto` mock tests,
+  `tripResults.test.tsx`) to open a month row, or pick a range inside one month; some assert the
+  old one-trip-per-stretch set and need new expected dates. Then DOM tests for month rows (click
+  opens/closes, calendar turns, empty month faded and disabled), ARCHITECTURE.md, the `travel-*`
+  screenshots, and `screens.cjs --compare`.
+- Tip: `npm test` output is long enough to be cut off; the test summary is easier to read with
+  fewer DOM dumps (`DEBUG_PRINT_LIMIT=0` in the test env).

@@ -20,6 +20,13 @@ What changed and why, 1–3 sentences.
 
 ---
 
+## 2027-01-01 — Plan Vacation lists every option, by month
+Refs: B-141
+
+A long clear stretch now gives several trip options a week or more apart instead of one, and
+nothing is cut at 8. Over more than one month the list becomes a row per month (plus top picks
+past three months); opening a row turns the calendar to that month.
+
 ## 2026-12-31 — Both row splits into Working Hours and Social/Other
 Refs: B-136
 

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import FreePage from '../src/pages/FreePage'
 import { mockCreateEvent } from '../src/api/mock'
 import { renderMock } from './helpers/mockApp'
+import { tripList } from './helpers/tripList'
 
 /**
  * B-78: the built-in US bank holidays calendar (a Day off calendar in the
@@ -37,7 +38,7 @@ async function firstBefore(overrides: Parameters<typeof renderMock>[1]) {
   renderMock(<FreePage />, { ...flat, ...overrides })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
   await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
-  const list = await screen.findByRole('list', { name: 'Trip options' })
+  const list = await tripList()
   let v = NaN
   await waitFor(() => {
     const card = within(list).getAllByRole('button').filter((b) => !b.hasAttribute('aria-expanded'))[0]
