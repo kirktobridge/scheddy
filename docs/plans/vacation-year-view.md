@@ -182,7 +182,14 @@ calendar. So these are shortcuts above it, and it stays as it is.
   and pass.
 - `tests/getawayLook.mock.test.tsx` is fixed: its `openGetaway` opens the first month row
   (the "By month" region) and reads the "Trips in …" list. Copy that pattern to the others.
-- Next: 33 mock tests still fail because they expect the "Trip options" list right away, but the default
+- Tests done (run 53184458675): `tests/helpers/tripList.ts` (`tripList` opens the first month
+  row with trips, `{ min }` for a busier one; `shownTrips` reads the open list) is used by the
+  trip mock tests; the whole suite passes. Month-row DOM tests are in `tests/tripResults.test.tsx`.
+  Deviation: the demo's trips inside one month all cost the same PTO, so the tripSort mock test no
+  longer asserts that the three orders differ (the pure `tests/tripSort.test.ts` still does).
+- Still to do: the `travel-*` screenshots and `screens.cjs --compare`, the journal entry,
+  `status: done`, and the pull request.
+- Was next (now done): 33 mock tests still fail because they expect the "Trip options" list right away, but the default
   window (tomorrow to the horizon) spans two or more months, so the rows start closed. Update their
   open helpers (`tests/getawayLook`, `tripFinder`, `tripSort`, `holidayPto` mock tests,
   `tripResults.test.tsx`) to open a month row, or pick a range inside one month; some assert the
