@@ -29,7 +29,7 @@ const SHOTS = [
   // depends on today's date: since B-50 a bank holiday in the window can make it
   // cost no PTO at all (the getaway-pto shots below still check the PTO tag).
   {
-    name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5',
+    name: 'getaway-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5&from=2027-01-04&to=2027-01-31',
     tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/],
   },
   // B-55: with no card picked, each window day that costs leave carries a "PTO" tag.
@@ -37,27 +37,27 @@ const SHOTS = [
   { name: 'getaway-pto-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', expect: ['PTO'] },
   // B-42: an 8-hour (1-day) balance that the planned "Trip to Tokyo" overdraws, so cards say "Short by … h".
   {
-    name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
+    name: 'getaway-short-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31',
     patch: { leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0 }, expect: ['Short by'],
   },
   // B-44: the first card's stat block hovered, so its math popover shows (B-49: in hours, "× 8 h").
-  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hover: '[data-stat]', expect: ['In hours', '× 8 h', 'lost at New Year (carry-over limit 40 h)'] },
+  { name: 'getaway-math-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31', hover: '[data-stat]', expect: ['In hours', '× 8 h', 'at New Year (carry-over limit 40 h)'] },
   // B-45: windows shaded as blocks, the second card picked so its window is drawn stronger.
   {
-    name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3',
+    name: 'getaway-picked-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31',
     tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1,
   },
   {
-    name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light',
+    name: 'getaway-picked-1600-light', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31', theme: 'light',
     tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1,
   },
   // B-108: windows next to free time on the other two finishes, both themes.
   {
-    name: 'getaway-glass-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
+    name: 'getaway-glass-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31', patch: { freeFinish: 'glass', freeTint: '#4a9be0' },
     tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1, expect: ['Plan Vacation'],
   },
   {
-    name: 'getaway-daylight-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', patch: { freeFinish: 'daylight' },
+    name: 'getaway-daylight-1600-light', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31', theme: 'light', patch: { freeFinish: 'daylight' },
     tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1, expect: ['Plan Vacation'],
   },
   // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
@@ -71,8 +71,8 @@ const SHOTS = [
   { name: 'getaway-hover-last-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', hoverCorner: 'window' },
   // B-90 (replacing B-51's "Show days"): the 5-day demo's first card picked, so
   // its window tags every day PTO, HOME, HOL or WKD; the other windows tag PTO only.
-  { name: 'getaway-tags-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
-  { name: 'getaway-tags-1600-light', width: 1600, height: 1000, hash: '#/?trip=5', theme: 'light', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
+  { name: 'getaway-tags-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5&from=2027-01-04&to=2027-01-31', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
+  { name: 'getaway-tags-1600-light', width: 1600, height: 1000, hash: '#/?trip=5&from=2027-01-04&to=2027-01-31', theme: 'light', tap: '[data-trip] button', expect: [/^HOME$/, /^WKD$/] },
   // B-92: the Best / Least PTO / Soonest control above the cards; Soonest saved, so cards run in date order.
   { name: 'getaway-sort-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Best first', 'trips'] },
   { name: 'getaway-sort-soonest-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', patch: { tripSort: 'soonest' }, expect: ['Soonest first'] },
@@ -81,6 +81,10 @@ const SHOTS = [
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['When'] },
   // B-131: a picked When range: the row reads it, days outside it dim on the calendar.
   { name: 'travel-range-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', expect: ['Jan 11 – Jan 30', 'trips'] },
+  // B-141: month rows, with January open; a half year adds top picks.
+  { name: 'travel-month-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[data-month="2027-01"] button', expect: ['By month'] },
+  { name: 'travel-month-open-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', tap: '[data-month="2027-01"] button', expect: ['By month'] },
+  { name: 'travel-top-picks-1600-light', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-06-30', theme: 'light', expect: ['Top picks', 'By month'] },
   // B-131: the When picker open, inside the left column; only days and Reset.
   { name: 'travel-picker-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
   { name: 'travel-picker-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
@@ -143,7 +147,7 @@ const SHOTS = [
   // on Onsite they hide, and a 5-day trip's weekdays are all PTO (no home days).
   { name: 'settings-worklocation-1600-light', width: 1600, height: 1000, hash: '#/settings/work', theme: 'light', expect: ['Where you work', 'Home days a week'] },
   { name: 'settings-worklocation-onsite-1600-dark', width: 1600, height: 1000, hash: '#/settings/work', patch: { workLocation: 'onsite' }, expect: ['Where you work'] },
-  { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
+  { name: 'getaway-onsite-days-1600-dark', width: 1600, height: 1000, hash: '#/?trip=5&from=2027-01-04&to=2027-01-31', patch: { workLocation: 'onsite' }, tap: '[data-trip] button', expect: [/^WKD$/] },
   // B-122: Calendars as the "Time-Blocking Calendars" grid. `calendarGrid` checks it fits the window (no page
   // scroll either way) and that every card is the same size. ":visible": a #/settings/<tab> URL
   // also renders the hidden mobile copy first.
