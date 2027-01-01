@@ -31,7 +31,7 @@ import FreeCalendar from '../components/FreeCalendar'
 import TravelPlanner, { TravelPlannerButton } from '../components/TravelPlanner'
 import TripResults, { listedRuns, WindowStats } from '../components/TripResults'
 import { balanceConfig, leaveScanRange, leaveWordMatcher, plannedLeaveDates, tripBalance, type TripBalance } from '../lib/leaveBalance'
-import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
+import { allDayBlockers, findFreeRuns, holidayDates, LENIENT_MS, nearMisses, ownedBy, titledBusy, tripAllDayEvents, tripKey, workOnDaysOffTitled, type NearMiss, type TripRun } from '../lib/trips'
 import NextActions, { type PickAction } from '../components/NextActions'
 import DayTimelineCard from '../components/DayTimelineCard'
 import ShareBasket from '../components/ShareBasket'
@@ -535,7 +535,7 @@ export default function FreePage({
       )
       const leaveHolidays = new Set([...holidaySet, ...holidayDates(scanned.filter(isHoliday))])
       balances = new Map(
-        runs.map((r) => [r.start, tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
+        runs.map((r) => [tripKey(r), tripBalance(cfg, planned, r.best.start, r.best.end, leaveHolidays, opts.leave)]),
       )
     }
     // Repeating all-day events by date, so a silently skipped "Out of office"
@@ -554,8 +554,8 @@ export default function FreePage({
   // windows draw as shaded blocks instead (`windowBlocks`, B-45).
   const canvasLayers = layers
 
-  // Getaway (B-45): the best window of each listed run (the rail shows the top
-  // 8), each shaded and outlined as one block. The window holding the selected
+  // Getaway (B-45): every trip option (B-141: not only the ones the list
+  // shows), each shaded and outlined as one block. The window holding the selected
   // day (picking a card selects its first day) is the picked one, drawn stronger.
   const listed = useMemo(
     () => (query.mode.kind === 'getaway' ? listedRuns(trip.runs, trip.balances, settings.tripSort, todayYmd) : []),
@@ -583,7 +583,7 @@ export default function FreePage({
       const run = listed.find((r) => date >= r.best.start && date <= r.best.end)
       if (!run) return undefined
       const note = holidayNote(holidays.events ?? [], run.best.start, 1) ?? holidayNote(holidays.events ?? [], run.best.end, 1)
-      return <WindowStats run={run} days={query.tripDays} bal={trip.balances?.get(run.start)} note={note} />
+      return <WindowStats run={run} days={query.tripDays} bal={trip.balances?.get(tripKey(run))} note={note} />
     }
   }, [listed, holidays.events, query.tripDays, trip.balances])
 
@@ -1457,6 +1457,8 @@ export default function FreePage({
                       sort={settings.tripSort}
                       today={todayYmd}
                       onSort={(tripSort) => updateSettings({ tripSort })}
+                      range={[format(query.range[0], 'yyyy-MM-dd'), format(query.range[1], 'yyyy-MM-dd')]}
+                      onMonth={(m) => setSelectedMonth(startOfMonth(new Date(m + 'T12:00:00')))}
                     />
                     </TravelPlanner>
                   ) : (

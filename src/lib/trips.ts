@@ -38,7 +38,10 @@ export interface TripRun {
   start: string
   end: string
   length: number
-  /** Best `days`-long window inside the run (fewest leave days, most slack). */
+  /**
+   * This option's `days`-long window inside the run. Since B-141 a run gives
+   * several options, each its own TripRun sharing start/end/length.
+   */
   best: { start: string; end: string; leaveDays: number; days: LeaveBreakdown['days'] }
   /**
    * Clear days on the tighter side of the best window, within the run —
@@ -448,9 +451,9 @@ export function ignoredInRuns(runs: { start: string; end: string }[], skipped: M
 }
 
 /**
- * Maximal runs of ≥ `opts.days` consecutive trip days in [from, to] (whole
- * days, inclusive), each scored by its best `days`-long window. Ranked: fewest
- * leave days, then most slack, then earliest.
+ * Trip options in maximal runs of ≥ `opts.days` consecutive trip days in
+ * [from, to] (whole days, inclusive): one TripRun per option, several per run
+ * (B-141, see stretchOptions). Ranked: fewest leave days, then most slack, then earliest.
  */
 export function findFreeRuns(busy: BusyInterval[], from: Date, to: Date, opts: TripOpts): TripRun[] {
   const n = Math.max(1, Math.floor(opts.days))
@@ -471,29 +474,49 @@ export function findFreeRuns(busy: BusyInterval[], from: Date, to: Date, opts: T
   }
   if (runStart && len >= n) raw.push({ start: runStart, length: len })
 
-  const runs = raw.map(({ start, length }): TripRun => {
-    let best: { offset: number; leaveDays: number; slack: number } | null = null
+  // B-141: a clear stretch gives several options — see stretchOptions.
+  const runs = raw.flatMap(({ start, length }): TripRun[] => {
+    const cands: { offset: number; leaveDays: number }[] = []
     for (let offset = 0; offset + n <= length; offset++) {
-      const leaveDays = leaveDaysNeeded(ymd(addDays(start, offset)), ymd(addDays(start, offset + n - 1)), opts.holidays, opts.leave)
-      const slack = Math.min(offset, length - n - offset)
-      if (!best || leaveDays < best.leaveDays || (leaveDays === best.leaveDays && slack > best.slack)) {
-        best = { offset, leaveDays, slack }
+      cands.push({ offset, leaveDays: leaveDaysNeeded(ymd(addDays(start, offset)), ymd(addDays(start, offset + n - 1)), opts.holidays, opts.leave) })
+    }
+    return stretchOptions(cands, n).map((offset): TripRun => {
+      const bs = ymd(addDays(start, offset))
+      const be = ymd(addDays(start, offset + n - 1))
+      const { days, leave } = leaveBreakdown(bs, be, opts.holidays, opts.leave)
+      return {
+        start: ymd(start),
+        end: ymd(addDays(start, length - 1)),
+        length,
+        best: { start: bs, end: be, leaveDays: leave, days },
+        slack: Math.min(offset, length - n - offset),
       }
-    }
-    const b = best!
-    const bs = ymd(addDays(start, b.offset))
-    const be = ymd(addDays(start, b.offset + n - 1))
-    return {
-      start: ymd(start),
-      end: ymd(addDays(start, length - 1)),
-      length,
-      best: { start: bs, end: be, leaveDays: b.leaveDays, days: leaveBreakdown(bs, be, opts.holidays, opts.leave).days },
-      slack: b.slack,
-    }
+    })
   })
 
   return runs.sort(byLeastPto)
 }
+
+/** Fewest days apart two options in one clear stretch may start (B-141). */
+export const OPTION_GAP_DAYS = 7
+
+/**
+ * B-141: the options inside one clear stretch, as offsets in date order. They
+ * never overlap and start at least a week apart; the one with the fewest PTO
+ * days is taken first, then the earliest, until nothing more fits.
+ */
+function stretchOptions(cands: { offset: number; leaveDays: number }[], n: number): number[] {
+  const gap = Math.max(OPTION_GAP_DAYS, n)
+  const picked: number[] = []
+  const byCost = [...cands].sort((a, b) => a.leaveDays - b.leaveDays || a.offset - b.offset)
+  for (const c of byCost) {
+    if (picked.every((o) => Math.abs(o - c.offset) >= gap)) picked.push(c.offset)
+  }
+  return picked.sort((a, b) => a - b)
+}
+
+/** Identifies one trip option: its first day (options never share one, B-141). */
+export const tripKey = (run: TripRun): string => run.best.start
 
 /** Least PTO order: fewest PTO days, then most slack, then earliest. */
 function byLeastPto(a: TripRun, b: TripRun): number {
