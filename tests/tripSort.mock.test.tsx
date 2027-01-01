@@ -6,9 +6,10 @@ import { addDays, format, startOfDay } from 'date-fns'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
 import { optionTexts, pickOption, selectText, selectValue } from './helpers/select'
+import { shownTrips, tripList } from './helpers/tripList'
 
 const cards = () =>
-  within(screen.getByRole('list', { name: 'Trip options' }))
+  within(shownTrips())
     .getAllByRole('button')
     .filter((b) => !b.hasAttribute('aria-expanded'))
 
@@ -37,7 +38,7 @@ async function openGetaway(overrides: Parameters<typeof renderMock>[1] = {}) {
   renderMock(<FreePage />, overrides)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
   await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
-  await screen.findByRole('list', { name: 'Trip options' })
+  await tripList()
   return user
 }
 
@@ -56,7 +57,7 @@ describe('Travel Planner sort (B-92, B-130, mock mode)', () => {
     expect(selectText(box)).toBe('Best first')
     expect(await optionTexts(user, box)).toEqual(['Best first', 'Least PTO first', 'Soonest first'])
     // The control sits above the list, beside the count.
-    const list = screen.getByRole('list', { name: 'Trip options' })
+    const list = shownTrips()
     expect(box.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(box.parentElement!.textContent).toMatch(/^\d+ trips?/)
   })

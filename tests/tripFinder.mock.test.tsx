@@ -6,6 +6,7 @@ import { addDays, format, startOfDay } from 'date-fns'
 import App from '../src/App'
 import FreePage from '../src/pages/FreePage'
 import { renderMock } from './helpers/mockApp'
+import { shownTrips, tripList } from './helpers/tripList'
 
 /** The trip cards in the results list. */
 const cardsIn = (list: HTMLElement) =>
@@ -37,7 +38,7 @@ function bestWindows(): [number, number][] {
   const today = startOfDay(new Date())
   const byLabel = new Map<string, number>()
   for (let n = 0; n < 400; n++) byLabel.set(format(addDays(today, n), 'EEE, MMM d'), n)
-  const list = screen.getByRole('list', { name: 'Trip options' })
+  const list = shownTrips()
   return cardsIn(list).map((card) => {
     const [a, b] = card.querySelector('span > span')!.textContent!.split(' – ')
     return [byLabel.get(a.trim())!, byLabel.get(b.trim())!]
@@ -85,7 +86,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('lists clear runs in the rail, skipping the all-day Tokyo trip', async () => {
     await openGetaway()
     await tripLength(3)
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const cards = cardsIn(list)
     expect(cards.length).toBeGreaterThan(0)
     expect(cards.length).toBeLessThanOrEqual(8)
@@ -142,7 +143,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     for (let i = 0; i < 11; i++) await user.click(more)
     await tripLength(14)
     // The mock has a weekly all-day "Trash day"; before B-29 it capped every run at 6 days.
-    const list = screen.getByRole('list', { name: 'Trip options' })
+    const list = shownTrips()
     expect(cardsIn(list).length).toBeGreaterThan(0)
     // ...and the results say it was ignored, once, not once per week (B-37).
     // B-43 turned that note into a short link; the name sits in its hover title.
@@ -196,7 +197,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
     expect(whenButton().textContent).toBe(label)
     expect(screen.getByRole('region', { name: 'Plan Vacation' })).toBeTruthy()
-    expect(screen.getByRole('list', { name: 'Trip options' })).toBeTruthy()
+    expect(shownTrips()).toBeTruthy()
     // A second Escape, with no picker open, closes the planner as before.
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan Vacation' })).toBeNull())
@@ -298,7 +299,7 @@ describe('Getaway query (B-17, mock mode)', () => {
       expect(windows.some(([lo]) => lo > 55), JSON.stringify(windows)).toBe(true)
     })
     // Exactly the cards ending past the last work event say so.
-    const list = screen.getByRole('list', { name: 'Trip options' })
+    const list = shownTrips()
     const cards = cardsIn(list)
     const windows = bestWindows()
     cards.forEach((card, i) => expect(/Past your known schedule/.test(card.textContent!), card.textContent!).toBe(windows[i][1] > 55))
@@ -311,7 +312,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('a shorter range only shortens the trip search (B-52)', async () => {
     window.history.replaceState(null, '', '/#/?trip=3&ahead=30')
     renderMock(<App />)
-    await screen.findByRole('list', { name: 'Trip options' }, { timeout: 3000 })
+    await tripList()
     await tripLength(3)
     const windows = bestWindows()
     expect(windows.length).toBeGreaterThan(0)
@@ -345,7 +346,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const byLabel = new Map<string, number>()
     for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
     const offset = (label: string) => byLabel.get(label.replace(/^\w{3}, /, '').trim())!
-    const list = screen.getByRole('list', { name: 'Trip options' })
+    const list = shownTrips()
     const spans = cardsIn(list)
       .map((card) => card.textContent!.match(/Clear (\w{3} \d+) – (\w{3} \d+)/))
       .filter((m): m is RegExpMatchArray => !!m)
@@ -380,10 +381,10 @@ describe('Getaway query (B-17, mock mode)', () => {
         return m[1] ? Number(m[1]) : 0
       })
     await openGetaway({ homeDaysPerWeek: 0 })
-    const before = leaveOf(await screen.findByRole('list', { name: 'Trip options' }))
+    const before = leaveOf(await tripList())
     cleanupDom()
     const user = await openGetaway({ homeDaysPerWeek: 2 })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const after = leaveOf(list)
     expect(after.reduce((a, b) => a + b, 0)).toBeLessThan(before.reduce((a, b) => a + b, 0))
     const tags = await pickCard(user, list)
@@ -400,11 +401,11 @@ describe('Getaway query (B-17, mock mode)', () => {
     const costs: Record<string, number[]> = {}
     for (const workLocation of ['hybrid', 'onsite', 'remote'] as const) {
       await openGetaway({ workLocation, homeDaysPerWeek: 2 })
-      costs[workLocation] = leaveOf(await screen.findByRole('list', { name: 'Trip options' }))
+      costs[workLocation] = leaveOf(await tripList())
       cleanupDom()
     }
     await openGetaway({ workLocation: 'hybrid', homeDaysPerWeek: 0 })
-    const noHomeDays = leaveOf(await screen.findByRole('list', { name: 'Trip options' }))
+    const noHomeDays = leaveOf(await tripList())
     expect(costs.onsite).toEqual(noHomeDays)
     expect(costs.remote).toEqual(costs.onsite)
     const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
@@ -414,7 +415,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('on Onsite every weekday of a trip is PTO unless it is a day off (B-60)', async () => {
     const user = await openGetaway({ workLocation: 'onsite', homeDaysPerWeek: 2 })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const tags = await pickCard(user, list)
     for (const [, k] of tags) expect(k).not.toBe('home')
     const pto = tags.filter(([, k]) => k === 'leave').length
@@ -429,7 +430,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await user.click(screen.getByRole('button', { name: 'More days' }))
     await user.click(screen.getByRole('button', { name: 'More days' }))
     await tripLength(5)
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     await waitFor(() => expect(cardsIn(list).length).toBeGreaterThan(0))
     const tags = await pickCard(user, list)
     const kinds = tags.map(([, k]) => (k === 'home' || k === 'leave' ? k : 'off'))
@@ -445,7 +446,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('listed windows are shaded blocks; the picked one is drawn stronger (B-45)', async () => {
     const user = await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const pieces = () => [...document.querySelectorAll<HTMLElement>('[data-window-piece]')]
     expect(pieces().length).toBeGreaterThan(0)
     // No per-cell getaway ring any more (metric overlays may still ring cells).
@@ -479,7 +480,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // No home days, so every weekday of a trip costs leave (the demo's home days
     // cover all of a 3-day trip's weekdays).
     await openGetaway({ homeDaysPerWeek: 0 })
-    await screen.findByRole('list', { name: 'Trip options' })
+    await tripList()
     // The single-month card only (the hidden multi-month grid repeats the windows).
     const card = () => document.querySelector<HTMLElement>('[data-date]')!.parentElement!
     const tags = [...card().querySelectorAll<HTMLElement>('[data-tag]')]
@@ -495,7 +496,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('the picked window tags every day PTO, HOME, HOL or WKD; others keep PTO only (B-90)', async () => {
     const user = await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const cards = cardsIn(list)
     expect(cards.length).toBeGreaterThan(1)
     // The "Show days" list and its kind shading are gone.
@@ -539,7 +540,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('the demo has picked windows with HOME and WKD tags (B-90)', async () => {
     const user = await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const kinds = new Set<string>()
     for (let i = 0; i < cardsIn(list).length; i++) for (const [, k] of await pickCard(user, list, i)) kinds.add(k)
     expect(kinds.has('home')).toBe(true)
@@ -548,7 +549,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('clearing the query removes the day tags (B-90)', async () => {
     const user = await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     await pickCard(user, list)
     await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     expect(document.querySelector('[data-tag]')).toBeNull()
@@ -556,7 +557,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('hovering a window day shows its card stats, not free slots (B-46)', async () => {
     await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const popover = () => document.querySelector<HTMLElement>('[data-hover-preview]')
     const inWindow = new Set(
       [...document.querySelectorAll<HTMLElement>('[data-window-piece]')].flatMap((p) => p.dataset.windowPiece!.split(' ')),
@@ -591,13 +592,13 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('cards show the leave balance before and after, in hours (B-42, B-49)', async () => {
     await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Balance -?[\d.]+ h → -?[\d.]+ h/)
   })
 
   it('a shorter workday makes each trip cost fewer hours (B-49)', async () => {
     const drop = async () => {
-      const list = await screen.findByRole('list', { name: 'Trip options' })
+      const list = await tripList()
       let d = NaN
       await waitFor(() => {
         const card = cardsIn(list).find((c) => / \d+ days? of PTO/.test(c.textContent!))
@@ -619,7 +620,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('hovering a card\'s stat block shows the balance math (B-44)', async () => {
     // Least PTO order puts a January trip first (B-92 made Best the default).
     const user = await openGetaway({ tripSort: 'leastPto' })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const card = cardsIn(list)[0]
     await user.hover(card.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
@@ -636,7 +637,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('clicking a card does not leave its math open; keyboard focus shows it (B-65)', async () => {
     const user = await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const [first] = cardsIn(list)
     // A click focuses the card, but that is not keyboard focus: no pop-up.
     await user.click(first)
@@ -665,7 +666,7 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('planned time off that overdraws the balance marks trips short (B-42)', async () => {
     // 8 hours (1 day), no accrual: "Trip to Tokyo" (planned via the "trip" word, 4 workdays) overdraws it.
     await openGetaway({ leaveBalance: 8, leaveAccrualAmount: 0, leaveCarriedOver: 0, homeDaysPerWeek: 0 })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+ h/)
   })
 
@@ -674,7 +675,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // mock's "Summer vacation" at today+200 — far past the horizon — can overdraw it.
     // Home days off, so every weekday is leave and the numbers above hold.
     await openGetaway({ leaveBalance: 56, leaveAccrualAmount: 0, leaveCarriedOver: 0, homeDaysPerWeek: 0 })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     await waitFor(() => {
       for (const card of cardsIn(list)) expect(card.textContent).toMatch(/Short by [\d.]+/)
     })
@@ -682,7 +683,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('leave taken since the balance date is subtracted, though it is past (B-42)', async () => {
     const before = async () => {
-      const list = await screen.findByRole('list', { name: 'Trip options' })
+      const list = await tripList()
       let v = NaN
       await waitFor(() => {
         const m = cardsIn(list)[0].textContent!.match(/Balance (-?[\d.]+) h →/)
@@ -704,13 +705,13 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('shows no balance line when no balance is entered', async () => {
     await openGetaway({ leaveBalanceDate: '' })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     for (const card of cardsIn(list)) expect(card.textContent).not.toMatch(/Balance/)
   })
 
   it('a work meeting on a holiday blocks the day (B-31)', async () => {
     await openGetaway()
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     // The mock's "Public holiday" is today+7, a weekday with no office day but
     // a work on-call check-in. Holidays cost no leave, so that work now blocks the day:
     // no clear run may cover it.
@@ -731,7 +732,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     // Same mock holiday, ticked for Holiday notes but not Day off: today+7 is a
     // plain workday, so its on-call check-in no longer blocks and some window covers it.
     await openGetaway({ dayOffCalendarIds: [] })
-    const list = await screen.findByRole('list', { name: 'Trip options' })
+    const list = await tripList()
     const today = startOfDay(new Date())
     const byLabel = new Map<string, number>()
     for (let n = 0; n < 360; n++) byLabel.set(format(addDays(today, n), 'MMM d'), n)
