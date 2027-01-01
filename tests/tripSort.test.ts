@@ -82,13 +82,14 @@ describe('listedRuns with a sort (B-92)', () => {
     }
   })
 
-  it('sorts before the top 8 are cut', () => {
+  it('sorts every trip and cuts none (B-141)', () => {
     // Ten no-PTO trips; Least PTO puts the roomiest (latest here) first.
     const runs = Array.from({ length: 10 }, (_, i) => run(10 + i * 7, 0, i))
     const least = listedRuns(sortRuns(runs, 'leastPto', TODAY), undefined, 'leastPto', TODAY)
-    expect(least.map((r) => r.start)).not.toContain(runs[0].start)
+    expect(least).toHaveLength(10)
+    expect(least[0].start).toBe(runs[9].start)
     const soon = listedRuns(runs, undefined, 'soonest', TODAY)
-    expect(soon).toEqual(runs.slice(0, 8))
+    expect(soon).toEqual(runs)
   })
 })
 

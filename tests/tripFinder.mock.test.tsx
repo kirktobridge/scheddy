@@ -197,7 +197,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     await waitFor(() => expect(document.querySelector('[data-when-picker]')).toBeNull())
     expect(whenButton().textContent).toBe(label)
     expect(screen.getByRole('region', { name: 'Plan Vacation' })).toBeTruthy()
-    expect(shownTrips()).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'By month' }) ?? shownTrips()).toBeTruthy()
     // A second Escape, with no picker open, closes the planner as before.
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Plan Vacation' })).toBeNull())
@@ -293,7 +293,11 @@ describe('Getaway query (B-17, mock mode)', () => {
     // Read as tomorrow to 180 days from today, and written back as a range.
     expect(whenButton().textContent).toBe('Dec 18 – Jun 15')
     await waitFor(() => expect(window.location.hash).toContain('from=2026-12-18&to=2027-06-15'))
-    // The demo's work events (the known schedule) run 55 days out.
+    // The demo's work events (the known schedule) run 55 days out. B-141: open
+    // May's row, well past them, then bring the calendar back to today.
+    const byMonth = await screen.findByRole('region', { name: 'By month' }, { timeout: 3000 })
+    await user.click(within(byMonth).getByRole('button', { name: /^May/ }))
+    await screen.findByRole('list', { name: /^Trips in May/ })
     await waitFor(() => {
       const windows = bestWindows()
       expect(windows.some(([lo]) => lo > 55), JSON.stringify(windows)).toBe(true)
@@ -303,6 +307,7 @@ describe('Getaway query (B-17, mock mode)', () => {
     const cards = cardsIn(list)
     const windows = bestWindows()
     cards.forEach((card, i) => expect(/Past your known schedule/.test(card.textContent!), card.textContent!).toBe(windows[i][1] > 55))
+    await user.click(screen.getByRole('button', { name: 'Back to today' }))
     expect(await monthsAhead(user)).toBeGreaterThan(before)
     await user.click(screen.getByRole('button', { name: 'Close Plan Vacation' }))
     await waitFor(() => expect(window.location.hash).not.toContain('from'))
@@ -496,7 +501,7 @@ describe('Getaway query (B-17, mock mode)', () => {
 
   it('the picked window tags every day PTO, HOME, HOL or WKD; others keep PTO only (B-90)', async () => {
     const user = await openGetaway()
-    const list = await tripList()
+    const list = await tripList({ min: 2 })
     const cards = cardsIn(list)
     expect(cards.length).toBeGreaterThan(1)
     // The "Show days" list and its kind shading are gone.
@@ -620,14 +625,17 @@ describe('Getaway query (B-17, mock mode)', () => {
   it('hovering a card\'s stat block shows the balance math (B-44)', async () => {
     // Least PTO order puts a January trip first (B-92 made Best the default).
     const user = await openGetaway({ tripSort: 'leastPto' })
-    const list = await tripList()
+    // B-141: open January's row (the first row is December).
+    const byMonth = await screen.findByRole('region', { name: 'By month' }, { timeout: 3000 })
+    await user.click(within(byMonth).getByRole('button', { name: /^January/ }))
+    const list = await screen.findByRole('list', { name: /^Trips in January/ })
     const card = cardsIn(list)[0]
     await user.hover(card.querySelector('[data-stat]')!)
     const tip = screen.getByRole('tooltip')
     expect(tip.textContent).toMatch(/^Before the trip-?[\d.]+(Includes .*?)?Trip.*After-?[\d.]+/)
     // B-70: the demo's 64 h balance meets its 40 h carry limit on Jan 1, so a
     // January trip's math says where those hours went.
-    expect(tip.textContent).toMatch(/lost at New Year \(carry-over limit 40 h\)/)
+    expect(tip.textContent).toMatch(/lost at New Year \(carry-over limit 40 h\)/i)
     const [, before, after] = card.textContent!.match(/Balance (-?[\d.]+) h → (-?[\d.]+) h/)!
     expect(tip.textContent).toContain(`Before the trip${before}`)
     expect(tip.textContent).toContain(`After${after}`)

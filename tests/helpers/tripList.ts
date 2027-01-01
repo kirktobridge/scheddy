@@ -9,7 +9,9 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 export const shownTrips = (): HTMLElement =>
   screen.queryByRole('list', { name: /^Trips in / }) ?? screen.getByRole('list', { name: 'Trip options' })
 
-export async function tripList(opts: { timeout?: number } = {}): Promise<HTMLElement> {
+export async function tripList(opts: { timeout?: number; min?: number } = {}): Promise<HTMLElement> {
+  const min = opts.min ?? 1
+  const count = (b: HTMLElement) => Number(/(\d+) trips?$/.exec(b.textContent ?? '')?.[1] ?? 0)
   return waitFor(
     () => {
       const month = screen.queryByRole('region', { name: 'By month' })
@@ -18,7 +20,7 @@ export async function tripList(opts: { timeout?: number } = {}): Promise<HTMLEle
       if (open) return open
       const row = within(month)
         .getAllByRole('button')
-        .find((b) => b.getAttribute('aria-expanded') === 'false')
+        .find((b) => b.getAttribute('aria-expanded') === 'false' && count(b) >= min)
       if (!row) throw new Error('no month row with trips')
       fireEvent.click(row)
       return screen.getByRole('list', { name: /^Trips in / })
