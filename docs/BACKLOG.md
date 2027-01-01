@@ -19,6 +19,7 @@ under "Needs you" is skipped until it's answered.
 |----|-------|------|------|----------|-----------|
 | B-141 | Plan Vacation lists top picks and a row per month, with every option in a clear stretch | M | [Plan](plans/vacation-year-view.md) | | |
 | B-138 | Plan Vacation "When" starts on the next 12 months, and Reset goes back to that | S | [Plan](plans/vacation-year-view.md) | | After B-141 |
+| B-142 | Plan Vacation month rows: no second "January" without its year, and no row too short for the trip | S | | | After B-138 |
 | B-139 | Plan Vacation "When": pick a season with one click, above the mini calendar | S | [Plan](plans/vacation-year-view.md) | | After B-138 |
 | B-140 | Choose in Settings what makes a trip "Best", and see each trip's score | M | [Plan](plans/vacation-year-view.md) | ask | After B-141, B-138, B-139 |
 
