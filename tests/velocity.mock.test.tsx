@@ -10,7 +10,8 @@ import { enableMockMode, renderMock } from './helpers/mockApp'
 
 afterEach(() => _setSnapshotStore(null))
 
-const nextMonthName = format(addMonths(startOfMonth(new Date()), 1), 'MMMM')
+// A function, not a constant: module load runs before setup.ts pins the clock.
+const nextMonthName = () => format(addMonths(startOfMonth(new Date()), 1), 'MMMM')
 
 describe('B-16 daily snapshots', () => {
   it("writes today's snapshot once, counts only", async () => {
@@ -35,13 +36,13 @@ describe('B-16 velocity warning (mock history)', () => {
     renderMock(<FreePage />)
     await screen.findByText(/Top picks/)
     const rail = screen.getByRole('heading', { name: 'Defense' }).parentElement as HTMLElement
-    const label = await within(rail).findByText(`${nextMonthName} filling fast`)
+    const label = await within(rail).findByText(`${nextMonthName()} filling fast`)
     const row = label.closest('.rounded-xl') as HTMLElement
     expect(within(row).getByText(/^slots booked this week · .*the usual pace/)).toBeTruthy()
     expect(row.textContent).toMatch(/^\d+/)
     await user.click(within(row).getByRole('button', { name: 'View' }))
     // The single-month (xl) header now shows next month.
     const header = () => document.querySelector('h2.text-2xl')?.textContent
-    await waitFor(() => expect(header()).toMatch(new RegExp(`^${nextMonthName}`)))
+    await waitFor(() => expect(header()).toMatch(new RegExp(`^${nextMonthName()}`)))
   })
 })
