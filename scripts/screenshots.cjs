@@ -61,7 +61,7 @@ const SHOTS = [
     tap: '[aria-label="Trip options"] li button:not([aria-expanded])', nth: 1, expect: ['Plan Vacation'],
   },
   // B-65: a clicked card's math doesn't stay open; keyboard focus shows it (pictured).
-  { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3', theme: 'light', clickCard: true, expect: ['In hours'] },
+  { name: 'getaway-math-keyboard-1600-light', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-01-31', theme: 'light', clickCard: true, expect: ['In hours'] },
   // B-46: a window day hovered, so the calendar popover shows that window's card stats.
   // B-70: the demo balance meets its 40 h carry limit on Jan 1; the hover names it.
   { name: 'getaway-hover-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', hoverWindow: true, expect: ['lost at New Year'] },
@@ -77,13 +77,13 @@ const SHOTS = [
   { name: 'getaway-sort-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', expect: ['Best first', 'trips'] },
   { name: 'getaway-sort-soonest-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', patch: { tripSort: 'soonest' }, expect: ['Soonest first'] },
   // B-52: Search ahead set to 180 days, so cards past the known schedule carry the note.
-  { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', expect: ['When', 'Past your known schedule'] },
+  { name: 'getaway-ahead-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&ahead=180', tap: '[data-month="2027-05"] button', expect: ['When', 'Past your known schedule'] },
   { name: 'getaway-ahead-1280-light', width: 1280, height: 800, hash: '#/?trip=3&ahead=180', theme: 'light', expect: ['When'] },
   // B-131: a picked When range: the row reads it, days outside it dim on the calendar.
   { name: 'travel-range-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', expect: ['Jan 11 – Jan 30', 'trips'] },
   // B-141: month rows, with January open; a half year adds top picks.
-  { name: 'travel-month-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[data-month="2027-01"] button', expect: ['By month'] },
-  { name: 'travel-month-open-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', tap: '[data-month="2027-01"] button', expect: ['By month'] },
+  { name: 'travel-month-open-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3', tap: '[data-month] button[aria-expanded]', expect: ['By month'] },
+  { name: 'travel-month-open-1280-light', width: 1280, height: 800, hash: '#/?trip=3', theme: 'light', tap: '[data-month] button[aria-expanded]', expect: ['By month'] },
   { name: 'travel-top-picks-1600-light', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-04&to=2027-06-30', theme: 'light', expect: ['Top picks', 'By month'] },
   // B-131: the When picker open, inside the left column; only days and Reset.
   { name: 'travel-picker-1600-dark', width: 1600, height: 1000, hash: '#/?trip=3&from=2027-01-11&to=2027-01-30', tap: '[data-when]', whenPicker: true, expect: ['Reset'] },
