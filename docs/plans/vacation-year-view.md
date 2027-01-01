@@ -180,7 +180,9 @@ calendar. So these are shortcuts above it, and it stays as it is.
   `MonthRow` in `src/components/TripResults.tsx` build top picks and month rows; opening a row
   calls `onMonth`, which turns the calendar. The plan's examples are in `tests/tripOptions.test.ts`
   and pass.
-- Next: 38 mock tests fail because they expect the "Trip options" list right away, but the default
+- `tests/getawayLook.mock.test.tsx` is fixed: its `openGetaway` opens the first month row
+  (the "By month" region) and reads the "Trips in …" list. Copy that pattern to the others.
+- Next: 33 mock tests still fail because they expect the "Trip options" list right away, but the default
   window (tomorrow to the horizon) spans two or more months, so the rows start closed. Update their
   open helpers (`tests/getawayLook`, `tripFinder`, `tripSort`, `holidayPto` mock tests,
   `tripResults.test.tsx`) to open a month row, or pick a range inside one month; some assert the

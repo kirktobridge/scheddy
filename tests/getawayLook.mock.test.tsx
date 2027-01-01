@@ -11,7 +11,11 @@ async function openGetaway() {
   renderMock(<FreePage />)
   await waitFor(() => expect(screen.getByRole('button', { name: 'Plan Vacation' })).toBeTruthy(), { timeout: 3000 })
   await user.click(screen.getByRole('button', { name: 'Plan Vacation' }))
-  const list = await screen.findByRole('list', { name: 'Trip options' })
+  // B-141: over several months the trips sit in month rows; open the first one.
+  const month = await screen.findByRole('region', { name: 'By month' })
+  const row = within(month).getAllByRole('button').find((b) => !(b as HTMLButtonElement).disabled)!
+  await user.click(row)
+  const list = await screen.findByRole('list', { name: /^Trips in / })
   return { user, list }
 }
 
